@@ -23,7 +23,7 @@ use solstone_linux::shell_model::{
     ImportTileModel, ImportTileState, ObsidianDiscoveryInput, ObsidianFacts, PauseFor, PauseLeft,
     ScreenSub, StateWord, TileId, WidthClass,
 };
-use solstone_linux::source_intake::{self, IntakeFile, IntakeRows};
+use solstone_linux::source_intake::{self, IntakeFile};
 use solstone_linux::sources_catalog::{
     CatalogStagedReview, SourcesCatalogDocument, SourcesCatalogStatus,
 };
@@ -736,6 +736,29 @@ impl ServiceSnap {
     }
 }
 
+const HOME_TILES: [TileId; 10] = [
+    TileId::Screen,
+    TileId::Terminal,
+    TileId::Browsers,
+    TileId::Obsidian,
+    TileId::Screenshots,
+    TileId::Folders,
+    TileId::ClaudeCode,
+    TileId::Codex,
+    TileId::Audio,
+    TileId::Import,
+];
+
+const STATUS_SOURCES: [TileId; 7] = [
+    TileId::Audio,
+    TileId::Screen,
+    TileId::Terminal,
+    TileId::Browsers,
+    TileId::Obsidian,
+    TileId::Screenshots,
+    TileId::Folders,
+];
+
 struct TileWidgets {
     root: Card,
     word: gtk::Label,
@@ -749,6 +772,7 @@ struct TileWidgets {
 }
 
 struct FactWidgets {
+    id: TileId,
     row: gtk::Box,
     so_far: gtk::Label,
     last: gtk::Label,
@@ -892,69 +916,8 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
     grid.set_hexpand(true);
     grid.set_valign(gtk::Align::Start);
 
-    let screen = make_tile(
-        text!("linux.window.screen"),
-        GLYPH_SCREEN,
-        Some(view.borrow().screen_on),
-        false,
-    );
-    let audio = make_tile(
-        text!("linux.copy.audio"),
-        add_more_page::catalog_icon_paths("mic"),
-        Some(view.borrow().audio_on),
-        false,
-    );
-    let terminal = make_tile(
-        text!("linux.window.terminal"),
-        GLYPH_TERMINAL,
-        Some(view.borrow().terminal_on),
-        false,
-    );
-    let browsers = make_tile(text!("linux.window.browsers"), GLYPH_BROWSERS, None, false);
-    let obsidian = make_tile(text!("linux.window.obsidian"), GLYPH_OBSIDIAN, None, false);
-    let screenshots = make_tile(
-        solstone_linux::copy::screenshots::s1(),
-        GLYPH_SCREENSHOTS,
-        None,
-        false,
-    );
-    let folders = make_tile(
-        solstone_linux::copy::folders::label(),
-        GLYPH_FOLDERS,
-        None,
-        false,
-    );
-    let claude_code = make_tile(
-        AgentSessionId::ClaudeCode.display_name(),
-        GLYPH_CODING_AGENT,
-        Some(false),
-        false,
-    );
-    let codex = make_tile(
-        AgentSessionId::Codex.display_name(),
-        GLYPH_CODING_AGENT,
-        Some(false),
-        false,
-    );
-    let import = make_tile(text!("linux.window.import"), GLYPH_IMPORT, None, false);
-    import.1.set_visible(false);
-    import.3.set_visible(false);
-    import.2.set_text(text!("linux.window.files"));
-    import.2.set_visible(true);
-    let (add_more, _, _, _, _, _, _) =
-        make_tile(text!("linux.window.addmore"), GLYPH_PLUS, None, true);
-    let tiles = vec![
-        tile_widgets(screen, TileId::Screen),
-        tile_widgets(terminal, TileId::Terminal),
-        tile_widgets(browsers, TileId::Browsers),
-        tile_widgets(obsidian, TileId::Obsidian),
-        tile_widgets(screenshots, TileId::Screenshots),
-        tile_widgets(folders, TileId::Folders),
-        tile_widgets(claude_code, TileId::ClaudeCode),
-        tile_widgets(codex, TileId::Codex),
-        tile_widgets(audio, TileId::Audio),
-        tile_widgets(import, TileId::Import),
-    ];
+    let tiles = HOME_TILES.map(|id| make_source_tile(id, &view.borrow()));
+    let (add_more, ..) = make_tile(text!("linux.window.addmore"), GLYPH_PLUS, None, true);
 
     // Gentle, dismissible local Obsidian discovery card (Home deck only).
     let discovery_card = gtk::Box::new(gtk::Orientation::Vertical, 8);
@@ -1360,6 +1323,13 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
     // Tile click & keyboard activation (Enter, Space, or assistive tech).
     for tile in &ui.tiles {
         let id = tile.id;
+        if let Some(switch) = &tile.switch {
+            if let Some(which) = owner_switch(id) {
+                wire_switch(switch, which, Rc::clone(&state));
+            } else if let Some(agent) = AgentSessionId::from_tile(id) {
+                wire_agent_tile_switch(switch, agent, Rc::clone(&state));
+            }
+        }
         let state_open = Rc::clone(&state);
         tile.root
             .connect_activated(move |_| open_tile(&state_open, id));
@@ -1611,31 +1581,6 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         });
     }
 
-    wire_switch(
-        ui.tiles[0].switch.as_ref(),
-        OwnerSwitch::Screen,
-        Rc::clone(&state),
-    );
-    wire_switch(
-        ui.tiles[1].switch.as_ref(),
-        OwnerSwitch::Terminal,
-        Rc::clone(&state),
-    );
-    wire_agent_tile_switch(
-        ui.tiles[6].switch.as_ref(),
-        AgentSessionId::ClaudeCode,
-        Rc::clone(&state),
-    );
-    wire_agent_tile_switch(
-        ui.tiles[7].switch.as_ref(),
-        AgentSessionId::Codex,
-        Rc::clone(&state),
-    );
-    wire_switch(
-        ui.tiles[8].switch.as_ref(),
-        OwnerSwitch::Audio,
-        Rc::clone(&state),
-    );
     wire_pause(&state);
     wire_activity_save(&state);
     wire_computer(&state);
@@ -2268,11 +2213,11 @@ struct Ui {
     switch_turns: SwitchTurns,
     connect: gtk::Box,
     shelf_button: gtk::Button,
-    tiles: Vec<TileWidgets>,
+    tiles: [TileWidgets; HOME_TILES.len()],
     add_more: Card,
     unpaired_setup_pane: gtk::ScrolledWindow,
     sources_head: gtk::Box,
-    facts: [FactWidgets; 7],
+    facts: [FactWidgets; STATUS_SOURCES.len()],
     journal_head: gtk::Label,
     lead_count: gtk::Label,
     lead_mark: gtk::DrawingArea,
@@ -2314,7 +2259,7 @@ struct Page {
     box_: gtk::ScrolledWindow,
     add_more: AddMorePage,
     home: gtk::Button,
-    glyphs: [gtk::Widget; 10],
+    glyphs: [(TileId, gtk::Widget); HOME_TILES.len()],
     verdict: gtk::Box,
     imports: crate::import_page::ImportPage,
     title: gtk::Label,
@@ -2484,32 +2429,13 @@ impl Page {
         extra_staged: &[CatalogStagedReview],
         discovery_runtime: Option<&DeckRuntime>,
     ) {
-        let word = view.service.source_word().unwrap_or(match id {
-            TileId::Screen => view.screen,
-            TileId::Audio => view.audio,
-            TileId::Terminal => view.terminal,
-            TileId::Browsers => view.browsers,
-            TileId::Obsidian => view.obsidian,
-            TileId::Screenshots => view.screenshots,
-            TileId::Folders => view.folders,
-            TileId::ClaudeCode => view.claude_code,
-            TileId::Codex => view.codex,
-            TileId::Import => StateWord::Checking,
-        });
-        let shown = match id {
-            TileId::Screen => 0,
-            TileId::Audio => 9,
-            TileId::Terminal => 1,
-            TileId::Browsers => 2,
-            TileId::Obsidian => 3,
-            TileId::Screenshots => 4,
-            TileId::Folders => 5,
-            TileId::ClaudeCode => 6,
-            TileId::Codex => 7,
-            TileId::Import => 8,
+        let word = if id == TileId::Import {
+            view.service.source_word().unwrap_or(StateWord::Checking)
+        } else {
+            view.source_word(id)
         };
-        for (index, glyph) in self.glyphs.iter().enumerate() {
-            glyph.set_visible(index == shown);
+        for (source, glyph) in &self.glyphs {
+            glyph.set_visible(*source == id);
         }
         self.title.set_text(shell_model::tile_name(id));
         self.verdict.set_visible(id != TileId::Import);
@@ -2648,19 +2574,9 @@ impl Page {
             let status = view.agent_sessions.source(aid);
             status.enabled.then_some(true)
         });
-        let show_switch = matches!(id, TileId::Screen | TileId::Audio | TileId::Terminal)
-            || screenshots_switch.is_some()
-            || agent_switch.is_some();
-        self.switch.set_visible(show_switch);
-        if show_switch {
-            let on = match id {
-                TileId::Screen => view.screen_on,
-                TileId::Audio => view.audio_on,
-                TileId::Terminal => view.terminal_on,
-                TileId::Screenshots => screenshots_switch.unwrap_or(false),
-                TileId::ClaudeCode | TileId::Codex => agent_switch.unwrap_or(false),
-                TileId::Browsers | TileId::Obsidian | TileId::Folders | TileId::Import => false,
-            };
+        let switch_on = view.switch_on(id).or(screenshots_switch).or(agent_switch);
+        self.switch.set_visible(switch_on.is_some());
+        if let Some(on) = switch_on {
             if let Some(aid) = agent_id {
                 let status = view.agent_sessions.source(aid);
                 let local_busy = match aid {
@@ -2757,15 +2673,42 @@ type BuiltTile = (
     gtk::Label,
 );
 
-fn tile_widgets(built: BuiltTile, id: TileId) -> TileWidgets {
+fn home_tile_name(id: TileId) -> &'static str {
+    match id {
+        TileId::Obsidian => text!("linux.window.obsidian"),
+        _ => shell_model::tile_name(id),
+    }
+}
+
+fn owner_switch(id: TileId) -> Option<OwnerSwitch> {
+    match id {
+        TileId::Screen => Some(OwnerSwitch::Screen),
+        TileId::Audio => Some(OwnerSwitch::Audio),
+        TileId::Terminal => Some(OwnerSwitch::Terminal),
+        _ => None,
+    }
+}
+
+fn make_source_tile(id: TileId, view: &View) -> TileWidgets {
+    let on = view
+        .switch_on(id)
+        .or_else(|| AgentSessionId::from_tile(id).map(|_| false));
+    let (root, word, sub, mark, switch, a11y, hint) =
+        make_tile(home_tile_name(id), tile_glyph(id), on, false);
+    if id == TileId::Import {
+        word.set_visible(false);
+        mark.set_visible(false);
+        sub.set_text(text!("linux.window.files"));
+        sub.set_visible(true);
+    }
     TileWidgets {
-        root: built.0,
-        word: built.1,
-        sub: built.2,
-        mark: built.3,
-        switch: built.4,
-        a11y: built.5,
-        hint: built.6,
+        root,
+        word,
+        sub,
+        mark,
+        switch,
+        a11y,
+        hint,
         id,
     }
 }
@@ -2857,7 +2800,7 @@ struct BuiltPane {
     root: gtk::Box,
     unpaired_setup_pane: gtk::ScrolledWindow,
     sources_head: gtk::Box,
-    facts: [FactWidgets; 7],
+    facts: [FactWidgets; STATUS_SOURCES.len()],
     journal_head: gtk::Label,
     lead_count: gtk::Label,
     lead_mark: gtk::DrawingArea,
@@ -2972,46 +2915,17 @@ fn make_pane() -> BuiltPane {
     head.append(&last_head);
     status.append(&head);
 
-    let rows = [
-        (
-            TileId::Audio,
-            text!("linux.copy.audio"),
-            add_more_page::catalog_icon_paths("mic"),
-        ),
-        (TileId::Screen, text!("linux.window.screen"), GLYPH_SCREEN),
-        (
-            TileId::Terminal,
-            text!("linux.window.terminal"),
-            GLYPH_TERMINAL,
-        ),
-        (
-            TileId::Browsers,
-            text!("linux.window.browsers"),
-            GLYPH_BROWSERS,
-        ),
-        (
-            TileId::Obsidian,
-            text!("linux.window.obsidian"),
-            GLYPH_OBSIDIAN,
-        ),
-        (
-            TileId::Screenshots,
-            solstone_linux::copy::screenshots::s1(),
-            GLYPH_SCREENSHOTS,
-        ),
-        (
-            TileId::Folders,
-            solstone_linux::copy::folders::label(),
-            GLYPH_FOLDERS,
-        ),
-    ];
-    let mut facts = Vec::new();
-    for (_, name, glyph) in rows {
-        let (row, so_far, last) = source_row(name, glyph);
+    let facts = STATUS_SOURCES.map(|id| {
+        let (row, so_far, last) = source_row(home_tile_name(id), tile_glyph(id));
         last_column.add_widget(&last);
         status.append(&row);
-        facts.push(FactWidgets { row, so_far, last });
-    }
+        FactWidgets {
+            id,
+            row,
+            so_far,
+            last,
+        }
+    });
 
     let (import_attention, import_attention_a11y) = labelled_button_dynamic();
     import_attention.add_css_class("sol-status-import");
@@ -3093,15 +3007,6 @@ fn make_pane() -> BuiltPane {
     pane.append(&page.box_);
     pane.append(&page.add_more.root);
 
-    let facts = [
-        facts.remove(0),
-        facts.remove(0),
-        facts.remove(0),
-        facts.remove(0),
-        facts.remove(0),
-        facts.remove(0),
-        facts.remove(0),
-    ];
     BuiltPane {
         root: pane,
         unpaired_setup_pane,
@@ -3303,22 +3208,12 @@ fn make_source_page(status: gtk::Box) -> Page {
     page_box.append(&home);
 
     let page_top = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    let glyphs = [
-        glyph_widget(GLYPH_SCREEN),
-        glyph_widget(GLYPH_TERMINAL),
-        glyph_widget(GLYPH_BROWSERS),
-        glyph_widget(GLYPH_OBSIDIAN),
-        glyph_widget(GLYPH_SCREENSHOTS),
-        glyph_widget(GLYPH_FOLDERS),
-        glyph_widget(GLYPH_CODING_AGENT),
-        glyph_widget(GLYPH_CODING_AGENT),
-        glyph_widget(GLYPH_IMPORT),
-        glyph_widget(add_more_page::catalog_icon_paths("mic")),
-    ];
-    for glyph in &glyphs {
+    let glyphs = HOME_TILES.map(|id| {
+        let glyph = glyph_widget(tile_glyph(id));
         glyph.set_visible(false);
-        page_top.append(glyph);
-    }
+        page_top.append(&glyph);
+        (id, glyph)
+    });
     let title = gtk::Label::new(None);
     title.add_css_class("sol-name");
     title.add_css_class("sol-display");
@@ -3808,36 +3703,12 @@ fn page_reason(id: TileId, word: StateWord, view: &View) -> (Option<String>, Opt
 }
 
 fn page_facts(id: TileId, file: &IntakeFile) -> (Option<String>, Option<String>) {
-    let total = match id {
-        TileId::Screen => shell_model::screen_so_far(file),
-        TileId::Audio => shell_model::audio_so_far(file),
-        TileId::Terminal => shell_model::terminal_so_far(file),
-        TileId::Browsers => shell_model::browsers_so_far(file),
-        TileId::Obsidian => shell_model::obsidian_so_far(file),
-        TileId::Screenshots => shell_model::screenshots_so_far(file),
-        TileId::Folders => shell_model::folders_so_far(file),
-        TileId::ClaudeCode | TileId::Codex => return (None, None),
-        TileId::Import => shell_model::imports_so_far(file),
+    let Some(total) = source_total(id, file) else {
+        return (None, None);
     };
-    let started = match file {
-        IntakeFile::Rows(rows) => match id {
-            TileId::Screen => rows.screen.started.as_deref(),
-            TileId::Audio => rows.audio.started.as_deref(),
-            TileId::Terminal => rows.terminal.started.as_deref(),
-            TileId::Browsers => rows.browsers.started.as_deref(),
-            TileId::Obsidian => rows.obsidian.started.as_deref(),
-            TileId::Screenshots => rows.screenshots.started.as_deref(),
-            TileId::Folders => rows.folders.started.as_deref(),
-            TileId::ClaudeCode | TileId::Codex => None,
-            TileId::Import => rows.imports.started.as_deref(),
-        },
-        IntakeFile::Missing | IntakeFile::Refused => None,
-    };
-    let last_raw = match file {
-        IntakeFile::Rows(rows) => counter_last(rows, id),
-        IntakeFile::Missing | IntakeFile::Refused => None,
-    };
-    let last = shell_model::source_last_now(file, last_raw);
+    let counter = source_counter(id, file);
+    let started = counter.and_then(|c| c.started.as_deref());
+    let last = shell_model::source_last_now(file, counter.and_then(|c| c.last.as_deref()));
     (
         shell_model::page_total_now(&total, started),
         shell_model::last_text(&last).map(str::to_owned),
@@ -4221,9 +4092,6 @@ fn wire_page_switch(state: &Rc<DeckState>) {
             return glib::Propagation::Proceed;
         }
         let which = match state_cb.selected.get() {
-            Some(SelectedPane::Tile(TileId::Screen)) => Some(OwnerSwitch::Screen),
-            Some(SelectedPane::Tile(TileId::Audio)) => Some(OwnerSwitch::Audio),
-            Some(SelectedPane::Tile(TileId::Terminal)) => Some(OwnerSwitch::Terminal),
             Some(SelectedPane::Tile(TileId::Screenshots)) => {
                 if on && !state_cb.ui.page.screenshots.can_start() {
                     return glib::Propagation::Stop;
@@ -4231,31 +4099,21 @@ fn wire_page_switch(state: &Rc<DeckState>) {
                 state_cb.ui.page.screenshots.set_on(on);
                 return glib::Propagation::Proceed;
             }
-            Some(SelectedPane::Tile(TileId::ClaudeCode)) => {
-                if !switch.is_sensitive() {
-                    return glib::Propagation::Proceed;
+            Some(SelectedPane::Tile(id)) => {
+                if let Some(agent) = AgentSessionId::from_tile(id) {
+                    if !switch.is_sensitive() {
+                        return glib::Propagation::Proceed;
+                    }
+                    if !on {
+                        crate::agent_sessions_page::dispatch_action(agent, "off");
+                        return glib::Propagation::Proceed;
+                    }
+                    painting.set(true);
+                    switch.set_active(false);
+                    painting.set(false);
+                    return glib::Propagation::Stop;
                 }
-                if !on {
-                    crate::agent_sessions_page::dispatch_action(AgentSessionId::ClaudeCode, "off");
-                    return glib::Propagation::Proceed;
-                }
-                painting.set(true);
-                switch.set_active(false);
-                painting.set(false);
-                return glib::Propagation::Stop;
-            }
-            Some(SelectedPane::Tile(TileId::Codex)) => {
-                if !switch.is_sensitive() {
-                    return glib::Propagation::Proceed;
-                }
-                if !on {
-                    crate::agent_sessions_page::dispatch_action(AgentSessionId::Codex, "off");
-                    return glib::Propagation::Proceed;
-                }
-                painting.set(true);
-                switch.set_active(false);
-                painting.set(false);
-                return glib::Propagation::Stop;
+                owner_switch(id)
             }
             _ => None,
         };
@@ -4994,14 +4852,7 @@ fn wire_browsers_discard(state: &Rc<DeckState>) {
     }
 }
 
-fn wire_agent_tile_switch(
-    switch: Option<&gtk::Switch>,
-    agent: AgentSessionId,
-    state: Rc<DeckState>,
-) {
-    let Some(switch) = switch else {
-        return;
-    };
+fn wire_agent_tile_switch(switch: &gtk::Switch, agent: AgentSessionId, state: Rc<DeckState>) {
     switch.connect_state_set(move |switch, on| {
         if state.ui.tile_painting.get() || !switch.is_sensitive() {
             return glib::Propagation::Proceed;
@@ -5018,10 +4869,7 @@ fn wire_agent_tile_switch(
     });
 }
 
-fn wire_switch(switch: Option<&gtk::Switch>, which: OwnerSwitch, state: Rc<DeckState>) {
-    let Some(switch) = switch else {
-        return;
-    };
+fn wire_switch(switch: &gtk::Switch, which: OwnerSwitch, state: Rc<DeckState>) {
     switch.connect_state_set(move |switch, on| {
         // A repaint is not an edit, and a switch already saving waits.
         if state.ui.tile_painting.get() || !switch.is_sensitive() {
@@ -5633,23 +5481,7 @@ fn any_local_source_active(view: &View) -> bool {
 }
 
 fn source_has_intake(id: TileId, file: &IntakeFile) -> bool {
-    match file {
-        IntakeFile::Rows(rows) => {
-            let counter = match id {
-                TileId::Screen => &rows.screen,
-                TileId::Audio => &rows.audio,
-                TileId::Terminal => &rows.terminal,
-                TileId::Browsers => &rows.browsers,
-                TileId::Obsidian => &rows.obsidian,
-                TileId::Screenshots => &rows.screenshots,
-                TileId::Folders => &rows.folders,
-                TileId::Import => &rows.imports,
-                TileId::ClaudeCode | TileId::Codex => return false,
-            };
-            counter.total > 0 || counter.last.is_some()
-        }
-        IntakeFile::Missing | IntakeFile::Refused => false,
-    }
+    source_counter(id, file).is_some_and(|c| c.total > 0 || c.last.is_some())
 }
 
 fn intake_has_any_rows(file: &IntakeFile) -> bool {
@@ -5786,31 +5618,14 @@ fn apply_view(state: &DeckState, view: &View) {
         .folders
         .update(snap.folders.as_ref(), &view.intake, confirmed);
     let starting_service = ui.start.borrow().is_starting(view.service);
-    let words = [
-        view.screen,
-        view.terminal,
-        view.browsers,
-        view.obsidian,
-        view.screenshots,
-        view.folders,
-        view.claude_code,
-        view.codex,
-        view.audio,
-    ];
-    let subs = tile_subs(view, starting_service);
-    for (tile, (word, sub)) in ui.tiles.iter().zip(words.into_iter().zip(subs)) {
-        let starting_tile = starting_service && view.service != ServiceReading::Answering;
-        let switch_on = match tile.id {
-            TileId::Screen => view.screen_on,
-            TileId::Audio => view.audio_on,
-            TileId::Terminal => view.terminal_on,
-            _ => false,
-        };
-        let word = if starting_tile {
+    for tile in ui.tiles.iter().filter(|tile| tile.id != TileId::Import) {
+        let switch_on = view.switch_on(tile.id);
+        let word = if starting_service {
             StateWord::Off
         } else {
-            view.service.source_word().unwrap_or(word)
+            view.source_word(tile.id)
         };
+        let sub = view.tile_sub(tile.id, starting_service);
         let elsewhere = tile.id == TileId::Obsidian
             && snap.reading == ServiceReading::Answering
             && snap.durable == "confirmed"
@@ -5820,7 +5635,7 @@ fn apply_view(state: &DeckState, view: &View) {
             tile.word
                 .set_text(&solstone_linux::shared_sources::heading(&snap.others));
             Some(elsewhere_sub(&snap.others[0]))
-        } else if starting_tile && switch_on {
+        } else if starting_service && switch_on == Some(true) {
             tile.word.set_text(text!("linux.copy.starting"));
             sub
         } else {
@@ -5855,24 +5670,13 @@ fn apply_view(state: &DeckState, view: &View) {
                 ui.tile_painting.set(true);
                 paint_switch(switch, status.enabled);
                 ui.tile_painting.set(false);
-            } else {
-                let on = match tile.id {
-                    TileId::Screen => view.screen_on,
-                    TileId::Audio => view.audio_on,
-                    TileId::Terminal => view.terminal_on,
-                    TileId::Browsers
-                    | TileId::Obsidian
-                    | TileId::Screenshots
-                    | TileId::Folders
-                    | TileId::ClaudeCode
-                    | TileId::Codex
-                    | TileId::Import => false,
-                };
-                if switch.is_active() != on && !switch.has_focus() && switch.is_sensitive() {
-                    ui.tile_painting.set(true);
-                    switch.set_active(on);
-                    ui.tile_painting.set(false);
-                }
+            } else if let Some(on) = switch_on
+                && !switch.has_focus()
+                && switch.is_sensitive()
+            {
+                ui.tile_painting.set(true);
+                paint_switch(switch, on);
+                ui.tile_painting.set(false);
             }
         }
     }
@@ -5901,18 +5705,10 @@ fn apply_view(state: &DeckState, view: &View) {
         );
         paint_import_tile(import_tile, &model);
     }
-    let ids = [
-        TileId::Audio,
-        TileId::Screen,
-        TileId::Terminal,
-        TileId::Browsers,
-        TileId::Obsidian,
-        TileId::Screenshots,
-        TileId::Folders,
-    ];
     let mut hidden = false;
     let mut any_fact_visible = false;
-    for (fact, id) in ui.facts.iter().zip(ids) {
+    for fact in &ui.facts {
+        let id = fact.id;
         let (so_far, last) = facts_for(id, &view.intake);
         if so_far.is_none() && (id != TileId::Terminal || view.terminal_visible) {
             hidden = true;
@@ -6071,20 +5867,13 @@ fn focus_import_pane(ui: &Rc<Ui>) {
 }
 
 fn facts_for(id: TileId, file: &IntakeFile) -> (Option<String>, Option<String>) {
-    let total = match id {
-        TileId::Screen => shell_model::screen_so_far(file),
-        TileId::Audio => shell_model::audio_so_far(file),
-        TileId::Terminal => shell_model::terminal_so_far(file),
-        TileId::Browsers => shell_model::browsers_so_far(file),
-        TileId::Obsidian => shell_model::obsidian_so_far(file),
-        TileId::Screenshots => shell_model::screenshots_so_far(file),
-        TileId::Folders => shell_model::folders_so_far(file),
-        TileId::ClaudeCode | TileId::Codex | TileId::Import => return (None, None),
+    if id == TileId::Import {
+        return (None, None);
+    }
+    let Some(total) = source_total(id, file) else {
+        return (None, None);
     };
-    let last_raw = match file {
-        IntakeFile::Rows(rows) => counter_last(rows, id),
-        IntakeFile::Missing | IntakeFile::Refused => None,
-    };
+    let last_raw = source_counter(id, file).and_then(|c| c.last.as_deref());
     let last = shell_model::source_last_now(file, last_raw);
     (
         shell_model::total_text(&total).map(str::to_owned),
@@ -6092,8 +5881,25 @@ fn facts_for(id: TileId, file: &IntakeFile) -> (Option<String>, Option<String>) 
     )
 }
 
-fn counter_last(rows: &IntakeRows, id: TileId) -> Option<&str> {
-    let counter = match id {
+fn source_total(id: TileId, file: &IntakeFile) -> Option<shell_model::ShownTotal> {
+    Some(match id {
+        TileId::Screen => shell_model::screen_so_far(file),
+        TileId::Audio => shell_model::audio_so_far(file),
+        TileId::Terminal => shell_model::terminal_so_far(file),
+        TileId::Browsers => shell_model::browsers_so_far(file),
+        TileId::Obsidian => shell_model::obsidian_so_far(file),
+        TileId::Screenshots => shell_model::screenshots_so_far(file),
+        TileId::Folders => shell_model::folders_so_far(file),
+        TileId::ClaudeCode | TileId::Codex => return None,
+        TileId::Import => shell_model::imports_so_far(file),
+    })
+}
+
+fn source_counter(id: TileId, file: &IntakeFile) -> Option<&source_intake::Counter> {
+    let IntakeFile::Rows(rows) = file else {
+        return None;
+    };
+    Some(match id {
         TileId::Screen => &rows.screen,
         TileId::Audio => &rows.audio,
         TileId::Terminal => &rows.terminal,
@@ -6103,8 +5909,7 @@ fn counter_last(rows: &IntakeRows, id: TileId) -> Option<&str> {
         TileId::Folders => &rows.folders,
         TileId::ClaudeCode | TileId::Codex => return None,
         TileId::Import => &rows.imports,
-    };
-    counter.last.as_deref()
+    })
 }
 
 fn set_fact(label: &gtk::Label, text: Option<&str>) {
@@ -6288,45 +6093,28 @@ fn build_add_more_input(
     config: &config::Config,
 ) -> AddMoreInput {
     let partition = compute_home_partition(state, view, snap, config);
-    let subs = tile_subs(view, state.ui.start.borrow().is_starting(view.service));
-    let mut raw_words = vec![
-        (
-            TileId::Audio,
-            view.audio,
-            subs[8].clone(),
-            Some(view.audio_on),
-        ),
-        (
-            TileId::Screen,
-            view.screen,
-            subs[0].clone(),
-            Some(view.screen_on),
-        ),
-    ];
-    if view.terminal_visible {
-        raw_words.push((
-            TileId::Terminal,
-            view.terminal,
-            subs[1].clone(),
-            Some(view.terminal_on),
-        ));
-    }
-    raw_words.extend([
-        (TileId::Browsers, view.browsers, subs[2].clone(), None),
-        (TileId::Obsidian, view.obsidian, subs[3].clone(), None),
-        (TileId::Screenshots, view.screenshots, subs[4].clone(), None),
-        (TileId::Folders, view.folders, subs[5].clone(), None),
-    ]);
-    if view
-        .agent_sessions
-        .claude_code
-        .is_visible(view.claude_code_error)
-    {
-        raw_words.push((TileId::ClaudeCode, view.claude_code, subs[6].clone(), None));
-    }
-    if view.agent_sessions.codex.is_visible(view.codex_error) {
-        raw_words.push((TileId::Codex, view.codex, subs[7].clone(), None));
-    }
+    let starting = state.ui.start.borrow().is_starting(view.service);
+    let ids = [
+        TileId::Audio,
+        TileId::Screen,
+        TileId::Terminal,
+        TileId::Browsers,
+        TileId::Obsidian,
+        TileId::Screenshots,
+        TileId::Folders,
+        TileId::ClaudeCode,
+        TileId::Codex,
+    ]
+    .into_iter()
+    .filter(|id| match id {
+        TileId::Terminal => view.terminal_visible,
+        TileId::ClaudeCode => view
+            .agent_sessions
+            .claude_code
+            .is_visible(view.claude_code_error),
+        TileId::Codex => view.agent_sessions.codex.is_visible(view.codex_error),
+        _ => true,
+    });
 
     let paired_confirmed = snap.reading == ServiceReading::Answering && snap.durable == "confirmed";
     let catalog_doc = state.catalog.borrow().doc.clone();
@@ -6345,10 +6133,11 @@ fn build_add_more_input(
     };
     let self_cid = catalog_doc.as_ref().and_then(|doc| doc.self_cid.clone());
 
-    let local_sources = raw_words
-        .into_iter()
-        .map(|(id, raw_word, sub, switch_on)| {
-            let word = view.service.source_word().unwrap_or(raw_word);
+    let local_sources = ids
+        .map(|id| {
+            let word = view.source_word(id);
+            let sub = view.tile_sub(id, starting);
+            let switch_on = view.switch_on(id);
             let active = if id == TileId::Screen {
                 screen_active(view)
             } else if id == TileId::Audio {
@@ -6499,7 +6288,7 @@ fn paint_quiet_fold(
     ui.quiet_chevron_open.set_visible(expanded);
     ui.quiet_rows.set_visible(expanded);
 
-    let subs = tile_subs(view, ui.start.borrow().is_starting(view.service));
+    let starting = ui.start.borrow().is_starting(view.service);
     let selected_tile = match state.selected.get() {
         Some(SelectedPane::Tile(id)) if partition.quiet.contains(&id) => Some(id),
         _ => None,
@@ -6509,19 +6298,8 @@ fn paint_quiet_fold(
         .iter()
         .copied()
         .map(|id| {
-            let (raw_word, sub) = match id {
-                TileId::Screen => (view.screen, subs[0].clone()),
-                TileId::Audio => (view.audio, subs[8].clone()),
-                TileId::Terminal => (view.terminal, subs[1].clone()),
-                TileId::Browsers => (view.browsers, subs[2].clone()),
-                TileId::Obsidian => (view.obsidian, subs[3].clone()),
-                TileId::Screenshots => (view.screenshots, subs[4].clone()),
-                TileId::Folders => (view.folders, subs[5].clone()),
-                TileId::ClaudeCode => (view.claude_code, subs[6].clone()),
-                TileId::Codex => (view.codex, subs[7].clone()),
-                TileId::Import => (StateWord::Off, None),
-            };
-            (id, view.service.source_word().unwrap_or(raw_word), sub)
+            let word = view.source_word(id);
+            (id, word, view.tile_sub(id, starting))
         })
         .collect();
     let key = QuietRenderKey {
@@ -9903,34 +9681,7 @@ fn paint_pairing(
 
 fn waiting_target_label_and_glyph(target: WaitingSourceTarget) -> (&'static str, &'static str) {
     match target {
-        WaitingSourceTarget::Tile(TileId::Screen) => (text!("linux.window.screen"), GLYPH_SCREEN),
-        WaitingSourceTarget::Tile(TileId::Audio) => (
-            text!("linux.copy.audio"),
-            add_more_page::catalog_icon_paths("mic"),
-        ),
-        WaitingSourceTarget::Tile(TileId::Terminal) => {
-            (text!("linux.window.terminal"), GLYPH_TERMINAL)
-        }
-        WaitingSourceTarget::Tile(TileId::Browsers) => {
-            (text!("linux.window.browsers"), GLYPH_BROWSERS)
-        }
-        WaitingSourceTarget::Tile(TileId::Obsidian) => {
-            (text!("linux.window.obsidian"), GLYPH_OBSIDIAN)
-        }
-        WaitingSourceTarget::Tile(TileId::Screenshots) => {
-            (solstone_linux::copy::screenshots::s1(), GLYPH_SCREENSHOTS)
-        }
-        WaitingSourceTarget::Tile(TileId::Folders) => {
-            (solstone_linux::copy::folders::label(), GLYPH_FOLDERS)
-        }
-        WaitingSourceTarget::Tile(TileId::ClaudeCode) => (
-            AgentSessionId::ClaudeCode.display_name(),
-            GLYPH_CODING_AGENT,
-        ),
-        WaitingSourceTarget::Tile(TileId::Codex) => {
-            (AgentSessionId::Codex.display_name(), GLYPH_CODING_AGENT)
-        }
-        WaitingSourceTarget::Tile(TileId::Import) => (text!("linux.window.import"), GLYPH_IMPORT),
+        WaitingSourceTarget::Tile(id) => (home_tile_name(id), tile_glyph(id)),
         #[cfg(feature = "glow")]
         WaitingSourceTarget::Glow => (
             text!("linux.glow.name"),
@@ -10226,77 +9977,76 @@ fn agent_session_tile_sub(
     None
 }
 
-fn tile_subs(view: &View, starting_service: bool) -> [Option<String>; 9] {
-    if view.service != ServiceReading::Answering {
-        if starting_service {
-            return [
-                Some(text!("linux.addmore.localscreendesc").to_owned()),
-                None,
-                None,
-                None,
-                None,
-                None,
-                None,
-                None,
-                Some(
-                    if view.live_activity_only {
-                        text!("linux.window.audioactivityonly")
-                    } else {
-                        text!("linux.window.audioinputs")
-                    }
-                    .to_owned(),
-                ),
-            ];
-        }
-        return std::array::from_fn(|_| None);
+impl View {
+    fn switch_on(&self, id: TileId) -> Option<bool> {
+        owner_switch(id).map(|which| owner_switch_value(self, which))
     }
-    let mut screen = shell_model::screen_sub_label(view.screen_sub)
-        .map(str::to_owned)
-        .or_else(|| {
-            (view.screen == StateWord::Off)
-                .then(|| text!("linux.addmore.localscreendesc").to_owned())
-        });
-    if view.screen_sub == ScreenSub::SharingNotAllowed
-        && let Some(note) = screen_still_on_note(view.audio_available, view.activity_running)
-    {
-        screen = Some(format!("{} {note}", screen.unwrap_or_default()));
+
+    fn source_word(&self, id: TileId) -> StateWord {
+        self.service.source_word().unwrap_or(match id {
+            TileId::Screen => self.screen,
+            TileId::Audio => self.audio,
+            TileId::Terminal => self.terminal,
+            TileId::Browsers => self.browsers,
+            TileId::Obsidian => self.obsidian,
+            TileId::Screenshots => self.screenshots,
+            TileId::Folders => self.folders,
+            TileId::ClaudeCode => self.claude_code,
+            TileId::Codex => self.codex,
+            TileId::Import => StateWord::Off,
+        })
     }
-    let terminal = view.terminal_reason.map(str::to_owned);
-    let browsers = view
-        .browsers_reason
-        .map(str::to_owned)
-        .or_else(|| view.browsers_sub.clone());
-    let obsidian = if view.obsidian == StateWord::NeedsAttention {
-        obsidian_attention_sub(view.obsidian_attention).map(str::to_owned)
-    } else {
-        None
-    };
-    let screenshots = view.screenshots_sub.clone();
-    let folders = view.folders_sub.clone();
-    let claude_code = agent_session_tile_sub(
-        view.agent_sessions.claude_code,
-        view.claude_code,
-        view.claude_code_busy,
-    );
-    let codex = agent_session_tile_sub(view.agent_sessions.codex, view.codex, view.codex_busy);
-    [
-        screen,
-        terminal,
-        browsers,
-        obsidian,
-        screenshots,
-        folders,
-        claude_code,
-        codex,
-        Some(
-            if view.live_activity_only {
-                text!("linux.window.audioactivityonly")
-            } else {
-                text!("linux.window.audioinputs")
+
+    fn tile_sub(&self, id: TileId, starting: bool) -> Option<String> {
+        let answering = self.service == ServiceReading::Answering;
+        match id {
+            _ if !answering && !starting => None,
+            TileId::Audio => Some(
+                if self.live_activity_only {
+                    text!("linux.window.audioactivityonly")
+                } else {
+                    text!("linux.window.audioinputs")
+                }
+                .to_owned(),
+            ),
+            TileId::Screen if !answering => Some(text!("linux.addmore.localscreendesc").to_owned()),
+            _ if !answering => None,
+            TileId::Screen => {
+                let mut sub = shell_model::screen_sub_label(self.screen_sub)
+                    .map(str::to_owned)
+                    .or_else(|| {
+                        (self.screen == StateWord::Off)
+                            .then(|| text!("linux.addmore.localscreendesc").to_owned())
+                    });
+                if self.screen_sub == ScreenSub::SharingNotAllowed
+                    && let Some(note) =
+                        screen_still_on_note(self.audio_available, self.activity_running)
+                {
+                    sub = Some(format!("{} {note}", sub.unwrap_or_default()));
+                }
+                sub
             }
-            .to_owned(),
-        ),
-    ]
+            TileId::Terminal => self.terminal_reason.map(str::to_owned),
+            TileId::Browsers => self
+                .browsers_reason
+                .map(str::to_owned)
+                .or_else(|| self.browsers_sub.clone()),
+            TileId::Obsidian if self.obsidian == StateWord::NeedsAttention => {
+                obsidian_attention_sub(self.obsidian_attention).map(str::to_owned)
+            }
+            TileId::Screenshots => self.screenshots_sub.clone(),
+            TileId::Folders => self.folders_sub.clone(),
+            TileId::ClaudeCode => agent_session_tile_sub(
+                self.agent_sessions.claude_code,
+                self.claude_code,
+                self.claude_code_busy,
+            ),
+            TileId::Codex => {
+                agent_session_tile_sub(self.agent_sessions.codex, self.codex, self.codex_busy)
+            }
+            TileId::Obsidian | TileId::Import => None,
+        }
+    }
 }
 
 fn obsidian_attention_sub(
@@ -11383,6 +11133,7 @@ mod tests {
     use super::*;
     use solstone_linux::copy::CopyKey;
     use solstone_linux::service::ServicePresence;
+    use solstone_linux::source_intake::IntakeRows;
 
     #[test]
     fn audio_just_turned_on_reads_checking_until_it_is_ready_or_out_of_time() {
@@ -13014,27 +12765,8 @@ mod tests {
         assert!(!is_authoritatively_unpaired(&unavailable, &starting, true));
     }
 
-    #[test]
-    fn unpaired_pane_lead_and_pause_and_tile_subs_follow_normalization_rules() {
-        // Two-door setup pane shows only when authoritatively unpaired, 0 waiting, and pill not clicked.
-        assert!(should_show_unpaired_setup_pane(true, false, false));
-        assert!(!should_show_unpaired_setup_pane(true, true, false));
-        assert!(!should_show_unpaired_setup_pane(true, false, true));
-        assert!(!should_show_unpaired_setup_pane(false, false, false));
-
-        // 0 memories waiting falls back to "on this device", never "0 memories waiting".
-        assert_eq!(
-            unpaired_lead_label(true, false, &welcome::Waiting::Count(0)),
-            text!("linux.welcome.here")
-        );
-        assert!(unpaired_lead_label(true, false, &welcome::Waiting::Count(2)).contains('2'));
-        assert_eq!(
-            unpaired_lead_label(true, false, &welcome::Waiting::Unknown),
-            text!("linux.welcome.local")
-        );
-
-        // Pause stays hidden when all 9 local sources are off, and shows if ANY single source is on.
-        let blank_view = || View {
+    fn blank_view() -> View {
+        View {
             service: ServiceReading::Answering,
             screen_on: false,
             audio_on: false,
@@ -13098,18 +12830,149 @@ mod tests {
             start_paused: false,
             segment_interval: 300,
             journal_notice_alerts: None,
+        }
+    }
+
+    #[test]
+    fn source_controls_and_status_follow_identity_in_any_order() {
+        use StateWord::*;
+        use TileId::*;
+        let mut v = blank_view();
+        v.audio_on = true;
+        v.screen = Off;
+        v.audio = Checking;
+        v.terminal = Paused;
+        v.terminal_reason = Some("term");
+        v.browsers = ReadyToSetUp;
+        v.browsers_reason = Some("browser");
+        v.obsidian = NeedsAttention;
+        v.obsidian_attention = Some(solstone_linux::obsidian::Attention::Storage);
+        v.screenshots = On;
+        v.screenshots_sub = Some("shots".into());
+        v.folders = SettingUp;
+        v.folders_sub = Some("files".into());
+        v.claude_code = On;
+        v.claude_code_busy = true;
+        v.codex = SettingUp;
+        v.agent_sessions.codex.pending = 3;
+        let pending = shell_model::agent_session_waiting_label(3);
+        for (id, word, sub, target) in [
+            (Codex, SettingUp, pending.as_str(), None),
+            (Folders, SettingUp, "files", None),
+            (
+                Audio,
+                Checking,
+                text!("linux.window.audioinputs"),
+                Some(OwnerSwitch::Audio),
+            ),
+            (
+                Obsidian,
+                NeedsAttention,
+                solstone_linux::copy::obsidian_attention_storage(),
+                None,
+            ),
+            (Terminal, Paused, "term", Some(OwnerSwitch::Terminal)),
+            (Screenshots, On, "shots", None),
+            (ClaudeCode, On, text!("linux.agents.checking"), None),
+            (
+                Screen,
+                Off,
+                text!("linux.addmore.localscreendesc"),
+                Some(OwnerSwitch::Screen),
+            ),
+            (Browsers, ReadyToSetUp, "browser", None),
+        ] {
+            assert_eq!(owner_switch(id), target, "{id:?}");
+            assert_eq!(v.switch_on(id), target.map(|_| id == Audio));
+            assert_eq!(v.source_word(id), word, "{id:?}");
+            assert_eq!(v.tile_sub(id, false).as_deref(), Some(sub), "{id:?}");
+        }
+        assert_eq!(owner_switch(Import), None);
+        assert_eq!(v.tile_sub(Import, false), None);
+        v.service = ServiceReading::Unavailable;
+        for id in HOME_TILES {
+            assert_eq!(v.source_word(id), Unavailable);
+            assert_eq!(v.tile_sub(id, false), None);
+            assert_eq!(v.tile_sub(id, true).is_some(), matches!(id, Screen | Audio));
+        }
+    }
+
+    #[test]
+    fn source_counters_keep_each_rows_own_history() {
+        use TileId::*;
+        let counter = |total| source_intake::Counter {
+            total,
+            started: None,
+            last: None,
         };
+        let file = IntakeFile::Rows(Box::new(IntakeRows {
+            screen: counter(1),
+            audio: counter(2),
+            terminal: counter(3),
+            browsers: counter(4),
+            obsidian: counter(5),
+            screenshots: counter(6),
+            folders: counter(7),
+            imports: counter(8),
+        }));
+        for (id, total) in [
+            (Import, 8),
+            (Folders, 7),
+            (Terminal, 3),
+            (Obsidian, 5),
+            (Screen, 1),
+            (Screenshots, 6),
+            (Audio, 2),
+            (Browsers, 4),
+        ] {
+            assert_eq!(source_counter(id, &file).unwrap().total, total);
+        }
+        assert_eq!(facts_for(Import, &file), (None, None));
+        for agent in [ClaudeCode, Codex] {
+            assert!(source_counter(agent, &file).is_none());
+        }
+        assert_ne!(
+            facts_for(Audio, &IntakeFile::Missing),
+            facts_for(Audio, &IntakeFile::Refused)
+        );
+    }
+
+    #[test]
+    fn unpaired_pane_lead_and_pause_and_tile_subs_follow_normalization_rules() {
+        // Two-door setup pane shows only when authoritatively unpaired, 0 waiting, and pill not clicked.
+        assert!(should_show_unpaired_setup_pane(true, false, false));
+        assert!(!should_show_unpaired_setup_pane(true, true, false));
+        assert!(!should_show_unpaired_setup_pane(true, false, true));
+        assert!(!should_show_unpaired_setup_pane(false, false, false));
+
+        // 0 memories waiting falls back to "on this device", never "0 memories waiting".
+        assert_eq!(
+            unpaired_lead_label(true, false, &welcome::Waiting::Count(0)),
+            text!("linux.welcome.here")
+        );
+        assert!(unpaired_lead_label(true, false, &welcome::Waiting::Count(2)).contains('2'));
+        assert_eq!(
+            unpaired_lead_label(true, false, &welcome::Waiting::Unknown),
+            text!("linux.welcome.local")
+        );
+
+        // Pause stays hidden when all 9 local sources are off, and shows if ANY single source is on.
         let view = blank_view();
         assert!(!any_local_source_active(&view));
 
         // Tile subs never use "turn it on any time.", and Screen/Audio show descriptions.
-        let subs = tile_subs(&view, false);
         assert_eq!(
-            subs[0].as_deref(),
+            view.tile_sub(TileId::Screen, false).as_deref(),
             Some(text!("linux.addmore.localscreendesc"))
         );
-        assert_eq!(subs[8].as_deref(), Some(text!("linux.window.audioinputs")));
-        for sub in subs.iter().flatten() {
+        assert_eq!(
+            view.tile_sub(TileId::Audio, false).as_deref(),
+            Some(text!("linux.window.audioinputs"))
+        );
+        for sub in HOME_TILES
+            .into_iter()
+            .filter_map(|id| view.tile_sub(id, false))
+        {
             assert_ne!(sub, text!("linux.window.offsub"));
         }
 
@@ -13131,7 +12994,7 @@ mod tests {
             assert!(any_local_source_active(&v), "source index {toggle}");
         }
 
-        // Source intake check includes Folders (7th fact row).
+        // Source intake includes Folders.
         let empty = solstone_linux::source_intake::Counter {
             total: 0,
             started: None,
