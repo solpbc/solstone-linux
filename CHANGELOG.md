@@ -9,6 +9,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 - your journal can fill the screen, with a close button always in view. press F11 to start, and F11 again to go back to a window.
 - new keys: Ctrl+W closes the window in front, and Ctrl+0 brings home to the front. with an up-to-date journal, Ctrl+1 to Ctrl+9 open its views in the order of its menu.
+- after sunset, home now has a night sky with stars, and later in the night an aurora.
 
 ### Changed
 
@@ -19,6 +20,9 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ### Fixed
 
+- when you remove this computer in your journal, home now says "pair again", and you can pair it right there with a new link from your journal. before, home still said "connected".
+- sometimes home closed by itself just as it opened. it no longer does.
+- in light mode, the text on home's background is easier to read late in the evening. in dark mode, the icons on home's tiles now show from the start.
 - in settings, when the app can't tell which window is in front, "unavailable" now appears in your language.
 - security fix. if the solstone app stopped unexpectedly while your journal window stayed open, another program on your computer could have received a request meant for your journal. where linux allows it, the window now reserves its local address as long as the page is in memory.
 - when you close your journal window and open it again, you can pick up where you left off, including what you were typing. this works with an up-to-date journal while the app can keep the page in memory.
