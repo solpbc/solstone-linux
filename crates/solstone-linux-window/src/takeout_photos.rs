@@ -1972,7 +1972,11 @@ impl TakeoutPhotosWidget {
                 lbl.add_css_class("sol-quiet");
                 inner.append(&lbl);
             }
-            expander.set_child(Some(&inner));
+            // GTK tries to focus a collapsed expander's detached child
+            // when tabbing past it. Attach the notes only while expanded.
+            expander.connect_expanded_notify(move |e| {
+                e.set_child(e.is_expanded().then_some(&inner));
+            });
             card.append(&expander);
         }
 

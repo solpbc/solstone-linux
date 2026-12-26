@@ -831,12 +831,11 @@ impl AddMorePage {
     }
 
     fn build_local_row(&self, row: &AddMoreLocalRow) -> gtk::Widget {
-        let container = gtk::Box::builder()
-            .orientation(gtk::Orientation::Horizontal)
-            .spacing(10)
-            .accessible_role(gtk::AccessibleRole::Button)
-            .focusable(true)
-            .build();
+        let container: crate::deck::Card = glib::Object::new();
+        if let Some(layout) = container.layout_manager().and_downcast::<gtk::BoxLayout>() {
+            layout.set_orientation(gtk::Orientation::Horizontal);
+            layout.set_spacing(10);
+        }
         container.add_css_class("sol-addmore-row");
         container.set_hexpand(true);
 
@@ -945,31 +944,19 @@ impl AddMorePage {
         }
 
         let id = row.id;
-        let callbacks_click = Rc::clone(&self.callbacks);
-        let click = gtk::GestureClick::new();
-        click.connect_released(move |_, _, _, _| {
-            if let Some(cb) = callbacks_click.borrow().as_ref() {
+        let callbacks = Rc::clone(&self.callbacks);
+        container.connect_activated(move |_| {
+            if let Some(cb) = callbacks.borrow().as_ref() {
                 (cb.on_open_local)(id);
             }
         });
-        container.add_controller(click);
-
-        let callbacks_key = Rc::clone(&self.callbacks);
-        let keys = gtk::EventControllerKey::new();
-        keys.connect_key_pressed(move |_, key, _, _| {
-            if matches!(
-                key,
-                gtk::gdk::Key::Return | gtk::gdk::Key::KP_Enter | gtk::gdk::Key::space
-            ) {
-                if let Some(cb) = callbacks_key.borrow().as_ref() {
-                    (cb.on_open_local)(id);
-                }
-                glib::Propagation::Stop
-            } else {
-                glib::Propagation::Proceed
+        let click = gtk::GestureClick::new();
+        click.connect_released(move |gesture, _, _, _| {
+            if let Some(card) = gesture.widget().and_downcast::<crate::deck::Card>() {
+                card.activate_card();
             }
         });
-        container.add_controller(keys);
+        container.add_controller(click);
 
         container.upcast()
     }

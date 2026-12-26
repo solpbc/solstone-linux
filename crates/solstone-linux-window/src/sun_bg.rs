@@ -271,7 +271,6 @@ pub fn attach(window: &gtk::ApplicationWindow) -> Chrome {
     shelf.set_margin_start(INSET);
     shelf.set_margin_top(INSET);
     shelf.set_margin_bottom(INSET);
-    shelf.set_can_focus(false);
 
     let body = gtk::Box::new(gtk::Orientation::Vertical, 12);
     body.set_halign(gtk::Align::Fill);

@@ -24,6 +24,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 - sometimes home closed by itself just as it opened. it no longer does.
 - in light mode, the text on home's background is easier to read late in the evening. in dark mode, the icons on home's tiles now show from the start.
 - in settings, when the app can't tell which window is in front, "unavailable" now appears in your language.
+- you can now use the tab key to reach the controls in the side pane and the menu on the left. before, the keyboard skipped both.
 - security fix. if the solstone app stopped unexpectedly while your journal window stayed open, another program on your computer could have received a request meant for your journal. where linux allows it, the window now reserves its local address as long as the page is in memory.
 - when you close your journal window and open it again, you can pick up where you left off, including what you were typing. this works with an up-to-date journal while the app can keep the page in memory.
 

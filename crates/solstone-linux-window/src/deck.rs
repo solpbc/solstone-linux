@@ -39,7 +39,7 @@ use crate::sun_bg::{self, Chrome};
 mod card;
 mod home_tiles;
 
-use card::Card;
+pub(crate) use card::Card;
 
 const PANE_WIDTH: i32 = 360;
 /// Space between the deck and the pane's hairline. The shelf inset stays 8 px.
@@ -1042,7 +1042,6 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
     let status_home = gtk::Button::with_label(text!("linux.window.home"));
     status_home.set_halign(gtk::Align::Start);
     status_home.add_css_class("flat");
-    status_home.connect_clicked(|_| show_home());
     built.page.status.prepend(&status_home);
     let home_setup = welcome::primary_journal_actions();
     home_setup.add_css_class("sol-sky");
@@ -1119,7 +1118,6 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         shelf: chrome.shelf.clone(),
         body: chrome.body.clone(),
         deck_column: column,
-        deck_content,
         grid: grid.clone(),
         discovery_card,
         discovery_body,
@@ -1153,6 +1151,7 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         greet_actions,
         greet,
         pause_line,
+        status_button: pill.clone(),
         pill_mark,
         pill_label,
         pause_button,
@@ -1518,6 +1517,9 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
                 }
             }
         });
+        let state_status = Rc::clone(&state);
+        ui.status_home
+            .connect_clicked(move |_| close_pane(&state_status, true));
         let state_close_btn = Rc::clone(&state);
         ui.page
             .close
@@ -2221,7 +2223,6 @@ struct Ui {
     shelf: gtk::Box,
     body: gtk::Box,
     deck_column: gtk::Box,
-    deck_content: gtk::Box,
     grid: gtk::Grid,
     discovery_card: gtk::Box,
     discovery_body: gtk::Label,
@@ -2255,6 +2256,7 @@ struct Ui {
     greet_actions: gtk::Box,
     greet: gtk::Label,
     pause_line: gtk::Label,
+    status_button: gtk::Button,
     pill_mark: gtk::DrawingArea,
     pill_label: gtk::Label,
     pause_button: gtk::MenuButton,
@@ -5187,6 +5189,8 @@ fn open_tile(state: &Rc<DeckState>, id: TileId) {
     apply_layout(state);
     if id == TileId::Import {
         focus_import_pane(&state.ui);
+    } else {
+        state.ui.page.home.grab_focus();
     }
 }
 
@@ -5261,7 +5265,9 @@ fn close_pane(state: &Rc<DeckState>, restore_focus: bool) {
                 state.ui.add_more.grab_focus();
             }
         }
-        None => {}
+        None => {
+            state.ui.status_button.grab_focus();
+        }
     }
 }
 
@@ -6696,7 +6702,10 @@ fn apply_layout_with_config(state: &Rc<DeckState>, config: &config::Config) {
     let row = state.row.get();
     let home = row == ShelfRow::Home;
     let computer = row == ShelfRow::Computer;
-    ui.deck_column.set_visible(home);
+    // At phone width the open page covers the whole column, including the
+    // status button and journal link. Keep those out of the Tab order too.
+    ui.deck_column
+        .set_visible(home && !(phone && state.page_open.get()));
     let journal = row == ShelfRow::Journal;
     ui.other_box.set_visible(journal);
     ui.journal_slot.set_visible(journal);
@@ -6758,9 +6767,6 @@ fn apply_layout_with_config(state: &Rc<DeckState>, config: &config::Config) {
     }
     ui.status_home.set_visible(phone);
     ui.home_setup.set_visible(show_compact_setup);
-    // At Phone width, hide the entire deck content (grid + discovery card + quiet fold)
-    // behind an open pane so nothing bleeds beneath.
-    ui.deck_content.set_visible(home && !(phone && page_open));
     ui.pane.set_visible(pane_open && home);
     if pane_open && !phone {
         ui.pane.set_halign(gtk::Align::End);
@@ -9292,7 +9298,6 @@ fn place_pane(body: &gtk::Box, pane: &gtk::Box) {
     if let Some(shelf) = &shelf {
         overlay.remove_overlay(shelf);
     }
-    pane.set_can_focus(false);
     pane.set_hexpand(false);
     pane.set_vexpand(true);
     pane.set_halign(gtk::Align::End);
