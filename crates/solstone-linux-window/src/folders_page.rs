@@ -2329,6 +2329,8 @@ impl FoldersSection {
             {
                 self.span_radios[idx].set_active(true);
             }
+            self.chooser_note
+                .set_visible(!setting_up || !folder.returning);
             self.chooser_note.set_text(if setting_up {
                 copy::nothing_until_confirm()
             } else {

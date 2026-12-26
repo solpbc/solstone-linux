@@ -9,6 +9,10 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 - if your system language is Indonesian, the solstone app and its terminal commands now show in Indonesian.
 
+### Fixed
+
+- when you set up a folder again, you no longer see the message that nothing comes in until you confirm. files you already approved can still reach your journal.
+
 ## [2.0.82] - 2026-12-26
 
 ### Added
