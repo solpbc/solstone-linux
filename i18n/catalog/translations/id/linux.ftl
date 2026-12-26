@@ -434,6 +434,8 @@ linux.copy.mark = tanda
 
 linux.copy.markunavailable = tanda tidak tersedia
 
+linux.copy.markunavailablesecond = tidak tersedia
+
 linux.copy.moveit = pindahkan
 
 linux.copy.movesolstonetmux = pindahkan solstone for { $literal1 } ke sini?
@@ -2708,6 +2710,8 @@ linux.window.audioinputs = mikrofon dan suara komputer
 
 linux.window.audiounavailable = periksa pengaturan suara Anda, lalu nonaktifkan audio dan aktifkan kembali.
 
+linux.window.available = tersedia
+
 linux.window.brightharbor = bright · harbor
 
 linux.window.browserdiscard = buang halaman browser yang menunggu
@@ -2745,6 +2749,8 @@ linux.window.connected = terhubung
 linux.window.connection = koneksi
 
 linux.window.everythinginyourjournal = semuanya ada di jurnal Anda
+
+linux.window.exitfullscreen = keluar dari layar penuh
 
 linux.window.files = file
 
@@ -3349,7 +3355,3 @@ linux.window.wontstartatlogin = aplikasi solstone tidak akan dimulai saat Anda m
 linux.window.yourjournal = jurnal Anda
 
 linux.window.yourjournal.vc43fd4d5 = jurnal · Anda
-
-linux.copy.markunavailablesecond = tidak tersedia
-
-linux.window.available = tersedia
