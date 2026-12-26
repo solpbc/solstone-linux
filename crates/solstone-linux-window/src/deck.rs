@@ -9986,8 +9986,10 @@ fn paint_waiting_section(state: &DeckState, view: &View) {
 
 fn held_source_label(slug: &str) -> &'static str {
     match slug {
+        "audio" => text!("linux.copy.audio"),
         "terminal" => text!("linux.window.terminal"),
         "browsers" => text!("linux.window.browsers"),
+        // Desktop activity is part of screen.
         _ => text!("linux.window.screen"),
     }
 }
@@ -12897,6 +12899,19 @@ mod tests {
         assert!(replay(&start, true));
         assert!(!replay(&start, true));
         assert_eq!(sent.take(), vec![(OwnerSwitch::Audio, false); 6]);
+    }
+
+    #[test]
+    fn held_items_are_named_for_their_source() {
+        for (slug, label) in [
+            ("screen", text!("linux.window.screen")),
+            ("audio", text!("linux.copy.audio")),
+            ("activity", text!("linux.window.screen")),
+            ("terminal", text!("linux.window.terminal")),
+            ("browsers", text!("linux.window.browsers")),
+        ] {
+            assert_eq!(held_source_label(slug), label);
+        }
     }
 
     #[test]

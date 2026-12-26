@@ -14,6 +14,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 - if you turned screen, audio or terminal on while the solstone app was still starting, then turned it off, it could come back on by itself. now it stays off.
 - if a file's name has characters that can't be read as text, choosing it could add a different file with a similar name, or nothing. now the app adds the file you chose.
 - when you set up a folder again, you no longer see the message that nothing comes in until you confirm. files you already approved can still reach your journal.
+- when audio alone couldn't be added to your journal, technical details called it "screen", even when you went to remove it. now it says "audio".
 
 ## [2.0.82] - 2026-12-26
 
