@@ -5,6 +5,10 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- if your system language is Indonesian, the solstone app and its terminal commands now show in Indonesian.
+
 ## [2.0.82] - 2026-12-26
 
 ### Added

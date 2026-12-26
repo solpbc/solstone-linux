@@ -224,7 +224,12 @@ pub const fn __assert_message_contract(id: &str, supplied: &[&str]) {
 
 fn parse_locale(value: &str) -> Option<LanguageIdentifier> {
     let base = value.split(['.', '@']).next()?.trim();
-    base.replace('_', "-").parse().ok()
+    let mut tag: LanguageIdentifier = base.replace('_', "-").parse().ok()?;
+    // Indonesian is `in` in older Java, Android and system settings.
+    if tag.language.as_str() == "in" {
+        tag.language = "id".parse().ok()?;
+    }
+    Some(tag)
 }
 
 fn preferred_languages(
@@ -526,9 +531,27 @@ mod tests {
     }
 
     #[test]
+    fn indonesian_and_its_old_code_read_indonesian_and_malay_does_not() {
+        for (language_list, lang, expected) in [
+            (None, "id_ID.UTF-8", "id"),
+            (None, "id.UTF-8", "id"),
+            (None, "in_ID.UTF-8", "id"),
+            (None, "ms_MY.UTF-8", "en-US"),
+            (Some("ms_MY:id_ID:en"), "ms_MY.UTF-8", "id"),
+        ] {
+            let preferences = preferred_languages(language_list, None, None, Some(lang));
+            assert_eq!(
+                negotiate(&preferences, SUPPORTED_LOCALES),
+                expected,
+                "{language_list:?} {lang}"
+            );
+        }
+    }
+
+    #[test]
     fn omits_bidi_isolation_marks_for_ltr_locales_and_keeps_them_for_rtl() {
         for ltr in [
-            "en-US", "es-419", "de", "it", "te", "th", "hi", "my", "zh-Hans", "fr", "pt-BR",
+            "en-US", "es-419", "de", "it", "te", "th", "hi", "my", "zh-Hans", "fr", "pt-BR", "id",
         ] {
             assert!(!is_rtl_locale(ltr), "expected LTR for {ltr}");
         }
