@@ -2577,7 +2577,10 @@ impl Engine {
         let sealed_waiting = match state {
             State::Checking if attention.is_some() || capability == Some(false) => 0,
             State::Checking | State::On | State::Paused => self.sealed_files(),
-            State::Off | State::WaitingForJournalUpdate | State::Confirm | State::NeedsAttention => 0,
+            State::Off
+            | State::WaitingForJournalUpdate
+            | State::Confirm
+            | State::NeedsAttention => 0,
         };
         Status {
             state,
