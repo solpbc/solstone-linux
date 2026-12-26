@@ -971,10 +971,16 @@ impl<T: Transport> Worker<T> {
         let recorded = self
             .with_engine(move |engine| engine.record_answer(&delivery, answer))
             .await;
-        if let Some(Err(error)) = recorded {
-            tracing::warn!(%error, "Couldn't record an Obsidian delivery");
+        // Only a recorded answer has moved on: a failed delete would offer the same
+        // file straight back.
+        match recorded {
+            Some(Ok(())) => matches!(answer, Answer::Delivered | Answer::Invalid),
+            Some(Err(error)) => {
+                tracing::warn!(%error, "Couldn't record an Obsidian delivery");
+                false
+            }
+            None => false,
         }
-        matches!(answer, Answer::Delivered | Answer::Invalid)
     }
 }
 
@@ -1809,6 +1815,39 @@ mod tests {
         f.worker.step().await;
         assert!(f.journal.delivered.lock().unwrap().is_empty());
         assert_eq!(state(&f).status.waiting, 0);
+    }
+
+    #[tokio::test]
+    async fn a_delivered_file_that_cant_be_removed_waits_for_the_next_look() {
+        let mut f = fixture();
+        write_note(&f.vault, "a.md", "one", T0 - 7_200_000);
+        f.paused.send(snapshot(true)).unwrap();
+        turn_on(&mut f).await;
+        *f.journal.current_capability.lock().unwrap() = Some(Capability::NotListed);
+        f.worker.capability.clear();
+        f.paused.send(snapshot(false)).unwrap();
+        f.worker.step().await;
+        let engine = f.worker.engine.as_ref().unwrap();
+        let waiting = engine.next_delivery().unwrap().path;
+
+        // A folder in its place can't be removed as a file.
+        let parked = f._temp.path().join("parked");
+        fs::rename(&waiting, &parked).unwrap();
+        fs::create_dir(&waiting).unwrap();
+        *f.journal.current_capability.lock().unwrap() = Some(Capability::Supported);
+        f.worker.capability.clear();
+        f.worker.next_scan.defer(Duration::from_secs(3600));
+        assert!(!f.worker.step().await, "it isn't offered again at once");
+        assert_eq!(f.journal.delivered.lock().unwrap().len(), 1);
+        assert_eq!(state(&f).status.waiting, 1);
+
+        fs::remove_dir(&waiting).unwrap();
+        fs::rename(&parked, &waiting).unwrap();
+        assert!(f.worker.step().await);
+        assert_eq!(f.journal.delivered.lock().unwrap().len(), 2);
+        assert_eq!(state(&f).status.waiting, 0);
+        assert!(!waiting.exists());
+        assert!(!f.worker.step().await);
     }
 
     #[tokio::test]
