@@ -1,6 +1,6 @@
 {
-  "description": "Inline confirmation prompt before discarding waiting browser pages.",
-  "context": "Inline confirmation prompt before discarding waiting browser pages.",
+  "description": "Inline confirmation prompt before permanently deleting waiting browser pages.",
+  "context": "Inline confirmation prompt before permanently deleting waiting browser pages from this computer.",
   "surfaces": [
     "linux"
   ],
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 160,
-  "source_revision": "f4df47f04b17257d4dd0e9b2aa471313110af41616253046fe196505b7c77df9",
+  "source_revision": "fc875db7b6b135081e32465f1b8f554f10677cef046ed08a26263e26b32b07fc",
   "risk": "routine",
   "auto_merge": true,
   "protected_slots": []

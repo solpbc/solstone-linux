@@ -3139,10 +3139,10 @@ linux.shell.terminalrestarting = టర్మినల్ స్వీకరణ 
 linux.shell.terminaltmuxmissing = { $literal1 } కనిపించలేదు.
 linux.shell.terminalwaitinglegacy = { $literal1 } కోసం solstone ఇంకా ఇన్‌స్టాల్ అయి ఉంది.
 linux.shell.withactivity = కార్యకలాపంతో
-linux.technical.heldnote = ఈ కంప్యూటర్‌లో నిలిచి ఉన్న అంశాలు చేరలేకపోయాయి లేదా పూర్తి కాలేకపోయాయి. తిరస్కరించిన అంశాలను యాప్ తనంతట తానే మళ్ళీ ప్రయత్నిస్తుంది. ఉంచుకోవడం ఇష్టం లేకపోతే మాత్రమే ఇక్కడ ఒకదాన్ని తీసివేయండి.
-linux.technical.removeconfirm = నిలిచి ఉన్న ఈ అంశాన్ని ఈ కంప్యూటర్ నుండి తీసివేయాలా? దీన్ని అన్‌డూ చేయలేం.
-linux.technical.removefailed = ప్రస్తుతం ఆ అంశాన్ని తీసివేయడం సాధ్యం కాలేదు. కాసేపట్లో మళ్ళీ ప్రయత్నించండి.
-linux.technical.removing = తీసివేస్తోంది…
+linux.technical.heldnote = ఈ కంప్యూటర్‌లో నిలిచి ఉన్న అంశాలు చేరలేకపోయాయి లేదా పూర్తి కాలేకపోయాయి. తిరస్కరించిన అంశాలను యాప్ తనంతట తానే మళ్ళీ ప్రయత్నిస్తుంది. ఉంచుకోవడం ఇష్టం లేకపోతే మాత్రమే ఇక్కడ ఒకదాన్ని తొలగించండి.
+linux.technical.removeconfirm = నిలిచి ఉన్న ఈ అంశాన్ని ఈ కంప్యూటర్ నుండి తొలగించాలా? దీన్ని అన్‌డూ చేయలేం.
+linux.technical.removefailed = ప్రస్తుతం ఆ అంశాన్ని తొలగించడం సాధ్యం కాలేదు. కాసేపట్లో మళ్ళీ ప్రయత్నించండి.
+linux.technical.removing = తొలగిస్తోంది…
 linux.tile.manage = టైల్‌లలో నిర్వహించండి
 linux.tile.moreoptions = మరిన్ని ఆప్షన్‌లు
 linux.tile.notice.busy = మీ జర్నల్‌లో చాలా టైల్‌లు తెరిచి ఉన్నాయి. మీరు వాడనిదాన్ని మూసివేయండి, లేదా తర్వాత మళ్ళీ ప్రయత్నించండి.
@@ -3191,7 +3191,7 @@ linux.window.audioinputs = మైక్రోఫోన్, కంప్యూట
 linux.window.audiounavailable = మీ ధ్వని సెట్టింగ్‌లను సరిచూసి, ఆడియోను ఆఫ్ చేసి మళ్ళీ ఆన్ చేయండి.
 linux.window.browserdiscard = వేచి ఉన్న బ్రౌజర్ పేజీలను వదలండి
 linux.window.browserdiscardcommit = పేజీలను వదలండి
-linux.window.browserdiscardconfirm = మీ జర్నల్‌లోకి వెళ్ళడానికి ఇంకా వేచి ఉన్న బ్రౌజర్ పేజీలు ఈ కంప్యూటర్ నుండి తీసివేయబడతాయి.
+linux.window.browserdiscardconfirm = మీ జర్నల్‌లోకి వెళ్ళడానికి ఇంకా వేచి ఉన్న బ్రౌజర్ పేజీలు ఈ కంప్యూటర్ నుండి తొలగించబడతాయి.
 linux.window.browserdiscarded = వదలడం పూర్తయింది
 linux.window.browserdiscardfailed = వదలడం పూర్తి చేయడం సాధ్యం కాలేదు. మిగిలినవి ఇంకా ఈ కంప్యూటర్‌లోనే ఉన్నాయి.
 linux.window.browserroomfull = ఈ కంప్యూటర్‌లో బ్రౌజర్ పేజీల కోసం ఉన్న చోటు నిండింది. వేచి ఉన్న పేజీలు మీ జర్నల్‌లోకి వెళ్ళే వరకు లేదా మీరు వాటిని వదిలే వరకు కొత్త పేజీలు రావు.
@@ -3504,3 +3504,7 @@ linux.service.keepsrunningafterlogout = మీరు లాగ్ అవుట�
 linux.service.stopsafterlogout = మీరు ఈ కంప్యూటర్ నుండి లాగ్ అవుట్ చేసినప్పుడు solstone యాప్ ఆగిపోతుంది, రీస్టార్ట్ తర్వాత మీరు లాగిన్ చేసే వరకు ఆఫ్‌లోనే ఉంటుంది. దాన్ని నడిపిస్తూ ఉంచడానికి: { $literal1 }
 
 linux.window.exitfullscreen = పూర్తి స్క్రీన్ నుండి బయటకు రండి
+
+linux.technical.delete = తొలగించండి
+
+linux.shell.lateafternoon = శుభ మధ్యాహ్నం

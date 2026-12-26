@@ -2716,13 +2716,13 @@ linux.synchealth.ifyourecentlyresetjournal = se você redefiniu o seu diário h�
 
 linux.synchealth.thisislesscertainthan = isto é menos certo do que uma conexão direta.
 
-linux.technical.heldnote = itens retidos neste computador não puderam ser entregues ou concluídos. o app tenta de novo, por conta própria, os itens recusados. remova um aqui só se você não quiser guardá-lo.
+linux.technical.heldnote = itens retidos neste computador não puderam ser entregues ou concluídos. o app tenta de novo, por conta própria, os itens recusados. exclua um aqui só se você não quiser guardá-lo.
 
-linux.technical.removeconfirm = remover este item retido deste computador? isto não pode ser desfeito.
+linux.technical.removeconfirm = excluir este item retido deste computador? isto não pode ser desfeito.
 
-linux.technical.removefailed = não foi possível remover esse item agora. tente novamente em um instante.
+linux.technical.removefailed = não foi possível excluir esse item agora. tente novamente em um instante.
 
-linux.technical.removing = removendo…
+linux.technical.removing = excluindo…
 
 linux.terminal.control.bringold = transferindo o que aguarda
 
@@ -2976,7 +2976,7 @@ linux.window.browserdiscard = descartar as páginas do navegador que aguardam
 
 linux.window.browserdiscardcommit = descartar páginas
 
-linux.window.browserdiscardconfirm = as páginas do navegador que ainda aguardam ir para o seu diário serão removidas deste computador.
+linux.window.browserdiscardconfirm = as páginas do navegador que ainda aguardam ir para o seu diário serão excluídas deste computador.
 
 linux.window.browserdiscarded = descartadas
 
@@ -4017,3 +4017,7 @@ linux.service.keepsrunningafterlogout = o app solstone continua em execução de
 linux.service.stopsafterlogout = o app solstone para quando você sai da sessão deste computador e, depois de reiniciar, fica desativado até você entrar na sessão. para mantê-lo em execução: { $literal1 }
 
 linux.window.exitfullscreen = sair da tela cheia
+
+linux.technical.delete = excluir
+
+linux.shell.lateafternoon = boa tarde

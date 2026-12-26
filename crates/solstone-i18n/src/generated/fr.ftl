@@ -2780,6 +2780,8 @@ m6c696e75782e7368656c6c2e6974656d636f756e74 = { $i18nCategory ->
    *[other] { $display } éléments
 }
 
+m6c696e75782e7368656c6c2e6c61746561667465726e6f6f6e = bonjour
+
 m6c696e75782e7368656c6c2e6c6573737468616e6d696e757465 = moins d’une minute
 
 m6c696e75782e7368656c6c2e6c6573737468616e6d696e7574656c656674 = en pause, moins d’une minute restante
@@ -2936,13 +2938,15 @@ m6c696e75782e73796e636865616c74682e6966796f75726563656e746c7972657365746a6f75726
 
 m6c696e75782e73796e636865616c74682e7468697369736c6573736365727461696e7468616e = c’est moins certain qu’une connexion directe.
 
-m6c696e75782e746563686e6963616c2e68656c646e6f7465 = les éléments retenus sur cet ordinateur n’ont pas pu être acheminés ou terminés. l’app réessaie toute seule les éléments refusés. retire un élément ici uniquement si tu ne veux pas le garder.
+m6c696e75782e746563686e6963616c2e64656c657465 = supprimer
 
-m6c696e75782e746563686e6963616c2e72656d6f7665636f6e6669726d = retirer cet élément retenu de cet ordinateur ? cette action est irréversible.
+m6c696e75782e746563686e6963616c2e68656c646e6f7465 = les éléments retenus sur cet ordinateur n’ont pas pu être acheminés ou terminés. l’app réessaie toute seule les éléments refusés. supprime un élément ici uniquement si tu ne veux pas le garder.
 
-m6c696e75782e746563686e6963616c2e72656d6f76656661696c6564 = impossible de retirer cet élément pour le moment. réessaie dans un instant.
+m6c696e75782e746563686e6963616c2e72656d6f7665636f6e6669726d = supprimer cet élément retenu de cet ordinateur ? cette action est irréversible.
 
-m6c696e75782e746563686e6963616c2e72656d6f76696e67 = retrait en cours…
+m6c696e75782e746563686e6963616c2e72656d6f76656661696c6564 = impossible de supprimer cet élément pour le moment. réessaie dans un instant.
+
+m6c696e75782e746563686e6963616c2e72656d6f76696e67 = suppression…
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e6272696e676f6c64 = transfert en cours de ce qui est en attente
 
@@ -3284,7 +3288,7 @@ m6c696e75782e77696e646f772e62726f7773657264697363617264 = abandonner les pages d
 
 m6c696e75782e77696e646f772e62726f7773657264697363617264636f6d6d6974 = abandonner les pages
 
-m6c696e75782e77696e646f772e62726f7773657264697363617264636f6e6669726d = les pages de navigateur encore en attente d’aller dans ton journal seront retirées de cet ordinateur.
+m6c696e75782e77696e646f772e62726f7773657264697363617264636f6e6669726d = les pages de navigateur encore en attente d’aller dans ton journal seront supprimées de cet ordinateur.
 
 m6c696e75782e77696e646f772e62726f77736572646973636172646564 = abandonnées
 

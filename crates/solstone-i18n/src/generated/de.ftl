@@ -2705,6 +2705,8 @@ m6c696e75782e7368656c6c2e6974656d636f756e74 = { $i18nCategory ->
    *[other] { $display } Elemente
 }
 
+m6c696e75782e7368656c6c2e6c61746561667465726e6f6f6e = guten Tag
+
 m6c696e75782e7368656c6c2e6c6573737468616e6d696e757465 = weniger als eine Minute
 
 m6c696e75782e7368656c6c2e6c6573737468616e6d696e7574656c656674 = pausiert, weniger als eine Minute übrig
@@ -2852,13 +2854,15 @@ m6c696e75782e73796e636865616c74682e6966796f75726563656e746c7972657365746a6f75726
 
 m6c696e75782e73796e636865616c74682e7468697369736c6573736365727461696e7468616e = das lässt sich weniger sicher sagen als bei einer direkten Verbindung.
 
-m6c696e75782e746563686e6963616c2e68656c646e6f7465 = auf diesem Computer zurückgehaltene Elemente konnten nicht zugestellt oder abgeschlossen werden. bei abgelehnten Elementen versucht es die App von selbst erneut. entferne hier nur eines, wenn du es nicht behalten willst.
+m6c696e75782e746563686e6963616c2e64656c657465 = löschen
 
-m6c696e75782e746563686e6963616c2e72656d6f7665636f6e6669726d = dieses zurückgehaltene Element von diesem Computer entfernen? das lässt sich nicht rückgängig machen.
+m6c696e75782e746563686e6963616c2e68656c646e6f7465 = auf diesem Computer zurückgehaltene Elemente konnten nicht zugestellt oder abgeschlossen werden. bei abgelehnten Elementen versucht es die App von selbst erneut. lösche hier ein Element nur dann, wenn du es nicht behalten willst.
 
-m6c696e75782e746563686e6963616c2e72656d6f76656661696c6564 = dieses Element konnte gerade nicht entfernt werden. versuch es in einem Moment noch einmal.
+m6c696e75782e746563686e6963616c2e72656d6f7665636f6e6669726d = dieses zurückgehaltene Element von diesem Computer löschen? das lässt sich nicht rückgängig machen.
 
-m6c696e75782e746563686e6963616c2e72656d6f76696e67 = wird entfernt…
+m6c696e75782e746563686e6963616c2e72656d6f76656661696c6564 = dieses Element konnte gerade nicht gelöscht werden. versuch es in einem Moment noch einmal.
+
+m6c696e75782e746563686e6963616c2e72656d6f76696e67 = wird gelöscht…
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e6272696e676f6c64 = was wartet, wird übernommen
 
@@ -3190,7 +3194,7 @@ m6c696e75782e77696e646f772e62726f7773657264697363617264 = wartende Browserseiten
 
 m6c696e75782e77696e646f772e62726f7773657264697363617264636f6d6d6974 = Seiten verwerfen
 
-m6c696e75782e77696e646f772e62726f7773657264697363617264636f6e6669726d = Browserseiten, die noch darauf warten, in dein Journal zu gehen, werden von diesem Computer entfernt.
+m6c696e75782e77696e646f772e62726f7773657264697363617264636f6e6669726d = Browserseiten, die noch darauf warten, in dein Journal zu gehen, werden von diesem Computer gelöscht.
 
 m6c696e75782e77696e646f772e62726f77736572646973636172646564 = verworfen
 

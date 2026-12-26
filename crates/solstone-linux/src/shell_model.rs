@@ -749,12 +749,36 @@ pub fn pause_menu() -> [(&'static str, PauseFor); 4] {
     ]
 }
 
-/// Device-local hour. The bands are morning 5–11, afternoon 12–16, evening otherwise.
+fn is_indonesian_locale(locale: &str) -> bool {
+    let primary = locale.trim().split(['-', '_']).next().unwrap_or_default();
+    primary.eq_ignore_ascii_case("id") || primary.eq_ignore_ascii_case("in")
+}
+
+/// Greeting catalog message id for `hour` in `locale`.
+///
+/// Most locales keep the three bands morning 5–11, afternoon 12–16, evening otherwise.
+/// Indonesian splits afternoon into siang (12–14) and sore (15–17), with malam from 18–4.
+#[must_use]
+pub fn greeting_message_id_in(hour: u32, locale: &str) -> &'static str {
+    match hour {
+        5..=11 => "linux.shell.morning",
+        _ if is_indonesian_locale(locale) => match hour {
+            12..=14 => "linux.shell.afternoon",
+            15..=17 => "linux.shell.lateafternoon",
+            _ => "linux.shell.evening",
+        },
+        12..=16 => "linux.shell.afternoon",
+        _ => "linux.shell.evening",
+    }
+}
+
+/// Device-local hour in the active catalog locale.
 #[must_use]
 pub fn greeting(hour: u32) -> &'static str {
-    match hour {
-        5..=11 => text!("linux.shell.morning"),
-        12..=16 => text!("linux.shell.afternoon"),
+    match greeting_message_id_in(hour, solstone_i18n::locale()) {
+        "linux.shell.morning" => text!("linux.shell.morning"),
+        "linux.shell.afternoon" => text!("linux.shell.afternoon"),
+        "linux.shell.lateafternoon" => text!("linux.shell.lateafternoon"),
         _ => text!("linux.shell.evening"),
     }
 }
@@ -4060,6 +4084,41 @@ mod tests {
         assert_eq!(greeting(12), "good afternoon");
         assert_eq!(greeting(16), "good afternoon");
         assert_eq!(greeting(17), "good evening");
+        for loc in ["en-US", "de"] {
+            assert_eq!(greeting_message_id_in(4, loc), "linux.shell.evening");
+            assert_eq!(greeting_message_id_in(5, loc), "linux.shell.morning");
+            assert_eq!(greeting_message_id_in(11, loc), "linux.shell.morning");
+            assert_eq!(greeting_message_id_in(12, loc), "linux.shell.afternoon");
+            assert_eq!(greeting_message_id_in(14, loc), "linux.shell.afternoon");
+            assert_eq!(greeting_message_id_in(15, loc), "linux.shell.afternoon");
+            assert_eq!(greeting_message_id_in(16, loc), "linux.shell.afternoon");
+            assert_eq!(greeting_message_id_in(17, loc), "linux.shell.evening");
+            assert_eq!(greeting_message_id_in(18, loc), "linux.shell.evening");
+            assert_eq!(greeting_message_id_in(23, loc), "linux.shell.evening");
+        }
+        for loc in ["id", "id-ID", "in-ID", "id_ID"] {
+            assert_eq!(greeting_message_id_in(4, loc), "linux.shell.evening");
+            assert_eq!(greeting_message_id_in(5, loc), "linux.shell.morning");
+            assert_eq!(greeting_message_id_in(11, loc), "linux.shell.morning");
+            assert_eq!(greeting_message_id_in(12, loc), "linux.shell.afternoon");
+            assert_eq!(greeting_message_id_in(14, loc), "linux.shell.afternoon");
+            assert_eq!(greeting_message_id_in(15, loc), "linux.shell.lateafternoon");
+            assert_eq!(greeting_message_id_in(16, loc), "linux.shell.lateafternoon");
+            assert_eq!(greeting_message_id_in(17, loc), "linux.shell.lateafternoon");
+            assert_eq!(greeting_message_id_in(18, loc), "linux.shell.evening");
+            assert_eq!(greeting_message_id_in(23, loc), "linux.shell.evening");
+        }
+        let id_siang = solstone_i18n::render("id", "linux.shell.afternoon", &[]);
+        let id_sore = solstone_i18n::render("id", "linux.shell.lateafternoon", &[]);
+        assert!(!id_siang.is_empty() && !id_sore.is_empty() && id_siang != id_sore);
+        for loc in ["en-US", "id", "de", "ja", "ko"] {
+            let del = solstone_i18n::render(loc, "linux.technical.delete", &[]);
+            let rem = solstone_i18n::render(loc, "linux.window.remove", &[]);
+            assert!(
+                !del.is_empty() && !rem.is_empty() && del != rem,
+                "{loc}: {del} vs {rem}"
+            );
+        }
         assert_eq!(pause_line(PauseLeft::Seconds(61)), "paused, 2 min left");
         assert_eq!(
             pause_line(PauseLeft::Seconds(59)),

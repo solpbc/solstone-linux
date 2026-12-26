@@ -3227,10 +3227,10 @@ linux.shell.terminalrestarting = la ricezione dal terminale non ha potuto restar
 linux.shell.terminaltmuxmissing = non è stato possibile trovare { $literal1 }.
 linux.shell.terminalwaitinglegacy = solstone per { $literal1 } è ancora installato.
 linux.shell.withactivity = con attività
-linux.technical.heldnote = non è stato possibile consegnare o completare gli elementi trattenuti su questo computer. l'app riprova da sola con quelli rifiutati. rimuovine uno qui solo se non vuoi conservarlo.
-linux.technical.removeconfirm = rimuovere questo elemento trattenuto da questo computer? non si può annullare.
-linux.technical.removefailed = non è stato possibile rimuovere quell'elemento in questo momento. riprova tra un momento.
-linux.technical.removing = rimozione in corso…
+linux.technical.heldnote = non è stato possibile consegnare o completare gli elementi trattenuti su questo computer. l'app riprova da sola con quelli rifiutati. eliminane uno qui solo se non vuoi conservarlo.
+linux.technical.removeconfirm = eliminare questo elemento trattenuto da questo computer? non si può annullare.
+linux.technical.removefailed = non è stato possibile eliminare quell'elemento in questo momento. riprova tra un momento.
+linux.technical.removing = eliminazione in corso…
 linux.tile.manage = gestisci in riquadri
 linux.tile.moreoptions = altre opzioni
 linux.tile.notice.busy = troppi riquadri sono aperti nel tuo diario. chiudine uno che non usi oppure riprova più tardi.
@@ -3280,7 +3280,7 @@ linux.window.audioinputs = microfono e audio del computer
 linux.window.audiounavailable = controlla le impostazioni audio, poi disattiva e riattiva l'audio.
 linux.window.browserdiscard = scarta le pagine del browser in attesa
 linux.window.browserdiscardcommit = scarta le pagine
-linux.window.browserdiscardconfirm = le pagine del browser ancora in attesa di entrare nel tuo diario verranno rimosse da questo computer.
+linux.window.browserdiscardconfirm = le pagine del browser ancora in attesa di entrare nel tuo diario verranno eliminate da questo computer.
 linux.window.browserdiscarded = scartate
 linux.window.browserdiscardfailed = non è stato possibile finire di scartare. ciò che resta è ancora su questo computer.
 linux.window.browserroomfull = lo spazio per le pagine del browser su questo computer è pieno. non arrivano nuove pagine finché quelle in attesa non entrano nel tuo diario o non le scarti.
@@ -3633,3 +3633,7 @@ linux.service.keepsrunningafterlogout = l'app di solstone continua a essere eseg
 linux.service.stopsafterlogout = l'app di solstone si ferma quando termini la sessione su questo computer e dopo un riavvio resta ferma finché non accedi. per lasciarla in esecuzione: { $literal1 }
 
 linux.window.exitfullscreen = esci da schermo intero
+
+linux.technical.delete = elimina
+
+linux.shell.lateafternoon = buon pomeriggio

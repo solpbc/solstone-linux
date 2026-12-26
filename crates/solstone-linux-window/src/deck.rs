@@ -1929,7 +1929,7 @@ fn confirm_remove_held_segment(segment_key: String) {
                 Err(_) => false,
             };
             with_active_state(|state| {
-                let err = (!ok).then(|| text!("linux.technical.removefailed").to_owned());
+                let err = (!ok).then(|| held_segment_delete_failed_label().to_owned());
                 {
                     let mut rt = state.runtime.borrow_mut();
                     rt.technical_details.finish_remove(&key_for_task, ok, err);
@@ -3459,9 +3459,7 @@ fn browsers_settings() -> (
     discard_box.append(&discard_button);
 
     let discard_confirm = gtk::Box::new(gtk::Orientation::Vertical, 6);
-    discard_confirm.append(&note_label(Some(text!(
-        "linux.window.browserdiscardconfirm"
-    ))));
+    discard_confirm.append(&note_label(Some(browser_discard_confirm_label())));
     let confirm_actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     let discard_commit = gtk::Button::with_label(text!("linux.window.browserdiscardcommit"));
     discard_commit.add_css_class("sol-action");
@@ -9775,6 +9773,30 @@ fn format_held_bytes(bytes: u64) -> String {
     }
 }
 
+fn held_segment_button_label(is_removing: bool) -> &'static str {
+    if is_removing {
+        text!("linux.technical.removing")
+    } else {
+        text!("linux.technical.delete")
+    }
+}
+
+fn held_segment_note_label() -> &'static str {
+    text!("linux.technical.heldnote")
+}
+
+fn held_segment_confirm_label() -> &'static str {
+    text!("linux.technical.removeconfirm")
+}
+
+fn held_segment_delete_failed_label() -> &'static str {
+    text!("linux.technical.removefailed")
+}
+
+fn browser_discard_confirm_label() -> &'static str {
+    text!("linux.window.browserdiscardconfirm")
+}
+
 fn paint_technical_details(state: &DeckState, view: &View) {
     let fixture_expand = state
         .runtime
@@ -9853,7 +9875,7 @@ fn paint_technical_details(state: &DeckState, view: &View) {
         let heading = section_label(text!("linux.window.onthisdevice"));
         heading.set_margin_top(6);
         state.ui.technical_body.append(&heading);
-        let note = gtk::Label::new(Some(text!("linux.technical.heldnote")));
+        let note = gtk::Label::new(Some(held_segment_note_label()));
         note.add_css_class("sol-faint");
         note.set_halign(gtk::Align::Start);
         note.set_xalign(0.0);
@@ -9894,11 +9916,7 @@ fn paint_technical_details(state: &DeckState, view: &View) {
         let is_confirming = key.confirming_key.as_deref() == Some(item.segment_key.as_str());
         let is_removing = key.removing_key.as_deref() == Some(item.segment_key.as_str());
         if !is_confirming {
-            let remove_btn = gtk::Button::with_label(if is_removing {
-                text!("linux.technical.removing")
-            } else {
-                text!("linux.window.remove")
-            });
+            let remove_btn = gtk::Button::with_label(held_segment_button_label(is_removing));
             remove_btn.add_css_class("sol-action");
             remove_btn.set_sensitive(key.removing_key.is_none());
             let seg_key = item.segment_key.clone();
@@ -9910,7 +9928,7 @@ fn paint_technical_details(state: &DeckState, view: &View) {
         row.append(&top);
 
         if is_confirming {
-            let confirm_note = gtk::Label::new(Some(text!("linux.technical.removeconfirm")));
+            let confirm_note = gtk::Label::new(Some(held_segment_confirm_label()));
             confirm_note.add_css_class("sol-faint");
             confirm_note.set_halign(gtk::Align::Start);
             confirm_note.set_xalign(0.0);
@@ -9925,11 +9943,7 @@ fn paint_technical_details(state: &DeckState, view: &View) {
             cancel_btn.set_sensitive(!is_removing);
             cancel_btn.connect_clicked(|_| cancel_confirm_held_segment());
 
-            let confirm_btn = gtk::Button::with_label(if is_removing {
-                text!("linux.technical.removing")
-            } else {
-                text!("linux.window.remove")
-            });
+            let confirm_btn = gtk::Button::with_label(held_segment_button_label(is_removing));
             confirm_btn.add_css_class("sol-action");
             confirm_btn.set_sensitive(!is_removing);
             let seg_key = item.segment_key.clone();
@@ -12133,6 +12147,52 @@ mod tests {
         assert!(model.items.is_empty());
         assert!(model.confirming_key.is_none());
         assert!(model.error.is_none());
+    }
+
+    #[test]
+    fn held_segment_and_browser_discard_labels_distinguish_deletion_from_import_remove() {
+        let locale = solstone_i18n::locale();
+        assert_eq!(
+            held_segment_button_label(false),
+            solstone_i18n::render(locale, "linux.technical.delete", &[])
+        );
+        assert_eq!(
+            held_segment_button_label(true),
+            solstone_i18n::render(locale, "linux.technical.removing", &[])
+        );
+        assert_eq!(
+            held_segment_note_label(),
+            solstone_i18n::render(locale, "linux.technical.heldnote", &[])
+        );
+        assert_eq!(
+            held_segment_confirm_label(),
+            solstone_i18n::render(locale, "linux.technical.removeconfirm", &[])
+        );
+        assert_eq!(
+            held_segment_delete_failed_label(),
+            solstone_i18n::render(locale, "linux.technical.removefailed", &[])
+        );
+        assert_eq!(
+            browser_discard_confirm_label(),
+            solstone_i18n::render(locale, "linux.window.browserdiscardconfirm", &[])
+        );
+        assert_eq!(
+            crate::import_page::import_remove_action_label(),
+            solstone_i18n::render(locale, "linux.window.remove", &[])
+        );
+        assert_ne!(
+            held_segment_button_label(false),
+            crate::import_page::import_remove_action_label()
+        );
+
+        for loc in ["en-US", "id", "de"] {
+            let del = solstone_i18n::render(loc, "linux.technical.delete", &[]);
+            let rem = solstone_i18n::render(loc, "linux.window.remove", &[]);
+            assert!(
+                !del.is_empty() && !rem.is_empty() && del != rem,
+                "{loc}: {del} vs {rem}"
+            );
+        }
     }
 
     #[test]

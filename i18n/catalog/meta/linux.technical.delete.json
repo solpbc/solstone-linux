@@ -1,0 +1,17 @@
+{
+  "description": "Delete button for a held item in Technical Details.",
+  "context": "Button label and confirmation button in Technical Details to permanently delete a held item from this computer. Distinct from import-list 'remove' (linux.window.remove), where the owner's original file stays intact.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 20,
+  "source_revision": "0f56f5bbdaba9fb6acf87bbee442ac7e1f04ae5e46c7de333d33f550e9ee0c23",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

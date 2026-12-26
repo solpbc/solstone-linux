@@ -3124,10 +3124,10 @@ linux.shell.terminalrestarting = die Terminal-Annahme konnte nicht weiterlaufen.
 linux.shell.terminaltmuxmissing = { $literal1 } konnte nicht gefunden werden.
 linux.shell.terminalwaitinglegacy = solstone für { $literal1 } ist noch installiert.
 linux.shell.withactivity = mit Aktivität
-linux.technical.heldnote = auf diesem Computer zurückgehaltene Elemente konnten nicht zugestellt oder abgeschlossen werden. bei abgelehnten Elementen versucht es die App von selbst erneut. entferne hier nur eines, wenn du es nicht behalten willst.
-linux.technical.removeconfirm = dieses zurückgehaltene Element von diesem Computer entfernen? das lässt sich nicht rückgängig machen.
-linux.technical.removefailed = dieses Element konnte gerade nicht entfernt werden. versuch es in einem Moment noch einmal.
-linux.technical.removing = wird entfernt…
+linux.technical.heldnote = auf diesem Computer zurückgehaltene Elemente konnten nicht zugestellt oder abgeschlossen werden. bei abgelehnten Elementen versucht es die App von selbst erneut. lösche hier ein Element nur dann, wenn du es nicht behalten willst.
+linux.technical.removeconfirm = dieses zurückgehaltene Element von diesem Computer löschen? das lässt sich nicht rückgängig machen.
+linux.technical.removefailed = dieses Element konnte gerade nicht gelöscht werden. versuch es in einem Moment noch einmal.
+linux.technical.removing = wird gelöscht…
 linux.tile.manage = in Kacheln verwalten
 linux.tile.moreoptions = weitere Optionen
 linux.tile.notice.busy = zu viele Kacheln sind in deinem Journal offen. schließe eine, die du nicht nutzt, oder versuch es später noch einmal.
@@ -3176,7 +3176,7 @@ linux.window.audioinputs = Mikrofon und Computerton
 linux.window.audiounavailable = prüfe deine Toneinstellungen und schalte Audio dann aus und wieder ein.
 linux.window.browserdiscard = wartende Browserseiten verwerfen
 linux.window.browserdiscardcommit = Seiten verwerfen
-linux.window.browserdiscardconfirm = Browserseiten, die noch darauf warten, in dein Journal zu gehen, werden von diesem Computer entfernt.
+linux.window.browserdiscardconfirm = Browserseiten, die noch darauf warten, in dein Journal zu gehen, werden von diesem Computer gelöscht.
 linux.window.browserdiscarded = verworfen
 linux.window.browserdiscardfailed = das Verwerfen konnte nicht abgeschlossen werden. was übrig ist, liegt weiterhin auf diesem Computer.
 linux.window.browserroomfull = der Platz für Browserseiten auf diesem Computer ist voll. es kommen keine neuen Seiten herein, bis wartende Seiten in dein Journal gehen oder du sie verwirfst.
@@ -3489,3 +3489,7 @@ linux.service.keepsrunningafterlogout = die solstone-App läuft nach dem Abmelde
 linux.service.stopsafterlogout = die solstone-App stoppt, wenn du dich von diesem Computer abmeldest, und bleibt nach einem Neustart aus, bis du dich anmeldest. damit sie weiterläuft: { $literal1 }
 
 linux.window.exitfullscreen = Vollbild verlassen
+
+linux.technical.delete = löschen
+
+linux.shell.lateafternoon = guten Tag

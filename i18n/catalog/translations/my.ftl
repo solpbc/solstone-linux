@@ -3064,10 +3064,10 @@ linux.shell.terminalrestarting = တာမီနယ် လက်ခံရရှ�
 linux.shell.terminaltmuxmissing = { $literal1 } ကို ရှာမတွေ့ပါ။
 linux.shell.terminalwaitinglegacy = { $literal1 } အတွက် solstone ကို ထည့်သွင်းထားဆဲ ဖြစ်သည်။
 linux.shell.withactivity = မျက်နှာပြင်အသုံးပြုမှု ပါဝင်သည်
-linux.technical.heldnote = ဤကွန်ပျူတာတွင် ဆိုင်းထားသည့် အရာများကို ပို့မရခဲ့ပါ သို့မဟုတ် အပြီးမသတ်နိုင်ခဲ့ပါ။ ငြင်းပယ်ခံရသည့် အရာများကို အက်ပ်က အလိုအလျောက် ထပ်စမ်းသည်။ မသိမ်းထားလိုမှသာ ဤနေရာတွင် ဖယ်ရှားပါ။
-linux.technical.removeconfirm = ဆိုင်းထားသည့် ဤအရာကို ဤကွန်ပျူတာမှ ဖယ်ရှားမည်လား။ ဤလုပ်ဆောင်ချက်ကို ပြန်ရုပ်သိမ်း၍ မရပါ။
-linux.technical.removefailed = ထိုအရာကို ယခု ဖယ်ရှားမရပါ။ ခဏနေ ထပ်စမ်းပါ။
-linux.technical.removing = ဖယ်ရှားနေသည်…
+linux.technical.heldnote = ဤကွန်ပျူတာတွင် ဆိုင်းထားသည့် အရာများကို ပို့မရခဲ့ပါ သို့မဟုတ် အပြီးမသတ်နိုင်ခဲ့ပါ။ ငြင်းပယ်ခံရသည့် အရာများကို အက်ပ်က အလိုအလျောက် ထပ်စမ်းသည်။ မသိမ်းထားလိုမှသာ ဤနေရာတွင် ဖျက်ပါ။
+linux.technical.removeconfirm = ဤကွန်ပျူတာပေါ်တွင် ဆိုင်းထားသည့် အရာကို ဖျက်မည်လား။ ဤလုပ်ဆောင်ချက်ကို ပြန်ရုပ်သိမ်းမရပါ။
+linux.technical.removefailed = ထိုအရာကို ယခု ဖျက်မရပါ။ ခဏအကြာတွင် ထပ်စမ်းပါ။
+linux.technical.removing = ဖျက်နေသည်…
 linux.tile.manage = tiles တွင် စီမံ
 linux.tile.moreoptions = နောက်ထပ် ရွေးစရာများ
 linux.tile.notice.busy = သင့်ဂျာနယ်တွင် tile များ အလွန်များစွာ ဖွင့်ထားသည်။ အသုံးမပြုသည့် တစ်ခုကို ပိတ်ပါ သို့မဟုတ် နောက်မှ ထပ်စမ်းပါ။
@@ -3115,7 +3115,7 @@ linux.window.audioinputs = မိုက်ခရိုဖုန်းနှင�
 linux.window.audiounavailable = သင့်အသံ ဆက်တင်များကို စစ်ဆေးပြီး အသံကို ပိတ်၍ ပြန်ဖွင့်ပါ။
 linux.window.browserdiscard = ပို့ရန် စောင့်နေသည့် ဘရောက်ဇာစာမျက်နှာများ ဖယ်ပစ်
 linux.window.browserdiscardcommit = စာမျက်နှာများ ဖယ်ပစ်
-linux.window.browserdiscardconfirm = သင့်ဂျာနယ်ထဲသို့ ဝင်ရန် စောင့်နေဆဲ ဘရောက်ဇာစာမျက်နှာများကို ဤကွန်ပျူတာမှ ဖယ်ရှားမည်။
+linux.window.browserdiscardconfirm = သင့်ဂျာနယ်ထဲသို့ ဝင်ရန် စောင့်နေဆဲ ဘရောက်ဇာစာမျက်နှာများကို ဤကွန်ပျူတာမှ ဖျက်မည်။
 linux.window.browserdiscarded = ဖယ်ပစ်ပြီး
 linux.window.browserdiscardfailed = ဖယ်ပစ်ခြင်း အပြီးသတ်မရပါ။ ကျန်သမျှ ဤကွန်ပျူတာတွင် ရှိနေဆဲ ဖြစ်သည်။
 linux.window.browserroomfull = ဤကွန်ပျူတာရှိ ဘရောက်ဇာစာမျက်နှာများအတွက် နေရာလွတ် ပြည့်နေသည်။ စောင့်နေသည့် စာမျက်နှာများ သင့်ဂျာနယ်ထဲသို့ ရောက်သွားသည်အထိ သို့မဟုတ် ၎င်းတို့ကို ဖယ်ပစ်သည်အထိ စာမျက်နှာအသစ်များ ဝင်မလာပါ။
@@ -3388,3 +3388,7 @@ linux.service.keepsrunningafterlogout = စနစ်မှ ထွက်ပြီ
 linux.service.stopsafterlogout = ဤကွန်ပျူတာမှ ထွက်သည့်အခါ solstone အက်ပ် ရပ်သွားပြီး ပြန်စတင်ပြီးနောက်တွင်လည်း ပြန်မဝင်မချင်း ပိတ်နေမည်။ ဆက်လက်လည်ပတ်စေရန်: { $literal1 }
 
 linux.window.exitfullscreen = မျက်နှာပြင်အပြည့်မှ ထွက်
+
+linux.technical.delete = ဖျက်
+
+linux.shell.lateafternoon = နေ့လယ်ခင်း မင်္ဂလာပါ

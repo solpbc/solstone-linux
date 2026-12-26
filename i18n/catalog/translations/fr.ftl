@@ -3227,10 +3227,10 @@ linux.shell.terminalrestarting = la réception du terminal n’a pas pu rester a
 linux.shell.terminaltmuxmissing = impossible de trouver { $literal1 }.
 linux.shell.terminalwaitinglegacy = solstone pour { $literal1 } est encore installé.
 linux.shell.withactivity = avec l’activité
-linux.technical.heldnote = les éléments retenus sur cet ordinateur n’ont pas pu être acheminés ou terminés. l’app réessaie toute seule les éléments refusés. retire un élément ici uniquement si tu ne veux pas le garder.
-linux.technical.removeconfirm = retirer cet élément retenu de cet ordinateur ? cette action est irréversible.
-linux.technical.removefailed = impossible de retirer cet élément pour le moment. réessaie dans un instant.
-linux.technical.removing = retrait en cours…
+linux.technical.heldnote = les éléments retenus sur cet ordinateur n’ont pas pu être acheminés ou terminés. l’app réessaie toute seule les éléments refusés. supprime un élément ici uniquement si tu ne veux pas le garder.
+linux.technical.removeconfirm = supprimer cet élément retenu de cet ordinateur ? cette action est irréversible.
+linux.technical.removefailed = impossible de supprimer cet élément pour le moment. réessaie dans un instant.
+linux.technical.removing = suppression…
 linux.tile.manage = gérer dans les tuiles
 linux.tile.moreoptions = plus d’options
 linux.tile.notice.busy = trop de tuiles sont ouvertes sur ton journal. ferme-en une que tu n’utilises pas ou réessaie plus tard.
@@ -3280,7 +3280,7 @@ linux.window.audioinputs = microphone et son de l’ordinateur
 linux.window.audiounavailable = vérifie tes paramètres de son, puis désactive et réactive l’audio.
 linux.window.browserdiscard = abandonner les pages de navigateur en attente
 linux.window.browserdiscardcommit = abandonner les pages
-linux.window.browserdiscardconfirm = les pages de navigateur encore en attente d’aller dans ton journal seront retirées de cet ordinateur.
+linux.window.browserdiscardconfirm = les pages de navigateur encore en attente d’aller dans ton journal seront supprimées de cet ordinateur.
 linux.window.browserdiscarded = abandonnées
 linux.window.browserdiscardfailed = impossible de terminer l’abandon. ce qui reste est encore sur cet ordinateur.
 linux.window.browserroomfull = il n’y a plus de place pour les pages de navigateur sur cet ordinateur. aucune nouvelle page n’arrive avant que les pages en attente aillent dans ton journal ou que tu les abandonnes.
@@ -3633,3 +3633,7 @@ linux.service.keepsrunningafterlogout = l’app solstone continue de fonctionner
 linux.service.stopsafterlogout = l’app solstone s’arrête quand tu fermes ta session sur cet ordinateur, et après un redémarrage elle reste arrêtée jusqu’à ce que tu ouvres une session. pour qu’elle continue de fonctionner : { $literal1 }
 
 linux.window.exitfullscreen = quitter le mode plein écran
+
+linux.technical.delete = supprimer
+
+linux.shell.lateafternoon = bonjour

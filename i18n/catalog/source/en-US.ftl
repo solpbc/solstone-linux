@@ -2137,7 +2137,7 @@ linux.screenshots.unreadablegeneric = can't read the screenshots folder.
 linux.shell.browserroomfull = no room for more browser pages right now.
 linux.window.browserroomfull = the room for browser pages on this computer is full. no new pages come in until waiting pages go into your journal or you discard them.
 linux.window.browserdiscard = discard waiting browser pages
-linux.window.browserdiscardconfirm = browser pages still waiting to go into your journal will be removed from this computer.
+linux.window.browserdiscardconfirm = browser pages still waiting to go into your journal will be deleted from this computer.
 linux.window.browserdiscardcommit = discard pages
 linux.window.browserdiscarded = discarded
 linux.window.browserdiscardfailed = couldn't finish discarding. what's left is still on this computer.
@@ -2160,10 +2160,10 @@ linux.tray.connectedwaitingcount = { $count ->
 linux.tray.connectedwaitingunconfirmed = connected · waiting to sync
 linux.tray.connecting = connecting…
 linux.window.whatiswaiting = what is waiting
-linux.technical.heldnote = items held on this computer couldn't be delivered or finished. the app retries refused items on its own. remove one here only if you don't want to keep it.
-linux.technical.removeconfirm = remove this held item from this computer? this can't be undone.
-linux.technical.removefailed = couldn't remove that item right now. try again in a moment.
-linux.technical.removing = removing…
+linux.technical.heldnote = items held on this computer couldn't be delivered or finished. the app retries refused items on its own. delete one here only if you don't want to keep it.
+linux.technical.removeconfirm = delete this held item from this computer? this can't be undone.
+linux.technical.removefailed = couldn't delete that item right now. try again in a moment.
+linux.technical.removing = deleting…
 linux.pair.mismatch = the marks don't match. get a new pairing link from your journal.
 linux.pair.terminal = enter the full mark from your journal's network view. you can type just the words and numbers in order, with spaces between them.
 linux.pair.incomplete = the mark needs both colors, pictures and angles, then both words.
@@ -2322,3 +2322,7 @@ linux.addmore.needsjournal = needs a journal
 linux.copy.markunavailablesecond = unavailable
 
 linux.window.available = available
+
+linux.technical.delete = delete
+
+linux.shell.lateafternoon = good afternoon

@@ -2780,6 +2780,8 @@ m6c696e75782e7368656c6c2e6974656d636f756e74 = { $i18nCategory ->
    *[other] { $display } elementos
 }
 
+m6c696e75782e7368656c6c2e6c61746561667465726e6f6f6e = buenas tardes
+
 m6c696e75782e7368656c6c2e6c6573737468616e6d696e757465 = menos de un minuto
 
 m6c696e75782e7368656c6c2e6c6573737468616e6d696e7574656c656674 = en pausa, queda menos de un minuto
@@ -2936,13 +2938,15 @@ m6c696e75782e73796e636865616c74682e6966796f75726563656e746c7972657365746a6f75726
 
 m6c696e75782e73796e636865616c74682e7468697369736c6573736365727461696e7468616e = esto ofrece menos certeza que una conexión directa.
 
-m6c696e75782e746563686e6963616c2e68656c646e6f7465 = los elementos retenidos en esta computadora no se pudieron entregar ni terminar. la app reintenta por su cuenta los elementos rechazados. quita uno aquí solo si no quieres conservarlo.
+m6c696e75782e746563686e6963616c2e64656c657465 = eliminar
 
-m6c696e75782e746563686e6963616c2e72656d6f7665636f6e6669726d = ¿quitar este elemento retenido de esta computadora? esto no se puede deshacer.
+m6c696e75782e746563686e6963616c2e68656c646e6f7465 = los elementos retenidos en esta computadora no se pudieron entregar ni terminar. la app reintenta por su cuenta los elementos rechazados. elimina uno aquí solo si no quieres conservarlo.
 
-m6c696e75782e746563686e6963616c2e72656d6f76656661696c6564 = no se pudo quitar ese elemento ahora mismo. vuelve a intentarlo en un momento.
+m6c696e75782e746563686e6963616c2e72656d6f7665636f6e6669726d = ¿eliminar este elemento retenido de esta computadora? esto no se puede deshacer.
 
-m6c696e75782e746563686e6963616c2e72656d6f76696e67 = quitando…
+m6c696e75782e746563686e6963616c2e72656d6f76656661696c6564 = no se pudo eliminar ese elemento ahora mismo. vuelve a intentarlo en un momento.
+
+m6c696e75782e746563686e6963616c2e72656d6f76696e67 = eliminando…
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e6272696e676f6c64 = trasladando lo que está en espera
 
@@ -3284,7 +3288,7 @@ m6c696e75782e77696e646f772e62726f7773657264697363617264 = descartar páginas del
 
 m6c696e75782e77696e646f772e62726f7773657264697363617264636f6d6d6974 = descartar páginas
 
-m6c696e75782e77696e646f772e62726f7773657264697363617264636f6e6669726d = las páginas del navegador que todavía esperan pasar a tu diario se quitarán de esta computadora.
+m6c696e75782e77696e646f772e62726f7773657264697363617264636f6e6669726d = las páginas del navegador que todavía esperan pasar a tu diario se eliminarán de esta computadora.
 
 m6c696e75782e77696e646f772e62726f77736572646973636172646564 = descartadas
 

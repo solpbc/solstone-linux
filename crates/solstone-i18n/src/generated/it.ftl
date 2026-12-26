@@ -2780,6 +2780,8 @@ m6c696e75782e7368656c6c2e6974656d636f756e74 = { $i18nCategory ->
    *[other] { $display } elementi
 }
 
+m6c696e75782e7368656c6c2e6c61746561667465726e6f6f6e = buon pomeriggio
+
 m6c696e75782e7368656c6c2e6c6573737468616e6d696e757465 = meno di un minuto
 
 m6c696e75782e7368656c6c2e6c6573737468616e6d696e7574656c656674 = in pausa, meno di un minuto rimasto
@@ -2936,13 +2938,15 @@ m6c696e75782e73796e636865616c74682e6966796f75726563656e746c7972657365746a6f75726
 
 m6c696e75782e73796e636865616c74682e7468697369736c6573736365727461696e7468616e = questo riscontro è meno certo di quello di una connessione diretta.
 
-m6c696e75782e746563686e6963616c2e68656c646e6f7465 = non è stato possibile consegnare o completare gli elementi trattenuti su questo computer. l'app riprova da sola con quelli rifiutati. rimuovine uno qui solo se non vuoi conservarlo.
+m6c696e75782e746563686e6963616c2e64656c657465 = elimina
 
-m6c696e75782e746563686e6963616c2e72656d6f7665636f6e6669726d = rimuovere questo elemento trattenuto da questo computer? non si può annullare.
+m6c696e75782e746563686e6963616c2e68656c646e6f7465 = non è stato possibile consegnare o completare gli elementi trattenuti su questo computer. l'app riprova da sola con quelli rifiutati. eliminane uno qui solo se non vuoi conservarlo.
 
-m6c696e75782e746563686e6963616c2e72656d6f76656661696c6564 = non è stato possibile rimuovere quell'elemento in questo momento. riprova tra un momento.
+m6c696e75782e746563686e6963616c2e72656d6f7665636f6e6669726d = eliminare questo elemento trattenuto da questo computer? non si può annullare.
 
-m6c696e75782e746563686e6963616c2e72656d6f76696e67 = rimozione in corso…
+m6c696e75782e746563686e6963616c2e72656d6f76656661696c6564 = non è stato possibile eliminare quell'elemento in questo momento. riprova tra un momento.
+
+m6c696e75782e746563686e6963616c2e72656d6f76696e67 = eliminazione in corso…
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e6272696e676f6c64 = trasferimento di ciò che è in attesa
 
@@ -3284,7 +3288,7 @@ m6c696e75782e77696e646f772e62726f7773657264697363617264 = scarta le pagine del b
 
 m6c696e75782e77696e646f772e62726f7773657264697363617264636f6d6d6974 = scarta le pagine
 
-m6c696e75782e77696e646f772e62726f7773657264697363617264636f6e6669726d = le pagine del browser ancora in attesa di entrare nel tuo diario verranno rimosse da questo computer.
+m6c696e75782e77696e646f772e62726f7773657264697363617264636f6e6669726d = le pagine del browser ancora in attesa di entrare nel tuo diario verranno eliminate da questo computer.
 
 m6c696e75782e77696e646f772e62726f77736572646973636172646564 = scartate
 

@@ -2466,7 +2466,7 @@ linux.technical.removeconfirm = この保留中の項目を、このコンピュ
 
 linux.technical.removefailed = 現在、その項目を削除できません。しばらくしてから、もう一度お試しください。
 
-linux.technical.removing = 削除しています…
+linux.technical.removing = 削除中…
 
 linux.terminal.control.bringold = 待機中のものを移行中
 
@@ -3355,3 +3355,7 @@ linux.window.wontstartatlogin = このコンピューターにログインして
 linux.window.yourjournal = ジャーナル
 
 linux.window.yourjournal.vc43fd4d5 = 自分の · ジャーナル
+
+linux.technical.delete = 削除
+
+linux.shell.lateafternoon = こんにちは

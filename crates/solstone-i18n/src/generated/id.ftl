@@ -2632,6 +2632,8 @@ m6c696e75782e7368656c6c2e6974656d636f756e74 = { $i18nCategory ->
    *[other] { $display } item
 }
 
+m6c696e75782e7368656c6c2e6c61746561667465726e6f6f6e = selamat sore
+
 m6c696e75782e7368656c6c2e6c6573737468616e6d696e757465 = kurang dari satu menit
 
 m6c696e75782e7368656c6c2e6c6573737468616e6d696e7574656c656674 = dijeda, tersisa kurang dari satu menit
@@ -2769,6 +2771,8 @@ m6c696e75782e73796e632e7873756e74696c70726f6265 = { $i18nCategory ->
 m6c696e75782e73796e636865616c74682e6966796f75726563656e746c7972657365746a6f75726e616c = jika Anda baru saja mengatur ulang jurnal Anda, pasangkan perangkat ini lagi.
 
 m6c696e75782e73796e636865616c74682e7468697369736c6573736365727461696e7468616e = ini kurang pasti dibandingkan koneksi langsung.
+
+m6c696e75782e746563686e6963616c2e64656c657465 = hapus
 
 m6c696e75782e746563686e6963616c2e68656c646e6f7465 = item yang ditahan di komputer ini tidak dapat dikirim atau diselesaikan. aplikasi mencoba ulang item yang ditolak dengan sendirinya. hapus item di sini hanya jika Anda tidak ingin menyimpannya.
 

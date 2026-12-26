@@ -2705,6 +2705,8 @@ m6c696e75782e7368656c6c2e6974656d636f756e74 = { $i18nCategory ->
    *[other] { $display } items
 }
 
+m6c696e75782e7368656c6c2e6c61746561667465726e6f6f6e = good afternoon
+
 m6c696e75782e7368656c6c2e6c6573737468616e6d696e757465 = less than a minute
 
 m6c696e75782e7368656c6c2e6c6573737468616e6d696e7574656c656674 = paused, less than a minute left
@@ -2852,13 +2854,15 @@ m6c696e75782e73796e636865616c74682e6966796f75726563656e746c7972657365746a6f75726
 
 m6c696e75782e73796e636865616c74682e7468697369736c6573736365727461696e7468616e = this is less certain than a direct connection.
 
-m6c696e75782e746563686e6963616c2e68656c646e6f7465 = items held on this computer couldn't be delivered or finished. the app retries refused items on its own. remove one here only if you don't want to keep it.
+m6c696e75782e746563686e6963616c2e64656c657465 = delete
 
-m6c696e75782e746563686e6963616c2e72656d6f7665636f6e6669726d = remove this held item from this computer? this can't be undone.
+m6c696e75782e746563686e6963616c2e68656c646e6f7465 = items held on this computer couldn't be delivered or finished. the app retries refused items on its own. delete one here only if you don't want to keep it.
 
-m6c696e75782e746563686e6963616c2e72656d6f76656661696c6564 = couldn't remove that item right now. try again in a moment.
+m6c696e75782e746563686e6963616c2e72656d6f7665636f6e6669726d = delete this held item from this computer? this can't be undone.
 
-m6c696e75782e746563686e6963616c2e72656d6f76696e67 = removing…
+m6c696e75782e746563686e6963616c2e72656d6f76656661696c6564 = couldn't delete that item right now. try again in a moment.
+
+m6c696e75782e746563686e6963616c2e72656d6f76696e67 = deleting…
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e6272696e676f6c64 = bringing over what's waiting
 
@@ -3190,7 +3194,7 @@ m6c696e75782e77696e646f772e62726f7773657264697363617264 = discard waiting browse
 
 m6c696e75782e77696e646f772e62726f7773657264697363617264636f6d6d6974 = discard pages
 
-m6c696e75782e77696e646f772e62726f7773657264697363617264636f6e6669726d = browser pages still waiting to go into your journal will be removed from this computer.
+m6c696e75782e77696e646f772e62726f7773657264697363617264636f6e6669726d = browser pages still waiting to go into your journal will be deleted from this computer.
 
 m6c696e75782e77696e646f772e62726f77736572646973636172646564 = discarded
 

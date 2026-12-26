@@ -41,6 +41,10 @@ pub struct DiscoveryViewInput {
     pub stopped_folder: Option<String>,
 }
 
+pub(crate) fn import_remove_action_label() -> &'static str {
+    text!("linux.window.remove")
+}
+
 #[derive(Clone)]
 pub struct ImportPage {
     pub widget: gtk::Box,
@@ -2275,7 +2279,7 @@ impl ImportPage {
         }
 
         let remove = labeled_button(
-            text!("linux.window.remove"),
+            import_remove_action_label(),
             &shell_model::import_remove_a11y(&row.name),
         );
         remove.add_css_class("sol-action");
@@ -2547,7 +2551,7 @@ impl ImportPage {
             .secondary_text(warning(&confirmation.row))
             .build();
         dialog.add_button(text!("linux.window.cancel"), gtk::ResponseType::Cancel);
-        dialog.add_button(text!("linux.window.remove"), gtk::ResponseType::Accept);
+        dialog.add_button(import_remove_action_label(), gtk::ResponseType::Accept);
         dialog.set_default_response(gtk::ResponseType::Cancel);
         let error = label(solstone_linux::import::remove_error());
         error.add_css_class("sol-attn");

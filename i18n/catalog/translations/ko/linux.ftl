@@ -2466,7 +2466,7 @@ linux.technical.removeconfirm = 보관 중인 이 항목을 이 컴퓨터에서 
 
 linux.technical.removefailed = 지금은 이 항목을 삭제하지 못했습니다. 잠시 후에 다시 시도하세요.
 
-linux.technical.removing = 삭제하는 중…
+linux.technical.removing = 삭제 중…
 
 linux.terminal.control.bringold = 대기 중인 것을 옮기는 중
 
@@ -2718,7 +2718,7 @@ linux.window.browserdiscard = 대기 중인 브라우저 페이지 버리기
 
 linux.window.browserdiscardcommit = 페이지 버리기
 
-linux.window.browserdiscardconfirm = 아직 내 저널에 들어가려고 대기 중인 브라우저 페이지가 이 컴퓨터에서 삭제됩니다.
+linux.window.browserdiscardconfirm = 아직 내 저널로 전송 대기 중인 브라우저 페이지가 이 컴퓨터에서 삭제됩니다.
 
 linux.window.browserdiscarded = 버림
 
@@ -3355,3 +3355,7 @@ linux.window.wontstartatlogin = 이 컴퓨터에 로그인해도 solstone 앱이
 linux.window.yourjournal = 내 저널
 
 linux.window.yourjournal.vc43fd4d5 = 내 · 저널
+
+linux.technical.delete = 삭제
+
+linux.shell.lateafternoon = 안녕하세요

@@ -1,6 +1,6 @@
 {
   "description": "Explanatory note in Technical Details describing held items on this computer.",
-  "context": "Explanatory note in Technical Details describing held items on this computer.",
+  "context": "Explanatory note in Technical Details describing held items on this computer and their delete button.",
   "surfaces": [
     "linux"
   ],
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 200,
-  "source_revision": "781e8930b4993f0281e6cc4b0edc07d17dc32d32336025fc8cde2f8141dd4db5",
+  "source_revision": "908affcff8e50d19ebbddc569d1dd1ae9b252d01a8426276d9b639bfc14fb022",
   "risk": "routine",
   "auto_merge": true,
   "protected_slots": []

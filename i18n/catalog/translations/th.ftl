@@ -3023,10 +3023,10 @@ linux.shell.terminalrestarting = การรับข้อมูลเทอ�
 linux.shell.terminaltmuxmissing = ไม่พบ { $literal1 }
 linux.shell.terminalwaitinglegacy = ยังติดตั้ง solstone สำหรับ { $literal1 } อยู่
 linux.shell.withactivity = พร้อมกิจกรรม
-linux.technical.heldnote = รายการที่พักไว้บนคอมพิวเตอร์เครื่องนี้ส่งหรือดำเนินการให้เสร็จไม่ได้ แอปจะลองส่งรายการที่ถูกปฏิเสธอีกครั้งเอง นำรายการออกที่นี่เฉพาะเมื่อไม่ต้องการเก็บไว้แล้ว
-linux.technical.removeconfirm = นำรายการที่พักไว้นี้ออกจากคอมพิวเตอร์เครื่องนี้ไหม? ย้อนกลับไม่ได้
-linux.technical.removefailed = ตอนนี้นำรายการนั้นออกไม่ได้ ลองอีกครั้งในอีกสักครู่
-linux.technical.removing = กำลังนำออก…
+linux.technical.heldnote = รายการที่พักไว้บนคอมพิวเตอร์เครื่องนี้ส่งหรือดำเนินการให้เสร็จไม่ได้ แอปจะลองส่งรายการที่ถูกปฏิเสธอีกครั้งเอง ลบรายการที่นี่เฉพาะเมื่อไม่ต้องการเก็บไว้แล้ว
+linux.technical.removeconfirm = ลบรายการที่พักไว้นี้ออกจากคอมพิวเตอร์เครื่องนี้ไหม? ย้อนกลับไม่ได้
+linux.technical.removefailed = ตอนนี้ลบรายการนั้นไม่ได้ ลองอีกครั้งในอีกสักครู่
+linux.technical.removing = กำลังลบ…
 linux.tile.manage = จัดการในไทล์
 linux.tile.moreoptions = ตัวเลือกเพิ่มเติม
 linux.tile.notice.busy = เปิดไทล์ไว้ใน journal ของคุณมากเกินไป ปิดไทล์ที่ไม่ได้ใช้ หรือลองอีกครั้งภายหลัง
@@ -3074,7 +3074,7 @@ linux.window.audioinputs = ไมโครโฟนและเสียงจ�
 linux.window.audiounavailable = ตรวจสอบการตั้งค่าเสียง แล้วปิดและเปิดเสียงอีกครั้ง
 linux.window.browserdiscard = ละทิ้งหน้าเบราว์เซอร์ที่รออยู่
 linux.window.browserdiscardcommit = ละทิ้งหน้า
-linux.window.browserdiscardconfirm = ระบบจะนำหน้าจากเบราว์เซอร์ที่ยังรอเข้า journal ของคุณออกจากคอมพิวเตอร์เครื่องนี้
+linux.window.browserdiscardconfirm = ระบบจะลบหน้าจากเบราว์เซอร์ที่ยังรอเข้า journal ของคุณออกจากคอมพิวเตอร์เครื่องนี้
 linux.window.browserdiscarded = ละทิ้งแล้ว
 linux.window.browserdiscardfailed = ละทิ้งไม่เสร็จ สิ่งที่เหลือยังอยู่บนคอมพิวเตอร์เครื่องนี้
 linux.window.browserroomfull = พื้นที่สำหรับหน้าเบราว์เซอร์บนคอมพิวเตอร์เครื่องนี้เต็มแล้ว จะไม่มีหน้าใหม่เข้ามาจนกว่าหน้าที่รอจะเข้า journal ของคุณหรือคุณจะละทิ้ง
@@ -3347,3 +3347,7 @@ linux.service.keepsrunningafterlogout = แอป solstone จะยังทำ
 linux.service.stopsafterlogout = แอป solstone จะหยุดทำงานเมื่อคุณลงชื่อออกจากคอมพิวเตอร์เครื่องนี้ และหลังรีสตาร์ตจะยังไม่ทำงานจนกว่าคุณจะลงชื่อเข้าใช้ หากต้องการให้ทำงานต่อ ให้รัน { $literal1 }
 
 linux.window.exitfullscreen = ออกจากโหมดเต็มหน้าจอ
+
+linux.technical.delete = ลบ
+
+linux.shell.lateafternoon = สวัสดีตอนบ่าย

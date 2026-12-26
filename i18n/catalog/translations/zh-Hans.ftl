@@ -3054,10 +3054,10 @@ linux.shell.terminalrestarting = 终端接收无法保持运行。
 linux.shell.terminaltmuxmissing = 找不到 { $literal1 }。
 linux.shell.terminalwaitinglegacy = 仍安装着适用于 { $literal1 } 的 solstone。
 linux.shell.withactivity = 含桌面活动
-linux.technical.heldnote = 这些暂留项未能送达或处理完毕，仍留在这台电脑上。应用会自动重试拒收项。只有在不想保留某一项时才在此移除。
-linux.technical.removeconfirm = 从这台电脑移除这个暂留项？此操作无法撤销。
-linux.technical.removefailed = 目前无法移除该项。过一会儿再试。
-linux.technical.removing = 正在移除…
+linux.technical.heldnote = 这些暂留项未能送达或处理完毕，仍留在这台电脑上。应用会自动重试拒收项。只有在不想保留某一项时才在此删除。
+linux.technical.removeconfirm = 从这台电脑删除这个暂留项？此操作无法撤销。
+linux.technical.removefailed = 目前无法删除该项。过一会儿再试。
+linux.technical.removing = 正在删除…
 linux.tile.manage = 在卡片中管理
 linux.tile.moreoptions = 更多选项
 linux.tile.notice.busy = 你的 journal 上打开的卡片过多。关闭一张未使用的卡片，或稍后再试。
@@ -3105,7 +3105,7 @@ linux.window.audioinputs = 麦克风和电脑声音
 linux.window.audiounavailable = 检查声音设置，然后关闭音频再重新打开。
 linux.window.browserdiscard = 丢弃等待中的浏览器页面
 linux.window.browserdiscardcommit = 丢弃页面
-linux.window.browserdiscardconfirm = 仍在等待进入你的 journal 的浏览器页面会从这台电脑移除。
+linux.window.browserdiscardconfirm = 仍在等待进入你的 journal 的浏览器页面会从这台电脑删除。
 linux.window.browserdiscarded = 已丢弃
 linux.window.browserdiscardfailed = 未能完成丢弃。剩余内容仍在这台电脑上。
 linux.window.browserroomfull = 这台电脑上存放浏览器页面的空间已满。在等待中的页面进入你的 journal 或被丢弃之前，不会再有新页面进来。
@@ -3378,3 +3378,7 @@ linux.service.keepsrunningafterlogout = 退出登录后，solstone 应用会继�
 linux.service.stopsafterlogout = 退出这台电脑的登录后，solstone 应用会停止，重启后也会保持关闭，直到你再次登录。要保持运行：{ $literal1 }
 
 linux.window.exitfullscreen = 退出全屏
+
+linux.technical.delete = 删除
+
+linux.shell.lateafternoon = 下午好

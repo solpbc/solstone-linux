@@ -3217,10 +3217,10 @@ linux.shell.terminalrestarting = la recepción de terminal no pudo mantenerse en
 linux.shell.terminaltmuxmissing = no se encontró { $literal1 }.
 linux.shell.terminalwaitinglegacy = solstone para { $literal1 } todavía está instalado.
 linux.shell.withactivity = con actividad
-linux.technical.heldnote = los elementos retenidos en esta computadora no se pudieron entregar ni terminar. la app reintenta por su cuenta los elementos rechazados. quita uno aquí solo si no quieres conservarlo.
-linux.technical.removeconfirm = ¿quitar este elemento retenido de esta computadora? esto no se puede deshacer.
-linux.technical.removefailed = no se pudo quitar ese elemento ahora mismo. vuelve a intentarlo en un momento.
-linux.technical.removing = quitando…
+linux.technical.heldnote = los elementos retenidos en esta computadora no se pudieron entregar ni terminar. la app reintenta por su cuenta los elementos rechazados. elimina uno aquí solo si no quieres conservarlo.
+linux.technical.removeconfirm = ¿eliminar este elemento retenido de esta computadora? esto no se puede deshacer.
+linux.technical.removefailed = no se pudo eliminar ese elemento ahora mismo. vuelve a intentarlo en un momento.
+linux.technical.removing = eliminando…
 linux.tile.manage = administrar en mosaicos
 linux.tile.moreoptions = más opciones
 linux.tile.notice.busy = hay demasiados mosaicos abiertos en tu diario. cierra uno que no estés usando o vuelve a intentarlo más tarde.
@@ -3270,7 +3270,7 @@ linux.window.audioinputs = micrófono y sonido de la computadora
 linux.window.audiounavailable = revisa la configuración de sonido y luego desactiva y vuelve a activar el audio.
 linux.window.browserdiscard = descartar páginas del navegador en espera
 linux.window.browserdiscardcommit = descartar páginas
-linux.window.browserdiscardconfirm = las páginas del navegador que todavía esperan pasar a tu diario se quitarán de esta computadora.
+linux.window.browserdiscardconfirm = las páginas del navegador que todavía esperan pasar a tu diario se eliminarán de esta computadora.
 linux.window.browserdiscarded = descartadas
 linux.window.browserdiscardfailed = no se pudo terminar de descartar. lo que queda sigue en esta computadora.
 linux.window.browserroomfull = el espacio para páginas del navegador en esta computadora está lleno. no entran páginas nuevas hasta que las páginas en espera pasen a tu diario o las descartes.
@@ -3623,3 +3623,7 @@ linux.service.keepsrunningafterlogout = la app de solstone sigue ejecutándose d
 linux.service.stopsafterlogout = la app de solstone se detiene cuando cierras sesión en esta computadora y, después de un reinicio, queda desactivada hasta que inicies sesión. para mantenerla ejecutándose: { $literal1 }
 
 linux.window.exitfullscreen = salir de pantalla completa
+
+linux.technical.delete = eliminar
+
+linux.shell.lateafternoon = buenas tardes

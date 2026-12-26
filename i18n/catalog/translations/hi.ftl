@@ -3120,10 +3120,10 @@ linux.shell.terminalrestarting = टर्मिनल का डेटा ल�
 linux.shell.terminaltmuxmissing = { $literal1 } नहीं मिला।
 linux.shell.terminalwaitinglegacy = { $literal1 } के लिए solstone अभी भी इंस्टॉल है।
 linux.shell.withactivity = गतिविधि के साथ
-linux.technical.heldnote = इस कंप्यूटर पर रुके आइटम पहुँचाए या पूरे नहीं किए जा सके। ऐप अस्वीकृत आइटम की फिर से कोशिश अपने आप करता है। किसी आइटम को यहाँ तभी हटाएँ जब उसे न रखना हो।
-linux.technical.removeconfirm = यह रुका हुआ आइटम इस कंप्यूटर से हटाएँ? इसे पहले जैसा नहीं किया जा सकता।
-linux.technical.removefailed = अभी वह आइटम हटाया नहीं जा सका। थोड़ी देर में फिर कोशिश करें।
-linux.technical.removing = हटाया जा रहा है…
+linux.technical.heldnote = इस कंप्यूटर पर रुके आइटम पहुँचाए या पूरे नहीं किए जा सके। ऐप अस्वीकृत आइटमों को अपने आप दोबारा भेजने की कोशिश करता है। किसी आइटम को यहाँ तभी मिटाएँ जब उसे न रखना हो।
+linux.technical.removeconfirm = यह रुका हुआ आइटम इस कंप्यूटर से मिटाएँ? इसे पहले जैसा नहीं किया जा सकता।
+linux.technical.removefailed = अभी वह आइटम मिटाया नहीं जा सका। थोड़ी देर में फिर कोशिश करें।
+linux.technical.removing = मिटाया जा रहा है…
 linux.tile.manage = "टाइलें" में प्रबंधित करें
 linux.tile.moreoptions = और विकल्प
 linux.tile.notice.busy = आपके जर्नल पर बहुत ज़्यादा टाइलें खुली हैं। कोई बिना इस्तेमाल वाली टाइल बंद करें या बाद में फिर कोशिश करें।
@@ -3172,7 +3172,7 @@ linux.window.audioinputs = माइक्रोफ़ोन और कंप्
 linux.window.audiounavailable = अपनी आवाज़ की सेटिंग्स जाँचें, फिर ऑडियो बंद करके दोबारा चालू करें।
 linux.window.browserdiscard = प्रतीक्षा में मौजूद ब्राउज़र पेज छोड़ें
 linux.window.browserdiscardcommit = पेज छोड़ें
-linux.window.browserdiscardconfirm = आपके जर्नल में जाने की प्रतीक्षा में मौजूद ब्राउज़र पेज इस कंप्यूटर से हटा दिए जाएँगे।
+linux.window.browserdiscardconfirm = आपके जर्नल में जाने की प्रतीक्षा में मौजूद ब्राउज़र पेज इस कंप्यूटर से मिटा दिए जाएँगे।
 linux.window.browserdiscarded = छोड़ दिया गया
 linux.window.browserdiscardfailed = छोड़ने की प्रक्रिया पूरी नहीं हो सकी। जो बचा है, वह अब भी इस कंप्यूटर पर है।
 linux.window.browserroomfull = इस कंप्यूटर पर ब्राउज़र पेजों के लिए जगह भर गई है। प्रतीक्षा में मौजूद पेज आपके जर्नल में जाने या उन्हें छोड़े जाने तक नए पेज नहीं आएँगे।
@@ -3485,3 +3485,7 @@ linux.service.keepsrunningafterlogout = लॉग आउट करने के 
 linux.service.stopsafterlogout = इस कंप्यूटर से लॉग आउट करने पर solstone ऐप रुक जाता है, और रीस्टार्ट के बाद लॉग इन करने तक बंद रहता है। इसे चालू रखने के लिए: { $literal1 }
 
 linux.window.exitfullscreen = फ़ुल स्क्रीन से बाहर निकलें
+
+linux.technical.delete = मिटाएँ
+
+linux.shell.lateafternoon = शुभ दोपहर
