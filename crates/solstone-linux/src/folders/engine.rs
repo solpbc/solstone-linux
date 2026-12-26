@@ -570,9 +570,11 @@ fn drop_stale_documents(folder: &mut FolderRecord) {
         file.pending_revision_hash = None;
     }
     folder.pending.retain(|ev| {
+        // Some were marked as notes, but a note's change carries its text.
         let is_stale = is_text(ev.kind)
-            && ev.kind != FileKind::Note
             && ev.delivery == DeliveryMode::Content
+            && ev.content_hash.is_some()
+            && ev.note_payload.is_none()
             && files
                 .get(&ev.rel_path)
                 .is_some_and(|f| f.kind == FileKind::Note && f.content_hash != ev.content_hash);
@@ -8053,24 +8055,31 @@ mod tests {
             ]
         );
 
-        // An earlier version left the document's change waiting.
-        f.save("c.md", &long_note(2));
-        f.save("beside.md", "beside, edited\n");
-        let left = f.engine.folders()[0].pending.clone();
-        f.next_window();
-        f.save("c.md", "short\n");
-        let folder = &mut f.engine.ledger.folders[0];
-        folder.pending.retain(|ev| ev.rel_path == "c.md");
-        folder.pending.extend(left);
-        f.engine.save().unwrap();
-        f.reopen();
-        assert_eq!(
-            f.take(),
-            [
-                sent("added", "c.md", Some("short\n")),
-                sent("edited", "beside.md", Some("beside, edited\n"))
-            ]
-        );
+        // An earlier version left the document's change waiting, in one case marked as
+        // the note that the file is now.
+        for (name, kind) in [("c.md", FileKind::Document), ("d.md", FileKind::Note)] {
+            let beside = format!("beside {name}\n");
+            f.save(name, &long_note(2));
+            f.save("beside.md", &beside);
+            let mut left = f.engine.folders()[0].pending.clone();
+            for ev in left.iter_mut().filter(|ev| ev.rel_path == name) {
+                ev.kind = kind;
+            }
+            f.next_window();
+            f.save(name, "short\n");
+            let folder = &mut f.engine.ledger.folders[0];
+            folder.pending.retain(|ev| ev.rel_path == name);
+            folder.pending.extend(left);
+            f.engine.save().unwrap();
+            f.reopen();
+            assert_eq!(
+                f.take(),
+                [
+                    sent("added", name, Some("short\n")),
+                    sent("edited", "beside.md", Some(&beside))
+                ]
+            );
+        }
     }
 
     #[test]
