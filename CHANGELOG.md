@@ -14,11 +14,11 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 - on some fedora computers, tiles and glow wouldn't open. now they do.
 - if the app couldn't reach your journal right away when you chose "import once" for Claude Code or Codex, the last reply in a session could be missing.
-- if you turned screen, audio or terminal on while the solstone app was still starting, then turned it off, it could come back on by itself. now it stays off.
-- if a file's name has characters that can't be read as text, choosing it could add a different file with a similar name, or nothing. now the app adds the file you chose.
+- when you turn screen, audio or terminal off while the solstone app is starting, the app no longer repeats an earlier request to turn it on.
+- if a file's name has characters that can't be read as text, choosing it could add a different file with a similar name, or nothing. now the app adds the file you chose to your journal.
 - when you set up a folder again, you no longer see the message that nothing comes in until you confirm. files you already approved can still reach your journal.
 - when audio alone couldn't be added to your journal, technical details called it "screen", even when you went to remove it. now it says "audio".
-- on a computer that can't open tiles, a good tile link also showed a message that the link was wrong. now you only see that tiles can't open on this computer. if you installed with apt on ubuntu, the [install guide](https://github.com/solpbc/solstone/blob/main/INSTALL.md#opening-your-journal-on-linux) now has the step that lets tiles open.
+- on a computer that can't open tiles, the app no longer says a good tile link is wrong. if you installed with apt on ubuntu, the [install guide](https://github.com/solpbc/solstone/blob/main/INSTALL.md#opening-your-journal-on-linux) now has the step that lets tiles open.
 - when you renamed and edited a note around the same time in a folder you've added, your journal could miss the edit. it now gets the new text under the new name.
 - when you undid an edit to a note in a folder you've added, or put back an older copy of the note, your journal could miss the change. it now gets the text that's in the file. if either already happened to a note, your next edit to it brings your journal up to date.
 
