@@ -3628,7 +3628,7 @@ linux.copy.markunavailablesecond = indisponible
 
 linux.window.available = disponible
 
-linux.service.keepsrunningafterlogout = l’app solstone continue de fonctionner après la fermeture de ta session et démarre avec cet ordinateur. pour cela, elle a activé lingering pour ton compte, donc tes autres services en arrière-plan continuent aussi de fonctionner. pour désactiver lingering : { $literal1 }
+linux.service.keepsrunningafterlogout = l’app solstone continue de fonctionner après la fermeture de ta session et démarre avec cet ordinateur. pour cela, elle a activé le lingering pour ton compte, donc tes autres services en arrière-plan continuent aussi de fonctionner. pour désactiver le lingering : { $literal1 }
 
 linux.service.stopsafterlogout = l’app solstone s’arrête quand tu fermes ta session sur cet ordinateur, et après un redémarrage elle reste arrêtée jusqu’à ce que tu ouvres une session. pour qu’elle continue de fonctionner : { $literal1 }
 

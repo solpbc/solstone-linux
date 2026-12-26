@@ -3630,6 +3630,6 @@ linux.window.available = disponibile
 
 linux.service.keepsrunningafterlogout = l'app di solstone continua a essere eseguita dopo che termini la sessione e si avvia con questo computer. per farlo, ha attivato il lingering per il tuo account, quindi anche gli altri servizi in secondo piano restano in esecuzione. per disattivare il lingering: { $literal1 }
 
-linux.service.stopsafterlogout = l'app di solstone si ferma quando esci da questo computer e dopo un riavvio resta ferma finché non accedi. per lasciarla in esecuzione: { $literal1 }
+linux.service.stopsafterlogout = l'app di solstone si ferma quando termini la sessione su questo computer e dopo un riavvio resta ferma finché non accedi. per lasciarla in esecuzione: { $literal1 }
 
 linux.window.exitfullscreen = esci da schermo intero

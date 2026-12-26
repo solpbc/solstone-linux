@@ -2674,7 +2674,7 @@ m6c696e75782e736572766963652e73657276696365706964756e617661696c61626c65 = PID de
 
 m6c696e75782e736572766963652e73657276696365726573746172746661696c656478 = Riavvio del servizio non riuscito: { $error }
 
-m6c696e75782e736572766963652e73746f707361667465726c6f676f7574 = l'app di solstone si ferma quando esci da questo computer e dopo un riavvio resta ferma finché non accedi. per lasciarla in esecuzione: { "sudo loginctl enable-linger $USER" }
+m6c696e75782e736572766963652e73746f707361667465726c6f676f7574 = l'app di solstone si ferma quando termini la sessione su questo computer e dopo un riavvio resta ferma finché non accedi. per lasciarla in esecuzione: { "sudo loginctl enable-linger $USER" }
 
 m6c696e75782e736572766963652e73797374656d63746c636f756c646e6f7472657374617274736f6c73746f6e656c696e75787365727669636578 = systemctl non ha potuto riavviare { "solstone-linux" }.service:{ "\u000a" }{ $value1 }
 

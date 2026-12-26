@@ -2664,7 +2664,7 @@ m6c696e75782e736572766963652e686f6d6569736e6f7473657463616e6e6f746c6f63617465757
 
 m6c696e75782e736572766963652e696e76616c696473657276696365706964 = PID du service invalide
 
-m6c696e75782e736572766963652e6b6565707372756e6e696e6761667465726c6f676f7574 = l’app solstone continue de fonctionner après la fermeture de ta session et démarre avec cet ordinateur. pour cela, elle a activé lingering pour ton compte, donc tes autres services en arrière-plan continuent aussi de fonctionner. pour désactiver lingering : { "loginctl disable-linger" }
+m6c696e75782e736572766963652e6b6565707372756e6e696e6761667465726c6f676f7574 = l’app solstone continue de fonctionner après la fermeture de ta session et démarre avec cet ordinateur. pour cela, elle a activé le lingering pour ton compte, donc tes autres services en arrière-plan continuent aussi de fonctionner. pour désactiver le lingering : { "loginctl disable-linger" }
 
 m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564 = impossible de modifier le démarrage à l’ouverture de session. réessaie.
 
