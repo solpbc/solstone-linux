@@ -723,7 +723,11 @@ fn begin_open_journal(controller: Rc<RefCell<Controller>>, changed: Changed) {
             target.map(|(generation, _)| generation),
             result,
         );
+        let let_go = crate::copy_map::let_go(&ctrl.borrow().document.health);
         notify(&changed);
+        if let_go {
+            crate::deck::show_journal();
+        }
     });
 }
 
@@ -1991,7 +1995,9 @@ fn create_journal_page(
                 } else {
                     link_entry.set_sensitive(true);
                 }
-                if matches!(c.document.durable.as_str(), "confirmed" | "unavailable") {
+                if matches!(c.document.durable.as_str(), "confirmed" | "unavailable")
+                    && !verified::replaceable(&c)
+                {
                     pair_button.set_sensitive(false);
                 }
             }

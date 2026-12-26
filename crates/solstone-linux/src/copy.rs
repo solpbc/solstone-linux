@@ -1253,6 +1253,7 @@ pub enum CopyKey {
     UnknownJournalClaimed,
     UnknownJournalNoIdentity,
     UnknownJournalPairAgain,
+    PairingEndedBody,
     HelpLinkFailed,
     ActionStart,
     ActionStarting,
@@ -1471,6 +1472,7 @@ impl CopyKey {
             Self::UnknownJournalClaimed => unknown_journal_claimed(),
             Self::UnknownJournalNoIdentity => unknown_journal_no_identity(),
             Self::UnknownJournalPairAgain => unknown_journal_pair_again(),
+            Self::PairingEndedBody => text!("linux.pair.endedbody"),
             Self::HelpLinkFailed => {
                 text!("linux.copy.couldntopenthatlinkvisitsupportsolstoneappo")
             }

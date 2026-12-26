@@ -339,6 +339,20 @@ fn connected_status_presentation(
             soft: None,
         };
     }
+    if let Some(word) = crate::copy_map::journal_word(health) {
+        return ConnectedStatusPresentation {
+            pill_label: word.as_str().to_owned(),
+            pill_mark: MarkKind::Ring,
+            lead_count: None,
+            lead_text: word.as_str().to_owned(),
+            lead_syncing: false,
+            soft: crate::copy_map::let_go(health).then(|| {
+                solstone_linux::copy::CopyKey::PairingEndedBody
+                    .as_str()
+                    .to_owned()
+            }),
+        };
+    }
     if health == "syncing" {
         return match connected_waiting {
             Some(count) if count > 0 => ConnectedStatusPresentation {
@@ -8321,7 +8335,7 @@ fn journal_face(snap: &ServiceSnap) -> (bool, bool, Option<i64>) {
     if !paired {
         return (false, false, None);
     }
-    let offline = snap.health == "offline";
+    let offline = matches!(snap.health.as_str(), "offline" | "transport-unavailable");
     let waiting = if offline {
         snap.queue.filter(|count| *count > 0)
     } else {
@@ -9645,7 +9659,8 @@ fn connection_words(health: &str) -> &'static str {
         "connected" | "syncing" | "waiting" => solstone_linux::copy::journal_connected(),
         "connecting" | "listener-ready" => solstone_linux::copy::local_journal_connecting(),
         "journal-mark-held" => solstone_linux::copy::pairing_held(),
-        _ => solstone_linux::copy::journal_offline(),
+        _ => crate::copy_map::journal_word(health)
+            .map_or_else(solstone_linux::copy::journal_offline, |word| word.as_str()),
     }
 }
 
@@ -9805,6 +9820,9 @@ fn paint_pairing(
         let label = match (&waiting, local) {
             (_, false) if snap.pending => text!("linux.copy.confirmyourjournalsmark").to_owned(),
             (_, false) => text!("linux.window.notpaired").to_owned(),
+            (_, true) if crate::copy_map::let_go(&snap.health) => {
+                text!("linux.copy.pairagain").to_owned()
+            }
             (welcome::Waiting::Count(n), true) if *n > 0 => waiting.label(),
             (welcome::Waiting::Uncounted | welcome::Waiting::ImportsOnly(_), true) => {
                 text!("linux.copy.waitingtosync").to_owned()
@@ -12169,6 +12187,35 @@ mod tests {
         );
 
         assert!(visible_waiting_rows(&["unknown-future-source".into()]).is_empty());
+    }
+
+    #[test]
+    fn the_pill_and_the_page_read_the_journal_the_same_way() {
+        let calm = shell_model::import_status_surface_with_staged(None, &[]);
+        for health in [
+            "re-pair-required",
+            "unsafe-link-state",
+            "token-persistence-failed",
+            "pairing-required",
+            "update-required",
+            "connecting",
+            "listener-ready",
+            "not-reported",
+        ] {
+            let page = crate::copy_map::map_journal_health(
+                &solstone_linux::window_control::decode_control_str(&format!(
+                    r#"{{"v":1,"durable":"confirmed","owner":"running","health":"{health}","capture":"idle","settings":{{"draw_cursor":true,"start_paused":false,"segment_interval":300}}}}"#
+                ))
+                .unwrap(),
+            );
+            let pill = connected_status_presentation(health, Some(2), &calm);
+            assert_eq!(
+                Some(pill.pill_label.as_str()),
+                page.status.map(|key| key.as_str())
+            );
+            assert_eq!(pill.pill_mark, MarkKind::Ring, "{health} is never green");
+            assert_ne!(pill.lead_text, calm.lead, "{health}");
+        }
     }
 
     #[test]

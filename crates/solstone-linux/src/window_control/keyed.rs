@@ -6,6 +6,7 @@ use crate::private_link::direct::{
     Error, Session, State,
     window::{self, ResultState, Source},
 };
+use crate::sync_health::HealthState;
 use std::hash::{BuildHasher, RandomState};
 
 pub(super) fn legacy_vacancy(lock: &PrivateStateLock) -> bool {
@@ -127,6 +128,23 @@ impl WindowControlSupervisor {
         }
     }
 
+    /// An older pairing a new link may take the place of: one the journal has ended, or
+    /// one that was never finished. What is saved stays until the owner has confirmed the
+    /// new mark.
+    fn replaceable(&self) -> bool {
+        if self.keyed_slot || !self.legacy_writable() {
+            return false;
+        }
+        let phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
+        let durable = phase.durable.clone();
+        drop(phase);
+        match durable.as_str() {
+            "confirmed" => self.health_and_facts().0.state == HealthState::RePairRequired,
+            "held" => true,
+            _ => false,
+        }
+    }
+
     pub(super) async fn handle_verified(
         &mut self,
         action: &str,
@@ -135,6 +153,8 @@ impl WindowControlSupervisor {
     ) -> String {
         if action == "disconnect" {
             self.disconnect_here(second).await;
+        } else if action == "link" && self.replaceable() {
+            return self.handle_begin_pairing(first.to_owned()).await;
         } else if matches!(action, "local" | "link") {
             let vacant = self.phase.lock().unwrap_or_else(|p| p.into_inner()).durable == "unpaired";
             if !vacant

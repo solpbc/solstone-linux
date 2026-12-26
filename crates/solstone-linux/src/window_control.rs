@@ -1771,6 +1771,22 @@ impl WindowControlSupervisor {
         self.assemble_current_with_attempt(restart_override, None)
     }
 
+    fn health_and_facts(&self) -> (SyncHealth, Option<crate::sync_health::SyncFacts>) {
+        match self.sampler.as_ref() {
+            Some(sampler) => {
+                let (health, facts) = sampler.health_and_facts();
+                (health, Some(facts))
+            }
+            None => (
+                self.health
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner())
+                    .clone(),
+                None,
+            ),
+        }
+    }
+
     fn assemble_current_with_attempt(
         &self,
         restart_override: Option<bool>,
@@ -1788,19 +1804,7 @@ impl WindowControlSupervisor {
             &self.activity_capability,
             &mut route,
         );
-        let (health, sync_facts) = match self.sampler.as_ref() {
-            Some(sampler) => {
-                let (health, facts) = sampler.health_and_facts();
-                (health, Some(facts))
-            }
-            None => (
-                self.health
-                    .lock()
-                    .unwrap_or_else(|p| p.into_inner())
-                    .clone(),
-                None,
-            ),
-        };
+        let (health, sync_facts) = self.health_and_facts();
         let snapshot = live_snapshot(&self.snapshot, &self.live_settings);
         let eff = self.effective_settings.lock().ok().and_then(|g| g.clone());
         let doc = build_control_document(
@@ -6209,6 +6213,12 @@ mod tests {
                         usize::from(replacement)
                     );
                     // A later deliberate ceremony recovers, without rollback or migration.
+                    #[cfg(feature = "spl2")]
+                    let begin = harness
+                        .handler
+                        .verified_pairing("link".into(), TEST_PAIR_LINK.into(), String::new())
+                        .await;
+                    #[cfg(not(feature = "spl2"))]
                     let begin = harness.handler.begin_pairing(TEST_PAIR_LINK.into()).await;
                     let att = decode_control_str(&begin).unwrap().attempt.unwrap();
                     let answer = harness
@@ -6413,6 +6423,88 @@ mod tests {
         let saved_facts = crate::sync_health::load_facts(&harness.state_dir);
         assert!(saved_facts.last_error_class.is_none());
 
+        harness.shutdown().await;
+    }
+
+    #[cfg(feature = "spl2")]
+    #[tokio::test]
+    async fn a_new_link_replaces_only_a_pairing_the_journal_has_ended() {
+        use spl_core::pairlink::v2::{Route, encode};
+        let old = sample_valid_credential("initial-cert");
+        let pairer = Arc::new(FakePairer::new(sample_valid_credential("replacement-cert")));
+        let harness = TestHarness::new(
+            Some(old.clone()),
+            true,
+            Arc::clone(&pairer),
+            Arc::new(FakeOwnerStarter::default()),
+            Arc::new(NoWriteFault),
+        )
+        .await;
+        let link = |link: String| {
+            harness
+                .handler
+                .verified_pairing("link".into(), link, String::new())
+        };
+        let on_disk = || {
+            load_credential(&harness.config_root)
+                .unwrap()
+                .unwrap()
+                .client_cert_pem
+        };
+
+        let connected = decode_control_str(&link(TEST_PAIR_LINK.into()).await).unwrap();
+        assert!(connected.attempt.is_none());
+        assert_eq!(pairer.calls.load(Ordering::SeqCst), 0);
+
+        harness.sync_facts.lock().unwrap().last_error_class =
+            Some(crate::sync_health::ErrorType::Auth);
+        let newer = encode(
+            &Route::Direct {
+                addresses: vec![std::net::Ipv4Addr::LOCALHOST],
+                port: 1,
+            },
+            [1; 16],
+            &[2; 32],
+        )
+        .unwrap();
+        let newer = format!("https://go.solstone.app/p#{}", newer.expose());
+        let refused = decode_control_str(&link(newer).await).unwrap();
+        assert_eq!(refused.fault.as_deref(), Some("malformed-link"));
+        assert_eq!(refused.durable, "confirmed");
+
+        for accept in [false, true] {
+            *pairer.result.lock().unwrap() = Some(sample_valid_credential("replacement-cert"));
+            let asked = decode_control_str(&link(TEST_PAIR_LINK.into()).await).unwrap();
+            let attempt = asked.attempt.unwrap();
+            assert_eq!(attempt.state, "pending");
+            assert_eq!(asked.fault, None);
+            assert_eq!(on_disk(), old.client_cert_pem, "kept until the answer");
+            let done = harness
+                .handler
+                .answer_pairing(attempt.id, attempt.pairing_id, accept)
+                .await;
+            assert_eq!(decode_control_str(&done).unwrap().durable, "confirmed");
+            assert_eq!(on_disk() == old.client_cert_pem, !accept);
+        }
+        harness.shutdown().await;
+
+        // Paired in the terminal and its mark never confirmed.
+        let harness = TestHarness::new(
+            Some(old),
+            false,
+            Arc::new(FakePairer::new(sample_valid_credential("another-cert"))),
+            Arc::new(FakeOwnerStarter::default()),
+            Arc::new(NoWriteFault),
+        )
+        .await;
+        let shown = decode_control_str(&harness.handler.get_control_state()).unwrap();
+        assert_eq!(shown.durable, "held");
+        let asked = harness
+            .handler
+            .verified_pairing("link".into(), TEST_PAIR_LINK.into(), String::new())
+            .await;
+        let attempt = decode_control_str(&asked).unwrap().attempt.unwrap();
+        assert_eq!(attempt.state, "pending");
         harness.shutdown().await;
     }
 

@@ -246,6 +246,25 @@ pub fn unknown_journal_rows(model: &ControlModel) -> Vec<UnknownJournalRow> {
         .collect()
 }
 
+/// The journal no longer takes this computer: it was removed there, or its pairing ended.
+pub fn let_go(health: &str) -> bool {
+    health == "re-pair-required"
+}
+
+/// What the page and the pill both say when a paired journal isn't simply connected,
+/// offline or waiting. `None` where they have more to say than one word.
+pub fn journal_word(health: &str) -> Option<CopyKey> {
+    match health {
+        _ if let_go(health) => Some(CopyKey::UnknownJournalPairAgain),
+        "unsafe-link-state"
+        | "token-persistence-failed"
+        | "pairing-required"
+        | "update-required" => Some(CopyKey::StatusAttention),
+        "connecting" | "listener-ready" | "not-reported" => Some(CopyKey::StatusChecking),
+        _ => None,
+    }
+}
+
 pub fn map_journal_health(model: &ControlModel) -> JournalHealthKeys {
     if model.view == solstone_linux::window_control::SessionView::Unknown {
         return JournalHealthKeys {
@@ -315,16 +334,18 @@ pub fn map_journal_health(model: &ControlModel) -> JournalHealthKeys {
                 }
             };
         }
-        if matches!(
-            model.health.as_str(),
-            "unsafe-link-state"
-                | "re-pair-required"
-                | "token-persistence-failed"
-                | "pairing-required"
-                | "update-required"
-        ) {
+        // The card below pairs again, and there is nothing to open until then.
+        if let_go(&model.health) {
             return JournalHealthKeys {
-                status: Some(CopyKey::StatusAttention),
+                status: journal_word(&model.health),
+                detail: Some(CopyKey::PairingEndedBody),
+                action_open: None,
+            };
+        }
+        let word = journal_word(&model.health);
+        if word == Some(CopyKey::StatusAttention) {
+            return JournalHealthKeys {
+                status: word,
                 detail: Some(CopyKey::JournalAttentionDetail),
                 action_open,
             };
@@ -471,8 +492,10 @@ pub fn validate_pairing_link(link: &str) -> Result<String, CopyKey> {
 }
 
 pub fn map_pairing(model: &ControlModel, attempt_outcome: Option<&str>) -> PairingKeys {
-    let is_replacement = model.durable == "confirmed"
-        || (model.confirmed_mark.is_some() && model.pending_mark.is_some());
+    // A pairing the journal has ended isn't in use, so there is none to keep.
+    let is_replacement = !let_go(&model.health)
+        && (model.durable == "confirmed"
+            || (model.confirmed_mark.is_some() && model.pending_mark.is_some()));
 
     if let Some(outcome) = attempt_outcome
         .or(model.fault.as_deref())
@@ -967,7 +990,6 @@ mod tests {
         }
         for health in [
             "unsafe-link-state",
-            "re-pair-required",
             "token-persistence-failed",
             "pairing-required",
             "update-required",
@@ -984,6 +1006,15 @@ mod tests {
                 "{health}"
             );
         }
+        let removed = map_journal_health(
+            &solstone_linux::window_control::decode_control_str(
+                &response.replace("connected", "re-pair-required"),
+            )
+            .unwrap(),
+        );
+        assert_eq!(removed.status, journal_word("re-pair-required"));
+        assert_eq!(removed.detail, Some(CopyKey::PairingEndedBody));
+        assert_eq!(removed.action_open, None, "nothing to open until it pairs");
         let model = solstone_linux::window_control::decode_control_str(
             &response.replace("connected", "journal-mark-held"),
         )
@@ -1128,6 +1159,20 @@ mod tests {
         assert!(keys.cancel_action.is_none());
         assert!(attempt_pending(&model));
         assert_eq!(mark_to_show(&model), model.pending_mark);
+
+        // A second pairing keeps the first in use, unless the journal has ended it.
+        let mut model = model;
+        for state in ["pending", "rejected", "cancelled"] {
+            model.attempt.as_mut().unwrap().state = state.into();
+            model.durable = "unpaired".into();
+            model.health = "not-reported".into();
+            let none = map_pairing(&model, None);
+            model.durable = "confirmed".into();
+            model.health = "connected".into();
+            assert_ne!(map_pairing(&model, None), none, "{state}");
+            model.health = "re-pair-required".into();
+            assert_eq!(map_pairing(&model, None), none, "{state}");
+        }
     }
 
     fn held_on_disk_model(with_mark: bool) -> ControlModel {

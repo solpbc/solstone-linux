@@ -793,7 +793,8 @@ impl Controller {
             None => self.pending_journal_link.current().is_none(),
         };
         if applies {
-            self.browser_error = error;
+            // Where the journal said no, the browser isn't to blame. The page says what to do.
+            self.browser_error = error.filter(|_| !crate::copy_map::let_go(&self.document.health));
         }
     }
 
@@ -890,7 +891,12 @@ impl Controller {
             return;
         }
 
-        if self.document.fault.is_some() || self.document.attempt.is_some() {
+        let connected =
+            self.document.durable == "confirmed" && !crate::copy_map::let_go(&self.document.health);
+        if self.document.fault.is_some()
+            || self.document.attempt.is_some()
+            || (connected && self.pairing_attempt_outcome.as_deref() == Some("pair-failed"))
+        {
             self.pairing_attempt_outcome = None;
         }
         if self.last_answer_mark.is_some()
@@ -1083,6 +1089,7 @@ impl Controller {
                 Ok(payload) => {
                     let from_offer =
                         matches!(in_flight.payload, PairingCommand::ConnectLocalJournal(_));
+                    let from_link = matches!(in_flight.payload, PairingCommand::Begin(_));
                     #[cfg(feature = "spl2")]
                     if let PairingCommand::Verified {
                         attempt,
@@ -1114,6 +1121,16 @@ impl Controller {
                     {
                         self.connected_from_offer = true;
                         self.local_journal_offer = None;
+                    }
+                    // A link the service did nothing with must not look like nothing happened.
+                    if from_link
+                        && decode_control_str(&payload).is_ok_and(|model| {
+                            model.view != SessionView::Unknown
+                                && model.attempt.is_none()
+                                && model.fault.is_none()
+                        })
+                    {
+                        self.pairing_attempt_outcome = Some("pair-failed".into());
                     }
                     if id < self.last_status_id {
                         return;
@@ -2489,6 +2506,47 @@ mod journal_link_tests {
         );
         assert!(c.pending_journal_link.current().is_none());
         assert_eq!(c.browser_error, None);
+
+        // The journal has let this computer go: no word about the browser, and a page the
+        // owner asked for is still wanted once it is paired again.
+        c.pending_journal_link
+            .replace(PendingOpenTarget::Path("/app/today".into()));
+        let generation = c.pending_journal_link.current().map(|(id, _)| id);
+        let open_id = c.alloc_id();
+        c.browser_request = Some(super::InFlight {
+            id: open_id,
+            bus_owner: ":1.1".into(),
+            payload: (),
+        });
+        c.apply_open_journal_reply(
+            open_id,
+            ":1.1",
+            generation,
+            Ok(status_json(
+                "confirmed",
+                "re-pair-required",
+                Some("not-opened"),
+            )),
+        );
+        assert!(c.pending_journal_link.current().is_some());
+        assert_eq!(c.browser_error, None);
+        let link_id = c.start_pairing(":1.1", super::PairingCommand::Begin("link".into()));
+        c.apply_pairing_reply(
+            link_id,
+            ":1.1",
+            Ok(status_json("confirmed", "re-pair-required", None)),
+        );
+        assert_eq!(
+            crate::copy_map::map_pairing(&c.document, c.pairing_attempt_outcome.as_deref()).title,
+            Some(solstone_linux::copy::CopyKey::PairingFailed)
+        );
+        let status_id = c.alloc_id();
+        c.apply_status_reply(
+            status_id,
+            ":1.1",
+            Ok(status_json("confirmed", "connected", None)),
+        );
+        assert_eq!(c.pairing_attempt_outcome, None);
 
         // 2. Every resolved non-Confirmed view clears pending Root (unpaired, refused/disconnected
         // with durable == "confirmed", mark-held, offline/unavailable) while keeping Path sticky.

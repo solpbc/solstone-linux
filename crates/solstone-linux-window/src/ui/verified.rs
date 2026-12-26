@@ -50,8 +50,15 @@ fn question(c: &Controller) -> Option<Question> {
     })
 }
 
+/// The journal ended this older pairing, so a new link takes its place.
+pub(super) fn replaceable(c: &Controller) -> bool {
+    c.document.durable == "confirmed"
+        && c.document.disconnect_id.is_none()
+        && crate::copy_map::let_go(&c.document.health)
+}
+
 pub(super) fn replacement_note(c: &Controller, has_link: bool) -> Option<&'static str> {
-    if !has_link || c.document.durable != "confirmed" {
+    if !has_link || c.document.durable != "confirmed" || replaceable(c) {
         return None;
     }
     Some(if question(c).is_some() {
@@ -401,7 +408,11 @@ mod tests {
             replacement_note(&c, true),
             Some(text!("linux.pair.alreadypaired"))
         );
+        c.document.health = "re-pair-required".into();
+        assert!(replaceable(&c), "the journal ended it");
+        assert!(replacement_note(&c, true).is_none());
         c.document.disconnect_id = Some("active".into());
+        assert!(!replaceable(&c));
         assert_eq!(
             replacement_note(&c, true),
             Some(text!("linux.pair.disconnectfirst"))

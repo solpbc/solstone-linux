@@ -192,7 +192,7 @@ fn open_view(number: u8, token: String) {
 /// The journal no longer knows this computer. Home's journal page says what to do.
 fn journal_let_go(answer: &str) -> bool {
     solstone_linux::window_control::decode_control_str(answer)
-        .is_ok_and(|model| model.health == "re-pair-required")
+        .is_ok_and(|model| crate::copy_map::let_go(&model.health))
 }
 
 #[cfg(test)]
