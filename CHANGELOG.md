@@ -13,13 +13,13 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 ### Fixed
 
 - if the app couldn't save your choice when you turned off a folder, your screenshots or Obsidian, it could come back on the next time the app started. now the app tells you it couldn't save, and keeps trying while it's open.
+- with "choose photos with your journal" on for a folder, a photo that was already waiting when you turned that on could still go into your journal whole. now only its details go, unless your journal asks for the photo.
+- if part of a folder couldn't be reached when you turned on "choose photos with your journal", such as a drive that wasn't connected, older photos there could later come into your journal as if they were new. if you turn it on now, they stay as they are until you scan older photos.
 - if the app couldn't read its list of your folders when it started, it could start with an empty list, and you'd have to add your folders again. now your folders come back once the app can read the list. if the list is damaged, you still have to add them again.
 - when the solstone app was stopped, notifications could look off even if you had turned them on. the setting now reads "unavailable" until the app can check it.
 - before you pair your journal, "kept on this computer" could show a partial size as the total. it now marks a partial size or says "unavailable" if it couldn't count anything.
 - on some fedora computers, tiles and glow wouldn't open. now they do.
 - if the app couldn't reach your journal right away when you chose "import once" for Claude Code or Codex, the last reply in a session could be missing.
-- with "choose photos with your journal" on for a folder, a photo that was already waiting when you turned that on could still go into your journal whole. now only its details go, unless your journal asks for the photo.
-- if part of a folder couldn't be reached when you turned on "choose photos with your journal", such as a drive that wasn't connected, older photos there could later come into your journal as if they were new. if you turn it on now, they stay as they are until you scan older photos.
 - when you turn screen, audio or terminal off while the solstone app is starting, the app no longer repeats an earlier request to turn it on.
 - if a file's name has characters that can't be read as text, choosing it could add a different file with a similar name, or nothing. now the app adds the file you chose to your journal.
 - when you set up a folder again, you no longer see the message that nothing comes in until you confirm. files you already approved can still reach your journal.
