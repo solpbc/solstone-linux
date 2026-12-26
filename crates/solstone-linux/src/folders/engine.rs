@@ -2971,6 +2971,7 @@ impl Engine {
                     // text is queued again, after whatever last freed the new name.
                     let mut rename: Option<PendingEvent> = None;
                     let mut waiting_text: Option<PendingEvent> = None;
+                    let (mut was_tried, mut backfill) = (false, false);
                     folder.pending.retain_mut(|ev| {
                         if ev.rel_path != old_rel || ev.verb == ActivityVerb::Removed {
                             return true;
@@ -2978,12 +2979,15 @@ impl Engine {
                         let has_text = ev.kind == FileKind::Note
                             && ev.delivery == DeliveryMode::Content
                             && ev.note_payload.is_some();
-                        if has_text
-                            && waiting_text
+                        if has_text {
+                            was_tried |= ev.tries > 0;
+                            backfill |= ev.backfill;
+                            if waiting_text
                                 .as_ref()
                                 .is_none_or(|held| held.event_ms <= ev.event_ms)
-                        {
-                            waiting_text = Some(ev.clone());
+                            {
+                                waiting_text = Some(ev.clone());
+                            }
                         }
                         if ev.verb == ActivityVerb::Renamed {
                             rename = Some(ev.clone());
@@ -3042,7 +3046,8 @@ impl Engine {
                                 text: held.note_payload,
                                 content_hash: held.content_hash,
                                 metadata: cand.metadata.clone(),
-                                backfill: held.backfill,
+                                backfill,
+                                was_tried,
                                 from_mount_read: held.from_mount_read,
                             },
                         );
@@ -3622,6 +3627,7 @@ impl Engine {
                             metadata: file.metadata,
                             backfill: false,
                             from_mount_read: false,
+                            was_tried: false,
                         },
                     );
                     changed = true;
@@ -4209,6 +4215,7 @@ impl Engine {
                     metadata,
                     backfill: candidate.is_backfill,
                     from_mount_read: true,
+                    was_tried: false,
                 },
             );
             maybe_clear_backfill(&mut self.ledger.folders[idx]);
@@ -5678,6 +5685,8 @@ struct NoteChange {
     metadata: PlatformMetadata,
     backfill: bool,
     from_mount_read: bool,
+    /// Sent before without an answer, so the journal may have it.
+    was_tried: bool,
 }
 
 /// When a change happened: the file's own time, or now when that isn't later than
@@ -5723,7 +5732,7 @@ fn queue_note_change(
     let window = stamp.window();
 
     // One that was tried without an answer may be in the journal.
-    let mut was_tried = false;
+    let mut was_tried = change.was_tried;
     let mut backfill = change.backfill;
     let folder_id = &folder.id;
     folder.pending.retain(|ev| {
@@ -5775,6 +5784,7 @@ fn queue_note_change(
         rename.note_payload = change.text.filter(|_| carries_text);
         rename.from_mount_read = change.from_mount_read;
         rename.backfill |= backfill;
+        rename.tries = u32::from(was_tried);
         return;
     }
     if !carries_text {
@@ -5799,7 +5809,7 @@ fn queue_note_change(
         is_revision: false,
         backfill,
         retry_at_ms: None,
-        tries: 0,
+        tries: u32::from(was_tried),
         staged_file: None,
         from_mount_read: change.from_mount_read,
     });
@@ -7116,6 +7126,31 @@ mod tests {
                 sent("edited", "b.md", Some("three\n")),
             ]
         );
+    }
+
+    #[test]
+    fn an_unanswered_change_is_undone_after_a_rename_or_another_edit() {
+        // The journal may have "two", so what replaces it has to say so.
+        for renamed in [true, false] {
+            let mut f = NoteFolder::new("one\n");
+            f.save("a.md", "two\n");
+            let later = f.clock.now_ms() + 1_000;
+            f.next_window();
+            let segment = f.engine.next_delivery(false).unwrap();
+            f.engine.record_outcome(&segment, DeliveryOutcome::Hold);
+            let name = if renamed {
+                f.rename("a.md", "b.md");
+                f.look();
+                f.save("b.md", "one\n");
+                "b.md"
+            } else {
+                f.save_at("a.md", "three\n", later);
+                f.save_at("a.md", "one\n", later + 1_000);
+                "a.md"
+            };
+            let taken = f.take();
+            assert_eq!(taken.last(), Some(&sent("edited", name, Some("one\n"))));
+        }
     }
 
     #[test]
