@@ -441,6 +441,39 @@ async fn an_off_that_cant_be_saved_counts_at_once_and_is_saved_later() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn an_off_still_waiting_at_quit_is_saved() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path().join("home");
+    fs::create_dir_all(home.join("Pictures/Screenshots")).unwrap();
+    let state = temp.path().join("state");
+    let open = || {
+        let places = folder::Places {
+            config: home.join(".config"),
+            data: home.join(".local/share"),
+            home: home.clone(),
+            locale_dirs: Vec::new(),
+            languages: Vec::new(),
+        };
+        Engine::open(state.clone(), places, Arc::new(SystemClock))
+    };
+    let mut engine = open();
+    engine.confirm(Span::Last30Days).unwrap();
+    let (_paused_tx, paused_rx) = watch::channel(snapshot(false));
+    let (handle, mut worker) = spawnable(
+        engine,
+        Arc::new(FakeJournal::default()),
+        paused_rx,
+        temp.path().join("outbox"),
+        Converter::Fixed(Err(())),
+    );
+    let (reply, _answer) = tokio::sync::oneshot::channel();
+    let commands = &handle.inner.as_ref().unwrap().commands;
+    commands.try_send((super::Command::TurnOff, reply)).unwrap();
+    worker.finish().await;
+    assert!(!open().is_on());
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_source_that_is_off_rests_between_looks() {
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("home");

@@ -377,7 +377,7 @@ struct HandleInner {
     commands: mpsc::Sender<Command>,
     status: Arc<Mutex<Status>>,
     has_chosen_vault: Arc<Mutex<Option<bool>>>,
-    off_unsaved: Arc<AtomicBool>,
+    choice_unsaved: Arc<AtomicBool>,
     cancel: Arc<AtomicBool>,
     cancel_notify: Arc<tokio::sync::Notify>,
     stop: Arc<AtomicBool>,
@@ -413,11 +413,11 @@ impl ObsidianHandle {
                 (status, has_chosen_vault)
             },
         );
-        let off_unsaved = self
+        let choice_unsaved = self
             .inner
             .as_ref()
-            .is_some_and(|inner| inner.off_unsaved.load(Ordering::Acquire));
-        ObsidianDocument::new(status, None, has_chosen_vault, off_unsaved).encoded()
+            .is_some_and(|inner| inner.choice_unsaved.load(Ordering::Acquire));
+        ObsidianDocument::new(status, None, has_chosen_vault, choice_unsaved).encoded()
     }
 
     async fn call(
@@ -564,7 +564,7 @@ fn spawnable_with_paths<T: Transport>(
     let initial_chosen = engine.as_ref().map(Engine::has_chosen_vault);
     let status = Arc::new(Mutex::new(initial));
     let has_chosen_vault = Arc::new(Mutex::new(initial_chosen));
-    let off_unsaved = Arc::new(AtomicBool::new(false));
+    let choice_unsaved = Arc::new(AtomicBool::new(false));
     let cancel = Arc::new(AtomicBool::new(false));
     let cancel_notify = Arc::new(tokio::sync::Notify::new());
     let stop = Arc::new(AtomicBool::new(false));
@@ -575,7 +575,7 @@ fn spawnable_with_paths<T: Transport>(
             commands,
             status: Arc::clone(&status),
             has_chosen_vault: Arc::clone(&has_chosen_vault),
-            off_unsaved: Arc::clone(&off_unsaved),
+            choice_unsaved: Arc::clone(&choice_unsaved),
             cancel: Arc::clone(&cancel),
             cancel_notify: Arc::clone(&cancel_notify),
             stop: Arc::clone(&stop),
@@ -589,7 +589,8 @@ fn spawnable_with_paths<T: Transport>(
         transport,
         status,
         has_chosen_vault,
-        off_unsaved,
+        choice_unsaved,
+        off_unsaved: false,
         paused,
         commands: receiver,
         cancel,
@@ -616,8 +617,10 @@ struct Worker<T: Transport> {
     transport: T,
     status: Arc<Mutex<Status>>,
     has_chosen_vault: Arc<Mutex<Option<bool>>>,
-    /// The owner turned the source off, and that isn't saved yet.
-    off_unsaved: Arc<AtomicBool>,
+    /// The owner's last choice couldn't be saved.
+    choice_unsaved: Arc<AtomicBool>,
+    /// That choice was to turn the source off, which is tried again.
+    off_unsaved: bool,
     paused: watch::Receiver<crate::observer::StateSnapshot>,
     commands: mpsc::Receiver<Command>,
     cancel: Arc<AtomicBool>,
@@ -673,7 +676,7 @@ impl<T: Transport> Worker<T> {
         {
             Ok(Ok(engine)) => {
                 self.engine = Some(engine);
-                if self.off_unsaved.load(Ordering::Acquire) {
+                if self.off_unsaved {
                     self.turn_off().await;
                 }
                 self.publish();
@@ -705,7 +708,7 @@ impl<T: Transport> Worker<T> {
             while let Ok(command) = self.commands.try_recv() {
                 self.handle(command).await;
             }
-            if self.off_unsaved.load(Ordering::Acquire) {
+            if self.off_unsaved {
                 self.turn_off().await;
             }
             let busy = self.step().await;
@@ -715,7 +718,7 @@ impl<T: Transport> Worker<T> {
             }
             let wait = if busy {
                 Duration::ZERO
-            } else if self.off_unsaved.load(Ordering::Acquire) {
+            } else if self.off_unsaved {
                 OFF_RETRY
             } else if self.engine.as_ref().is_none_or(|e| !e.is_on()) {
                 IDLE_WAIT
@@ -731,7 +734,15 @@ impl<T: Transport> Worker<T> {
                 },
             }
         }
-        if self.off_unsaved.load(Ordering::Acquire) {
+        // Turning the source off while a send was running still counts.
+        while let Ok(command) = self.commands.try_recv() {
+            match command {
+                Command::TurnOff(_) => self.off_unsaved = true,
+                Command::TurnOn { .. } => self.off_unsaved = false,
+                _ => {}
+            }
+        }
+        if self.off_unsaved {
             self.turn_off().await;
         }
         if let Some(mut engine) = self.engine.take() {
@@ -767,7 +778,7 @@ impl<T: Transport> Worker<T> {
                 .has_chosen_vault
                 .lock()
                 .unwrap_or_else(|p| p.into_inner()),
-            self.off_unsaved.load(Ordering::Acquire),
+            self.choice_unsaved.load(Ordering::Acquire),
         )
     }
 
@@ -804,7 +815,8 @@ impl<T: Transport> Worker<T> {
         if self.engine.is_none() && is_saved {
             *self.status.lock().unwrap_or_else(|p| p.into_inner()) = off_status();
         }
-        self.off_unsaved.store(!is_saved, Ordering::Release);
+        self.off_unsaved = !is_saved;
+        self.choice_unsaved.store(!is_saved, Ordering::Release);
     }
 
     async fn handle(&mut self, command: Command) {
@@ -830,8 +842,10 @@ impl<T: Transport> Worker<T> {
                     Some(Err(solstone_vault::engine::TurnOnError::Io(_)))
                 );
                 if matches!(result, Some(Ok(()))) {
-                    self.off_unsaved.store(false, Ordering::Release);
+                    self.off_unsaved = false;
                 }
+                self.choice_unsaved
+                    .store(couldnt_save || self.off_unsaved, Ordering::Release);
                 let refusal = match result {
                     Some(Err(solstone_vault::engine::TurnOnError::Refused(refusal))) => {
                         Some(refusal)
@@ -847,9 +861,7 @@ impl<T: Transport> Worker<T> {
                     self.next_vault_check.defer(Duration::ZERO);
                     self.capability.clear();
                 }
-                let mut document = self.document(refusal);
-                document.choice_unsaved |= couldnt_save;
-                let _ = reply.send(document);
+                let _ = reply.send(self.document(refusal));
             }
             Command::TurnOff(reply) => {
                 self.turn_off().await;
@@ -1492,6 +1504,44 @@ mod tests {
                 .unwrap()
                 .choice_unsaved
         );
+        let clock = Arc::new(TestClock(Arc::clone(&f.clock)));
+        let reopened = Engine::open(f._temp.path().join("state"), clock).unwrap();
+        assert!(!reopened.is_on());
+    }
+
+    #[tokio::test]
+    async fn an_on_that_cant_be_saved_is_said_until_the_next_choice() {
+        let mut f = fixture();
+        write_note(&f.vault, "a.md", "aaa", T0 - 7_200_000);
+        let saved = f._temp.path().join("state/source.json");
+        let _ = fs::remove_file(&saved);
+        fs::create_dir_all(saved.join("in-the-way")).unwrap();
+        let turn_on = |reply| Command::TurnOn {
+            path: f.vault.to_str().unwrap().to_owned(),
+            reply,
+        };
+        let (reply, answer) = oneshot::channel();
+        f.worker.handle(turn_on(reply)).await;
+        assert!(answer.await.unwrap().choice_unsaved);
+        assert!(state(&f).choice_unsaved);
+
+        fs::remove_dir_all(&saved).unwrap();
+        let (reply, answer) = oneshot::channel();
+        f.worker.handle(turn_on(reply)).await;
+        assert!(!answer.await.unwrap().choice_unsaved);
+        assert!(!state(&f).choice_unsaved);
+    }
+
+    #[tokio::test]
+    async fn an_off_still_waiting_at_quit_is_saved() {
+        let mut f = fixture();
+        write_note(&f.vault, "a.md", "aaa", T0 - 7_200_000);
+        turn_on(&mut f).await;
+        let (reply, _answer) = oneshot::channel();
+        let commands = &f.handle.inner.as_ref().unwrap().commands;
+        commands.try_send(Command::TurnOff(reply)).unwrap();
+        f.worker.stop.store(true, Ordering::Release);
+        f.worker.run().await;
         let clock = Arc::new(TestClock(Arc::clone(&f.clock)));
         let reopened = Engine::open(f._temp.path().join("state"), clock).unwrap();
         assert!(!reopened.is_on());

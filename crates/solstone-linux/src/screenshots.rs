@@ -582,6 +582,16 @@ impl<T: Transport<Upload = Upload, Reply = Option<Outcome>>> Worker<T> {
                 },
             }
         }
+        self.finish().await;
+    }
+
+    /// Turning the source off while a send was running still counts.
+    async fn finish(&mut self) {
+        while let Ok((command, reply)) = self.commands.try_recv() {
+            if matches!(command, Command::TurnOn | Command::TurnOff) {
+                self.handle(command, reply).await;
+            }
+        }
         self.save_what_is_owed().await;
     }
 

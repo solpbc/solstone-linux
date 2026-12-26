@@ -1364,11 +1364,19 @@ impl Engine {
             if self.setup_owed.take() {
                 let _ = fs::remove_file(self.state_dir.join(SETUP_OWED_FILE));
             }
-            if self.unsaved_photos.borrow().is_empty() {
-                self.choice_unsaved.set(false);
-            }
+            self.note_all_saved();
         }
         saved
+    }
+
+    /// The owner is told of a choice that couldn't be saved until nothing is owed.
+    fn note_all_saved(&self) {
+        if self.list_fault.is_none()
+            && !self.unsaved.get()
+            && self.unsaved_photos.borrow().is_empty()
+        {
+            self.choice_unsaved.set(false);
+        }
     }
 
     fn write_ledger(&self) -> io::Result<()> {
@@ -1416,9 +1424,10 @@ impl Engine {
                 self.unsaved_photos.borrow_mut().remove(id);
             }
         }
-        if self.unsaved.get() || !owed.is_empty() {
+        if self.unsaved.get() {
             let _ = self.save();
         }
+        self.note_all_saved();
     }
 
     /// Read a list that couldn't be read before. `true` when its folders are back, which
@@ -1908,6 +1917,9 @@ impl Engine {
         let ps = self.photo_states.entry(folder_id.to_owned()).or_default();
         ps.scan_older_photo_history();
         self.save_photo_state(folder_id);
+        if self.unsaved_photos.borrow().contains(folder_id) {
+            self.choice_unsaved.set(true);
+        }
         true
     }
 
@@ -10533,6 +10545,47 @@ mod tests {
             let keeps_photos = !matches!(name, "photo choices off" | "removed");
             assert_eq!(photos.exists(), keeps_photos, "{name}");
         }
+    }
+
+    #[test]
+    fn the_notice_goes_once_photo_choices_are_saved_too() {
+        let (tmp, _clock, mut engine, id) = opted_in_folder(FolderKinds::default());
+        let photos = photo_state_path(&tmp.path().join("state"), &id).unwrap();
+        fs::remove_file(&photos).unwrap();
+        // A folder with something in it can't be replaced by a file.
+        fs::create_dir_all(photos.join("in-the-way")).unwrap();
+        assert!(engine.scan_older_photo_history(&id));
+        assert!(engine.choice_unsaved.get());
+        engine.save_what_is_owed();
+        assert!(engine.choice_unsaved.get());
+
+        fs::remove_dir_all(&photos).unwrap();
+        // The next look saves the photo state itself, before anything is tried again.
+        engine.save_photo_state(&id);
+        engine.save_what_is_owed();
+        assert!(!engine.choice_unsaved.get());
+    }
+
+    #[test]
+    fn files_of_folders_that_are_gone_are_deleted_unless_a_list_was_set_aside() {
+        let (tmp, clock, engine, _id, staged) = folder_with_waiting_note();
+        drop(engine);
+        let state = tmp.path().join("state");
+        let photos = photo_state_path(&state, "gone").unwrap();
+        let copy = stage_path_for(&state, "gone", "copy").unwrap();
+        fs::create_dir_all(copy.parent().unwrap()).unwrap();
+        fs::write(&copy, b"copy").unwrap();
+        fs::write(&photos, b"{}").unwrap();
+        let aside = set_aside_list_path(&state, 1);
+        fs::write(&aside, b"not a list").unwrap();
+
+        drop(reopen(&tmp, &clock));
+        assert!(copy.exists() && photos.exists() && staged.exists());
+
+        fs::remove_file(&aside).unwrap();
+        drop(reopen(&tmp, &clock));
+        assert!(!copy.exists() && !photos.exists());
+        assert!(staged.exists(), "a copy in use stays");
     }
 
     #[test]

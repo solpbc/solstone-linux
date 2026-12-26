@@ -2484,6 +2484,12 @@ async fn run_worker(
             }
         }
     }
+    // A choice made while a send or a look was running still counts.
+    while let Ok(command) = commands.try_recv() {
+        if let Command::Action { req, .. } = command {
+            let _ = folder_worker::with_state(&mut state, move |eng| apply_action(eng, req)).await;
+        }
+    }
     let _ = folder_worker::with_state(&mut state, |eng| eng.save_what_is_owed()).await;
 }
 
@@ -7029,6 +7035,45 @@ mod tests {
         let bytes = std::fs::read(state_dir.join("ledger.json")).unwrap();
         let list: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
         assert!(list["folders"].as_array().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn an_off_still_waiting_at_quit_is_saved() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path();
+        let state_dir = home.join("state");
+        let folder = home.join("Notes");
+        std::fs::create_dir_all(&folder).unwrap();
+        let open = || Engine::open(state_dir.clone(), home.to_owned(), Arc::new(SystemClock));
+        let mut engine = open();
+        let id = engine.begin_setup(&folder, None).unwrap();
+        engine.confirm_folder(&id, Span::Today).unwrap();
+        drop(engine);
+        assert_eq!(open().folders()[0].mode, FolderMode::On);
+
+        let (transport, _mock) = MockPhotoJournal::new(true);
+        let (_cond_tx, cond_rx) = watch::channel(HostReadConditions::default());
+        let (_ready_tx, ready_rx) = watch::channel(true);
+        let (handle, task, _wake, _shutdown) = start_inner_with_photo_edge(
+            Arc::new(transport),
+            state_dir.clone(),
+            home.to_owned(),
+            home.join("intake"),
+            Arc::new(SystemClock),
+            Arc::new(OverlapContext::default),
+            None,
+            None,
+            cond_rx,
+            ready_rx,
+            fast_worker_timeouts(),
+        );
+        // Both are waiting before the worker first runs.
+        let (reply, _answer) = oneshot::channel();
+        let req = FolderActionRequest::TurnOff { id };
+        let commands = &handle.inner.as_ref().unwrap().commands;
+        assert!(commands.try_send(Command::Action { req, reply }).is_ok());
+        handle.shutdown(task).await;
+        assert_eq!(open().folders()[0].mode, FolderMode::Off);
     }
 
     struct TwoPhotoWorkerHarness {
