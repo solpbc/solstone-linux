@@ -117,8 +117,15 @@ impl HostReadConditions {
 /// Callback notified with a unique item identity when a folder item is taken in.
 pub type IntakeHook = Arc<dyn Fn(&str) + Send + Sync>;
 
-/// Whether something else is waiting for the engine, such as a choice or quitting.
-pub type CalledAway = Arc<dyn Fn() -> bool + Send + Sync>;
+/// What is waiting for the engine while it reads files.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct CalledAway {
+    /// A choice, or anything else the owner asked for.
+    pub command: bool,
+    pub quitting: bool,
+}
+
+pub type CalledAwayHook = Arc<dyn Fn() -> CalledAway + Send + Sync>;
 
 /// One event inside a ready five-minute folder segment.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -594,6 +601,17 @@ fn drop_stale_documents(folder: &mut FolderRecord) {
             None => false,
             // Some were marked as notes, but a note's change carries its text.
             Some(file) if file.kind == FileKind::Note => file.content_hash == ev.content_hash,
+            // The change is for the file as it was last read. An earlier version could give
+            // a new version's change the old one's hash, so those are read again.
+            Some(file)
+                if !ev.is_revision
+                    && file.content_hash == ev.content_hash
+                    && file.size_bytes == ev.metadata.size_bytes
+                    && file.mtime_ns.div_euclid(1_000_000)
+                        == i128::from(ev.metadata.modified_ms) =>
+            {
+                true
+            }
             // Have the next look read the file, in case it has other bytes now.
             Some(file) => {
                 file.content_hash.clone_from(&ev.content_hash);
@@ -772,7 +790,7 @@ pub struct Engine {
     ignored_cache: HashMap<String, HashMap<String, IgnoredEntry>>,
     png_mark_cache: HashMap<String, Arc<HashMap<PngStamp, bool>>>,
     intake_hook: Option<IntakeHook>,
-    called_away: Option<CalledAway>,
+    called_away: Option<CalledAwayHook>,
     journal_lists_folder_photos: Option<bool>,
     photo_states: HashMap<String, PhotoFolderState>,
     /// Folders whose photo state couldn't be read. Their photos wait until it is.
@@ -1233,13 +1251,14 @@ impl Engine {
         self.intake_hook = Some(hook);
     }
 
-    /// A look stops early when this says so. What it didn't get to is found at the next one.
-    pub fn set_called_away(&mut self, called_away: CalledAway) {
+    /// A look stops reading files when something is waiting. The next look finds the rest.
+    pub fn set_called_away(&mut self, called_away: CalledAwayHook) {
         self.called_away = Some(called_away);
     }
 
     fn is_called_away(&self) -> bool {
-        self.called_away.as_ref().is_some_and(|away| away())
+        let away = self.called_away.as_ref().map(|away| away());
+        away.is_some_and(|away| away.command || away.quitting)
     }
 
     pub fn set_recents_path(&mut self, path: Option<PathBuf>) {
@@ -2425,8 +2444,10 @@ impl Engine {
         } else {
             None
         };
+        let called_away = self.called_away.clone();
 
         let folder = &mut self.ledger.folders[idx];
+        let before = folder.clone();
         folder.mode = if folder.pause_during_setup {
             FolderMode::Paused
         } else {
@@ -2460,6 +2481,12 @@ impl Engine {
         let mut queued_now = 0u64;
         let mut mount_candidates: Vec<MountCandidate> = Vec::new();
         for file in walk.files {
+            // At quit, a later choice such as Off can't wait for this one to be read through.
+            let away = called_away.as_ref().map(|away| away()).unwrap_or_default();
+            if away.command && away.quitting {
+                *folder = before;
+                return Err("quitting".into());
+            }
             if waiting_paths.contains(&file.rel_path) {
                 continue;
             }
@@ -3570,8 +3597,8 @@ impl Engine {
 
         // Newly appeared files.
         for file in remaining_new {
-            if self.is_called_away() {
-                break;
+            if file.resident && self.is_called_away() {
+                continue;
             }
             if !file.resident {
                 if could_be_content_for_photo_path(
@@ -3796,8 +3823,8 @@ impl Engine {
         // Modified files: note edits coalesce in the 5-minute window; already-delivered
         // documents/transcripts enter the one-hour revision cool-down!
         for file in modified_candidates {
-            if self.is_called_away() {
-                break;
+            if file.resident && self.is_called_away() {
+                continue;
             }
             if !file.resident {
                 if could_be_content_for_photo_path(
@@ -8318,15 +8345,16 @@ mod tests {
         let mut f = NoteFolder::new("one\n");
         let asked = std::sync::atomic::AtomicUsize::new(0);
         // By the time one file has been taken in, a choice is waiting.
-        f.engine.set_called_away(Arc::new(move || {
-            asked.fetch_add(1, std::sync::atomic::Ordering::Relaxed) > 0
+        f.engine.set_called_away(Arc::new(move || CalledAway {
+            command: asked.fetch_add(1, std::sync::atomic::Ordering::Relaxed) > 0,
+            quitting: false,
         }));
         f.save_unseen("b.md", "b\n");
         f.save_unseen("c.md", "c\n");
         f.save("a.md", "two\n");
         assert_eq!(f.engine.folders()[0].pending.len(), 1);
 
-        f.engine.set_called_away(Arc::new(|| false));
+        f.engine.set_called_away(Arc::new(CalledAway::default));
         f.look();
         let mut rest = f.take();
         rest.sort();
@@ -8338,6 +8366,40 @@ mod tests {
                 sent("edited", "a.md", Some("two\n")),
             ]
         );
+    }
+
+    #[test]
+    fn a_waiting_document_is_not_read_again_at_every_start() {
+        let mut f = NoteFolder::new("one\n");
+        f.save("paper.pdf", "a paper");
+        let files = f.engine.folders()[0].files.clone();
+        f.reopen();
+        assert_eq!(f.engine.folders()[0].files, files);
+        f.look();
+        assert_eq!(f.take(), [sent("added", "paper.pdf", None)]);
+    }
+
+    #[test]
+    fn a_new_version_left_with_the_old_hash_by_an_earlier_version_still_goes() {
+        let mut f = NoteFolder::new("one\n");
+        f.save("paper.pdf", "a paper");
+        f.take();
+        f.save("paper.pdf", "a paper, revised");
+        f.clock.advance_ms(3_700_000);
+        f.look();
+        let old = Some(sha256_hex(b"a paper"));
+        let folder = &mut f.engine.ledger.folders[0];
+        let paper = folder.files.get_mut("paper.pdf").unwrap();
+        paper.content_hash.clone_from(&old);
+        assert_eq!(folder.pending.len(), 1);
+        folder.pending[0].content_hash = old;
+        f.engine.save().unwrap();
+
+        f.reopen();
+        f.look();
+        f.clock.advance_ms(3_700_000);
+        f.look();
+        assert_eq!(f.take(), [sent("revised", "paper.pdf", None)]);
     }
 
     #[test]
@@ -9373,6 +9435,37 @@ mod tests {
         clock.advance_ms(MOUNT_FILE_SET_ASIDE_MS);
         let retry_bad = engine.plan_mount_reads(false, HostReadConditions::default());
         assert_eq!(retry_bad.items[0].candidate.rel_path, "doc-20.pdf");
+    }
+
+    #[test]
+    fn a_look_that_stops_keeps_what_is_waiting_in_a_network_folder() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mount = tmp.path().join("Cloud");
+        fs::create_dir_all(&mount).unwrap();
+        let t0: i64 = 1_795_689_600_000;
+        let clock = TestClock::new(t0 + 60_000, 0);
+        let mut engine = Engine::open(tmp.path().join("state"), tmp.path().into(), clock);
+        let id = engine.begin_setup(&mount, None).unwrap();
+        engine.set_read_mount_contents(&id, true);
+        let walk = || {
+            let file = |i: u64| {
+                synthetic_walk_file(&format!("doc-{i}.pdf"), 1_024, t0 + i as i64, false, i)
+            };
+            fuse_walk((1..=3).map(file).collect(), true)
+        };
+        engine
+            .confirm_folder_from_walk(&id, Span::Today, walk())
+            .unwrap();
+        engine.record_mount_read_failure(&id, "doc-3.pdf", true);
+        let waiting = engine.folders()[0].mount_candidates.clone();
+        assert_eq!(waiting.len(), 3);
+
+        engine.set_called_away(Arc::new(|| CalledAway {
+            command: true,
+            quitting: false,
+        }));
+        engine.apply_walk(&id, Ok(walk()));
+        assert_eq!(engine.folders()[0].mount_candidates, waiting);
     }
 
     #[test]

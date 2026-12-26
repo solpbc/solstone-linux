@@ -656,12 +656,12 @@ fn start_inner_with_photo_edge(
 fn called_away(
     commands: mpsc::WeakSender<Command>,
     quitting: watch::Receiver<bool>,
-) -> engine::CalledAway {
-    Arc::new(move || {
-        *quitting.borrow()
-            || commands
-                .upgrade()
-                .is_some_and(|commands| commands.capacity() < commands.max_capacity())
+) -> engine::CalledAwayHook {
+    Arc::new(move || engine::CalledAway {
+        command: commands
+            .upgrade()
+            .is_some_and(|commands| commands.capacity() < commands.max_capacity()),
+        quitting: *quitting.borrow(),
     })
 }
 
@@ -7171,8 +7171,7 @@ mod tests {
         }
     }
 
-    #[tokio::test]
-    async fn an_off_chosen_during_a_look_that_outlasts_quitting_is_saved() {
+    async fn off_during_a_long_read(brings_in_older: bool) {
         let dir = tempfile::tempdir().unwrap();
         let home = dir.path();
         let state_dir = home.join("state");
@@ -7183,7 +7182,14 @@ mod tests {
         let id = engine.begin_setup(&folder, None).unwrap();
         engine.confirm_folder(&id, Span::Today).unwrap();
         drop(engine);
-        let settled = std::time::SystemTime::now() - Duration::from_secs(60);
+        // The next look finds new files. Older ones only come in when the owner asks.
+        let day = Duration::from_secs(86_400);
+        let age = if brings_in_older {
+            10 * day
+        } else {
+            Duration::from_secs(60)
+        };
+        let settled = std::time::SystemTime::now() - age;
         for n in 0..40 {
             let note = std::fs::File::create(folder.join(format!("{n}.md"))).unwrap();
             note.set_modified(settled).unwrap();
@@ -7206,7 +7212,16 @@ mod tests {
             ready_rx,
             fast_worker_timeouts(),
         );
-        // The look is a few files in.
+        let commands = &handle.inner.as_ref().unwrap().commands;
+        if brings_in_older {
+            let (reply, _answer) = oneshot::channel();
+            let req = FolderActionRequest::Confirm {
+                id: id.clone(),
+                span: Span::All,
+            };
+            assert!(commands.try_send(Command::Action { req, reply }).is_ok());
+        }
+        // It's a few files in.
         for _ in 0..3 {
             tokio::time::timeout(Duration::from_secs(5), looks.recv())
                 .await
@@ -7215,10 +7230,19 @@ mod tests {
         }
         let (reply, _answer) = oneshot::channel();
         let req = FolderActionRequest::TurnOff { id };
-        let commands = &handle.inner.as_ref().unwrap().commands;
         assert!(commands.try_send(Command::Action { req, reply }).is_ok());
         handle.shutdown(task).await;
         assert_eq!(open().folders()[0].mode, FolderMode::Off);
+    }
+
+    #[tokio::test]
+    async fn an_off_chosen_during_a_look_that_outlasts_quitting_is_saved() {
+        off_during_a_long_read(false).await;
+    }
+
+    #[tokio::test]
+    async fn an_off_chosen_while_older_files_are_read_is_saved_at_quit() {
+        off_during_a_long_read(true).await;
     }
 
     struct TwoPhotoWorkerHarness {
