@@ -152,9 +152,9 @@ linux.health.idleconnected = 활동 없음, 연결됨
 
 linux.health.idleconnecting = 활동 없음, 연결 중
 
-linux.health.idleconnectionunavailableheldonthisdevice = 활동 없음, 연결할 수 없음(이 기기에 보관 중)
+linux.health.idleconnectionunavailableheldonthisdevice = 활동 없음, 연결을 사용할 수 없음(이 기기에 보관 중)
 
-linux.health.idleconnectionunavailableheldonthisdevice2 = 활동 없음, 연결할 수 없음, 이 기기에 보관 중
+linux.health.idleconnectionunavailableheldonthisdevice2 = 활동 없음, 연결을 사용할 수 없음, 이 기기에 보관 중
 
 linux.health.idlenostatus = 활동 없음, 상태 정보 없음
 
@@ -192,9 +192,9 @@ linux.health.onconnected = 켜짐, 연결됨
 
 linux.health.onconnecting = 켜짐, 연결 중
 
-linux.health.onconnectionunavailableheldonthisdevice = 켜짐, 연결할 수 없음(이 기기에 보관 중)
+linux.health.onconnectionunavailableheldonthisdevice = 켜짐, 연결을 사용할 수 없음(이 기기에 보관 중)
 
-linux.health.onconnectionunavailableheldonthisdevice2 = 켜짐, 연결할 수 없음, 이 기기에 보관 중
+linux.health.onconnectionunavailableheldonthisdevice2 = 켜짐, 연결을 사용할 수 없음, 이 기기에 보관 중
 
 linux.health.onnostatus = 켜짐, 상태 정보 없음
 
@@ -228,15 +228,15 @@ linux.health.syncconnecting = 동기화: 연결 중
 
 linux.health.syncconnectingwaitwhilethisdeviceconnectstoy = 동기화: 연결 중; 이 기기가 내 저널에 연결되는 동안 기다리세요
 
-linux.health.syncconnectionunavailableheldonthisdevice = 동기화: 연결할 수 없음; 이 기기에 보관 중
+linux.health.syncconnectionunavailableheldonthisdevice = 동기화: 연결을 사용할 수 없음; 이 기기에 보관 중
 
-linux.health.syncconnectionunavailableheldonthisdevicerest = 동기화: 연결할 수 없음; 이 기기에 보관 중; solstone 앱을 다시 시작하세요; 계속되면 이 기기를 다시 페어링하세요
+linux.health.syncconnectionunavailableheldonthisdevicerest = 동기화: 연결을 사용할 수 없음; 이 기기에 보관 중; solstone 앱을 다시 시작하세요; 계속되면 이 기기를 다시 페어링하세요
 
-linux.health.syncconnectionunavailablerestartthesolstoneapp = 동기화: 연결할 수 없음; solstone 앱을 다시 시작하세요; 계속되면 이 기기를 다시 페어링하세요
+linux.health.syncconnectionunavailablerestartthesolstoneapp = 동기화: 연결을 사용할 수 없음; solstone 앱을 다시 시작하세요; 계속되면 이 기기를 다시 페어링하세요
 
 linux.health.synchealthconnectingwaitwhilethisdeviceconnec = 동기화 상태: 연결 중; 이 기기가 내 저널에 연결되는 동안 기다리세요
 
-linux.health.synchealthconnectionunavailablerestartthesolst = 동기화 상태: 연결할 수 없음; solstone 앱을 다시 시작하세요; 계속되면 이 기기를 다시 페어링하세요
+linux.health.synchealthconnectionunavailablerestartthesolst = 동기화 상태: 연결을 사용할 수 없음; solstone 앱을 다시 시작하세요; 계속되면 이 기기를 다시 페어링하세요
 
 linux.health.synchealthofflineheldonthisdevicewillretry = 동기화 상태: 오프라인; 이 기기에 보관 중; 다시 시도할 예정
 

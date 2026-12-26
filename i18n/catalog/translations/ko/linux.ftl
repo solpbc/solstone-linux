@@ -46,7 +46,7 @@ linux.about.versionosversion = { $name } { $version } · { $os } { $osversion }
 
 linux.about.versionosversionarch = { $name } { $version } · { $os } { $osversion } · { $arch }
 
-linux.addmore.browseall = 내 저널에서 모든 가져오기 도구 보기
+linux.addmore.browseall = 내 저널의 모든 가져오기 도구 둘러보기
 
 linux.addmore.browsealldesc = 일기 앱, 블로그, AI 채팅, 메모, 신체
 
@@ -748,7 +748,7 @@ linux.copy.viewdetails = 자세히 보기
 
 linux.copy.waitingforthesolstoneapptoanswerifyourdeskt = solstone 앱의 응답을 기다리고 있습니다. 무엇을 공유할지 데스크톱에서 물으면 거기에서 선택하세요.
 
-linux.copy.waitingforyoutoconfirmyourjournalsmark = 내 저널의 표식 확인 대기 중
+linux.copy.waitingforyoutoconfirmyourjournalsmark = 내 저널의 표식 확인을 기다리는 중
 
 linux.copy.waitingjournalupdate = 저널 업데이트 대기 중
 
@@ -958,7 +958,7 @@ linux.folders.cantreadmany = 파일 { $count }개를 읽지 못했습니다.
 
 linux.folders.cantreadone = 파일 1개를 읽지 못했습니다.
 
-linux.folders.checkingfolder = 이 폴더를 확인하는 중…
+linux.folders.checkingfolder = 이 폴더 확인 중…
 
 linux.folders.chooseatleastone = 가져올 종류를 하나 이상 선택하세요.
 
@@ -970,7 +970,7 @@ linux.folders.estdays = { $count ->
    *[other] { $display }일
 }
 
-linux.folders.estgloss = 5분 안에 함께 변경된 파일은 구간 하나를 같이 사용합니다. 세부 정보만 들어오는 파일은 생각을 사용하지 않습니다.
+linux.folders.estgloss = 5분 안에 변경된 파일들은 한 구간에 함께 들어갑니다. 세부 정보만 들어오는 파일에는 생각이 쓰이지 않습니다.
 
 linux.folders.estheading = 내 저널의 예상 작업량
 
@@ -1012,27 +1012,27 @@ linux.folders.journalupdate = 저널 업데이트를 기다리고 있습니다. 
 
 linux.folders.kind.documents = 문서
 
-linux.folders.kind.documents.desc = PDF와 더 긴 문서입니다. 저장 없이 한 시간이 지나면 수정본이 들어옵니다.
+linux.folders.kind.documents.desc = PDF와 더 긴 문서. 저장 없이 한 시간이 지나면 수정본이 들어옵니다.
 
 linux.folders.kind.notes = 메모
 
-linux.folders.kind.notes.desc = Markdown 및 텍스트 메모입니다. 편집하는 대로 변경 사항이 들어옵니다.
+linux.folders.kind.notes.desc = Markdown 및 텍스트 메모. 편집하는 대로 변경 사항이 들어옵니다.
 
 linux.folders.kind.other = 기타 파일(이름과 세부 정보만)
 
-linux.folders.kind.other.desc = 설치 프로그램, 오디오, 동영상 및 기타 파일입니다. 이름, 크기, 파일 세부 정보만 들어오고 파일 내용은 절대 들어오지 않습니다.
+linux.folders.kind.other.desc = 설치 프로그램, 오디오, 동영상 및 기타 파일. 이름, 크기, 파일 세부 정보만 들어오고 파일 내용은 절대 들어오지 않습니다.
 
 linux.folders.kind.photos = 사진
 
-linux.folders.kind.photos.desc = 사진과 그 밖의 이미지입니다.
+linux.folders.kind.photos.desc = 사진 및 기타 이미지.
 
 linux.folders.kind.screenshots = 스크린샷
 
-linux.folders.kind.screenshots.desc = 이 폴더에 저장된 스크린샷입니다.
+linux.folders.kind.screenshots.desc = 이 폴더에 저장된 스크린샷.
 
 linux.folders.kind.transcripts = 전사문
 
-linux.folders.kind.transcripts.desc = 자막과 저장된 전사문입니다.
+linux.folders.kind.transcripts.desc = 자막과 저장된 전사문.
 
 linux.folders.kindsgoingforward = 종류를 변경하면 앞으로 들어오는 항목부터 적용됩니다. 이미 내 저널에 있는 것은 그대로 남습니다.
 
@@ -1096,7 +1096,7 @@ linux.folders.needattentionmany = 폴더 { $count }개 확인 필요
 
 linux.folders.norepeat = 이미 내 저널에 있는 항목은 다시 가져오지 않습니다.
 
-linux.folders.nothinguntilconfirm = 확인하기 전에는 이 폴더에서 아무것도 들어오지 않습니다.
+linux.folders.nothinguntilconfirm = 직접 확인할 때까지 이 폴더에서는 아무것도 들어오지 않습니다.
 
 linux.folders.off = 이 폴더는 꺼져 있습니다. 이미 내 저널에 있는 것은 그대로 남습니다.
 
@@ -1112,7 +1112,7 @@ linux.folders.otheroff = 선택한 종류만 내 저널에 들어갑니다. 그�
 
 linux.folders.otheron = 인식할 수 없는 파일 형식을 포함해 선택한 종류에 속하지 않는 파일은 이름과 세부 정보만 내 저널에 들어갑니다. 선택한 종류의 파일이라도 너무 크거나 읽을 수 없으면 이름과 세부 정보로 들어옵니다.
 
-linux.folders.overlapbody = 양쪽에 있는 파일은 내 저널에 두 번 들어올 수 있습니다. 다른 폴더를 선택하거나 그래도 이 폴더를 사용할 수 있습니다.
+linux.folders.overlapbody = 두 곳에 모두 있는 파일은 내 저널에 두 번 들어올 수 있습니다. 다른 폴더를 선택하거나, 그래도 이 폴더를 사용할 수 있습니다.
 
 linux.folders.overlapchoose = 다른 폴더 선택
 
@@ -1194,7 +1194,7 @@ linux.folders.photos.statusoriginals = { $count ->
    *[other] 원본 파일 { $display }개 선택됨
 }
 
-linux.folders.photos.statuspaused = 사진 선택이 일시 중지되었습니다. 사진이 들어오지 않습니다.
+linux.folders.photos.statuspaused = 사진 선택이 일시 중지되었습니다. 들어오는 사진이 없습니다.
 
 linux.folders.photos.statusscanning = 사진 세부 정보 스캔 중… 스캔하는 동안에는 사진이 들어오지 않습니다.
 
@@ -1226,7 +1226,7 @@ linux.folders.previewcontentcount = { $count ->
    *[other] 내용까지 들어오는 파일 { $display }개({ $size })
 }
 
-linux.folders.previewfailed = 이 폴더를 읽지 못해 안에 무엇이 몇 개 있는지 세지 못했습니다.
+linux.folders.previewfailed = 이 폴더를 읽지 못해 안에 있는 항목 수를 세지 못했습니다.
 
 linux.folders.previewmetacount = { $count ->
    *[other] 기타 파일 { $display }개(세부 정보만)
@@ -1312,7 +1312,7 @@ linux.glow.name = glow
 
 linux.glow.settings.guide.button = glow 작동 방식 보기
 
-linux.glow.settings.inputs.heading = 입력
+linux.glow.settings.inputs.heading = 입력 장치
 
 linux.glow.settings.mic.default = 시스템 기본값
 
@@ -2010,7 +2010,7 @@ linux.pair.disconnectfirst = 이 컴퓨터는 이미 페어링되어 있습니�
 
 linux.pair.disconnecttitle = 이 컴퓨터의 연결을 끊으시겠습니까?
 
-linux.pair.ended = 이 페어링이 종료되었습니다
+linux.pair.ended = 이 페어링은 끝났습니다
 
 linux.pair.endedbody = 이 기기를 내 저널에 연결하려면 새로 페어링해야 합니다.
 
