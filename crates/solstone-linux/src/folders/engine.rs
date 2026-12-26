@@ -63,6 +63,7 @@ const LEDGER_FILE: &str = "ledger.json";
 const MOUNT_STAGE_DIR: &str = "mount_stage";
 const PHOTOS_STATE_DIR: &str = "photos";
 const LEDGER_VERSION: u32 = 1;
+const LEFT_NAMES_KEPT: usize = 1_000;
 const SETTLE_MS: i64 = 2_000;
 const DAY_MS: i64 = 86_400_000;
 const RETRY_MS: [i64; 4] = [30_000, 120_000, 600_000, 1_800_000];
@@ -294,6 +295,10 @@ pub struct FolderRecord {
     /// this folder.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub photo_history_opted_in: Option<bool>,
+    /// When a note or document last left a name, for the names the journal has seen
+    /// one leave. It skips a change with a time it has already had.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub left_names: BTreeMap<String, i64>,
     #[serde(skip)]
     pub last_walk_complete: bool,
 }
@@ -1371,6 +1376,7 @@ impl Engine {
             photo_interpretation: None,
             keep_originals: None,
             photo_history_opted_in: None,
+            left_names: BTreeMap::new(),
             last_walk_complete: false,
         };
         self.ledger.folders.push(record);
@@ -2349,7 +2355,12 @@ impl Engine {
                 None
             };
 
-            let ev_ms = file.metadata.modified_ms.min(stamp.ms);
+            let left = folder
+                .left_names
+                .get(&file.rel_path)
+                .filter(|_| kind == FileKind::Note)
+                .copied();
+            let ev_ms = change_ms(file.metadata.modified_ms, left, stamp.ms);
             let ev_stamp = self.clock.stamp_at(ev_ms);
             let window = ev_stamp.window();
             let window_end_ms = ev_stamp.window_end_ms();
@@ -2636,6 +2647,7 @@ impl Engine {
             folder.mount_backoff_until_ms = None;
             folder.mount_file_set_aside.clear();
             folder.last_mount_batch_ms = None;
+            folder.left_names.clear();
             for tracked in folder.files.values_mut() {
                 tracked.delivered_to_journal = false;
                 tracked.last_sent_hash = None;
@@ -3236,17 +3248,19 @@ impl Engine {
 
         let mut next_mount_candidates: Vec<MountCandidate> = Vec::new();
         let folder_id = self.ledger.folders[idx].id.clone();
-        // When each path was last left by a note, while that is still waiting.
-        let left_ms: HashMap<String, i64> = self.ledger.folders[idx]
-            .pending
-            .iter()
-            .filter(|ev| ev.kind == FileKind::Note)
-            .filter_map(|ev| match ev.verb {
-                ActivityVerb::Removed => Some((ev.rel_path.clone(), ev.event_ms)),
-                ActivityVerb::Renamed => Some((ev.previous_path.clone()?, ev.event_ms)),
-                _ => None,
-            })
-            .collect();
+        // When each path was last left, whether or not that has gone yet.
+        let mut left_ms = self.ledger.folders[idx].left_names.clone();
+        left_ms.extend(
+            self.ledger.folders[idx]
+                .pending
+                .iter()
+                .filter(|ev| is_text(ev.kind))
+                .filter_map(|ev| match ev.verb {
+                    ActivityVerb::Removed => Some((ev.rel_path.clone(), ev.event_ms)),
+                    ActivityVerb::Renamed => Some((ev.previous_path.clone()?, ev.event_ms)),
+                    _ => None,
+                }),
+        );
 
         // Newly appeared files.
         for file in remaining_new {
@@ -4625,6 +4639,7 @@ impl Engine {
         if !dropped_paths.is_empty() {
             for rel in dropped_paths {
                 let mut known_as = rel.clone();
+                let mut left_text: Option<PendingEvent> = None;
                 folder.pending.retain(|ev| {
                     if ev.rel_path != rel
                         || ev.verb == ActivityVerb::Removed
@@ -4635,12 +4650,45 @@ impl Engine {
                     if let Some(from) = &ev.previous_path {
                         known_as.clone_from(from);
                     }
+                    if ev.note_payload.is_some()
+                        && left_text
+                            .as_ref()
+                            .is_none_or(|held| held.event_ms <= ev.event_ms)
+                    {
+                        left_text = Some(ev.clone());
+                    }
                     cleanup_stage_file(&self.state_dir, folder_id, ev.staged_file.as_deref());
                     false
                 });
                 // An unsent file is new to the next look. One the journal has goes back
                 // to the name and content sent last, so the next look sees what changed.
                 let Some(mut tracked) = folder.files.remove(&rel) else {
+                    // Earlier versions left a renamed note's text at its old name.
+                    if let Some(held) = left_text
+                        && let Some(moved_to) = folder
+                            .files
+                            .values()
+                            .find(|t| {
+                                t.kind == FileKind::Note && t.content_hash == held.content_hash
+                            })
+                            .map(|t| t.rel_path.clone())
+                    {
+                        queue_note_change(
+                            folder,
+                            &self.state_dir,
+                            self.clock.as_ref(),
+                            now_ms,
+                            NoteChange {
+                                rel_path: moved_to,
+                                text: held.note_payload,
+                                content_hash: held.content_hash,
+                                metadata: held.metadata,
+                                backfill: held.backfill,
+                                was_tried: held.tries > 0,
+                                from_mount_read: held.from_mount_read,
+                            },
+                        );
+                    }
                     continue;
                 };
                 if !tracked.delivered_to_journal {
@@ -4748,6 +4796,7 @@ impl Engine {
                     if let Some(ref hook) = self.intake_hook {
                         hook(&ev.id);
                     }
+                    remember_left_name(&mut folder.left_names, ev);
                     if let Some(tracked) = folder.files.get_mut(&ev.rel_path) {
                         // A rename or a removal alone doesn't give the journal the file
                         // that has this name now.
@@ -5797,6 +5846,11 @@ fn queue_note_change(
     change: NoteChange,
 ) {
     let rel_path = change.rel_path;
+    if let Some(tracked) = folder.files.get_mut(&rel_path) {
+        // It may have been a document until now.
+        tracked.pending_revision_save_ms = None;
+        tracked.pending_revision_hash = None;
+    }
     let tracked = folder.files.get(&rel_path);
     let last = folder
         .pending
@@ -5804,6 +5858,7 @@ fn queue_note_change(
         .filter(|ev| note_paths(ev).any(|path| path == rel_path))
         .map(|ev| ev.event_ms)
         .chain(tracked.and_then(|t| t.last_note_ms))
+        .chain(folder.left_names.get(&rel_path).copied())
         .max();
     let baseline = tracked.and_then(|t| t.last_note_text.as_deref());
     let undone = baseline
@@ -5823,9 +5878,9 @@ fn queue_note_change(
     let mut backfill = change.backfill;
     let folder_id = &folder.id;
     folder.pending.retain(|ev| {
-        // Text that couldn't be read when it was queued may never match its file
-        // again, and would hold this one.
-        let is_unread = ev.kind == FileKind::Note
+        // A document's bytes, or text that couldn't be read when it was queued, may
+        // never match the file again, and would hold this one.
+        let is_unread = is_text(ev.kind)
             && ev.rel_path == rel_path
             && ev.delivery == DeliveryMode::Content
             && ev.note_payload.is_none();
@@ -5902,6 +5957,37 @@ fn queue_note_change(
     });
 }
 
+fn is_ordered(ev: &PendingEvent) -> bool {
+    ev.kind == FileKind::Note || (ev.verb == ActivityVerb::Removed && is_text(ev.kind))
+}
+
+fn is_text(kind: FileKind) -> bool {
+    matches!(
+        kind,
+        FileKind::Note | FileKind::Document | FileKind::Transcript
+    )
+}
+
+/// Keep when the journal saw a name left, until something is there again.
+fn remember_left_name(left_names: &mut BTreeMap<String, i64>, ev: &PendingEvent) {
+    let left = match ev.verb {
+        ActivityVerb::Removed => Some(&ev.rel_path),
+        _ => {
+            left_names.remove(&ev.rel_path);
+            ev.previous_path.as_ref()
+        }
+    };
+    if let Some(path) = left.filter(|_| is_text(ev.kind)) {
+        left_names.insert(path.clone(), ev.event_ms);
+        if left_names.len() > LEFT_NAMES_KEPT
+            && let Some(oldest) = left_names.iter().min_by_key(|(_, ms)| **ms)
+        {
+            let oldest = oldest.0.clone();
+            left_names.remove(&oldest);
+        }
+    }
+}
+
 /// The paths a change names: the file's own, and the one it was renamed from.
 fn note_paths(ev: &PendingEvent) -> impl Iterator<Item = &str> {
     std::iter::once(ev.rel_path.as_str()).chain(ev.previous_path.as_deref())
@@ -5909,7 +5995,8 @@ fn note_paths(ev: &PendingEvent) -> impl Iterator<Item = &str> {
 
 /// A folder's changes that can go now, oldest first. The journal ignores a note
 /// change older than the one it holds, so a change waits until the one before it
-/// on each of its paths can go in the same upload.
+/// on each of its paths can go in the same upload. A removal has no such check, so
+/// one of a document has its place too.
 fn ready_changes(pending: &[PendingEvent], now_ms: i64, holds_photos: bool) -> Vec<&PendingEvent> {
     let mut changes: Vec<&PendingEvent> = pending.iter().collect();
     changes.sort_by(|a, b| {
@@ -5924,7 +6011,7 @@ fn ready_changes(pending: &[PendingEvent], now_ms: i64, holds_photos: bool) -> V
             holds_photos && ev.kind == FileKind::Photo && ev.delivery == DeliveryMode::Content;
         let is_due =
             !is_held && ev.window_end_ms <= now_ms && ev.retry_at_ms.is_none_or(|at| at <= now_ms);
-        if ev.kind != FileKind::Note {
+        if !is_ordered(ev) {
             return is_due;
         }
         let is_ready = is_due
@@ -5952,11 +6039,10 @@ fn window_changes(
 ) -> Vec<PendingEvent> {
     let mut ready = ready_changes(pending, now_ms, holds_photos);
     ready.retain(|ev| ev.window == *window);
-    let is_stuck =
-        |ev: &PendingEvent| ev.kind == FileKind::Note && ev.tries as usize >= RETRY_MS.len();
+    let is_stuck = |ev: &PendingEvent| is_ordered(ev) && ev.tries as usize >= RETRY_MS.len();
     if ready.iter().any(|ev| is_stuck(ev)) {
         let mut newest: HashMap<&str, i64> = HashMap::new();
-        for ev in pending.iter().filter(|ev| ev.kind == FileKind::Note) {
+        for ev in pending.iter().filter(|ev| is_ordered(ev)) {
             for path in note_paths(ev) {
                 let end = newest.entry(path).or_insert(ev.window_end_ms);
                 *end = ev.window_end_ms.max(*end);
@@ -5967,7 +6053,7 @@ fn window_changes(
             .any(|ev| is_stuck(ev) && note_paths(ev).any(|path| newest[path] > ev.window_end_ms));
         let mut older: BTreeSet<&str> = BTreeSet::new();
         let first = ready.iter().copied().find(|ev| {
-            if ev.kind != FileKind::Note {
+            if !is_ordered(ev) {
                 return false;
             }
             let is_first = note_paths(ev).all(|path| !older.contains(path));
@@ -6788,6 +6874,8 @@ mod tests {
             self.next_window();
             let mut out = Vec::new();
             while let Some(segment) = self.engine.next_delivery(false) {
+                let stage = tempfile::tempdir().unwrap();
+                crate::upload::stage_folder_segment(&segment, stage.path()).unwrap();
                 out.extend(segment.events.iter().map(|ev| {
                     let name = match ev.previous_path.as_deref() {
                         Some(from) => format!("{from} -> {}", ev.rel_path),
@@ -7574,6 +7662,134 @@ mod tests {
         assert_eq!(edit.events[0].note_payload.as_deref(), Some("B\n"));
         assert_eq!(restored.events[0].note_payload.as_deref(), Some("A\n"));
         assert!(restored.events[0].event_ms > edit.events[0].event_ms);
+    }
+
+    #[test]
+    fn a_note_put_back_with_its_old_time_is_a_new_change() {
+        // Gone by removal, by a rename with other text, and as a document.
+        for (case, back_on) in [(0, false), (0, true), (1, false), (1, true), (2, false)] {
+            let mut f = NoteFolder::new("one\n");
+            let id = f.engine.folders()[0].id.clone();
+            if case == 2 {
+                f.save("a.md", &long_note(2));
+                f.clock.advance_ms(3_700_000);
+                f.look();
+                f.take();
+            }
+            let first_ms = f.engine.folders()[0].files["a.md"].mtime_ns / 1_000_000;
+            let aside = f.tmp.path().join("aside.md");
+            fs::copy(f.folder.join("a.md"), &aside).unwrap();
+            if case == 1 {
+                f.rename("a.md", "b.md");
+                f.save("b.md", "one\ntwo\n");
+            } else {
+                fs::remove_file(f.folder.join("a.md")).unwrap();
+                f.look();
+            }
+            assert_eq!(f.take().len(), 1);
+            if back_on {
+                f.engine.turn_off_folder(&id);
+                f.engine.turn_on_folder(&id);
+            }
+            f.reopen();
+            fs::write(&aside, "one\n").unwrap();
+            fs::rename(&aside, f.folder.join("a.md")).unwrap();
+            set_mtime_ms(&f.folder.join("a.md"), i64::try_from(first_ms).unwrap());
+            let now_ms = f.clock.now_ms();
+            if back_on {
+                f.engine.confirm_folder(&id, Span::All).unwrap();
+            }
+            f.look();
+            let waiting = &f.engine.folders()[0].pending;
+            let back = waiting.iter().find(|ev| ev.rel_path == "a.md").unwrap();
+            assert!(back.event_ms >= now_ms, "case {case} back on {back_on}");
+            assert!(
+                f.take().contains(&sent("added", "a.md", Some("one\n"))),
+                "case {case} back on {back_on}"
+            );
+            assert!(!f.engine.folders()[0].left_names.contains_key("a.md"));
+        }
+    }
+
+    #[test]
+    fn text_an_earlier_version_left_at_a_notes_old_name_still_goes() {
+        let mut f = NoteFolder::new("one\n");
+        f.save("a.md", "one\ntwo\n");
+        let edit = f.engine.folders()[0].pending.clone();
+        f.rename("a.md", "b.md");
+        f.look();
+        let pending = &mut f.engine.ledger.folders[0].pending;
+        for ev in pending.iter_mut() {
+            ev.delivery = DeliveryMode::MetadataOnly;
+            ev.content_hash = None;
+            ev.note_payload = None;
+        }
+        pending.splice(0..0, edit);
+        f.engine.save().unwrap();
+        f.reopen();
+        assert_eq!(f.take(), [sent("renamed", "a.md -> b.md", None)]);
+        assert_eq!(f.take(), [sent("edited", "b.md", Some("one\ntwo\n"))]);
+        assert!(f.engine.folders()[0].pending.is_empty());
+    }
+
+    /// Enough prose to count as a document once it has two levels of heading.
+    fn long_note(headings: usize) -> String {
+        let mut text = "# Part one\n".to_owned();
+        for n in 0..180 {
+            text +=
+                &format!("This is an ordinary sentence of prose, number {n}, in a long note.\n");
+        }
+        text + if headings > 1 { "## Part two\n" } else { "" }
+    }
+
+    #[test]
+    fn a_note_that_was_a_document_for_a_while_holds_nothing() {
+        // Sent before, and a document until it is undone.
+        let mut f = NoteFolder::new("one\n");
+        f.save("a.md", &long_note(1));
+        f.take();
+        f.save("a.md", &long_note(2));
+        assert_eq!(f.engine.folders()[0].files["a.md"].kind, FileKind::Document);
+        assert_eq!(f.take(), []);
+        f.save("a.md", &long_note(1));
+        f.clock.advance_ms(3_700_000);
+        f.look();
+        f.save("other.md", "other\n");
+        assert_eq!(f.take(), [sent("added", "other.md", Some("other\n"))]);
+        assert!(f.engine.folders()[0].pending.is_empty());
+
+        // Never sent, and cut short in a later window.
+        f.save("draft.md", &long_note(2));
+        f.save("beside.md", "beside\n");
+        f.next_window();
+        f.save("draft.md", "short\n");
+        assert_eq!(
+            f.take(),
+            [
+                sent("added", "draft.md", Some("short\n")),
+                sent("added", "beside.md", Some("beside\n"))
+            ]
+        );
+    }
+
+    #[test]
+    fn a_new_note_goes_after_the_removal_of_a_document_with_its_name() {
+        let mut f = NoteFolder::new("one\n");
+        f.save("a.md", &long_note(2));
+        f.clock.advance_ms(3_700_000);
+        f.look();
+        f.take();
+        fs::remove_file(f.folder.join("a.md")).unwrap();
+        f.look();
+        f.next_window();
+        f.save("a.md", "new\n");
+        assert_eq!(
+            f.take(),
+            [
+                sent("removed", "a.md", None),
+                sent("added", "a.md", Some("new\n"))
+            ]
+        );
     }
 
     #[test]
