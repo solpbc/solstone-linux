@@ -1728,7 +1728,7 @@ linux.import.discovery.xdghome = このコンピューターには、個別の�
 
 linux.import.expired = 期限切れ
 
-linux.import.explanation = ここで選んだファイルや、このウィンドウにドロップしたファイルを追加します。ジャーナルが種類を判別します。
+linux.import.explanation = ここで選んだファイル、またはこのウィンドウにドロップしたファイルを追加します。ジャーナルが種類を判別します。
 
 linux.import.explanationnodrop = ここで選んだファイルを追加します。ジャーナルが種類を判別します。
 
@@ -1746,7 +1746,7 @@ linux.import.filetoolarge = ジャーナルが受け取れるサイズを超え�
 
 linux.import.fileunreadable = このデバイス上のコピーを読み取れなくなりました。外してから、もう一度ファイルを選んでください。
 
-linux.import.held = 現在、ジャーナルに入っていません。理由はそれぞれに表示されます。
+linux.import.held = 現在、ジャーナルに送信していません。理由はそれぞれに表示されます。
 
 linux.import.integritymismatch = ファイルが完全な状態で届きませんでした。もう一度送信してください。
 
@@ -1824,7 +1824,7 @@ linux.import.reviewdetail = ジャーナルに保存されました。プレビ�
 
 linux.import.reviewdetailhour = ジャーナルに保存されました。ジャーナルが待機中のコピーを削除する前に、1時間以内に確認してください。
 
-linux.import.reviewexpireddetail = ジャーナルにある待機中のコピーは期限切れになりました。ファイルはまだこのデバイスで保管しています。
+linux.import.reviewexpireddetail = ジャーナルにある待機中のコピーは期限切れになりました。ファイルは引き続きこのデバイスで保管しています。
 
 linux.import.reviewinjournal = ジャーナルで確認
 
@@ -1934,7 +1934,7 @@ linux.journalmark.markwordsyougavedon = 指定されたしるしの語がジャ�
 
 linux.journalmark.markwordsyougavedon2 = 指定されたしるしの語が、ジャーナルのしるしと一致しません。
 
-linux.journalmark.notchangedcurrentpairingstays = 変更されていません。現在のペアリングは引き続き使われます。このコンピューターに残していたものが、このリンク経由でそのジャーナルに送られたことはありません。
+linux.journalmark.notchangedcurrentpairingstays = 変更されていません。現在のペアリングは引き続き使われます。このコンピューターに残していたものは、このリンク経由でそのジャーナルに送られていません。
 
 linux.journalmark.notpairedgetfreshpairing = ペアリングされていません。ジャーナルから新しいペアリングリンクを取得して、このコンピューターをペアリングしてください。
 
@@ -2048,13 +2048,13 @@ linux.pair.onemorestepcheckyourjournalsmarkyourjournal = あと1ステップ: �
 
 linux.pair.onemorestepcheckyourjournalsmarkyourjournal2 = あと1ステップ: ジャーナルのしるしを確認してください。{ $ws1 }{ $ws2 }ジャーナルのしるし: 現在利用できません{ $ws1 }{ $ws1 }検証できませんでした。{ $ws1 }このコンピューターはジャーナルのしるしを割り出せなかったため、見比べるものがありません。リンクが自分のジャーナルのものだと確信できる場合にのみ、{ $literal3 }と入力してください。{ $ws1 }そのままペアリングするには{ $literal3 }、停止するには{ $literal4 }と入力してください:{ $ws1 }
 
-linux.pair.pairingcancellednothingthiscomputerhaskeptwen = ペアリングをキャンセルしました。このコンピューターに残していたものが、このリンク経由でそのジャーナルに送られたことはありません。準備ができたら、ジャーナルから新しいペアリングリンクを取得して、もう一度セットアップを実行してください。
+linux.pair.pairingcancellednothingthiscomputerhaskeptwen = ペアリングをキャンセルしました。このコンピューターに残していたものは、このリンク経由でそのジャーナルに送られていません。準備ができたら、ジャーナルから新しいペアリングリンクを取得して、もう一度セットアップを実行してください。
 
 linux.pair.pending = 進行状況はこのデバイスに残っています。ペアリングを完了するには、もう一度お試しください。
 
 linux.pair.restart = ペアリングを最初からやり直す
 
-linux.pair.retained = ペアリングはまだこのデバイスに残っています。ジャーナルが実行中であることを確認して、もう一度お試しください。
+linux.pair.retained = ペアリングは引き続きこのデバイスに残っています。ジャーナルが実行中であることを確認して、もう一度お試しください。
 
 linux.pair.stopapp = このコマンドを実行する前にsolstoneアプリを停止し、実行したあとでもう一度起動してください。
 
@@ -2062,9 +2062,9 @@ linux.pair.storage = このコンピューターで、ペアリングの詳細�
 
 linux.pair.terminal = ジャーナルのネットワーク画面にあるしるしの全体を入力してください。単語と数字だけを、順番どおりに、間に空白を入れて入力することもできます。
 
-linux.pair.themarkwordsyougavedontmatchthejournalsma = 指定されたしるしの語がジャーナルのしるしと一致しないため、このコンピューターはペアリングされていません。このコンピューターに残していたものが、このリンク経由でそのジャーナルに送られたこともありません。語を確認し、ジャーナルから新しいペアリングリンクを取得して、もう一度セットアップを実行してください。
+linux.pair.themarkwordsyougavedontmatchthejournalsma = 指定されたしるしの語がジャーナルのしるしと一致しないため、このコンピューターはペアリングされていません。このコンピューターに残していたものは、このリンク経由でそのジャーナルに送られていません。語を確認し、ジャーナルから新しいペアリングリンクを取得して、もう一度セットアップを実行してください。
 
-linux.pair.thiscomputercouldntworkoutthejournalsmarks = このコンピューターはジャーナルのしるしを割り出せなかったため、指定された語を照合できません。このコンピューターはペアリングされておらず、残していたものが、このリンク経由でそのジャーナルに送られたこともありません。自分で判断するには、ジャーナルから新しいペアリングリンクを取得し、ターミナルでセットアップを実行してください。
+linux.pair.thiscomputercouldntworkoutthejournalsmarks = このコンピューターはジャーナルのしるしを割り出せなかったため、指定された語を照合できません。このコンピューターはペアリングされておらず、残していたものは、このリンク経由でそのジャーナルに送られていません。自分で判断するには、ジャーナルから新しいペアリングリンクを取得し、ターミナルでセットアップを実行してください。
 
 linux.pair.thiscomputercouldntworkoutthejournalsmarks2 = このコンピューターはジャーナルのしるしを割り出せなかったため、指定された語を照合できません。ジャーナルのしるしの確認を待っています。確認するまで、待機中のものはジャーナルに入りません。自分で判断するには、ターミナルで{ $literal1 }を実行してください。
 
@@ -2076,7 +2076,7 @@ linux.pair.unreadable = ジャーナルのしるしを表示できませんで�
 
 linux.pair.whenyourereadyrunsolstonelinuxconfirm = 準備ができたら、次を実行してください: { $literal1 }
 
-linux.pair.yousaidthismarkdoesntmatchtheoneyourjourna = このしるしはジャーナルに表示されているものと一致しないと答えたため、このコンピューターはペアリングされていません。このコンピューターに残していたものが、このリンク経由でそのジャーナルに送られたこともありません。間違ったリンクを貼り付けたか、何か問題がある可能性があります。ジャーナルから新しいペアリングリンクを取得してもう一度セットアップを実行するか、{ $literal1 }にメールで連絡してください。お手伝いします。
+linux.pair.yousaidthismarkdoesntmatchtheoneyourjourna = このしるしはジャーナルに表示されているものと一致しないと答えたため、このコンピューターはペアリングされていません。このコンピューターに残していたものは、このリンク経由でそのジャーナルに送られていません。間違ったリンクを貼り付けたか、何か問題がある可能性があります。ジャーナルから新しいペアリングリンクを取得してもう一度セットアップを実行するか、{ $literal1 }にメールで連絡してください。お手伝いします。
 
 linux.panel.couldnotreachthedesktoptocheckwhatitneeds = デスクトップに接続できず、必要なものを確認できませんでした
 
@@ -2112,7 +2112,7 @@ linux.panel.gnomewillaskyoutoconfirmacceptittoaddthep = { $literal1 }に確認�
 
 linux.panel.gnomewouldnotturntheextensionon = { $literal1 }は拡張機能をオンにしませんでした
 
-linux.panel.installedactivityhelperassetstouserdatadirect = アクティビティヘルパーのアセットを、ユーザーデータのディレクトリにインストールしました。
+linux.panel.installedactivityhelperassetstouserdatadirect = アクティビティヘルパーのアセットを、アカウントのデータディレクトリにインストールしました。
 
 linux.panel.logoutandbackinthenrunthisagain = ログアウトしてもう一度ログインしてから、これをもう一度実行してください。
 
@@ -2210,7 +2210,7 @@ linux.service.homeisnotsetcannotlocateuserservicefiles = HOMEが設定されて�
 
 linux.service.invalidservicepid = サービスのPIDが無効です
 
-linux.service.keepsrunningafterlogout = solstoneアプリは、ログアウトしたあとも動作を続け、このコンピューターの起動時に起動します。そのために、solstoneアプリはアカウントのlingeringをオンにしました。ほかのバックグラウンドサービスも動作を続けます。lingeringをオフにするには: { $literal1 }
+linux.service.keepsrunningafterlogout = solstoneアプリは、ログアウトしたあとも動作を続け、このコンピューターの起動時に起動します。そのために、solstoneアプリはアカウントのlingeringをオンにしました。これにより、ほかのバックグラウンドサービスも動作を続けます。lingeringをオフにするには: { $literal1 }
 
 linux.service.loginstartunchanged = "ログイン時に開く"を変更できませんでした。もう一度お試しください。
 
@@ -2436,17 +2436,17 @@ linux.status.pausedsononewpagesaretaken = { $ws1 }一時停止中のため、新
 
 linux.status.theroomforbrowserpagesonthis = { $ws1 }このコンピューターで、ブラウザのページ用の容量がいっぱいのため、一部がジャーナルに入るまで新しいページは受け取りません
 
-linux.sync.checkingjournal = ジャーナルを確認しています...
+linux.sync.checkingjournal = ジャーナルを確認しています…
 
-linux.sync.checkingx = { $day }を確認しています...
+linux.sync.checkingx = { $day }を確認しています…
 
 linux.sync.probefailednextinxs = { $count ->
    *[other] 接続テストに失敗、次は{ $count }秒後
 }
 
-linux.sync.probingjournal = ジャーナルへの接続をテストしています...
+linux.sync.probingjournal = ジャーナルへの接続をテストしています…
 
-linux.sync.syncing = 同期しています...
+linux.sync.syncing = 同期しています…
 
 linux.sync.uploadingx = { $segment-key }をアップロードしています
 
@@ -2594,7 +2594,7 @@ linux.terminal.reason.twooldpairings = 以前のペアリングが複数見つ�
 
 linux.terminal.state.stoppedbyerrorrestartingerror = エラーで停止、再起動中: { $error }
 
-linux.terminal.state.stoppedbyitself = エンジンがひとりでに停止しました
+linux.terminal.state.stoppedbyitself = エンジンが予期せず停止しました
 
 linux.terminal.takeover.couldnotremoveerror = { $value1 }を削除できませんでした: { $error }
 
@@ -3118,7 +3118,7 @@ linux.window.takeoutphotos.how.trigger = スキャンのしくみ
 
 linux.window.takeoutphotos.interrupted.changedheading = 一時停止中 · エクスポートが変更されました
 
-linux.window.takeoutphotos.interrupted.changedscanbody = スキャン中にエクスポートが変更されたため、新しくスキャンを開始してください。ジャーナルには何も入っていません。
+linux.window.takeoutphotos.interrupted.changedscanbody = スキャン中にエクスポートが変更されたため、新しくスキャンを開始してください。ジャーナルには何も入りませんでした。
 
 linux.window.takeoutphotos.interrupted.changedtransferbody = スキャン後にエクスポートが変更されたため、残りの写真を取り込むには、新しくスキャンを開始してください。
 
@@ -3160,7 +3160,7 @@ linux.window.takeoutphotos.interrupted.restartheadingcounts = { $count ->
 
 linux.window.takeoutphotos.interrupted.restartheadingplain = インポートは一時停止中
 
-linux.window.takeoutphotos.interrupted.scanbody = ジャーナルには何も入っていません。エクスポートはそのまま残ります。
+linux.window.takeoutphotos.interrupted.scanbody = ジャーナルには何も入りませんでした。エクスポートはそのまま残ります。
 
 linux.window.takeoutphotos.interrupted.scanheading = スキャンが完了しませんでした
 
@@ -3192,7 +3192,7 @@ linux.window.takeoutphotos.issue.notphotos.bodysuggested = これはGoogle フ�
 
 linux.window.takeoutphotos.issue.notphotos.heading = ここにGoogle フォトは見つかりませんでした
 
-linux.window.takeoutphotos.issue.pickerlimit.body = 一度に選べるアーカイブのパートは128個までなので、以前に選んだパートも含めて、この選択は解除されました。"さらにパートを追加…"を使って、すべてのパートを最大128個ずつ選び直してから、スキャンを1回だけ開始してください。この上限は、新しいエクスポートが必要だという意味ではありません。以前のインポートや一時停止中のインポートには影響しません。
+linux.window.takeoutphotos.issue.pickerlimit.body = 一度に選べるアーカイブのパートは128個までなので、以前に選んだパートも含めて、この選択は解除されました。"さらにパートを追加…"を使って、すべてのパートを最大128個ずつ選び直してから、スキャンを1回だけ開始してください。この上限は、新しいエクスポートが必要だという意味ではありません。以前のインポートと、一時停止中のインポートには影響しません。
 
 linux.window.takeoutphotos.issue.pickerlimit.heading = 一度に選んだアーカイブのパートが多すぎます
 
