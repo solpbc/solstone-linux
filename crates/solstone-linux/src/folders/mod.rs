@@ -2049,6 +2049,10 @@ async fn run_worker(
                     let Some(delivery) = next else {
                         break;
                     };
+                    // A choice made while this was being prepared may rule it out.
+                    if !commands.is_empty() {
+                        break;
+                    }
                     let reply = folder_worker::deliver(&*transport, &delivery, None)
                         .await
                         .flatten();
@@ -2429,23 +2433,18 @@ async fn run_worker(
                         .ok()
                         .flatten()
                         .flatten();
-                        let extra_existing = if let Some((root, recents)) = target {
-                            match bounded_walk(&io_gate, &fs_impl, root, recents, timeouts.walk)
-                                .await
-                            {
-                                Ok(Ok(walk)) => walk
-                                    .files
-                                    .into_iter()
-                                    .map(|f| (f.rel_path, f.inode))
-                                    .collect(),
-                                _ => Vec::new(),
+                        let listing = match target {
+                            Some((root, recents)) => {
+                                bounded_walk(&io_gate, &fs_impl, root, recents, timeouts.walk)
+                                    .await
+                                    .ok()
+                                    .and_then(Result::ok)
                             }
-                        } else {
-                            Vec::new()
+                            None => None,
                         };
                         let id_set = id.clone();
                         let _ = folder_worker::with_state(&mut state, move |eng| {
-                            eng.set_photo_path_with_existing(&id_set, true, false, extra_existing);
+                            eng.set_photo_path_with_listing(&id_set, true, false, listing);
                         })
                         .await;
                         schedule.defer(Duration::ZERO);
