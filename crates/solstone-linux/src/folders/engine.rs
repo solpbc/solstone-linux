@@ -117,6 +117,9 @@ impl HostReadConditions {
 /// Callback notified with a unique item identity when a folder item is taken in.
 pub type IntakeHook = Arc<dyn Fn(&str) + Send + Sync>;
 
+/// Whether something else is waiting for the engine, such as a choice or quitting.
+pub type CalledAway = Arc<dyn Fn() -> bool + Send + Sync>;
+
 /// One event inside a ready five-minute folder segment.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct PendingEvent {
@@ -769,6 +772,7 @@ pub struct Engine {
     ignored_cache: HashMap<String, HashMap<String, IgnoredEntry>>,
     png_mark_cache: HashMap<String, Arc<HashMap<PngStamp, bool>>>,
     intake_hook: Option<IntakeHook>,
+    called_away: Option<CalledAway>,
     journal_lists_folder_photos: Option<bool>,
     photo_states: HashMap<String, PhotoFolderState>,
     /// Folders whose photo state couldn't be read. Their photos wait until it is.
@@ -1025,6 +1029,7 @@ impl Engine {
             ignored_cache: HashMap::new(),
             png_mark_cache: HashMap::new(),
             intake_hook: None,
+            called_away: None,
             journal_lists_folder_photos: None,
             photo_states,
             unread_photos,
@@ -1069,6 +1074,7 @@ impl Engine {
             ignored_cache: HashMap::new(),
             png_mark_cache: HashMap::new(),
             intake_hook: None,
+            called_away: None,
             journal_lists_folder_photos: None,
             photo_states,
             unread_photos,
@@ -1225,6 +1231,15 @@ impl Engine {
 
     pub fn set_intake_hook(&mut self, hook: IntakeHook) {
         self.intake_hook = Some(hook);
+    }
+
+    /// A look stops early when this says so. What it didn't get to is found at the next one.
+    pub fn set_called_away(&mut self, called_away: CalledAway) {
+        self.called_away = Some(called_away);
+    }
+
+    fn is_called_away(&self) -> bool {
+        self.called_away.as_ref().is_some_and(|away| away())
     }
 
     pub fn set_recents_path(&mut self, path: Option<PathBuf>) {
@@ -1496,6 +1511,7 @@ impl Engine {
         *self = Self {
             recents_path: self.recents_path.take(),
             intake_hook: self.intake_hook.take(),
+            called_away: self.called_away.take(),
             photo_counters: Arc::clone(&self.photo_counters),
             ..next
         };
@@ -3554,6 +3570,9 @@ impl Engine {
 
         // Newly appeared files.
         for file in remaining_new {
+            if self.is_called_away() {
+                break;
+            }
             if !file.resident {
                 if could_be_content_for_photo_path(
                     file.metadata.extension.as_deref(),
@@ -3777,6 +3796,9 @@ impl Engine {
         // Modified files: note edits coalesce in the 5-minute window; already-delivered
         // documents/transcripts enter the one-hour revision cool-down!
         for file in modified_candidates {
+            if self.is_called_away() {
+                break;
+            }
             if !file.resident {
                 if could_be_content_for_photo_path(
                     file.metadata.extension.as_deref(),
@@ -8289,6 +8311,33 @@ mod tests {
             let verb = if was_sent { "revised" } else { "added" };
             assert_eq!(f.take(), [sent(verb, "essay.md", None)]);
         }
+    }
+
+    #[test]
+    fn a_look_stops_for_a_waiting_choice_and_the_next_one_finds_the_rest() {
+        let mut f = NoteFolder::new("one\n");
+        let asked = std::sync::atomic::AtomicUsize::new(0);
+        // By the time one file has been taken in, a choice is waiting.
+        f.engine.set_called_away(Arc::new(move || {
+            asked.fetch_add(1, std::sync::atomic::Ordering::Relaxed) > 0
+        }));
+        f.save_unseen("b.md", "b\n");
+        f.save_unseen("c.md", "c\n");
+        f.save("a.md", "two\n");
+        assert_eq!(f.engine.folders()[0].pending.len(), 1);
+
+        f.engine.set_called_away(Arc::new(|| false));
+        f.look();
+        let mut rest = f.take();
+        rest.sort();
+        assert_eq!(
+            rest,
+            [
+                sent("added", "b.md", Some("b\n")),
+                sent("added", "c.md", Some("c\n")),
+                sent("edited", "a.md", Some("two\n")),
+            ]
+        );
     }
 
     #[test]

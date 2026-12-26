@@ -622,6 +622,7 @@ fn start_inner_with_photo_edge(
     let wake = Arc::new(Wake::default());
     let (paused_tx, paused_rx) = watch::channel(false);
     let (shutdown_tx, shutdown_rx) = watch::channel(false);
+    engine.set_called_away(called_away(cmd_tx.downgrade(), shutdown_rx.clone()));
 
     let handle = FoldersHandle {
         inner: Some(Arc::new(HandleInner {
@@ -649,6 +650,19 @@ fn start_inner_with_photo_edge(
         timeouts,
     ));
     (handle, task, wake, shutdown_rx)
+}
+
+/// A choice, or quitting, doesn't wait for a long look to read every file.
+fn called_away(
+    commands: mpsc::WeakSender<Command>,
+    quitting: watch::Receiver<bool>,
+) -> engine::CalledAway {
+    Arc::new(move || {
+        *quitting.borrow()
+            || commands
+                .upgrade()
+                .is_some_and(|commands| commands.capacity() < commands.max_capacity())
+    })
 }
 
 struct ResetBoolOnDrop(watch::Sender<bool>);
@@ -7132,6 +7146,73 @@ mod tests {
             .await
             .unwrap()
             .unwrap();
+        let (reply, _answer) = oneshot::channel();
+        let req = FolderActionRequest::TurnOff { id };
+        let commands = &handle.inner.as_ref().unwrap().commands;
+        assert!(commands.try_send(Command::Action { req, reply }).is_ok());
+        handle.shutdown(task).await;
+        assert_eq!(open().folders()[0].mode, FolderMode::Off);
+    }
+
+    /// A look needs a while for each file saved more than half a minute ago.
+    struct SlowClock(mpsc::UnboundedSender<()>);
+
+    impl solstone_vault::Clock for SlowClock {
+        fn now_ms(&self) -> i64 {
+            SystemClock.now_ms()
+        }
+
+        fn offset_s_at(&self, ms: i64) -> i32 {
+            if self.now_ms() - ms > 30_000 {
+                let _ = self.0.send(());
+                std::thread::sleep(Duration::from_millis(200));
+            }
+            SystemClock.offset_s_at(ms)
+        }
+    }
+
+    #[tokio::test]
+    async fn an_off_chosen_during_a_look_that_outlasts_quitting_is_saved() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path();
+        let state_dir = home.join("state");
+        let folder = home.join("Notes");
+        std::fs::create_dir_all(&folder).unwrap();
+        let open = || Engine::open(state_dir.clone(), home.to_owned(), Arc::new(SystemClock));
+        let mut engine = open();
+        let id = engine.begin_setup(&folder, None).unwrap();
+        engine.confirm_folder(&id, Span::Today).unwrap();
+        drop(engine);
+        let settled = std::time::SystemTime::now() - Duration::from_secs(60);
+        for n in 0..40 {
+            let note = std::fs::File::create(folder.join(format!("{n}.md"))).unwrap();
+            note.set_modified(settled).unwrap();
+        }
+
+        let (started, mut looks) = mpsc::unbounded_channel();
+        let (transport, _mock) = MockPhotoJournal::new(true);
+        let (_cond_tx, cond_rx) = watch::channel(HostReadConditions::default());
+        let (_ready_tx, ready_rx) = watch::channel(true);
+        let (handle, task, _wake, _shutdown) = start_inner_with_photo_edge(
+            Arc::new(transport),
+            state_dir.clone(),
+            home.to_owned(),
+            home.join("intake"),
+            Arc::new(SlowClock(started)),
+            Arc::new(OverlapContext::default),
+            None,
+            None,
+            cond_rx,
+            ready_rx,
+            fast_worker_timeouts(),
+        );
+        // The look is a few files in.
+        for _ in 0..3 {
+            tokio::time::timeout(Duration::from_secs(5), looks.recv())
+                .await
+                .unwrap()
+                .unwrap();
+        }
         let (reply, _answer) = oneshot::channel();
         let req = FolderActionRequest::TurnOff { id };
         let commands = &handle.inner.as_ref().unwrap().commands;
