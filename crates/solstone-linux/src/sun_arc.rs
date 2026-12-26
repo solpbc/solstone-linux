@@ -12,13 +12,14 @@ pub use jiff::civil::Date;
 
 /// Published ratios. φ truncated as the pattern's token, and φ² the same way.
 const DIAMETER_RATIO: f64 = 1.618_033_988_7;
-const BOW_RATIO: f64 = 0.07919;
+/// `tan(9°) / 2`: the bow of a 36° arc over its chord.
+const BOW_RATIO: f64 = 0.079_192_220_162_268_14;
 const TWILIGHT_RADIUS_RATIO: f64 = 2.618_033_988_7;
 const GLOW_RADIUS_RATIO: f64 = 1.618_033_988_7;
 const ENVELOPE_EDGE: f64 = 0.22;
 const PEAK_LIGHT: f64 = 0.55;
 const PEAK_DARK: f64 = 0.20;
-const TWILIGHT_MINUTES: f64 = 30.0;
+pub(crate) const TWILIGHT_MINUTES: f64 = 30.0;
 const GLOW_DAY_ALPHA: f64 = 0.22;
 const TWILIGHT_ALPHA_DARK: f64 = 0.62;
 const TWILIGHT_ALPHA_LIGHT: f64 = 0.95;
@@ -31,7 +32,7 @@ const GROUND_LIGHT_DEEP: Rgb = Rgb::new(0x8C, 0x80, 0x6E);
 const GROUND_DARK_DAY: Rgb = Rgb::new(0x39, 0x2E, 0x26);
 const GROUND_DARK_NIGHT: Rgb = Rgb::new(0x2E, 0x24, 0x1C);
 const GROUND_DARK_DEEP: Rgb = Rgb::new(0x28, 0x1E, 0x17);
-const GLOW_COLOR: Rgb = Rgb::new(0xFF, 0xCC, 0x33);
+pub(crate) const GLOW_COLOR: Rgb = Rgb::new(0xFF, 0xCC, 0x33);
 const TWILIGHT_DARK_TO: Rgb = Rgb::new(0xE8, 0x91, 0x3A);
 const TWILIGHT_LIGHT_FROM: Rgb = Rgb::new(0xFF, 0xF3, 0xCF);
 
@@ -81,6 +82,24 @@ pub struct Glow {
     pub color: Rgb,
 }
 
+impl Glow {
+    /// The glow fades quickly to `MID_RATIO` of itself at `MID_STOP` of its radius, then slowly.
+    pub const MID_STOP: f64 = 0.38;
+    pub const MID_RATIO: f64 = 0.45;
+
+    /// The glow's alpha at a point.
+    pub(crate) fn at(&self, p: Point) -> f64 {
+        let f = (p.x - self.x).hypot(p.y - self.y) / self.r;
+        if f >= 1.0 {
+            0.0
+        } else if f <= Self::MID_STOP {
+            self.a * (1.0 - (1.0 - Self::MID_RATIO) * f / Self::MID_STOP)
+        } else {
+            self.a * Self::MID_RATIO * (1.0 - f) / (1.0 - Self::MID_STOP)
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SunGeometry {
     pub r: f64,
@@ -100,6 +119,8 @@ pub struct SunFrame {
     pub glow: Option<Glow>,
     /// Night amount, 0 through the day and 1 in the true night. The night sky is not drawn at 0.
     pub night: f64,
+    /// How much of the twilight is left, 0 in true dark.
+    pub twilight: f64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -291,12 +312,6 @@ pub fn solar_pair(lat: f64, lon: f64, date: Date, utc_offset_minutes: f64) -> Op
     None
 }
 
-/// The ground alone, which doesn't depend on the surface's size.
-#[must_use]
-pub fn ground(clock_minutes: f64, times: SunTimes, appearance: Appearance) -> Rgb {
-    frame(1.0, 1.0, clock_minutes, times.rise, times.set, appearance).ground
-}
-
 #[must_use]
 pub fn frame(
     width: f64,
@@ -384,25 +399,41 @@ pub fn frame(
         halo,
         glow,
         night,
+        twilight: twilight.w,
     }
-}
-
-struct Built {
-    r: f64,
-    pos: Point,
-    angle_deg: f64,
 }
 
 fn geometry(width: f64, height: f64, t: f64) -> SunGeometry {
-    let built = build_geometry(width, height, t);
+    let arc = arc(width, height);
     SunGeometry {
-        r: built.r,
-        pos: built.pos,
-        angle_deg: built.angle_deg,
+        r: arc.sun,
+        pos: arc.at(t),
+        angle_deg: arc.sweep.to_degrees(),
     }
 }
 
-fn build_geometry(width: f64, height: f64, t: f64) -> Built {
+/// The sun's road over a surface: part of a circle, travelled from `t` 0 to 1.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Arc {
+    /// Half the size of the sun itself.
+    pub(crate) sun: f64,
+    pub(crate) centre: Point,
+    pub(crate) radius: f64,
+    pub(crate) from: f64,
+    pub(crate) sweep: f64,
+}
+
+impl Arc {
+    pub(crate) fn at(&self, t: f64) -> Point {
+        let theta = self.from + self.sweep * t;
+        Point {
+            x: self.centre.x + self.radius * theta.cos(),
+            y: self.centre.y + self.radius * theta.sin(),
+        }
+    }
+}
+
+pub(crate) fn arc(width: f64, height: f64) -> Arc {
     let side = width.min(height);
     let r = DIAMETER_RATIO * side / 2.0;
     let delta = r / std::f64::consts::SQRT_2;
@@ -430,19 +461,18 @@ fn build_geometry(width: f64, height: f64, t: f64) -> Built {
         vx = -vx;
         vy = -vy;
     }
-    let origin = Point {
+    let centre = Point {
         x: mid.x + (r_arc - s) * vx,
         y: mid.y + (r_arc - s) * vy,
     };
-    let theta_a = (a.y - origin.y).atan2(a.x - origin.x);
-    let theta_b = (b.y - origin.y).atan2(b.x - origin.x);
-    let angle_deg = 2.0 * (c / (2.0 * r_arc)).asin().to_degrees();
-    let theta = theta_a + (theta_b - theta_a) * t;
-    let pos = Point {
-        x: origin.x + r_arc * theta.cos(),
-        y: origin.y + r_arc * theta.sin(),
-    };
-    Built { r, pos, angle_deg }
+    let from = (a.y - centre.y).atan2(a.x - centre.x);
+    Arc {
+        sun: r,
+        centre,
+        radius: r_arc,
+        from,
+        sweep: (b.y - centre.y).atan2(b.x - centre.x) - from,
+    }
 }
 
 fn env(t: f64) -> f64 {
@@ -495,11 +525,11 @@ struct Twilight {
     x: f64,
 }
 
-fn wrap_minutes(v: f64) -> f64 {
+pub(crate) fn wrap_minutes(v: f64) -> f64 {
     ((v % 1440.0) + 1440.0) % 1440.0
 }
 
-fn true_dark_half(span: f64) -> f64 {
+pub(crate) fn true_dark_half(span: f64) -> f64 {
     TRUE_DARK_MINUTES.min(span - 120.0).max(0.0) / 2.0
 }
 
@@ -729,8 +759,8 @@ mod tests {
         assert!((dusk.t - 1.0).abs() < 1e-9);
         assert_eq!(dawn.opacity, 0.0);
         assert_eq!(dusk.opacity, 0.0);
-        let start = super::build_geometry(393.0, 852.0, 0.0);
-        let end = super::build_geometry(393.0, 852.0, 1.0);
+        let start = super::geometry(393.0, 852.0, 0.0);
+        let end = super::geometry(393.0, 852.0, 1.0);
         let delta = start.r / std::f64::consts::SQRT_2;
         assert!((start.pos.x + delta).abs() < 1e-6);
         assert!((start.pos.y + delta).abs() < 1e-6);
@@ -744,7 +774,7 @@ mod tests {
 
     #[test]
     fn midday_centre_and_arc() {
-        let g = super::build_geometry(393.0, 852.0, 0.5);
+        let g = super::geometry(393.0, 852.0, 0.5);
         assert!((g.pos.x - 299.6).abs() / 299.6 < 0.01);
         assert!((g.pos.y - 359.3).abs() / 359.3 < 0.01);
         assert!((g.angle_deg - 36.0).abs() < 0.1);

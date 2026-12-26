@@ -23,6 +23,7 @@ fn frame_held() -> bool {
     FRAME_HOLD.with(|cell| cell.get())
 }
 
+use crate::night::{Night, Sky};
 use gtk::cairo::{self, ImageSurface};
 use gtk::gio;
 use gtk::glib;
@@ -30,8 +31,6 @@ use gtk::prelude::*;
 use solstone_linux::sun_arc::{self, Appearance, ClockSample, Date, Glow, Rgb, SunTimes};
 
 const MARK_SVG: &str = include_str!("../assets/mark.svg");
-const GLOW_MID_STOP: f64 = 0.38;
-const GLOW_MID_RATIO: f64 = 0.45;
 pub const SHELF_WIDTH: i32 = 186;
 pub const INSET: i32 = 8;
 pub const HEADER_HEIGHT: i32 = 46;
@@ -203,6 +202,7 @@ struct Paint {
     css_on_display: Cell<bool>,
     last_css: RefCell<String>,
     mark: RefCell<Option<(i32, Rc<ImageSurface>)>>,
+    night: Rc<Night>,
     times: RefCell<TimesCache>,
     theme: Cell<ThemeState>,
     cancellable: gio::Cancellable,
@@ -296,6 +296,7 @@ pub fn attach(window: &gtk::ApplicationWindow) -> Chrome {
         css_on_display: Cell::new(false),
         last_css: RefCell::new(String::new()),
         mark: RefCell::new(None),
+        night: Rc::default(),
         times: RefCell::new(TimesCache::default()),
         theme: Cell::new(ThemeState::default()),
         cancellable: gio::Cancellable::new(),
@@ -310,8 +311,8 @@ pub fn attach(window: &gtk::ApplicationWindow) -> Chrome {
     refresh(&paint);
 
     let paint_draw = Rc::clone(&paint);
-    canvas.set_draw_func(move |_area, cr, width, height| {
-        paint_frame(&paint_draw, cr, width, height);
+    canvas.set_draw_func(move |area, cr, width, height| {
+        paint_frame(&paint_draw, area, cr, width, height);
     });
 
     let paint_map = Rc::clone(&paint);
@@ -507,11 +508,17 @@ fn refresh(paint: &Paint) {
         times,
         appearance,
     }));
-    let ground = if paint.plain_ground.get() {
+    let plain = paint.plain_ground.get();
+    let sun = sun_arc::frame(1.0, 1.0, sample.minutes, times.rise, times.set, appearance);
+    let ground = if plain {
         plain_ground_rgb(appearance)
     } else {
-        sun_arc::ground(sample.minutes, times, appearance)
+        sun.ground
     };
+    // Here and not in the draw, so a window that isn't drawn lets go of it too.
+    if plain || sun.night <= 0.0 {
+        paint.night.clear();
+    }
     ensure_css_provider(&window, paint);
     apply_css(paint, &ground.css());
     if before.map(|now| now.appearance) != Some(appearance) {
@@ -540,7 +547,13 @@ fn redraw_tree(widget: &gtk::Widget) {
     }
 }
 
-fn paint_frame(paint: &Paint, cr: &cairo::Context, width: i32, height: i32) {
+fn paint_frame(
+    paint: &Paint,
+    area: &gtk::DrawingArea,
+    cr: &cairo::Context,
+    width: i32,
+    height: i32,
+) {
     if width < 2 || height < 2 {
         return;
     }
@@ -565,13 +578,23 @@ fn paint_frame(paint: &Paint, cr: &cairo::Context, width: i32, height: i32) {
     cr.rectangle(0.0, 0.0, f64::from(width), f64::from(height));
     cr.clip();
     paint_rgb(cr, frame.ground);
-    // A day frame draws no night sky. The still night field is painted only once
-    // `frame.night` is above zero, and that path is not this draw.
     if let Some(glow) = frame.glow {
         paint_glow(cr, glow);
     }
     if let Some(halo) = frame.halo {
         paint_glow(cr, halo);
+    }
+    if frame.night > 0.0 {
+        let sky = Sky {
+            width,
+            height,
+            scale: area.scale_factor(),
+            minutes: now.minutes,
+            times: now.times,
+            appearance: now.appearance,
+            still: !area.settings().is_gtk_enable_animations(),
+        };
+        paint.night.draw(area, cr, sky);
     }
     if frame.on && frame.opacity > 0.001 {
         paint_mark(paint, cr, &frame);
@@ -598,7 +621,7 @@ fn paint_glow(cr: &cairo::Context, glow: Glow) {
     );
     let pattern = cairo::RadialGradient::new(glow.x, glow.y, 0.0, glow.x, glow.y, glow.r);
     pattern.add_color_stop_rgba(0.0, red, green, blue, glow.a);
-    pattern.add_color_stop_rgba(GLOW_MID_STOP, red, green, blue, glow.a * GLOW_MID_RATIO);
+    pattern.add_color_stop_rgba(Glow::MID_STOP, red, green, blue, glow.a * Glow::MID_RATIO);
     pattern.add_color_stop_rgba(1.0, red, green, blue, 0.0);
     let _ = cr.set_source(&pattern);
     let _ = cr.paint();
