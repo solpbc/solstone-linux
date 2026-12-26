@@ -1112,33 +1112,6 @@ fn durable_state_on_disk(config_root: &std::path::Path) -> String {
     }
 }
 
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn assemble_document(
-    phase: &Phase,
-    health: &SyncHealth,
-    snapshot: &StateSnapshot,
-    config_paths: &ConfigPaths,
-    restart_override: Option<bool>,
-    sync_facts: Option<&crate::sync_health::SyncFacts>,
-    effective: Option<&SettingsDocument>,
-    route_status: Option<&RouteStatusDocument>,
-    captures_dir: Option<&std::path::Path>,
-) -> String {
-    let doc = build_control_document(
-        phase,
-        health,
-        snapshot,
-        config_paths,
-        restart_override,
-        sync_facts,
-        effective,
-        route_status,
-        captures_dir,
-        None,
-    );
-    serialize_control_document(&doc)
-}
-
 fn serialize_control_document(doc: &ControlDocument) -> String {
     serde_json::to_string(doc).unwrap_or_else(|_| {
         r#"{"v":1,"durable":"unavailable","owner":"absent","health":"not-reported","capture":"","settings":{"draw_cursor":true,"start_paused":false,"segment_interval":300},"saved_available":false}"#.into()
@@ -1439,7 +1412,7 @@ fn apply_live_activity_policy(supervisor: &WindowControlSupervisor, policy: Acti
             prefs.apply_policy(policy.clone());
         }
     }
-    if let Ok(mut eff_lock) = supervisor.effective_settings.lock()
+    if let Ok(mut eff_lock) = supervisor.status.effective_settings.lock()
         && let Some(ref mut eff) = *eff_lock
     {
         eff.activity_source = policy.activity_source;
@@ -1592,16 +1565,8 @@ pub struct WindowControlSupervisor {
     pairer: Arc<dyn Pairer>,
     durable_fault: Arc<dyn DurableWriteFault>,
     phase: Arc<Mutex<Phase>>,
-    health: Arc<Mutex<SyncHealth>>,
-    sampler: Option<SyncSampler>,
-    snapshot: Arc<Mutex<StateSnapshot>>,
-    effective_settings: Arc<Mutex<Option<SettingsDocument>>>,
+    status: ControlStatus,
     activity_prefs: Option<Arc<ActivityPrefs>>,
-    route_status: Arc<Mutex<Option<RouteStatusDocument>>>,
-    activity_fault: Arc<Mutex<Option<Arc<crate::activity_source::ActivityFault>>>>,
-    activity_capability: Arc<Mutex<Option<Arc<Mutex<crate::activity_source::CapabilityStatus>>>>>,
-    live_settings: SharedLiveSettings,
-    captures_dir: Option<PathBuf>,
     owner: Option<Box<dyn ManagedOwner>>,
     current_owner_identity_key: Option<String>,
     revocation_handled_epoch: Option<u64>,
@@ -1657,23 +1622,23 @@ impl WindowControlSupervisor {
             #[cfg(feature = "spl2")]
             pairing_ended: false,
         }));
-        let activity_fault = Arc::new(Mutex::new(None));
-        let activity_capability = Arc::new(Mutex::new(None));
-        let live_settings = Arc::new(Mutex::new(None));
+        let status = ControlStatus {
+            health,
+            sampler,
+            snapshot,
+            effective_settings,
+            route_status,
+            activity_fault: Arc::new(Mutex::new(None)),
+            activity_capability: Arc::new(Mutex::new(None)),
+            live_settings: Arc::new(Mutex::new(None)),
+            captures_dir,
+        };
         let handler = WindowControlHandler {
             inner: Arc::new(WindowControlHandlerInner {
-                live_settings: Arc::clone(&live_settings),
                 phase: Arc::clone(&phase),
                 tx: Some(cmd_tx),
                 config_paths: config_paths.clone(),
-                health: Arc::clone(&health),
-                sampler: sampler.clone(),
-                snapshot: Arc::clone(&snapshot),
-                effective_settings: Arc::clone(&effective_settings),
-                route_status: Arc::clone(&route_status),
-                activity_fault: Arc::clone(&activity_fault),
-                activity_capability: Arc::clone(&activity_capability),
-                captures_dir: captures_dir.clone(),
+                status: status.clone(),
                 custom_opener: None,
                 local_journal: Some(Arc::clone(&local_journal)),
             }),
@@ -1694,16 +1659,8 @@ impl WindowControlSupervisor {
             pairer,
             durable_fault,
             phase,
-            health,
-            sampler,
-            snapshot,
-            effective_settings,
+            status,
             activity_prefs,
-            route_status,
-            activity_fault,
-            activity_capability,
-            live_settings,
-            captures_dir,
             #[cfg(feature = "spl2")]
             keyed_slot: false,
             #[cfg(feature = "spl2")]
@@ -1747,6 +1704,7 @@ impl WindowControlSupervisor {
 
     pub(crate) fn attach_live_settings(&self, live: Arc<dyn LiveSettings>) {
         *self
+            .status
             .live_settings
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(live);
@@ -1757,34 +1715,16 @@ impl WindowControlSupervisor {
         fault: Arc<crate::activity_source::ActivityFault>,
         capability: Arc<Mutex<crate::activity_source::CapabilityStatus>>,
     ) {
-        *self
-            .activity_fault
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(fault);
-        *self
-            .activity_capability
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(capability);
+        self.status.attach_activity_runtime(fault, capability);
     }
 
     fn assemble_current(&self, restart_override: Option<bool>) -> String {
         self.assemble_current_with_attempt(restart_override, None)
     }
 
+    #[cfg(feature = "spl2")]
     fn health_and_facts(&self) -> (SyncHealth, Option<crate::sync_health::SyncFacts>) {
-        match self.sampler.as_ref() {
-            Some(sampler) => {
-                let (health, facts) = sampler.health_and_facts();
-                (health, Some(facts))
-            }
-            None => (
-                self.health
-                    .lock()
-                    .unwrap_or_else(|p| p.into_inner())
-                    .clone(),
-                None,
-            ),
-        }
+        self.status.health_and_facts()
     }
 
     fn assemble_current_with_attempt(
@@ -1792,34 +1732,12 @@ impl WindowControlSupervisor {
         restart_override: Option<bool>,
         attempt_override: Option<AttemptDocument>,
     ) -> String {
-        let mut phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
-        let mut route = self
-            .route_status
-            .lock()
-            .ok()
-            .and_then(|guard| guard.clone());
-        apply_activity_status(
-            &mut phase,
-            &self.activity_fault,
-            &self.activity_capability,
-            &mut route,
-        );
-        let (health, sync_facts) = self.health_and_facts();
-        let snapshot = live_snapshot(&self.snapshot, &self.live_settings);
-        let eff = self.effective_settings.lock().ok().and_then(|g| g.clone());
-        let doc = build_control_document(
-            &phase,
-            &health,
-            &snapshot,
+        self.status.assemble(
+            &self.phase,
             &self.config_paths,
             restart_override,
-            sync_facts.as_ref(),
-            eff.as_ref(),
-            route.as_ref(),
-            self.captures_dir.as_deref(),
             attempt_override,
-        );
-        serialize_control_document(&doc)
+        )
     }
 
     fn check_durable_state(&self) -> String {
@@ -2374,6 +2292,7 @@ impl WindowControlSupervisor {
             }
             SupervisorCommand::RecheckTerminal { responder } => {
                 let live = self
+                    .status
                     .live_settings
                     .lock()
                     .unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -2958,6 +2877,7 @@ impl WindowControlSupervisor {
                 ) {
                     let enabled = normalized.as_bool().unwrap_or_default();
                     let live = self
+                        .status
                         .live_settings
                         .lock()
                         .unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -2972,7 +2892,7 @@ impl WindowControlSupervisor {
                             _ => {}
                         }
                     }
-                    if let Ok(mut eff_lock) = self.effective_settings.lock()
+                    if let Ok(mut eff_lock) = self.status.effective_settings.lock()
                         && let Some(eff) = eff_lock.as_mut()
                     {
                         match field.as_str() {
@@ -3307,11 +3227,8 @@ fn live_snapshot(snapshot: &Mutex<StateSnapshot>, live: &SharedLiveSettings) -> 
     current
 }
 
-struct WindowControlHandlerInner {
-    live_settings: SharedLiveSettings,
-    phase: Arc<Mutex<Phase>>,
-    tx: Option<mpsc::Sender<SupervisorCommand>>,
-    config_paths: ConfigPaths,
+#[derive(Clone)]
+struct ControlStatus {
     health: Arc<Mutex<SyncHealth>>,
     sampler: Option<SyncSampler>,
     snapshot: Arc<Mutex<StateSnapshot>>,
@@ -3319,7 +3236,85 @@ struct WindowControlHandlerInner {
     route_status: Arc<Mutex<Option<RouteStatusDocument>>>,
     activity_fault: Arc<Mutex<Option<Arc<crate::activity_source::ActivityFault>>>>,
     activity_capability: Arc<Mutex<Option<Arc<Mutex<crate::activity_source::CapabilityStatus>>>>>,
+    live_settings: SharedLiveSettings,
     captures_dir: Option<PathBuf>,
+}
+
+impl ControlStatus {
+    fn attach_activity_runtime(
+        &self,
+        fault: Arc<crate::activity_source::ActivityFault>,
+        capability: Arc<Mutex<crate::activity_source::CapabilityStatus>>,
+    ) {
+        *self
+            .activity_fault
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(fault);
+        *self
+            .activity_capability
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(capability);
+    }
+
+    fn health_and_facts(&self) -> (SyncHealth, Option<crate::sync_health::SyncFacts>) {
+        match self.sampler.as_ref() {
+            Some(sampler) => {
+                let (health, facts) = sampler.health_and_facts();
+                (health, Some(facts))
+            }
+            None => (
+                self.health
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner())
+                    .clone(),
+                None,
+            ),
+        }
+    }
+
+    fn assemble(
+        &self,
+        phase: &Mutex<Phase>,
+        config_paths: &ConfigPaths,
+        restart_override: Option<bool>,
+        attempt_override: Option<AttemptDocument>,
+    ) -> String {
+        let mut phase = phase.lock().unwrap_or_else(|p| p.into_inner());
+        let mut route = self
+            .route_status
+            .lock()
+            .ok()
+            .and_then(|guard| guard.clone());
+        apply_activity_status(
+            &mut phase,
+            &self.activity_fault,
+            &self.activity_capability,
+            &mut route,
+        );
+        let (health, sync_facts) = self.health_and_facts();
+        let snapshot = live_snapshot(&self.snapshot, &self.live_settings);
+        let eff = self.effective_settings.lock().ok().and_then(|g| g.clone());
+        let doc = build_control_document(
+            &phase,
+            &health,
+            &snapshot,
+            config_paths,
+            restart_override,
+            sync_facts.as_ref(),
+            eff.as_ref(),
+            route.as_ref(),
+            self.captures_dir.as_deref(),
+            attempt_override,
+        );
+        serialize_control_document(&doc)
+    }
+}
+
+struct WindowControlHandlerInner {
+    phase: Arc<Mutex<Phase>>,
+    tx: Option<mpsc::Sender<SupervisorCommand>>,
+    config_paths: ConfigPaths,
+    status: ControlStatus,
     custom_opener: Option<CustomOpener>,
     local_journal: Option<Arc<dyn LocalJournal>>,
 }
@@ -3348,37 +3343,39 @@ impl Default for WindowControlHandler {
         Self {
             inner: Arc::new(WindowControlHandlerInner {
                 phase,
-                live_settings: Arc::new(Mutex::new(None)),
                 tx: None,
                 config_paths: paths,
-                health: Arc::new(Mutex::new(crate::sync_health::derive_health(
-                    &Default::default(),
-                    0.0,
-                    600.0,
-                ))),
-                sampler: None,
-                snapshot: Arc::new(Mutex::new(StateSnapshot {
-                    mode: Mode::Idle,
-                    paused: false,
-                    segment_open: false,
-                    captures_today: 0,
-                    total_size_mb: 0,
-                    pause_until: None,
-                    segment_start_mono: None,
-                    process_start_mono: 0.0,
-                    session: Default::default(),
-                    activity_through_pause: false,
-                    away: false,
-                    screen_starting: false,
-                    screen_start_failure: None,
-                    screen_retry_seq: 0,
-                    audio_available: true,
-                })),
-                effective_settings: Arc::new(Mutex::new(None)),
-                route_status: Arc::new(Mutex::new(None)),
-                activity_fault: Arc::new(Mutex::new(None)),
-                activity_capability: Arc::new(Mutex::new(None)),
-                captures_dir: None,
+                status: ControlStatus {
+                    live_settings: Arc::new(Mutex::new(None)),
+                    health: Arc::new(Mutex::new(crate::sync_health::derive_health(
+                        &Default::default(),
+                        0.0,
+                        600.0,
+                    ))),
+                    sampler: None,
+                    snapshot: Arc::new(Mutex::new(StateSnapshot {
+                        mode: Mode::Idle,
+                        paused: false,
+                        segment_open: false,
+                        captures_today: 0,
+                        total_size_mb: 0,
+                        pause_until: None,
+                        segment_start_mono: None,
+                        process_start_mono: 0.0,
+                        session: Default::default(),
+                        activity_through_pause: false,
+                        away: false,
+                        screen_starting: false,
+                        screen_start_failure: None,
+                        screen_retry_seq: 0,
+                        audio_available: true,
+                    })),
+                    effective_settings: Arc::new(Mutex::new(None)),
+                    route_status: Arc::new(Mutex::new(None)),
+                    activity_fault: Arc::new(Mutex::new(None)),
+                    activity_capability: Arc::new(Mutex::new(None)),
+                    captures_dir: None,
+                },
                 custom_opener: None,
                 local_journal: None,
             }),
@@ -3391,17 +3388,9 @@ impl WindowControlHandler {
         Self {
             inner: Arc::new(WindowControlHandlerInner {
                 phase: Arc::clone(&self.inner.phase),
-                live_settings: Arc::clone(&self.inner.live_settings),
                 tx: self.inner.tx.clone(),
                 config_paths: self.inner.config_paths.clone(),
-                health: Arc::clone(&self.inner.health),
-                sampler: self.inner.sampler.clone(),
-                snapshot: Arc::clone(&self.inner.snapshot),
-                effective_settings: Arc::clone(&self.inner.effective_settings),
-                route_status: Arc::clone(&self.inner.route_status),
-                activity_fault: Arc::clone(&self.inner.activity_fault),
-                activity_capability: Arc::clone(&self.inner.activity_capability),
-                captures_dir: self.inner.captures_dir.clone(),
+                status: self.inner.status.clone(),
                 custom_opener: Some(opener),
                 local_journal: self.inner.local_journal.clone(),
             }),
@@ -3413,64 +3402,13 @@ impl WindowControlHandler {
         fault: Arc<crate::activity_source::ActivityFault>,
         capability: Arc<Mutex<crate::activity_source::CapabilityStatus>>,
     ) {
-        *self
-            .inner
-            .activity_fault
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(fault);
-        *self
-            .inner
-            .activity_capability
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(capability);
+        self.inner.status.attach_activity_runtime(fault, capability);
     }
 
     pub fn get_control_state(&self) -> String {
-        let mut phase = self.inner.phase.lock().unwrap_or_else(|p| p.into_inner());
-        let mut route = self
-            .inner
-            .route_status
-            .lock()
-            .ok()
-            .and_then(|guard| guard.clone());
-        apply_activity_status(
-            &mut phase,
-            &self.inner.activity_fault,
-            &self.inner.activity_capability,
-            &mut route,
-        );
-        let (health, sync_facts) = match self.inner.sampler.as_ref() {
-            Some(sampler) => {
-                let (health, facts) = sampler.health_and_facts();
-                (health, Some(facts))
-            }
-            None => (
-                self.inner
-                    .health
-                    .lock()
-                    .unwrap_or_else(|p| p.into_inner())
-                    .clone(),
-                None,
-            ),
-        };
-        let snapshot = live_snapshot(&self.inner.snapshot, &self.inner.live_settings);
-        let eff = self
-            .inner
-            .effective_settings
-            .lock()
-            .ok()
-            .and_then(|g| g.clone());
-        assemble_document(
-            &phase,
-            &health,
-            &snapshot,
-            &self.inner.config_paths,
-            None,
-            sync_facts.as_ref(),
-            eff.as_ref(),
-            route.as_ref(),
-            self.inner.captures_dir.as_deref(),
-        )
+        self.inner
+            .status
+            .assemble(&self.inner.phase, &self.inner.config_paths, None, None)
     }
 
     #[cfg(feature = "spl2")]
@@ -3642,6 +3580,7 @@ impl WindowControlHandler {
     pub fn screen_runtime_flags(&self, paused: bool) -> (bool, bool, bool, bool) {
         let eff = self
             .inner
+            .status
             .effective_settings
             .lock()
             .ok()
@@ -3658,6 +3597,7 @@ impl WindowControlHandler {
             );
         let activity_fault = self
             .inner
+            .status
             .activity_fault
             .lock()
             .unwrap_or_else(|p| p.into_inner())
@@ -7958,20 +7898,15 @@ mod tests {
         };
         let health = crate::sync_health::derive_health(&Default::default(), 0.0, 600.0);
 
+        let model = |snapshot| {
+            let doc = build_control_document(
+                &phase, &health, snapshot, &paths, None, None, None, None, None, None,
+            );
+            decode_control_str(&serialize_control_document(&doc)).unwrap()
+        };
         let mut starting_snap = test_snapshot(Mode::Idle, false);
         starting_snap.screen_starting = true;
-        let raw_starting = assemble_document(
-            &phase,
-            &health,
-            &starting_snap,
-            &paths,
-            None,
-            None,
-            None,
-            None,
-            None,
-        );
-        let starting_model = decode_control_str(&raw_starting).unwrap();
+        let starting_model = model(&starting_snap);
         assert_eq!(starting_model.capture, "idle");
         assert!(!starting_model.capture_attention);
         assert_eq!(
@@ -7987,18 +7922,7 @@ mod tests {
             kind: ScreenStartFailureKind::StartFailed,
             consecutive_failures: 1,
         });
-        let raw_retry = assemble_document(
-            &phase,
-            &health,
-            &retrying_snap,
-            &paths,
-            None,
-            None,
-            None,
-            None,
-            None,
-        );
-        let retry_model = decode_control_str(&raw_retry).unwrap();
+        let retry_model = model(&retrying_snap);
         assert_eq!(retry_model.capture, "idle");
         assert!(!retry_model.capture_attention);
         assert_eq!(
@@ -8015,18 +7939,7 @@ mod tests {
             },
             consecutive_failures: 1,
         });
-        let raw_missing = assemble_document(
-            &phase,
-            &health,
-            &missing_snap,
-            &paths,
-            None,
-            None,
-            None,
-            None,
-            None,
-        );
-        let missing_model = decode_control_str(&raw_missing).unwrap();
+        let missing_model = model(&missing_snap);
         assert_eq!(missing_model.capture, "idle");
         assert!(missing_model.capture_attention);
         assert_eq!(missing_model.screen_retry_seq, 3);
@@ -8924,6 +8837,9 @@ mod tests {
         impl LiveSettings for RecordingLive {
             fn terminal(&self, _enabled: bool) {}
             fn desktop_capture(&self, _enabled: bool) {}
+            fn audio_available(&self) -> Option<bool> {
+                Some(false)
+            }
             fn journal_notice_alerts(&self, enabled: bool) {
                 self.alerts.lock().unwrap().push(enabled);
             }
@@ -8998,6 +8914,11 @@ mod tests {
             alerts: Mutex::new(Vec::new()),
         });
         supervisor.attach_live_settings(Arc::clone(&live) as Arc<dyn LiveSettings>);
+        let poll = || decode_control_str(&handler.get_control_state()).unwrap();
+        assert_eq!(poll().audio_available, Some(false));
+        supervisor.status.snapshot.lock().unwrap().session = SessionPresence::NotActive;
+        assert_eq!(poll().audio_available, Some(true));
+        supervisor.status.snapshot.lock().unwrap().session = SessionPresence::Live;
         let task = tokio::spawn(supervisor.run());
         tokio::task::yield_now().await;
 
@@ -9024,6 +8945,7 @@ mod tests {
             .await;
         let ok_model = decode_control_str(&ok_reply).unwrap();
         assert_eq!(ok_model.fault, None);
+        assert_eq!(ok_model.audio_available, Some(false));
         assert_eq!(ok_model.restart_required, None);
         assert!(ok_model.settings.journal_notice_alerts);
         assert_eq!(
@@ -9033,8 +8955,42 @@ mod tests {
         assert_eq!(*live.alerts.lock().unwrap(), vec![true]);
         assert!(crate::config::journal_notice_alerts_enabled(&config_paths));
 
+        let (off, on) = tokio::join!(
+            handler.write_setting("journal_notice_alerts".into(), "false".into()),
+            handler.write_setting("journal_notice_alerts".into(), "true".into())
+        );
+        for (reply, expected) in [(off, false), (on, true)] {
+            let doc = decode_control_str(&reply).unwrap();
+            assert!(doc.fault.is_none());
+            assert_eq!(doc.settings.journal_notice_alerts, expected);
+            assert_eq!(doc.effective.unwrap().journal_notice_alerts, expected);
+        }
+        let current = poll();
+        let last = *live.alerts.lock().unwrap().last().unwrap();
+        assert_eq!(current.settings.journal_notice_alerts, last);
+        assert_eq!(current.effective.unwrap().journal_notice_alerts, last);
+
         shutdown_notify.notify_one();
         let _ = task.await;
+    }
+
+    #[test]
+    fn standalone_control_reads_stored_health_without_delivery_facts() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut handler = WindowControlHandler::default();
+        let inner = Arc::get_mut(&mut handler.inner).unwrap();
+        inner.config_paths = ConfigPaths {
+            config_dir: Some(dir.path().to_owned()),
+            base_dir: Some(dir.path().to_owned()),
+        };
+        inner.status.health.lock().unwrap().dbus = "waiting".into();
+        let doc = decode_control_str(&handler.get_control_state()).unwrap();
+        assert_eq!(doc.health, "waiting");
+        assert!(doc.saved_available);
+        assert!(doc.effective.is_none());
+        assert!(doc.queue_count.is_none());
+        assert!(doc.last_delivery.is_none());
+        assert!(doc.waiting_sources.is_empty());
     }
 
     #[test]
@@ -9137,12 +9093,34 @@ mod tests {
         // while health was still derived before clearing.
         assert_eq!(handler_doc.queue_count, None);
         assert_eq!(handler_doc.health, "waiting");
+        assert_eq!(handler_doc.last_delivery.unwrap().at, Some(now_wall));
 
-        let supervisor_raw = supervisor.assemble_current_with_attempt(None, None);
+        let receipt = AttemptDocument {
+            id: "spl2-local-test".into(),
+            pairing_id: "test-pairing".into(),
+            state: "confirmed".into(),
+            mark: None,
+        };
+        let supervisor_raw =
+            supervisor.assemble_current_with_attempt(Some(true), Some(receipt.clone()));
         assert_eq!(waiting_sources.test_sample_count(), 2);
+        let reply: ControlDocument = serde_json::from_str(&supervisor_raw).unwrap();
+        assert_eq!(reply.attempt, Some(receipt));
+        assert_eq!(reply.restart_required, Some(true));
         let supervisor_doc = decode_control_str(&supervisor_raw).unwrap();
         assert_eq!(supervisor_doc.waiting_sources, vec!["terminal".to_owned()]);
         assert_eq!(supervisor_doc.queue_count, None);
         assert_eq!(supervisor_doc.health, "waiting");
+        assert_eq!(supervisor_doc.last_delivery.unwrap().at, Some(now_wall));
+
+        let custom = handler.with_custom_opener(Arc::new(|_| Ok(())));
+        drop(handler);
+        assert!(!supervisor.cmd_rx.is_closed());
+        let fresh = decode_control_str(&custom.get_control_state()).unwrap();
+        assert_eq!(waiting_sources.test_sample_count(), 3);
+        assert!(fresh.attempt.is_none());
+        assert!(fresh.restart_required.is_none());
+        drop(custom);
+        assert!(supervisor.cmd_rx.is_closed());
     }
 }
