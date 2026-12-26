@@ -408,7 +408,7 @@ pub enum ControlOutcome {
 /// same as succeeding at it.
 pub fn control_result(outcome: &ControlOutcome) -> (String, i32) {
     match outcome {
-        ControlOutcome::Paused(None) => (
+        ControlOutcome::Paused(None | Some(0)) => (
             text!("linux.panel.pausedrunsolstonelinuxresumewhenyouwantitba").into(),
             0,
         ),
@@ -990,6 +990,14 @@ mod tests {
                 "{minutes} must stay finite"
             );
         }
+    }
+
+    #[test]
+    fn zero_minutes_reports_an_indefinite_pause() {
+        assert_eq!(
+            control_result(&ControlOutcome::Paused(Some(0))),
+            control_result(&ControlOutcome::Paused(None))
+        );
     }
 
     #[test]

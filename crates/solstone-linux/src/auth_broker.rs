@@ -198,10 +198,10 @@ pub fn validate_authorize_url(raw: Option<&Value>) -> Option<String> {
     {
         return None;
     }
-    if text.len() < 8 || !text[..8].eq_ignore_ascii_case("https://") {
+    let (scheme, after_scheme) = text.split_at_checked("https://".len())?;
+    if !scheme.eq_ignore_ascii_case("https://") {
         return None;
     }
-    let after_scheme = &text[8..];
     let authority_end = after_scheme
         .find(['/', '?', '#'])
         .unwrap_or(after_scheme.len());
@@ -1242,6 +1242,7 @@ mod tests {
                 .is_some()
         );
         for bad in [
+            json!("https:/é.example/oauth"),
             json!("http://provider.example/oauth"),
             json!("javascript:alert(1)"),
             json!("file:///etc/passwd"),
@@ -1475,14 +1476,12 @@ mod tests {
                 .lock()
                 .await;
             let opened = Arc::new(Notify::new());
-            let opened_url = Arc::new(Mutex::new(None::<String>));
+            let opened_urls = Arc::new(Mutex::new(Vec::<String>::new()));
             let opened_cb = Arc::clone(&opened);
-            let url_cb = Arc::clone(&opened_url);
+            let url_cb = Arc::clone(&opened_urls);
             let handle = AuthHandle::with_opener(
                 move |url| {
-                    if let Ok(mut guard) = url_cb.try_lock() {
-                        *guard = Some(url.to_owned());
-                    }
+                    url_cb.try_lock().unwrap().push(url.to_owned());
                     opened_cb.notify_one();
                     Ok(())
                 },
@@ -1531,6 +1530,25 @@ mod tests {
             assert_eq!(prep["outcome"], "ready");
             assert_eq!(prep["mode"], "loopback");
 
+            let refused: Value = serde_json::from_str(
+                &handle
+                    .authorize(
+                        ":1.42",
+                        &json!({
+                            "type": "auth.authorize", "id": "bad", "session_id": sid,
+                            "authorize_url": "https:/é.example/auth", "expected_state": "secret_state_1"
+                        })
+                        .to_string(),
+                    )
+                    .await,
+            )
+            .unwrap();
+            assert_eq!(
+                refused,
+                json!({"type": "auth.result", "id": "bad", "outcome": "refused", "reason": "invalid_authorize_url"})
+            );
+            assert!(opened_urls.lock().await.is_empty());
+
             let auth_handle = handle.clone();
             let sid_auth = sid.clone();
             let auth_task = tokio::spawn(async move {
@@ -1541,7 +1559,7 @@ mod tests {
                             "type": "auth.authorize",
                             "id": "a1",
                             "session_id": sid_auth,
-                            "authorize_url": "https://provider.example/auth?x=1",
+                            "authorize_url": "HtTpS://provider.example/認証?x=1",
                             "expected_state": "secret_state_1",
                             "timeout_seconds": 30
                         })
@@ -1550,10 +1568,12 @@ mod tests {
                     .await
             });
 
-            opened.notified().await;
+            tokio::time::timeout(Duration::from_secs(5), opened.notified())
+                .await
+                .expect("the valid address should reach the browser");
             assert_eq!(
-                opened_url.lock().await.as_deref(),
-                Some("https://provider.example/auth?x=1")
+                opened_urls.lock().await.as_slice(),
+                ["HtTpS://provider.example/認証?x=1"]
             );
 
             // Different D-Bus owner cannot authorize or cancel this session.
