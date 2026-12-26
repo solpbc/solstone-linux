@@ -63,7 +63,6 @@ impl OptionalJobs {
         self: &Arc<Self>,
         capability: &PrivateLinkCapability,
         state_dir: &Path,
-        identity_key: &str,
         facts: &LinkFactState,
     ) {
         if facts.optional_dial {
@@ -116,10 +115,9 @@ impl OptionalJobs {
             let jobs = Arc::clone(self);
             let cap = capability.clone();
             let path = state_dir.to_path_buf();
-            let identity = identity_key.to_owned();
             // Install under the same lock used by cancellation and completion.
             lane.task = Some(self.runtime.spawn(async move {
-                jobs.run_lane(index, owner, cap, path, identity).await;
+                jobs.run_lane(index, owner, cap, path).await;
             }));
         }
     }
@@ -143,7 +141,6 @@ impl OptionalJobs {
         owner: u64,
         capability: PrivateLinkCapability,
         state_dir: PathBuf,
-        identity: String,
     ) {
         loop {
             if index == 0 {
@@ -151,7 +148,6 @@ impl OptionalJobs {
                 let _ = execute_metadata_sync(
                     &capability,
                     &state_dir,
-                    &identity,
                     move || current_device_snapshot(&*source),
                     self.deadline,
                 )
@@ -199,7 +195,7 @@ mod tests {
             dial_generation: 1,
             ..LinkFactState::default()
         };
-        jobs.trigger(&cap, temp.path(), "identity", &facts);
+        jobs.trigger(&cap, temp.path(), &facts);
         assert!(
             jobs.state
                 .lock()
@@ -224,7 +220,7 @@ mod tests {
         .unwrap();
         assert!(!peer.requests().is_empty());
         facts.dial_generation += 1;
-        jobs.trigger(&cap, temp.path(), "identity", &facts);
+        jobs.trigger(&cap, temp.path(), &facts);
         assert!(
             jobs.state
                 .lock()
@@ -235,7 +231,7 @@ mod tests {
         );
         jobs.shutdown();
         facts.dial_generation += 1;
-        jobs.trigger(&cap, temp.path(), "identity", &facts);
+        jobs.trigger(&cap, temp.path(), &facts);
         assert!(
             jobs.state
                 .lock()
@@ -280,10 +276,10 @@ mod tests {
         cap.facts().install_sink(Arc::new(move |facts| {
             let snapshot = facts.snapshot();
             if snapshot.carrier_proven {
-                sink_jobs.trigger(&sink_cap, &path, "identity", &snapshot);
+                sink_jobs.trigger(&sink_cap, &path, &snapshot);
             }
         }));
-        jobs.trigger(&cap, temp.path(), "identity", &LinkFactState::default());
+        jobs.trigger(&cap, temp.path(), &LinkFactState::default());
         tokio::time::timeout(Duration::from_secs(3), async {
             while jobs
                 .state
@@ -354,7 +350,7 @@ mod tests {
         old_peer.enqueue_gated_response(200, b"{}".to_vec(), Arc::clone(&old_gate));
         new_peer.enqueue_gated_response(200, b"{}".to_vec(), Arc::clone(&new_gate));
         let facts = LinkFactState::default();
-        jobs.trigger(&old_session.capability(), old_path.path(), "old", &facts);
+        jobs.trigger(&old_session.capability(), old_path.path(), &facts);
         tokio::time::timeout(Duration::from_secs(2), async {
             while old_peer.requests().is_empty() {
                 tokio::task::yield_now().await;
@@ -362,7 +358,7 @@ mod tests {
         })
         .await
         .unwrap();
-        jobs.trigger(&new_session.capability(), new_path.path(), "new", &facts);
+        jobs.trigger(&new_session.capability(), new_path.path(), &facts);
         tokio::time::timeout(Duration::from_secs(2), async {
             while new_peer.requests().is_empty() {
                 tokio::task::yield_now().await;
@@ -435,7 +431,7 @@ mod tests {
         peer.enqueue_response(200, serde_json::to_vec(&resource).unwrap());
         peer.enqueue_response(200, serde_json::to_vec(&resource).unwrap());
         let facts = LinkFactState::default();
-        jobs.trigger(&session.capability(), temp.path(), "identity", &facts);
+        jobs.trigger(&session.capability(), temp.path(), &facts);
         tokio::time::timeout(Duration::from_secs(3), async {
             while !peer
                 .requests()
@@ -448,7 +444,7 @@ mod tests {
         .await
         .unwrap();
         *host.lock().unwrap() = "B".into();
-        jobs.trigger(&session.capability(), temp.path(), "identity", &facts);
+        jobs.trigger(&session.capability(), temp.path(), &facts);
         gate.notify_one();
         tokio::time::timeout(Duration::from_secs(4), async {
             while jobs
@@ -510,7 +506,7 @@ mod tests {
             dial_generation: 1,
             ..LinkFactState::default()
         };
-        jobs.trigger(&cap, temp.path(), "identity", &facts);
+        jobs.trigger(&cap, temp.path(), &facts);
         {
             let state = jobs.state.lock().unwrap();
             assert_eq!(state.lanes[0].passes, 1);

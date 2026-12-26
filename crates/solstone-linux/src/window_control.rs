@@ -8405,7 +8405,7 @@ mod tests {
         );
         assert!(!seeded.data_dir.exists());
 
-        // Re-publishing within the same association_epoch (even after owner_epoch changes)
+        // Re-publishing within the same association_epoch
         // must not re-run forget on a canary origin record.
         let canary =
             crate::journal_origin::prepare_for_pairing(&harness.config_root, "canary", "canary:01")

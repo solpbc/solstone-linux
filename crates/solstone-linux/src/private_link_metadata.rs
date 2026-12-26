@@ -232,7 +232,6 @@ impl MetadataPublication {
 pub(crate) async fn execute_metadata_sync<F>(
     capability: &PrivateLinkCapability,
     state_dir: &Path,
-    _identity_key: &str,
     snapshot_source: F,
     timeout: Duration,
 ) -> Result<(), ()>
@@ -577,7 +576,6 @@ mod tests {
 
         let state_dir = temp.path().join("state");
         std::fs::create_dir_all(&state_dir).unwrap();
-        let identity_key = "test-identity";
 
         let snap = DeviceSnapshot {
             name: Some("new-host".to_string()),
@@ -590,7 +588,6 @@ mod tests {
         let res = execute_metadata_sync(
             &capability,
             &state_dir,
-            identity_key,
             || snap.clone(),
             Duration::from_secs(5),
         )
@@ -635,13 +632,11 @@ mod tests {
 
         let state_dir = temp.path().join("state");
         std::fs::create_dir_all(&state_dir).unwrap();
-        let identity_key = "test-identity-404";
 
         let snap = DeviceSnapshot::default();
         let res = execute_metadata_sync(
             &capability,
             &state_dir,
-            identity_key,
             || snap.clone(),
             Duration::from_secs(5),
         )
@@ -725,7 +720,6 @@ mod tests {
 
         let state_dir = temp.path().join("state");
         std::fs::create_dir_all(&state_dir).unwrap();
-        let identity_key = "test-identity-409";
 
         let snap = DeviceSnapshot {
             name: Some("host".to_string()),
@@ -737,7 +731,6 @@ mod tests {
         let res = execute_metadata_sync(
             &capability,
             &state_dir,
-            identity_key,
             || snap.clone(),
             Duration::from_secs(5),
         )
@@ -802,12 +795,10 @@ mod tests {
 
         let state_dir = temp.path().join("state");
         std::fs::create_dir_all(&state_dir).unwrap();
-        let identity_key = "test-identity-unchanged";
 
         let res = execute_metadata_sync(
             &capability,
             &state_dir,
-            identity_key,
             || snap.clone(),
             Duration::from_secs(5),
         )
@@ -887,7 +878,6 @@ mod tests {
         let res = execute_metadata_sync(
             &capability,
             &state_dir,
-            "ident-1",
             || snapshot.clone(),
             Duration::from_secs(5),
         )
@@ -934,7 +924,6 @@ mod tests {
         let res = execute_metadata_sync(
             &capability,
             &state_dir,
-            "ident-1",
             || snapshot.clone(),
             Duration::from_secs(5),
         )
@@ -1009,7 +998,6 @@ mod tests {
         let res = execute_metadata_sync(
             &capability,
             &state_dir,
-            "ident-1",
             || snapshot.clone(),
             Duration::from_secs(5),
         )
@@ -1049,7 +1037,6 @@ mod tests {
             execute_metadata_sync(
                 &old_cap,
                 &path,
-                "ignored",
                 DeviceSnapshot::default,
                 Duration::from_secs(2),
             )
@@ -1080,7 +1067,6 @@ mod tests {
         execute_metadata_sync(
             &cap,
             temp.path(),
-            "ignored",
             DeviceSnapshot::default,
             Duration::from_secs(2),
         )
@@ -1115,7 +1101,6 @@ mod tests {
             let result = execute_metadata_sync(
                 &cap,
                 temp.path(),
-                "ignored",
                 DeviceSnapshot::default,
                 Duration::from_secs(2),
             )
@@ -1178,7 +1163,6 @@ mod tests {
                 execute_metadata_sync(
                     &read_cap,
                     &path,
-                    "ignored",
                     DeviceSnapshot::default,
                     Duration::from_secs(4),
                 )
@@ -1255,7 +1239,6 @@ mod tests {
                 execute_metadata_sync(
                     &cap,
                     temp.path(),
-                    "ignored",
                     DeviceSnapshot::default,
                     Duration::from_secs(2)
                 )
@@ -1299,7 +1282,6 @@ mod tests {
             execute_metadata_sync(
                 &cap,
                 temp.path(),
-                "ignored",
                 DeviceSnapshot::default,
                 Duration::from_secs(2)
             )
@@ -1350,7 +1332,6 @@ mod tests {
             execute_metadata_sync(
                 &read_cap,
                 &path,
-                "ignored",
                 DeviceSnapshot::default,
                 Duration::from_secs(3),
             )

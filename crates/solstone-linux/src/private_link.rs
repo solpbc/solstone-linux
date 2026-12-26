@@ -1511,7 +1511,6 @@ struct LinkFactsInner {
     // Never reset to 0, unlike dial_generation: it identifies the owner
     // association itself, so a stale in-flight fetch from a prior owner can't
     // alias a same-numbered dial_generation from a later one (ABA).
-    owner_epoch: AtomicU64,
     association_epoch: AtomicU64,
     terminal_revocation: AtomicBool,
     revocation_notify: tokio::sync::Notify,
@@ -1561,7 +1560,6 @@ impl LinkFacts {
     pub(crate) fn begin_owner_generation(&self) {
         {
             let mut state = self.inner.state.lock().unwrap_or_else(|p| p.into_inner());
-            self.inner.owner_epoch.fetch_add(1, Ordering::AcqRel);
             self.inner.association_epoch.fetch_add(1, Ordering::AcqRel);
             self.inner
                 .terminal_revocation
@@ -1574,7 +1572,6 @@ impl LinkFacts {
     pub(crate) fn owner_lost(&self) {
         {
             let mut state = self.inner.state.lock().unwrap_or_else(|p| p.into_inner());
-            self.inner.owner_epoch.fetch_add(1, Ordering::AcqRel);
             self.inner.association_epoch.fetch_add(1, Ordering::AcqRel);
             self.inner
                 .terminal_revocation
@@ -1590,7 +1587,6 @@ impl LinkFacts {
     fn begin_journal_dial(&self, optional: bool) {
         {
             let mut state = self.inner.state.lock().unwrap_or_else(|p| p.into_inner());
-            self.inner.owner_epoch.fetch_add(1, Ordering::AcqRel);
             state.journal_version_observed = false;
             // The optional lane dials its own carrier. Starting it says nothing about the
             // main carrier, which is the one the connection status reads.
@@ -1599,16 +1595,6 @@ impl LinkFacts {
             }
         }
         self.persist();
-    }
-
-    /// Identifies the current owner association, independent of dial_generation
-    /// (which resets to 0 at the start of every owner epoch and so can repeat
-    /// across them). Bumped on owner changes and dial attempts so a
-    /// completion captured under a prior owner can never be mistaken for one
-    /// from the current owner, even when their dial_generation numbers match.
-    #[cfg(test)]
-    pub(crate) fn owner_epoch(&self) -> u64 {
-        self.inner.owner_epoch.load(Ordering::Acquire)
     }
 
     pub(crate) fn publish(&self, fact: LinkFact) {
@@ -1799,14 +1785,6 @@ impl LinkFacts {
         state.unknown_journals = unknown;
         drop(state);
         self.persist();
-    }
-
-    pub(crate) fn snapshot_with_epoch(&self) -> (LinkFactState, u64) {
-        let state = self.inner.state.lock().unwrap_or_else(|p| p.into_inner());
-        (
-            state.clone(),
-            self.inner.owner_epoch.load(Ordering::Acquire),
-        )
     }
 
     pub(crate) fn snapshot(&self) -> LinkFactState {
@@ -2492,7 +2470,7 @@ impl OpenJournalCapability {
                 } else if cap.fresh_tiles_status(crate::tiles::STATUS_REUSE).is_some() {
                     Ok(())
                 } else {
-                    cap.system_status_json(SYSTEM_STATUS_TIMEOUT)
+                    cap.optional_status_json(SYSTEM_STATUS_TIMEOUT)
                         .await
                         .map(|_| ())
                 }
@@ -4287,7 +4265,10 @@ impl PrivateLinkCapability {
     /// New session admission must use this response, never an observation
     /// from before the open or from another caller's concurrent poll.
     pub(crate) async fn request_tiles_status(&self) -> Option<crate::tiles::StatusReading> {
-        let json = self.system_status_json(SYSTEM_STATUS_TIMEOUT).await.ok()?;
+        let json = self
+            .optional_status_json(SYSTEM_STATUS_TIMEOUT)
+            .await
+            .ok()?;
         // A malformed 200 is reachable but carries no authorization.
         Some(crate::tiles::decode_status(&json.unwrap_or_default()))
     }
@@ -5202,33 +5183,14 @@ impl PrivateLinkCapability {
 
     /// What the journal says it accepts. An older journal lists none.
     pub(crate) async fn system_capabilities(&self) -> Result<Vec<String>, LinkOutcome> {
-        let Ok(url) = confine_path(&self.inner.origin, SYSTEM_STATUS_PATH) else {
-            return Err(LinkOutcome::LocalRejected {
-                status: StatusCode::BAD_REQUEST,
-            });
-        };
-        let outcome = self
-            .send(
-                self.inner
-                    .client
-                    .get(url)
-                    .header(reqwest::header::CACHE_CONTROL, "no-cache"),
-                SYSTEM_STATUS_TIMEOUT,
-            )
-            .await;
-        match outcome {
-            LinkOutcome::Success { status, body } if status == StatusCode::OK => {
-                let json: serde_json::Value =
-                    serde_json::from_slice(&body).map_err(|_| LinkOutcome::Success {
-                        status,
-                        body: Vec::new(),
-                    })?;
-                self.observe_source_status(&json);
-                self.observe_tiles_status(&json);
-                Ok(capabilities_from_status(&json))
-            }
-            other => Err(other),
-        }
+        let json = self
+            .primary_status_json()
+            .await?
+            .ok_or(LinkOutcome::Success {
+                status: StatusCode::OK,
+                body: Vec::new(),
+            })?;
+        Ok(capabilities_from_status(&json))
     }
 
     /// The vaults this journal has from other devices.
@@ -5395,6 +5357,16 @@ impl PrivateLinkCapability {
     }
 
     pub(crate) async fn system_status_info(&self) -> Result<SystemStatusInfo, LinkOutcome> {
+        let Some(json) = self.primary_status_json().await? else {
+            return Ok(SystemStatusInfo::default());
+        };
+        Ok(SystemStatusInfo {
+            version: version_from_status(&json),
+            capabilities: capabilities_from_status(&json),
+        })
+    }
+
+    async fn primary_status_json(&self) -> Result<Option<serde_json::Value>, LinkOutcome> {
         let Ok(url) = confine_path(&self.inner.origin, SYSTEM_STATUS_PATH) else {
             return Err(LinkOutcome::LocalRejected {
                 status: StatusCode::BAD_REQUEST,
@@ -5409,27 +5381,7 @@ impl PrivateLinkCapability {
                 SYSTEM_STATUS_TIMEOUT,
             )
             .await;
-        match outcome {
-            LinkOutcome::Success { status, body } if status == StatusCode::OK => {
-                let Ok(json) = serde_json::from_slice::<serde_json::Value>(&body) else {
-                    return Ok(SystemStatusInfo::default());
-                };
-                self.observe_source_status(&json);
-                self.observe_tiles_status(&json);
-                let capabilities = capabilities_from_status(&json);
-                let version = json
-                    .get("version")
-                    .and_then(|v| v.get("current"))
-                    .and_then(serde_json::Value::as_str)
-                    .and_then(sanitize_journal_version);
-                Ok(SystemStatusInfo {
-                    version,
-                    capabilities,
-                })
-            }
-            LinkOutcome::Success { status, body } => Err(LinkOutcome::Success { status, body }),
-            other => Err(other),
-        }
+        self.decode_system_status(outcome)
     }
 
     pub(crate) async fn system_status(&self) -> Result<Option<String>, LinkOutcome> {
@@ -5483,14 +5435,13 @@ impl PrivateLinkCapability {
         timeout: Duration,
     ) -> Result<Option<String>, LinkOutcome> {
         Ok(self
-            .system_status_json(timeout)
+            .optional_status_json(timeout)
             .await?
             .as_ref()
-            .and_then(|json| json.get("version")?.get("current")?.as_str())
-            .and_then(sanitize_journal_version))
+            .and_then(version_from_status))
     }
 
-    async fn system_status_json(
+    async fn optional_status_json(
         &self,
         timeout: Duration,
     ) -> Result<Option<serde_json::Value>, LinkOutcome> {
@@ -5503,6 +5454,13 @@ impl PrivateLinkCapability {
                 timeout,
             )
             .await;
+        self.decode_system_status(outcome)
+    }
+
+    fn decode_system_status(
+        &self,
+        outcome: LinkOutcome,
+    ) -> Result<Option<serde_json::Value>, LinkOutcome> {
         match outcome {
             LinkOutcome::Success { status, body } if status == StatusCode::OK => {
                 let Ok(json) = serde_json::from_slice::<serde_json::Value>(&body) else {
@@ -5512,7 +5470,6 @@ impl PrivateLinkCapability {
                 self.observe_tiles_status(&json);
                 Ok(Some(json))
             }
-            LinkOutcome::Success { status, body } => Err(LinkOutcome::Success { status, body }),
             other => Err(other),
         }
     }
@@ -5530,6 +5487,10 @@ fn is_invalid_note_refusal(body: &[u8]) -> bool {
         })
         .as_deref()
         == Some(crate::obsidian::INVALID_REASON)
+}
+
+fn version_from_status(status: &serde_json::Value) -> Option<String> {
+    sanitize_journal_version(status.get("version")?.get("current")?.as_str()?)
 }
 
 pub(crate) fn capabilities_from_status(status: &serde_json::Value) -> Vec<String> {
@@ -9623,27 +9584,6 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn owner_epoch_advances_on_generation_reset_and_owner_loss_only() {
-        let facts = LinkFacts::default();
-        let initial = facts.owner_epoch();
-
-        facts.publish(LinkFact::CarrierProven);
-        assert_eq!(
-            facts.owner_epoch(),
-            initial,
-            "publishing a fact must not itself advance the owner epoch"
-        );
-
-        facts.begin_owner_generation();
-        let after_begin = facts.owner_epoch();
-        assert_ne!(after_begin, initial);
-
-        facts.owner_lost();
-        let after_loss = facts.owner_epoch();
-        assert_ne!(after_loss, after_begin);
-    }
-
-    #[test]
     fn open_journal_epoch_matrix_never_retargets_stale_capabilities() {
         let access = OpenJournalAccess::default();
         assert!(!access.available());
@@ -10187,6 +10127,178 @@ pub(crate) mod tests {
         assert!(!SerializeProbe::<PrivateLinkOwner>(PhantomData).probe());
     }
 
+    #[cfg(feature = "full-tests")]
+    #[tokio::test]
+    async fn status_readers_observe_only_valid_replies() {
+        use crate::shared_sources::Advertisement::{Available, Unsupported};
+        use crate::tiles::Availability;
+
+        async fn check<T: std::fmt::Debug + PartialEq>(
+            read: impl AsyncFn(&PrivateLinkCapability) -> Result<T, LinkOutcome>,
+            populated: T,
+            omitted: T,
+            malformed: Result<T, LinkOutcome>,
+        ) {
+            let peer = PrivateLinkPeer::start().await;
+            let (_temp, session) = start_keyless_peer_session(&peer).await;
+            let cap = session.capability();
+            let serial = cap.sources_advertisement().0;
+            peer.set_route(
+                SYSTEM_STATUS_PATH,
+                200,
+                br#"{
+                "version":{"current":"2.1"},
+                "capabilities":["shared_sources","tiles","dashboard_window"],
+                "sources_rev":"a","tiles_pins_rev":"b"
+            }"#
+                .to_vec(),
+            );
+            assert_eq!(read(&cap).await, Ok(populated));
+            let sources = (serial + 1, Available(Some("a".into())));
+            assert_eq!(cap.sources_advertisement(), sources);
+            let cached = cap.fresh_tiles_status(Duration::MAX).unwrap();
+            assert_eq!(cached.availability, Availability::On { rev: "b".into() });
+            assert!(cap.tiles_offered());
+            assert_eq!(cap.numbered_views(), Some(true));
+
+            peer.set_route(SYSTEM_STATUS_PATH, 200, b"{".to_vec());
+            assert_eq!(read(&cap).await, malformed);
+            assert_eq!(
+                cap.request_tiles_status().await.unwrap().availability,
+                Availability::Unreadable
+            );
+            for (code, error) in [
+                (403, LinkOutcome::Forbidden),
+                (
+                    404,
+                    LinkOutcome::LocalRejected {
+                        status: StatusCode::NOT_FOUND,
+                    },
+                ),
+            ] {
+                peer.set_route(SYSTEM_STATUS_PATH, code, b"{}".to_vec());
+                assert_eq!(read(&cap).await, Err(error));
+                assert_eq!(cap.request_tiles_status().await, None);
+            }
+            assert_eq!(cap.sources_advertisement(), sources);
+            assert_eq!(cap.fresh_tiles_status(Duration::MAX), Some(cached));
+
+            peer.set_route(SYSTEM_STATUS_PATH, 200, b"{}".to_vec());
+            assert_eq!(read(&cap).await, Ok(omitted));
+            assert_eq!(cap.sources_advertisement(), (serial + 2, Unsupported));
+            assert_eq!(cap.numbered_views(), Some(true));
+            assert!(cap.explicit_tiles_off());
+            assert!(!cap.tiles_offered());
+            peer.set_route(
+                SYSTEM_STATUS_PATH,
+                200,
+                br#"{"capabilities":["shared_sources"]}"#.to_vec(),
+            );
+            cap.request_tiles_status().await.unwrap();
+            assert_eq!(cap.sources_advertisement(), (serial + 3, Available(None)));
+            assert_eq!(cap.numbered_views(), Some(false));
+            session.shutdown().await.unwrap();
+            peer.shutdown().await;
+        }
+
+        let capabilities = vec![
+            "shared_sources".into(),
+            "tiles".into(),
+            "dashboard_window".into(),
+        ];
+        let version = Some("2.1".to_owned());
+        check(
+            PrivateLinkCapability::system_capabilities,
+            capabilities.clone(),
+            vec![],
+            Err(LinkOutcome::Success {
+                status: StatusCode::OK,
+                body: vec![],
+            }),
+        )
+        .await;
+        check(
+            PrivateLinkCapability::system_status_info,
+            SystemStatusInfo {
+                version: version.clone(),
+                capabilities,
+            },
+            SystemStatusInfo::default(),
+            Ok(SystemStatusInfo::default()),
+        )
+        .await;
+        check(
+            async |cap| cap.system_status_optional(SYSTEM_STATUS_TIMEOUT).await,
+            version,
+            None,
+            Ok(None),
+        )
+        .await;
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[test]
+    fn metadata_rename_rechecks_association_and_marks_only_the_sampled_dial() {
+        use crate::sync_health::{load_paired_journal_version, save_paired_journal_version};
+
+        struct Redial {
+            facts: LinkFacts,
+            replace: bool,
+        }
+        impl DurableWriteFault for Redial {
+            fn before(&self, stage: DurableWriteStage) -> io::Result<()> {
+                if stage == DurableWriteStage::Rename {
+                    if self.replace {
+                        self.facts.begin_owner_generation();
+                    }
+                    self.facts.publish_with_generation(
+                        LinkFact::CarrierProven,
+                        if self.replace { 1 } else { 2 },
+                    );
+                }
+                Ok(())
+            }
+        }
+
+        for replace in [false, true] {
+            let dir = tempfile::tempdir().unwrap();
+            let facts = LinkFacts::default();
+            facts.publish_with_generation(LinkFact::CarrierProven, 1);
+            let writer = OrderedCredentialWriter::new(
+                dir.path().to_owned(),
+                credential(),
+                Arc::new(Redial {
+                    facts: facts.clone(),
+                    replace,
+                }),
+                Arc::new(AtomicBool::new(false)),
+                facts.clone(),
+            );
+            save_paired_journal_version(dir.path(), "other", "2.0", None).unwrap();
+            let attempt =
+                writer.metadata_attempt(tokio::time::Instant::now() + Duration::from_secs(5));
+            let saved = writer.publish_metadata(
+                &attempt.lease,
+                facts.association_epoch(),
+                dir.path(),
+                "1.0",
+                None,
+                false,
+            );
+            assert!(!facts.snapshot().journal_version_observed);
+            let record = load_paired_journal_version(dir.path()).unwrap();
+            if replace {
+                assert!(saved.is_err());
+                assert_eq!(record.identity_key, "other");
+                assert_eq!(record.version, "2.0");
+            } else {
+                saved.unwrap();
+                assert_eq!(record.identity_key, writer.identity_key());
+                assert_eq!(record.version, "1.0");
+            }
+        }
+    }
+
     #[tokio::test]
     async fn system_status_success_and_failures() {
         use serde_json::json;
@@ -10681,7 +10793,7 @@ pub(crate) mod tests {
         assert_eq!(writer.current_credential().relay_origin, None);
         assert_eq!(writer.current_credential().device_token, None);
         assert!(!writer.failed());
-        let (fact_state, _) = facts.snapshot_with_epoch();
+        let fact_state = facts.snapshot();
         assert!(!fact_state.token_persistence_failure);
     }
 
@@ -11005,7 +11117,7 @@ pub(crate) mod tests {
             }
         ));
 
-        let (facts, _) = capability.facts().snapshot_with_epoch();
+        let facts = capability.facts().snapshot();
         assert!(facts.carrier_proven);
         let dial_gen_initial = facts.dial_generation;
 
@@ -11019,7 +11131,7 @@ pub(crate) mod tests {
             }
         ));
 
-        let (facts2, _) = capability.facts().snapshot_with_epoch();
+        let facts2 = capability.facts().snapshot();
         assert_eq!(facts2.dial_generation, dial_gen_initial);
 
         session.shutdown().await.unwrap();
@@ -11128,7 +11240,6 @@ pub(crate) mod tests {
                     crate::private_link_metadata::execute_metadata_sync(
                         &cap,
                         &path,
-                        "ignored",
                         crate::private_link_metadata::DeviceSnapshot::default,
                         Duration::from_secs(2),
                     )

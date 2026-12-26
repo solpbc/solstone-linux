@@ -1407,16 +1407,15 @@ impl SyncService {
         let sink_config = config.clone();
         link_facts.install_sink(Arc::new(move |facts| {
             persistence.persist(facts);
-            let (snapshot, _epoch_at_fire) = facts.snapshot_with_epoch();
+            let snapshot = facts.snapshot();
             if snapshot.carrier_proven
                 && !snapshot.transport_unavailable
                 && !snapshot.terminal_revocation
                 && let Some(client) = sink_client.upgrade()
                 && let Some(capability) = client.capability()
             {
-                let identity_key = capability.writer().identity_key().to_owned();
                 let state_dir = sink_config.state_dir();
-                optional_jobs_sink.trigger(&capability, &state_dir, &identity_key, &snapshot);
+                optional_jobs_sink.trigger(&capability, &state_dir, &snapshot);
             }
         }));
         let recent_error_count = Arc::new(AtomicU8::new(0));
