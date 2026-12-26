@@ -26,7 +26,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 - when audio alone couldn't be added to your journal, technical details called it "screen", even when you went to remove it. now it says "audio".
 - on a computer that can't open tiles, the app no longer says a good tile link is wrong. if you installed with apt on ubuntu, the [install guide](https://github.com/solpbc/solstone/blob/main/INSTALL.md#opening-your-journal-on-linux) now has the step that lets tiles open.
 - when you undid an edit to a note in a folder you've added, put back an older copy, put back a note you had deleted, or edited a note around the time you renamed it, your journal could miss the change. it now gets the text that's in the file. if any of these already happened to a note, your next edit to it brings your journal up to date.
-- when you cut a long note short in a folder you've added, other files saved around the same time could get stuck waiting. now they go into your journal as usual.
+- in a folder you've added, if you edited a picture before it had gone into your journal, or cut a long note short, that file and others saved around the same time could get stuck waiting. now they go into your journal as usual.
 - `solstone-linux pause --minutes 0` no longer says "paused for 0 minutes". the pause lasts until you resume.
 - some invalid sign-in links could leave you waiting for the browser to open. the solstone app now rejects those links.
 
