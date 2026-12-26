@@ -3479,3 +3479,9 @@ linux.terminal.takeover.wouldnotstop = { $literal1 } के लिए solstone �
 linux.copy.markunavailablesecond = उपलब्ध नहीं
 
 linux.window.available = उपलब्ध
+
+linux.service.keepsrunningafterlogout = लॉग आउट करने के बाद भी solstone ऐप चलता रहता है और इस कंप्यूटर के चालू होने पर शुरू हो जाता है। इसके लिए इसने आपके खाते पर lingering चालू किया है, ताकि आपकी बाकी बैकग्राउंड सेवाएँ भी चलती रहें। lingering बंद करने के लिए: { $literal1 }
+
+linux.service.stopsafterlogout = इस कंप्यूटर से लॉग आउट करने पर solstone ऐप रुक जाता है, और रीस्टार्ट के बाद लॉग इन करने तक बंद रहता है। इसे चालू रखने के लिए: { $literal1 }
+
+linux.window.exitfullscreen = फ़ुल स्क्रीन से बाहर निकलें

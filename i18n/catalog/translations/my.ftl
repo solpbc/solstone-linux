@@ -3382,3 +3382,9 @@ linux.terminal.takeover.wouldnotstop = { $literal1 } အတွက် solstone �
 linux.copy.markunavailablesecond = မရနိုင်ပါ
 
 linux.window.available = ရနိုင်သည်
+
+linux.service.keepsrunningafterlogout = စနစ်မှ ထွက်ပြီးနောက်တွင်လည်း solstone အက်ပ်သည် ဆက်လက်လည်ပတ်နေပြီး ဤကွန်ပျူတာ စတင်သည့်အခါ အလိုအလျောက် စတင်သည်။ ထို့အတွက် သင့်အကောင့်အတွက် lingering ကို ဖွင့်ထားသဖြင့် အခြားနောက်ကွယ်ဝန်ဆောင်မှုများလည်း ဆက်လက်လည်ပတ်မည်။ lingering ကို ပိတ်ရန်: { $literal1 }
+
+linux.service.stopsafterlogout = ဤကွန်ပျူတာမှ ထွက်သည့်အခါ solstone အက်ပ် ရပ်သွားပြီး ပြန်စတင်ပြီးနောက်တွင်လည်း ပြန်မဝင်မချင်း ပိတ်နေမည်။ ဆက်လက်လည်ပတ်စေရန်: { $literal1 }
+
+linux.window.exitfullscreen = မျက်နှာပြင်အပြည့်မှ ထွက်

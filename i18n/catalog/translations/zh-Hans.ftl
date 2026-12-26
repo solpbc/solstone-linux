@@ -3372,3 +3372,9 @@ linux.terminal.takeover.wouldnotstop = solstone for { $literal1 } 未能停止�
 linux.copy.markunavailablesecond = 不可用
 
 linux.window.available = 可用
+
+linux.service.keepsrunningafterlogout = 退出登录后，solstone 应用会继续运行，并且随这台电脑启动。为此，它为你的账户开启了驻留（lingering），因此你的其他后台服务也会继续运行。要关闭驻留：{ $literal1 }
+
+linux.service.stopsafterlogout = 退出这台电脑的登录后，solstone 应用会停止，重启后也会保持关闭，直到你再次登录。要保持运行：{ $literal1 }
+
+linux.window.exitfullscreen = 退出全屏

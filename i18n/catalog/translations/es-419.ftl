@@ -3617,3 +3617,9 @@ linux.terminal.takeover.wouldnotstop = solstone para { $literal1 } no se detuvo.
 linux.copy.markunavailablesecond = no disponible
 
 linux.window.available = disponible
+
+linux.service.keepsrunningafterlogout = la app de solstone sigue ejecutándose después de que cierras sesión y se inicia cuando arranca esta computadora. para eso, activó la permanencia (lingering) de tu cuenta, así que tus otros servicios en segundo plano también siguen ejecutándose. para desactivar la permanencia (lingering): { $literal1 }
+
+linux.service.stopsafterlogout = la app de solstone se detiene cuando cierras sesión en esta computadora y, después de un reinicio, queda desactivada hasta que inicies sesión. para mantenerla ejecutándose: { $literal1 }
+
+linux.window.exitfullscreen = salir de pantalla completa

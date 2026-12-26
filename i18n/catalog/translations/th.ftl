@@ -3341,3 +3341,9 @@ linux.terminal.takeover.wouldnotstop = solstone สำหรับ { $literal1 }
 linux.copy.markunavailablesecond = ใช้งานไม่ได้
 
 linux.window.available = พร้อมใช้งาน
+
+linux.service.keepsrunningafterlogout = แอป solstone จะยังทำงานต่อหลังคุณลงชื่อออก และจะเริ่มทำงานเมื่อเปิดคอมพิวเตอร์เครื่องนี้ เพื่อการนั้น ระบบจึงเปิด lingering สำหรับบัญชีของคุณ บริการเบื้องหลังอื่น ๆ จึงทำงานต่อด้วย หากต้องการปิด lingering ให้รัน { $literal1 }
+
+linux.service.stopsafterlogout = แอป solstone จะหยุดทำงานเมื่อคุณลงชื่อออกจากคอมพิวเตอร์เครื่องนี้ และหลังรีสตาร์ตจะยังไม่ทำงานจนกว่าคุณจะลงชื่อเข้าใช้ หากต้องการให้ทำงานต่อ ให้รัน { $literal1 }
+
+linux.window.exitfullscreen = ออกจากโหมดเต็มหน้าจอ

@@ -3483,3 +3483,9 @@ linux.terminal.takeover.wouldnotstop = solstone für { $literal1 } ließ sich ni
 linux.copy.markunavailablesecond = nicht verfügbar
 
 linux.window.available = verfügbar
+
+linux.service.keepsrunningafterlogout = die solstone-App läuft nach dem Abmelden weiter und startet, wenn dieser Computer startet. dafür hat sie Lingering für dein Konto eingeschaltet, sodass auch deine anderen Hintergrunddienste weiterlaufen. um Lingering auszuschalten: { $literal1 }
+
+linux.service.stopsafterlogout = die solstone-App stoppt, wenn du dich von diesem Computer abmeldest, und bleibt nach einem Neustart aus, bis du dich anmeldest. damit sie weiterläuft: { $literal1 }
+
+linux.window.exitfullscreen = Vollbild verlassen

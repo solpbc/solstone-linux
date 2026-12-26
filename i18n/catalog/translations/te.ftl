@@ -3498,3 +3498,9 @@ linux.terminal.takeover.wouldnotstop = { $literal1 } కోసం solstone ఆ�
 linux.copy.markunavailablesecond = అందుబాటులో లేదు
 
 linux.window.available = అందుబాటులో ఉంది
+
+linux.service.keepsrunningafterlogout = మీరు లాగ్ అవుట్ చేసిన తర్వాత కూడా solstone యాప్ నడుస్తూనే ఉంటుంది, ఈ కంప్యూటర్ స్టార్ట్ అయినప్పుడు అది కూడా స్టార్ట్ అవుతుంది. దాని కోసం, ఇది మీ ఖాతాకు lingering సెట్టింగ్‌ను ఆన్ చేసింది, కాబట్టి మీ ఇతర బ్యాక్‌గ్రౌండ్ సర్వీస్‌లు కూడా నడుస్తూనే ఉంటాయి. lingering సెట్టింగ్‌ను ఆఫ్ చేయడానికి: { $literal1 }
+
+linux.service.stopsafterlogout = మీరు ఈ కంప్యూటర్ నుండి లాగ్ అవుట్ చేసినప్పుడు solstone యాప్ ఆగిపోతుంది, రీస్టార్ట్ తర్వాత మీరు లాగిన్ చేసే వరకు ఆఫ్‌లోనే ఉంటుంది. దాన్ని నడిపిస్తూ ఉంచడానికి: { $literal1 }
+
+linux.window.exitfullscreen = పూర్తి స్క్రీన్ నుండి బయటకు రండి
