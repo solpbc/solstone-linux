@@ -434,6 +434,8 @@ linux.copy.mark = しるし
 
 linux.copy.markunavailable = しるしは利用できません
 
+linux.copy.markunavailablesecond = 利用できません
+
 linux.copy.moveit = 移行
 
 linux.copy.movesolstonetmux = solstone for { $literal1 }を移行しますか？
@@ -2708,6 +2710,8 @@ linux.window.audioinputs = マイクとコンピューターの音
 
 linux.window.audiounavailable = サウンドの設定を確認してから、音声をオフにして、もう一度オンにしてください。
 
+linux.window.available = 利用できます
+
 linux.window.brightharbor = bright · harbor
 
 linux.window.browserdiscard = 待機中のブラウザのページを破棄
@@ -2745,6 +2749,8 @@ linux.window.connected = 接続済み
 linux.window.connection = 接続
 
 linux.window.everythinginyourjournal = すべてジャーナルに入っています
+
+linux.window.exitfullscreen = 全画面表示を終了
 
 linux.window.files = ファイル
 
