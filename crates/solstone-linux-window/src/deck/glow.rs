@@ -411,7 +411,7 @@ async fn status() -> Option<Value> {
 
 fn label(content: &str) -> gtk::Label {
     let label = gtk::Label::new(Some(content));
-    label.set_wrap(true);
+    crate::format::wrap_label(&label);
     label.set_xalign(0.);
     label.add_css_class("sol-ink");
     label
@@ -419,7 +419,7 @@ fn label(content: &str) -> gtk::Label {
 
 fn faint_label(content: &str) -> gtk::Label {
     let label = gtk::Label::new(Some(content));
-    label.set_wrap(true);
+    crate::format::wrap_label(&label);
     label.set_xalign(0.);
     label.add_css_class("sol-faint");
     label
@@ -427,7 +427,7 @@ fn faint_label(content: &str) -> gtk::Label {
 
 fn error_label(content: &str) -> gtk::Label {
     let label = gtk::Label::new(Some(content));
-    label.set_wrap(true);
+    crate::format::wrap_label(&label);
     label.set_xalign(0.);
     label.add_css_class("sol-attn");
     label
@@ -498,7 +498,7 @@ fn sensitivity_control(title_text: &str) -> (gtk::Label, gtk::Scale, gtk::Label)
         .object("slider")
         .expect("sensitivity interface names its slider");
     title.set_label(title_text);
-    title.set_wrap(true);
+    crate::format::wrap_label(&title);
     title.set_xalign(0.);
     title.add_css_class("sol-ink");
     title.add_css_class("glow-heading");

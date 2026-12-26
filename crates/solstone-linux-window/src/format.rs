@@ -4,6 +4,44 @@
 use gtk::glib;
 use num_format::{Buffer, Locale, SystemLocale, ToFormattedStr};
 
+pub fn wrap_label(label: &gtk::Label) {
+    label.set_wrap(true);
+    if solstone_i18n::locale() != "ko" {
+        return;
+    }
+
+    // Word attributes leave Pango free to wrap an oversized word by character.
+    label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+    let original = label.attributes();
+    let update = move |label: &gtk::Label| {
+        let attrs = original
+            .as_ref()
+            .and_then(gtk::pango::AttrList::copy)
+            .unwrap_or_default();
+        for range in korean_words(&label.text()) {
+            let mut word = gtk::pango::AttrInt::new_word();
+            word.set_start_index(range.start as u32);
+            word.set_end_index(range.end as u32);
+            attrs.insert(word);
+        }
+        label.set_attributes(Some(&attrs));
+    };
+    update(label);
+    label.connect_label_notify(update);
+}
+
+fn korean_words(text: &str) -> impl Iterator<Item = std::ops::Range<usize>> {
+    let mut start = 0;
+    text.split_inclusive(char::is_whitespace)
+        .filter_map(move |part| {
+            let word = part.trim_end();
+            let range = start..start + word.len();
+            start += part.len();
+            word.contains(|c| matches!(c, '가'..='힣' | '\u{1100}'..='\u{11ff}' | 'ㄱ'..='ㆎ'))
+                .then_some(range)
+        })
+}
+
 pub fn format_integer<T: ToFormattedStr>(n: T) -> String {
     if let Ok(locale) = SystemLocale::default() {
         let mut buf = Buffer::default();
@@ -63,6 +101,18 @@ pub fn parse_integer(text: &str) -> Option<i64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn korean_words_use_byte_offsets_and_keep_counts_with_their_suffix() {
+        let text = "🍊  어제의 대화와\n5개월 \u{2068}5\u{2069}개월 ID-123";
+        let words: Vec<_> = super::korean_words(text)
+            .map(|range| &text[range])
+            .collect();
+        assert_eq!(
+            words,
+            ["어제의", "대화와", "5개월", "\u{2068}5\u{2069}개월"]
+        );
+    }
 
     #[test]
     fn format_integer_fallback_does_not_panic() {

@@ -382,7 +382,7 @@ fn new_card(pin: &PinItem) -> TileCard {
     title.add_css_class("sol-ink");
     title.set_halign(gtk::Align::Start);
     title.set_xalign(0.0);
-    title.set_wrap(true);
+    crate::format::wrap_label(&title);
     title.set_wrap_mode(gtk::pango::WrapMode::WordChar);
     title.set_lines(2);
     title.set_ellipsize(gtk::pango::EllipsizeMode::End);

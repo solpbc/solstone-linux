@@ -1249,7 +1249,7 @@ fn make_label(
     justify: gtk::Justification,
 ) -> gtk::Label {
     let lbl = gtk::Label::new(Some(content));
-    lbl.set_wrap(true);
+    crate::format::wrap_label(&lbl);
     lbl.set_wrap_mode(gtk::pango::WrapMode::WordChar);
     lbl.set_xalign(xalign);
     lbl.set_justify(justify);

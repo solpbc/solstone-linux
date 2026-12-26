@@ -851,7 +851,7 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
     start_note.add_css_class("sol-faint");
     start_note.set_halign(gtk::Align::Start);
     start_note.set_xalign(0.0);
-    start_note.set_wrap(true);
+    crate::format::wrap_label(&start_note);
     start_note.set_visible(false);
     let greet_text = gtk::Box::new(gtk::Orientation::Vertical, 2);
     greet_text.add_css_class("sol-sky");
@@ -967,7 +967,7 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
     discovery_title.add_css_class("sol-import-name");
     discovery_title.set_halign(gtk::Align::Start);
     discovery_title.set_xalign(0.0);
-    discovery_title.set_wrap(true);
+    crate::format::wrap_label(&discovery_title);
     discovery_head.append(&discovery_title);
     let discovery_body = note_label(None);
     discovery_body.add_css_class("sol-quiet");
@@ -2814,7 +2814,7 @@ fn make_tile(name: &str, glyph: &str, switch_on: Option<bool>, dashed: bool) -> 
     title.add_css_class("sol-ink");
     title.set_halign(gtk::Align::Fill);
     title.set_xalign(0.0);
-    title.set_wrap(true);
+    crate::format::wrap_label(&title);
     title.set_wrap_mode(gtk::pango::WrapMode::WordChar);
     let state = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     state.set_hexpand(true);
@@ -2825,7 +2825,7 @@ fn make_tile(name: &str, glyph: &str, switch_on: Option<bool>, dashed: bool) -> 
     word.set_halign(gtk::Align::Fill);
     word.set_hexpand(true);
     word.set_xalign(0.0);
-    word.set_wrap(true);
+    crate::format::wrap_label(&word);
     word.set_wrap_mode(gtk::pango::WrapMode::WordChar);
     state.append(&mark);
     state.append(&word);
@@ -2841,7 +2841,7 @@ fn make_tile(name: &str, glyph: &str, switch_on: Option<bool>, dashed: bool) -> 
     sub.set_xalign(0.0);
     // Fill the tile's width, so a wrapping line uses all of it.
     sub.set_halign(gtk::Align::Fill);
-    sub.set_wrap(true);
+    crate::format::wrap_label(&sub);
     sub.set_wrap_mode(gtk::pango::WrapMode::WordChar);
     sub.set_visible(dashed);
     root.append(&top);
@@ -2915,7 +2915,7 @@ fn make_pane() -> BuiltPane {
     lead.add_css_class("sol-lead");
     lead.add_css_class("sol-ink");
     lead.set_halign(gtk::Align::Start);
-    lead.set_wrap(true);
+    crate::format::wrap_label(&lead);
     lead.set_max_width_chars(24);
     lead.set_xalign(0.0);
     lead_row.append(&lead_mark);
@@ -2926,7 +2926,7 @@ fn make_pane() -> BuiltPane {
     soft.add_css_class("sol-faint");
     soft.set_halign(gtk::Align::Start);
     soft.set_xalign(0.0);
-    soft.set_wrap(true);
+    crate::format::wrap_label(&soft);
     soft.set_max_width_chars(32);
     soft.set_visible(false);
     status.append(&title);
@@ -3024,7 +3024,7 @@ fn make_pane() -> BuiltPane {
     import_attention_sub.add_css_class("sol-quiet");
     import_attention_sub.set_halign(gtk::Align::Start);
     import_attention_sub.set_xalign(0.0);
-    import_attention_sub.set_wrap(true);
+    crate::format::wrap_label(&import_attention_sub);
     import_lines.append(&import_title);
     import_lines.append(&import_attention_sub);
     let import_attention_mark = mark_widget();
@@ -3072,7 +3072,7 @@ fn make_pane() -> BuiltPane {
     let unread = gtk::Label::new(None);
     unread.add_css_class("sol-faint");
     unread.set_halign(gtk::Align::Start);
-    unread.set_wrap(true);
+    crate::format::wrap_label(&unread);
     unread.set_visible(false);
     status.append(&unread);
     status_scroll.set_child(Some(&status));
@@ -3597,7 +3597,6 @@ fn browsers_settings() -> (
     box_.append(&head);
     box_.append(&note_label(Some(browsers_gap())));
     let (row, names) = fact_row(text!("linux.window.connected"));
-    names.set_wrap(true);
     box_.append(&row);
     box_.set_visible(false);
     (
@@ -3851,7 +3850,7 @@ pub(crate) fn note_label(text: Option<&str>) -> gtk::Label {
     label.add_css_class("sol-faint");
     label.set_halign(gtk::Align::Start);
     label.set_xalign(0.0);
-    label.set_wrap(true);
+    crate::format::wrap_label(&label);
     label.set_max_width_chars(36);
     label.set_visible(text.is_some());
     label
@@ -3864,13 +3863,13 @@ pub(crate) fn fact_row(name: &str) -> (gtk::Box, gtk::Label) {
     label.add_css_class("sol-ink");
     label.set_halign(gtk::Align::Start);
     label.set_hexpand(true);
-    label.set_wrap(true);
+    crate::format::wrap_label(&label);
     label.set_xalign(0.0);
     let value = gtk::Label::new(None);
     value.add_css_class("sol-faint");
     value.set_halign(gtk::Align::End);
     value.set_xalign(1.0);
-    value.set_wrap(true);
+    crate::format::wrap_label(&value);
     row.append(&label);
     row.append(&value);
     (row, value)
@@ -3883,7 +3882,7 @@ fn setting_row(name: &str) -> (gtk::Box, gtk::Switch) {
     label.add_css_class("sol-ink");
     label.set_halign(gtk::Align::Start);
     label.set_hexpand(true);
-    label.set_wrap(true);
+    crate::format::wrap_label(&label);
     label.set_xalign(0.0);
     let switch = gtk::Switch::new();
     switch.add_css_class("sol-switch");
@@ -3913,14 +3912,14 @@ fn source_row(name: &str, glyph: &str) -> (gtk::Box, gtk::Label, gtk::Label) {
     title.set_halign(gtk::Align::Start);
     title.set_hexpand(true);
     title.set_xalign(0.0);
-    title.set_wrap(true);
+    crate::format::wrap_label(&title);
     // The pane never widens for a value: a long one wraps (`10` over `screenshots`).
     let so_far = gtk::Label::new(Some(text!("linux.window.nothingyet")));
     so_far.add_css_class("sol-ink");
     so_far.set_halign(gtk::Align::End);
     so_far.set_xalign(1.0);
     so_far.set_justify(gtk::Justification::Right);
-    so_far.set_wrap(true);
+    crate::format::wrap_label(&so_far);
     so_far.set_max_width_chars(11);
     let last = gtk::Label::new(None);
     last.add_css_class("sol-faint");
@@ -4074,7 +4073,7 @@ fn make_unpaired_setup_pane() -> gtk::ScrolledWindow {
     create_title.add_css_class("sol-import-name");
     create_title.set_halign(gtk::Align::Start);
     create_title.set_xalign(0.0);
-    create_title.set_wrap(true);
+    crate::format::wrap_label(&create_title);
     let create_btn = welcome::action_styled(
         text!("linux.welcome.create"),
         welcome::Destination::Create,
@@ -4093,7 +4092,7 @@ fn make_unpaired_setup_pane() -> gtk::ScrolledWindow {
     connect_title.add_css_class("sol-import-name");
     connect_title.set_halign(gtk::Align::Start);
     connect_title.set_xalign(0.0);
-    connect_title.set_wrap(true);
+    crate::format::wrap_label(&connect_title);
     let connect_sub = note_label(Some(text!("linux.local.doorhaveonesub")));
     connect_sub.add_css_class("sol-quiet");
     let connect_btn = welcome::action_styled(
@@ -4624,7 +4623,7 @@ fn notice_card() -> (gtk::Box, NoticeCardUi) {
     let history_title = gtk::Label::new(Some(solstone_linux::copy::notice_history()));
     history_title.add_css_class("sol-ink");
     history_title.set_halign(gtk::Align::Start);
-    history_title.set_wrap(true);
+    crate::format::wrap_label(&history_title);
     let history_body = note_label(Some(solstone_linux::copy::notice_history_body()));
     let history_button = gtk::Button::with_label(solstone_linux::copy::notice_history_open());
     history_button.add_css_class("sol-action");
@@ -4633,7 +4632,7 @@ fn notice_card() -> (gtk::Box, NoticeCardUi) {
     history_title.set_mnemonic_widget(Some(&history_button));
     let history_status = gtk::Label::new(None);
     history_status.set_halign(gtk::Align::Start);
-    history_status.set_wrap(true);
+    crate::format::wrap_label(&history_status);
     history_status.set_visible(false);
     history_status.set_widget_name(NOTICE_HISTORY_STATUS);
     let (toggle_row, alerts_switch) = setting_row(solstone_linux::copy::notice_alerts());
@@ -6565,7 +6564,7 @@ fn paint_quiet_fold(
             sub_label.add_css_class("sol-quiet");
             sub_label.set_halign(gtk::Align::Start);
             sub_label.set_xalign(0.0);
-            sub_label.set_wrap(true);
+            crate::format::wrap_label(&sub_label);
             lines.append(&sub_label);
         }
         content.append(&lines);
@@ -9682,7 +9681,6 @@ fn connection_words(health: &str) -> &'static str {
 
 fn place_fact_value(row: &gtk::Box, value: &gtk::Label, text: &str) {
     value.set_text(text);
-    value.set_wrap(true);
     // A long value drops under its label. A short one stays on the row.
     // Either way the pane stays 360 wide.
     if text.chars().count() > 22 {
@@ -9849,7 +9847,6 @@ fn paint_pairing(
         ui.lead_count.set_visible(false);
         ui.lead_mark.set_visible(false);
         apply_mark_kind(&ui.lead_mark, MarkKind::Ring);
-        ui.lead.set_wrap(true);
         ui.lead
             .set_text(&unpaired_lead_label(local, snap.pending, &waiting));
         show_connect(ui, local, None);
@@ -10062,7 +10059,7 @@ fn paint_technical_details(state: &DeckState, view: &View) {
         label.add_css_class("sol-faint");
         label.set_halign(gtk::Align::Start);
         label.set_xalign(0.0);
-        label.set_wrap(true);
+        crate::format::wrap_label(&label);
         label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
         label.set_max_width_chars(32);
         state.ui.technical_body.append(&label);
@@ -10072,7 +10069,7 @@ fn paint_technical_details(state: &DeckState, view: &View) {
         label.add_css_class("sol-faint");
         label.set_halign(gtk::Align::Start);
         label.set_xalign(0.0);
-        label.set_wrap(true);
+        crate::format::wrap_label(&label);
         label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
         label.set_max_width_chars(32);
         state.ui.technical_body.append(&label);
@@ -10085,7 +10082,7 @@ fn paint_technical_details(state: &DeckState, view: &View) {
         note.add_css_class("sol-faint");
         note.set_halign(gtk::Align::Start);
         note.set_xalign(0.0);
-        note.set_wrap(true);
+        crate::format::wrap_label(&note);
         note.set_wrap_mode(gtk::pango::WrapMode::WordChar);
         note.set_max_width_chars(32);
         state.ui.technical_body.append(&note);
@@ -10095,7 +10092,7 @@ fn paint_technical_details(state: &DeckState, view: &View) {
         err_label.add_css_class("sol-held-error");
         err_label.set_halign(gtk::Align::Start);
         err_label.set_xalign(0.0);
-        err_label.set_wrap(true);
+        crate::format::wrap_label(&err_label);
         err_label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
         err_label.set_max_width_chars(32);
         state.ui.technical_body.append(&err_label);
@@ -10114,7 +10111,7 @@ fn paint_technical_details(state: &DeckState, view: &View) {
         title.set_halign(gtk::Align::Start);
         title.set_xalign(0.0);
         title.set_hexpand(true);
-        title.set_wrap(true);
+        crate::format::wrap_label(&title);
         title.set_wrap_mode(gtk::pango::WrapMode::WordChar);
         title.set_max_width_chars(22);
         top.append(&title);
@@ -10142,7 +10139,7 @@ fn paint_technical_details(state: &DeckState, view: &View) {
             confirm_note.add_css_class("sol-faint");
             confirm_note.set_halign(gtk::Align::Start);
             confirm_note.set_xalign(0.0);
-            confirm_note.set_wrap(true);
+            crate::format::wrap_label(&confirm_note);
             confirm_note.set_wrap_mode(gtk::pango::WrapMode::WordChar);
             confirm_note.set_max_width_chars(32);
             row.append(&confirm_note);

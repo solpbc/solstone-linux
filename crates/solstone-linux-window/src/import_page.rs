@@ -85,7 +85,7 @@ pub struct ImportPage {
 
 fn label(text: &str) -> gtk::Label {
     let label = gtk::Label::new(Some(text));
-    label.set_wrap(true);
+    crate::format::wrap_label(&label);
     label.set_xalign(0.0);
     label.set_halign(gtk::Align::Start);
     label.add_css_class("sol-quiet");

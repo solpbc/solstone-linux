@@ -348,14 +348,14 @@ impl Welcome {
         let right = gtk::Box::new(gtk::Orientation::Vertical, 16);
         right.set_valign(gtk::Align::Center);
         let title = gtk::Label::new(Some(text!("linux.welcome.title")));
-        title.set_wrap(true);
+        crate::format::wrap_label(&title);
         title.set_justify(gtk::Justification::Center);
         for class in ["sol-ink", "sol-display", "sol-greet"] {
             title.add_css_class(class);
         }
         right.append(&title);
         let intro = gtk::Label::new(Some(text!("linux.welcome.intro")));
-        intro.set_wrap(true);
+        crate::format::wrap_label(&intro);
         intro.set_justify(gtk::Justification::Center);
         intro.set_max_width_chars(38);
         intro.add_css_class("sol-ink");
@@ -469,7 +469,7 @@ fn illustration() -> (gtk::Box, gtk::DrawingArea) {
         text!("linux.welcome.legendbook"),
     ] {
         let label = gtk::Label::new(Some(title));
-        label.set_wrap(true);
+        crate::format::wrap_label(&label);
         label.add_css_class("sol-ink");
         captions.append(&label);
     }

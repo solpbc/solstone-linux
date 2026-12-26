@@ -129,7 +129,7 @@ fn button(value: &str) -> gtk::Button {
 
 fn label(value: &str) -> gtk::Label {
     let label = gtk::Label::new(Some(value));
-    label.set_wrap(true);
+    crate::format::wrap_label(&label);
     label.set_xalign(0.);
     label
 }
@@ -182,8 +182,8 @@ impl Panel {
             .label(text!("linux.pair.checking"))
             .accessible_role(gtk::AccessibleRole::Status)
             .xalign(0.)
-            .wrap(true)
             .build();
+        crate::format::wrap_label(&checking);
         checking.set_visible(false);
         parent.append(&checking);
         Self {
@@ -244,8 +244,8 @@ impl Panel {
                     .label(text!("linux.pair.disconnecttitle"))
                     .accessible_role(gtk::AccessibleRole::Heading)
                     .xalign(0.)
-                    .wrap(true)
                     .build();
+                crate::format::wrap_label(&title);
                 title.add_css_class("heading");
                 confirm.append(&title);
                 confirm.append(&label(text!("linux.pair.disconnectbody")));

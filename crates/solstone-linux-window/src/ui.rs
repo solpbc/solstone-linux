@@ -835,7 +835,7 @@ fn unknown_journal_row(
     your_journal: &gtk::Widget,
 ) -> (gtk::Expander, gtk::Button) {
     let title = gtk::Label::new(Some(&row.row));
-    title.set_wrap(true);
+    crate::format::wrap_label(&title);
     title.set_wrap_mode(gtk::pango::WrapMode::WordChar);
     title.set_xalign(0.0);
     let view_details = gtk::Label::new(Some(CopyKey::UnknownJournalViewDetails.as_str()));
@@ -845,10 +845,10 @@ fn unknown_journal_row(
     summary.append(&view_details);
 
     let heading = crate::mark_card::semibold_label(CopyKey::UnknownJournalHeading.as_str());
-    heading.set_wrap(true);
+    crate::format::wrap_label(&heading);
     heading.set_xalign(0.0);
     let body = gtk::Label::new(Some(&row.body));
-    body.set_wrap(true);
+    crate::format::wrap_label(&body);
     body.set_wrap_mode(gtk::pango::WrapMode::WordChar);
     body.set_xalign(0.0);
 
@@ -911,11 +911,11 @@ fn create_journal_page(
 
     let status_label = gtk::Label::new(None);
     status_label.set_halign(gtk::Align::Start);
-    status_label.set_wrap(true);
+    crate::format::wrap_label(&status_label);
 
     let detail_label = gtk::Label::new(None);
     detail_label.set_halign(gtk::Align::Start);
-    detail_label.set_wrap(true);
+    crate::format::wrap_label(&detail_label);
 
     let open_button = gtk::Button::with_label(CopyKey::ActionOpenJournal.as_str());
     open_button.set_halign(gtk::Align::Start);
@@ -927,15 +927,15 @@ fn create_journal_page(
     let held_invite_title = crate::mark_card::semibold_label("");
     held_invite_title.set_halign(gtk::Align::Start);
     held_invite_title.set_xalign(0.0);
-    held_invite_title.set_wrap(true);
+    crate::format::wrap_label(&held_invite_title);
     let held_invite_body = gtk::Label::new(None);
     held_invite_body.set_halign(gtk::Align::Start);
     held_invite_body.set_xalign(0.0);
-    held_invite_body.set_wrap(true);
+    crate::format::wrap_label(&held_invite_body);
     let held_invite_feedback = gtk::Label::new(None);
     held_invite_feedback.set_halign(gtk::Align::Start);
     held_invite_feedback.set_xalign(0.0);
-    held_invite_feedback.set_wrap(true);
+    crate::format::wrap_label(&held_invite_feedback);
     held_invite_feedback.set_visible(false);
     let held_invite_actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     held_invite_actions.set_halign(gtk::Align::Start);
@@ -991,7 +991,7 @@ fn create_journal_page(
     let setup_notice = gtk::Label::new(None);
     setup_notice.set_halign(gtk::Align::Start);
     setup_notice.set_xalign(0.0);
-    setup_notice.set_wrap(true);
+    crate::format::wrap_label(&setup_notice);
     setup_notice.set_visible(false);
     let setup_install = gtk::LinkButton::with_label(
         "https://solstone.app/install#linux",
@@ -1058,12 +1058,12 @@ fn create_journal_page(
         .build();
     pairing_notice.set_halign(gtk::Align::Start);
     pairing_notice.set_xalign(0.0);
-    pairing_notice.set_wrap(true);
+    crate::format::wrap_label(&pairing_notice);
     pairing_notice.set_visible(false);
     let pairing_detail = gtk::Label::new(None);
     pairing_detail.set_halign(gtk::Align::Start);
     pairing_detail.set_xalign(0.0);
-    pairing_detail.set_wrap(true);
+    crate::format::wrap_label(&pairing_detail);
     pairing_detail.set_visible(false);
 
     let link_label = gtk::Label::new(Some(CopyKey::JournalLinkLabel.as_str()));
@@ -1071,11 +1071,11 @@ fn create_journal_page(
     link_label.set_halign(gtk::Align::Start);
     link_label.set_mnemonic_widget(Some(&link_entry));
     let question = gtk::Label::new(Some(CopyKey::PairingQuestion.as_str()));
-    question.set_wrap(true);
+    crate::format::wrap_label(&question);
     question.set_halign(gtk::Align::Start);
     question.set_xalign(0.0);
     let question_detail = gtk::Label::new(Some(CopyKey::PairingQuestionDetail.as_str()));
-    question_detail.set_wrap(true);
+    crate::format::wrap_label(&question_detail);
     question_detail.set_halign(gtk::Align::Start);
     question_detail.set_xalign(0.0);
     let held_box = gtk::Box::new(gtk::Orientation::Vertical, 8);
@@ -1147,14 +1147,14 @@ fn create_journal_page(
     start_heading.add_css_class("sol-ink");
     start_heading.set_halign(gtk::Align::Start);
     start_heading.set_xalign(0.0);
-    start_heading.set_wrap(true);
+    crate::format::wrap_label(&start_heading);
     let start_detail = crate::deck::note_label(Some(text!("linux.welcome.startingdetail")));
     let start_diag = gtk::Label::new(None);
     start_diag.add_css_class("sol-faint");
     start_diag.add_css_class("sol-quiet");
     start_diag.set_halign(gtk::Align::Start);
     start_diag.set_xalign(0.0);
-    start_diag.set_wrap(true);
+    crate::format::wrap_label(&start_diag);
     start_diag.set_selectable(true);
     start_diag.set_visible(false);
     let start_retry_btn = gtk::Button::with_label(text!("linux.copy.tryagain"));
@@ -1285,7 +1285,7 @@ fn create_journal_page(
     connect_heading.add_css_class("sol-ink");
     connect_heading.set_halign(gtk::Align::Start);
     connect_heading.set_xalign(0.0);
-    connect_heading.set_wrap(true);
+    crate::format::wrap_label(&connect_heading);
     let connect_instructions = crate::deck::note_label(Some(text!("linux.welcome.find")));
     connect_instructions.remove_css_class("sol-faint");
     connect_instructions.add_css_class("sol-ink");
@@ -1307,9 +1307,9 @@ fn create_journal_page(
     let replacement_note = {
         let note = gtk::Label::builder()
             .accessible_role(gtk::AccessibleRole::Status)
-            .wrap(true)
             .xalign(0.)
             .build();
+        crate::format::wrap_label(&note);
         note.set_visible(false);
         connect_card.append(&note);
         let weak = note.downgrade();
@@ -2157,7 +2157,7 @@ fn create_settings_page(
 
     let activity_explain = gtk::Label::new(Some(CopyKey::SettingsActivityExplain.as_str()));
     activity_explain.set_halign(gtk::Align::Start);
-    activity_explain.set_wrap(true);
+    crate::format::wrap_label(&activity_explain);
     let activity_source_switch = gtk::Switch::new();
     activity_source_switch.set_halign(gtk::Align::Start);
     let activity_source_label = gtk::Label::new(Some(CopyKey::SettingsActivitySource.as_str()));
@@ -2172,7 +2172,7 @@ fn create_settings_page(
     let activity_through_pause_help =
         gtk::Label::new(Some(CopyKey::SettingsActivityThroughPauseHelp.as_str()));
     activity_through_pause_help.set_halign(gtk::Align::Start);
-    activity_through_pause_help.set_wrap(true);
+    crate::format::wrap_label(&activity_through_pause_help);
     let activity_titles_switch = gtk::Switch::new();
     activity_titles_switch.set_halign(gtk::Align::Start);
     let activity_titles_label = gtk::Label::new(Some(CopyKey::SettingsActivityTitles.as_str()));
@@ -2182,7 +2182,7 @@ fn create_settings_page(
     activity_urls_switch.set_halign(gtk::Align::Start);
     let activity_urls_label = gtk::Label::new(Some(CopyKey::SettingsActivityUrls.as_str()));
     activity_urls_label.set_halign(gtk::Align::Start);
-    activity_urls_label.set_wrap(true);
+    crate::format::wrap_label(&activity_urls_label);
     activity_urls_label.set_mnemonic_widget(Some(&activity_urls_switch));
     let activity_exclude_apps_entry = exclusion_text_view();
     let activity_exclude_apps_label =
@@ -2201,7 +2201,7 @@ fn create_settings_page(
     terminal_settings_label.set_mnemonic_widget(Some(&terminal_switch));
     let terminal_help = gtk::Label::new(Some(CopyKey::SettingsTerminalHelp.as_str()));
     terminal_help.set_halign(gtk::Align::Start);
-    terminal_help.set_wrap(true);
+    crate::format::wrap_label(&terminal_help);
     let desktop_capture_switch = gtk::Switch::new();
     desktop_capture_switch.set_halign(gtk::Align::Start);
     let desktop_capture_label = gtk::Label::new(Some(CopyKey::SettingsDesktopCapture.as_str()));
@@ -2209,7 +2209,7 @@ fn create_settings_page(
     desktop_capture_label.set_mnemonic_widget(Some(&desktop_capture_switch));
     let desktop_capture_help = gtk::Label::new(Some(CopyKey::SettingsDesktopCaptureHelp.as_str()));
     desktop_capture_help.set_halign(gtk::Align::Start);
-    desktop_capture_help.set_wrap(true);
+    crate::format::wrap_label(&desktop_capture_help);
     let activity_only_switch = gtk::Switch::new();
     activity_only_switch.set_halign(gtk::Align::Start);
     let activity_only_label = gtk::Label::new(Some(CopyKey::SettingsActivityOnly.as_str()));
@@ -2217,14 +2217,14 @@ fn create_settings_page(
     activity_only_label.set_mnemonic_widget(Some(&activity_only_switch));
     let activity_only_help = gtk::Label::new(Some(CopyKey::SettingsActivityOnlyHelp.as_str()));
     activity_only_help.set_halign(gtk::Align::Start);
-    activity_only_help.set_wrap(true);
+    crate::format::wrap_label(&activity_only_help);
     let activity_private_note =
         gtk::Label::new(Some(CopyKey::SettingsActivityPrivateWindowsNote.as_str()));
     activity_private_note.set_halign(gtk::Align::Start);
-    activity_private_note.set_wrap(true);
+    crate::format::wrap_label(&activity_private_note);
     let activity_route_label = gtk::Label::new(Some(CopyKey::SettingsActivityRoute.as_str()));
     activity_route_label.set_halign(gtk::Align::Start);
-    activity_route_label.set_wrap(true);
+    crate::format::wrap_label(&activity_route_label);
 
     let save_button = gtk::Button::with_label(CopyKey::SettingsSave.as_str());
     save_button.set_halign(gtk::Align::Start);
@@ -2239,7 +2239,7 @@ fn create_settings_page(
 
     let restart_detail_label = gtk::Label::new(Some(CopyKey::SettingsRestartDetail.as_str()));
     restart_detail_label.set_halign(gtk::Align::Start);
-    restart_detail_label.set_wrap(true);
+    crate::format::wrap_label(&restart_detail_label);
     restart_detail_label.set_visible(false);
 
     let restart_button = gtk::Button::with_label(CopyKey::SettingsRestart.as_str());
@@ -2248,11 +2248,11 @@ fn create_settings_page(
 
     let error_label = gtk::Label::new(None);
     error_label.set_halign(gtk::Align::Start);
-    error_label.set_wrap(true);
+    crate::format::wrap_label(&error_label);
     error_label.set_visible(false);
     let save_error_label = gtk::Label::new(None);
     save_error_label.set_halign(gtk::Align::Start);
-    save_error_label.set_wrap(true);
+    crate::format::wrap_label(&save_error_label);
     save_error_label.set_visible(false);
 
     form_box.append(&cursor_label);
@@ -3130,7 +3130,7 @@ fn create_obsidian_section(
                     name.set_halign(gtk::Align::Start);
                     name.set_xalign(0.0);
                     name.set_hexpand(true);
-                    name.set_wrap(true);
+                    crate::format::wrap_label(&name);
                     let use_button = help_button(solstone_linux::copy::obsidian_use_this());
                     use_button.set_valign(gtk::Align::Center);
                     let controller = Rc::clone(&controller);
@@ -3257,7 +3257,7 @@ fn help_line(text: Option<&str>) -> gtk::Label {
     label.add_css_class("sol-ink");
     label.set_halign(gtk::Align::Start);
     label.set_xalign(0.0);
-    label.set_wrap(true);
+    crate::format::wrap_label(&label);
     label
 }
 

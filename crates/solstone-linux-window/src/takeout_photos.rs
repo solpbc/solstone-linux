@@ -1894,7 +1894,7 @@ impl TakeoutPhotosWidget {
         }
 
         let heading = gtk::Label::new(Some(&proj.heading));
-        heading.set_wrap(true);
+        crate::format::wrap_label(&heading);
         heading.set_wrap_mode(gtk::pango::WrapMode::WordChar);
         heading.set_xalign(0.0);
         heading.set_halign(gtk::Align::Fill);
@@ -1917,7 +1917,7 @@ impl TakeoutPhotosWidget {
 
         for line in &proj.lines {
             let lbl = gtk::Label::new(Some(line));
-            lbl.set_wrap(true);
+            crate::format::wrap_label(&lbl);
             lbl.set_wrap_mode(gtk::pango::WrapMode::WordChar);
             lbl.set_xalign(0.0);
             lbl.set_halign(gtk::Align::Fill);
@@ -1963,7 +1963,7 @@ impl TakeoutPhotosWidget {
             let inner = gtk::Box::new(gtk::Orientation::Vertical, 4);
             for row in &proj.detail_rows {
                 let lbl = gtk::Label::new(Some(row));
-                lbl.set_wrap(true);
+                crate::format::wrap_label(&lbl);
                 lbl.set_wrap_mode(gtk::pango::WrapMode::WordChar);
                 lbl.set_xalign(0.0);
                 lbl.set_halign(gtk::Align::Fill);

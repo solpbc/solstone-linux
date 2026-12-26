@@ -852,7 +852,7 @@ impl AddMorePage {
         name.add_css_class("sol-import-name");
         name.set_halign(gtk::Align::Start);
         name.set_xalign(0.0);
-        name.set_wrap(true);
+        crate::format::wrap_label(&name);
         text_col.append(&name);
 
         let desc = gtk::Label::new(Some(&row.description));
@@ -860,7 +860,7 @@ impl AddMorePage {
         desc.add_css_class("sol-quiet");
         desc.set_halign(gtk::Align::Start);
         desc.set_xalign(0.0);
-        desc.set_wrap(true);
+        crate::format::wrap_label(&desc);
         text_col.append(&desc);
 
         if let Some(heading) = &row.remote_heading {
@@ -878,7 +878,7 @@ impl AddMorePage {
             remote_label.add_css_class("sol-quiet");
             remote_label.set_halign(gtk::Align::Start);
             remote_label.set_xalign(0.0);
-            remote_label.set_wrap(true);
+            crate::format::wrap_label(&remote_label);
             remote_line.append(&marker);
             remote_line.append(&remote_label);
             text_col.append(&remote_line);
@@ -976,7 +976,7 @@ impl AddMorePage {
         name.add_css_class("sol-import-name");
         name.set_halign(gtk::Align::Start);
         name.set_xalign(0.0);
-        name.set_wrap(true);
+        crate::format::wrap_label(&name);
         text_col.append(&name);
 
         if !sync.description.is_empty() {
@@ -985,7 +985,7 @@ impl AddMorePage {
             desc.add_css_class("sol-quiet");
             desc.set_halign(gtk::Align::Start);
             desc.set_xalign(0.0);
-            desc.set_wrap(true);
+            crate::format::wrap_label(&desc);
             text_col.append(&desc);
         }
         content.append(&text_col);
@@ -1033,13 +1033,13 @@ impl AddMorePage {
         name.add_css_class("sol-import-name");
         name.set_halign(gtk::Align::Start);
         name.set_xalign(0.0);
-        name.set_wrap(true);
+        crate::format::wrap_label(&name);
         let desc = gtk::Label::new(Some(text!("linux.addmore.choosefilesdesc")));
         desc.add_css_class("sol-faint");
         desc.add_css_class("sol-quiet");
         desc.set_halign(gtk::Align::Start);
         desc.set_xalign(0.0);
-        desc.set_wrap(true);
+        crate::format::wrap_label(&desc);
         text_col.append(&name);
         text_col.append(&desc);
         content.append(&text_col);
@@ -1078,7 +1078,7 @@ impl AddMorePage {
         name.add_css_class("sol-import-name");
         name.set_halign(gtk::Align::Start);
         name.set_xalign(0.0);
-        name.set_wrap(true);
+        crate::format::wrap_label(&name);
         text_col.append(&name);
 
         if !imp.description.is_empty() {
@@ -1087,7 +1087,7 @@ impl AddMorePage {
             desc.add_css_class("sol-quiet");
             desc.set_halign(gtk::Align::Start);
             desc.set_xalign(0.0);
-            desc.set_wrap(true);
+            crate::format::wrap_label(&desc);
             text_col.append(&desc);
         }
 
@@ -1104,7 +1104,7 @@ impl AddMorePage {
             label.add_css_class("sol-more-sub");
             label.set_halign(gtk::Align::Start);
             label.set_xalign(0.0);
-            label.set_wrap(true);
+            crate::format::wrap_label(&label);
             text_col.append(&label);
         }
         content.append(&text_col);
@@ -1142,13 +1142,13 @@ impl AddMorePage {
         name.add_css_class("sol-import-name");
         name.set_halign(gtk::Align::Start);
         name.set_xalign(0.0);
-        name.set_wrap(true);
+        crate::format::wrap_label(&name);
         let desc = gtk::Label::new(Some(text!("linux.addmore.browsealldesc")));
         desc.add_css_class("sol-faint");
         desc.add_css_class("sol-quiet");
         desc.set_halign(gtk::Align::Start);
         desc.set_xalign(0.0);
-        desc.set_wrap(true);
+        crate::format::wrap_label(&desc);
         text_col.append(&name);
         text_col.append(&desc);
         content.append(&text_col);
@@ -1187,7 +1187,7 @@ impl AddMorePage {
         name.add_css_class("sol-import-name");
         name.set_halign(gtk::Align::Start);
         name.set_xalign(0.0);
-        name.set_wrap(true);
+        crate::format::wrap_label(&name);
         text_col.append(&name);
 
         if !ds.description.is_empty() {
@@ -1196,7 +1196,7 @@ impl AddMorePage {
             desc.add_css_class("sol-quiet");
             desc.set_halign(gtk::Align::Start);
             desc.set_xalign(0.0);
-            desc.set_wrap(true);
+            crate::format::wrap_label(&desc);
             text_col.append(&desc);
         }
 
@@ -1210,7 +1210,7 @@ impl AddMorePage {
             used.add_css_class("sol-more-sub");
             used.set_halign(gtk::Align::Start);
             used.set_xalign(0.0);
-            used.set_wrap(true);
+            crate::format::wrap_label(&used);
             text_col.append(&used);
         }
 
@@ -1220,7 +1220,7 @@ impl AddMorePage {
             scope.add_css_class("sol-more-sub");
             scope.set_halign(gtk::Align::Start);
             scope.set_xalign(0.0);
-            scope.set_wrap(true);
+            crate::format::wrap_label(&scope);
             text_col.append(&scope);
         }
 

@@ -558,7 +558,7 @@ impl FoldersSection {
         detail_name.add_css_class("sol-ink");
         detail_name.set_halign(gtk::Align::Start);
         detail_name.set_hexpand(true);
-        detail_name.set_wrap(true);
+        crate::format::wrap_label(&detail_name);
         detail_name.set_xalign(0.0);
         detail_head.append(&detail_name);
         detail_box.append(&detail_head);
@@ -751,7 +751,7 @@ impl FoldersSection {
         photos_scan_older_btn.set_visible(false);
         let photos_open_journal_btn = action(copy::photos_open_journal());
         if let Some(lbl) = photos_open_journal_btn.child().and_downcast::<gtk::Label>() {
-            lbl.set_wrap(true);
+            crate::format::wrap_label(&lbl);
             lbl.set_justify(gtk::Justification::Center);
         }
         photos_open_journal_btn.set_visible(false);
@@ -1955,7 +1955,7 @@ impl FoldersSection {
             let p = gtk::Label::new(Some(&copy::f10(done, total)));
             p.add_css_class("sol-faint");
             p.add_css_class("sol-quiet");
-            p.set_wrap(true);
+            crate::format::wrap_label(&p);
             p.set_xalign(0.0);
             sub_row.append(&p);
         } else if folder.items_taken_in > 0 {
@@ -2195,7 +2195,7 @@ impl FoldersSection {
                         .child()
                         .and_downcast::<gtk::Label>()
                     {
-                        lbl.set_wrap(true);
+                        crate::format::wrap_label(&lbl);
                         lbl.set_justify(gtk::Justification::Center);
                     }
                     if photo_pres.journal_action.is_prominent() {
