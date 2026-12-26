@@ -5,10 +5,12 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [2.0.82] - 2026-12-26
+
 ### Added
 
 - your journal can fill the screen, with a close button always in view. press F11 to start, and F11 again to go back to a window.
-- new keys: Ctrl+W closes the window in front, and Ctrl+0 brings home to the front. with an up-to-date journal, Ctrl+1 to Ctrl+9 open its views in the order of its menu.
+- new keys in home and your journal's window: Ctrl+W closes the one in front, and Ctrl+0 brings home to the front. with an up-to-date journal, Ctrl+1 to Ctrl+9 open its views in the order of its menu.
 - after sunset, home now has a night sky with stars, and later in the night an aurora.
 
 ### Changed
@@ -16,10 +18,11 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 - the title bar is gone from your journal's window. the background runs to the top edge, and you move the window by the empty strip beside its buttons.
 - your journal's window opens at the size you left it.
 - your journal's window no longer goes back a page or reloads when you press a browser key such as F5.
-- on a computer with no desktop, a new install of the solstone app now keeps running after you log out, and starts when the computer does. before, it stopped when you logged out, and after a restart it stayed off until you logged in. if you already have the app there, `solstone-linux install-service` prints the command that does the same.
+- on a computer with no desktop, a new install of the solstone app now keeps running after you log out, and starts when the computer does. before, it stopped when you logged out, and after a restart it stayed off until you logged in. if you already have the app there, `solstone-linux install-service` prints the command that does the same. if your home folder is encrypted and opens when you log in, the app still stops when you log out.
 
 ### Fixed
 
+- security fix. if the solstone app stopped unexpectedly while your journal window stayed open, another program on your computer could have received a request meant for your journal. where linux allows it, the window now reserves its local address as long as the page is in memory.
 - on GNOME, your journal's window now shows the solstone sun in the dock instead of a gear.
 - small links like "‹ home" and "‹ back" are easier to read in light and dark modes.
 - when you remove this computer in your journal, home now says "pair again", and you can pair it right there with a new link from your journal. before, home still said "connected".
@@ -27,9 +30,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 - in light mode, the text on home's background is easier to read late in the evening. in dark mode, the icons on home's tiles now show from the start.
 - in settings, when the app can't tell which window is in front, "unavailable" now appears in your language.
 - you can now use the tab key to reach the controls in the side pane and the menu on the left. before, the keyboard skipped both.
-- security fix. if the solstone app stopped unexpectedly while your journal window stayed open, another program on your computer could have received a request meant for your journal. where linux allows it, the window now reserves its local address as long as the page is in memory.
 - when you close your journal window and open it again, you can pick up where you left off, including what you were typing. this works with an up-to-date journal while the app can keep the page in memory.
-
 - when you turn on audio, it now starts right away instead of up to five seconds later, and the audio tile says "checking…" until it's ready. before, the tile said "unavailable" at first, as if something was wrong with your sound.
 - if you turned on audio during a pause that kept desktop activity on, the audio after you resumed could start with a few seconds of silence, which put it out of step with your screen. now it starts in step.
 - in a narrow window, buttons on the help and import pages now move to a new line instead of pushing the page past the edge.
