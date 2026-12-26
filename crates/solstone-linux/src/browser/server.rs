@@ -522,7 +522,10 @@ async fn handshake(shared: &Shared, session: &mut Session, local: Vec<u8>) -> Op
     match decode(&hello, Direction::ExtensionToHost) {
         DecodeOutcome::Accept(value) if value["type"] == "hello" => {
             let brand = value["brand"].as_str()?.to_owned();
-            if (brand == "firefox") != launched_firefox {
+            if !matches!(
+                (brand.as_str(), launched_firefox),
+                ("firefox", true) | ("chrome" | "edge", false)
+            ) {
                 return None;
             }
             Some(Hello {
@@ -1137,15 +1140,18 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn a_brand_that_contradicts_the_launch_is_closed() {
         let rig = rig(Some("journal-a"), false);
-        let mut stream = connect(&rig, "chromium", "production", "firefox").await;
-        let mut byte = [0_u8; 1];
-        assert_eq!(
-            timeout(Duration::from_secs(10), stream.read(&mut byte))
-                .await
-                .unwrap()
-                .unwrap(),
-            0
-        );
+        for brand in ["firefox", "safari"] {
+            let mut stream = connect(&rig, "chromium", "production", brand).await;
+            let mut byte = [0_u8; 1];
+            assert_eq!(
+                timeout(Duration::from_secs(10), stream.read(&mut byte))
+                    .await
+                    .unwrap()
+                    .unwrap(),
+                0,
+                "unexpected reply to {brand} on a Chromium launch"
+            );
+        }
         rig.handle.shutdown().await;
     }
 

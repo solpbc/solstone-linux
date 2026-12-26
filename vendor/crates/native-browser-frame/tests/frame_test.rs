@@ -27,6 +27,31 @@ fn over_cap_prefix_does_not_retain_body() {
 }
 
 #[test]
+fn retained_counts_the_prefix_until_completion_or_reset() {
+    let mut assembler = Assembler::new(Direction::ExtensionToHost);
+    let prefix = 3u32.to_ne_bytes();
+    assert_eq!(assembler.retained(), 0);
+    assembler.feed(Chunk::Data(&prefix)).unwrap();
+    assert_eq!(assembler.retained(), 4);
+    assembler.feed(Chunk::Data(b"ab")).unwrap();
+    assert_eq!(assembler.retained(), 6);
+    assert_eq!(
+        assembler.feed(Chunk::Data(b"c")).unwrap(),
+        vec![Step::Message(b"abc".to_vec())]
+    );
+    assert_eq!(assembler.retained(), 0);
+
+    let pipelined = [&prefix[..], b"abc", &prefix].concat();
+    assert_eq!(
+        assembler.feed(Chunk::Data(&pipelined)).unwrap(),
+        vec![Step::Message(b"abc".to_vec())]
+    );
+    assert_eq!(assembler.retained(), 4);
+    assembler.reset();
+    assert_eq!(assembler.retained(), 0);
+}
+
+#[test]
 fn frame_empty_read_and_clean_eof() {
     let mut assembler = Assembler::new(Direction::HostToExtension);
     let res = assembler.feed(Chunk::Data(b"")).unwrap();

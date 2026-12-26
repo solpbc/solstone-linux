@@ -71,7 +71,11 @@ impl Assembler {
     }
 
     pub fn retained(&self) -> usize {
-        self.buf.len()
+        if self.expected_len.is_some() {
+            4 + self.buf.len()
+        } else {
+            self.buf.len()
+        }
     }
 
     pub fn reset(&mut self) {

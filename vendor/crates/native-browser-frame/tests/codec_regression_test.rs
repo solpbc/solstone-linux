@@ -21,6 +21,56 @@ fn refused(value: &Value) {
     );
 }
 #[test]
+fn null_state_enums_are_invalid_but_unavailable_ids_can_be_null() {
+    for kind in ["state", "hello_ack"] {
+        let mut state = json!({
+            "type": kind, "capture": "unavailable", "delivery": "unknown",
+            "freshness_ms": 0, "destination_generation": null, "period_id": null
+        });
+        let direction = Direction::HostToExtension;
+        assert!(matches!(
+            decode_value(&state, direction),
+            DecodeOutcome::Accept(_)
+        ));
+        state["delivery"] = json!("failed");
+        state["failure"] = json!("relay_unavailable");
+        assert!(matches!(
+            decode_value(&state, direction),
+            DecodeOutcome::Accept(_)
+        ));
+        for field in ["capture", "delivery", "failure"] {
+            let mut invalid = state.clone();
+            invalid[field] = Value::Null;
+            let DecodeOutcome::Refuse(error) = decode_value(&invalid, direction) else {
+                panic!("{kind} with null {field} was not refused");
+            };
+            assert_eq!(error.code, "invalid_enum", "{kind}.{field}");
+        }
+    }
+}
+
+#[test]
+fn custody_flags_and_additive_fields_roundtrip_together() {
+    for kind in ["hello_ack", "state"] {
+        for full in [false, true] {
+            for stale in [false, true] {
+                let state = json!({
+                    "type": kind, "capture": "permitted", "delivery": "failed",
+                    "failure": "relay_unavailable", "destination_generation": "g",
+                    "period_id": "p", "freshness_ms": 15000,
+                    "custody": {"full": full, "stale": stale, "future_fact": "preserved"}
+                });
+                let bytes = encode(&state).unwrap();
+                match decode(&bytes, Direction::HostToExtension) {
+                    DecodeOutcome::Accept(value) => assert_eq!(value, state),
+                    outcome => panic!("custody snapshot refused: {outcome:?}"),
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn canonical_record_and_envelope_schema_are_enforced() {
     assert!(matches!(
         decode_value(&batch(), Direction::ExtensionToHost),
