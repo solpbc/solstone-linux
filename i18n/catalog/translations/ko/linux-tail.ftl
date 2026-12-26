@@ -1,6 +1,6 @@
 linux.cli.agreewithoutbeingasked = 묻지 않고 동의
 
-linux.cli.anothercopyofthesolstoneappisalreadyrunning = 이 로그인 계정에서 solstone 앱이 이미 하나 더 실행 중이므로 이 앱은 시작하지 않았습니다. 다른 앱을 중지한 다음 다시 시도하세요.
+linux.cli.anothercopyofthesolstoneappisalreadyrunning = 이 로그인 계정에서 solstone 앱이 이미 하나 더 실행 중이므로 이 앱은 시작하지 않았습니다. 이미 실행 중인 solstone 앱을 중지한 다음 다시 시도하세요.
 
 linux.cli.browserendpointisnottrusted = 브라우저 엔드포인트를 신뢰할 수 없습니다
 
@@ -36,7 +36,7 @@ linux.cli.couldntkeepthatlinkforthe = 창에서 사용할 그 링크를 보관�
 
 linux.cli.credentialabsent = 자격 증명 없음
 
-linux.cli.discardfailed = 버리지 못했습니다
+linux.cli.discardfailed = 버리기 실패
 
 linux.cli.discardreplytoolarge = 버리기 응답이 너무 큽니다
 
@@ -312,13 +312,13 @@ linux.health.unknownjournalseenthroughtherelay = 릴레이를 통해 알 수 없
 
 linux.health.uptodateat = 동기화 상태: { $timestamp } 기준 최신 상태
 
-linux.health.waitingforyoutoconfirmyourjournalsmarknothi = 내 저널의 표식을 직접 확인하기를 기다리는 중입니다. 확인하기 전까지는 대기 중인 것이 하나도 내 저널에 들어가지 않습니다.{ $ws1 }준비되면 실행하세요: { $literal2 }
+linux.health.waitingforyoutoconfirmyourjournalsmarknothi = 내 저널의 표식을 확인할 때까지 기다리는 중입니다. 확인하기 전까지는 대기 중인 것이 하나도 내 저널에 들어가지 않습니다.{ $ws1 }준비되면 실행하세요: { $literal2 }
 
 linux.tray.aboutsolstone = solstone 정보
 
 linux.tray.cachexmb = 캐시: { $value1 } MB
 
-linux.tray.cantcheckwhichsessionisinfront = 어느 세션이 앞에 있는지 확인할 수 없음
+linux.tray.cantcheckwhichsessionisinfront = 어느 세션이 맨 앞에 있는지 확인할 수 없음
 
 linux.tray.cantreachyourdesktop = 데스크톱에 연결할 수 없음
 
@@ -380,6 +380,6 @@ linux.tray.waitingforscreenintake = 화면 수신 대기 중
 
 linux.tray.waitingforyourdesktop = 데스크톱을 기다리는 중
 
-linux.tray.waitingnoneofyoursessionsisinfront = 대기 중(내 세션 중 앞에 있는 것이 없음)
+linux.tray.waitingnoneofyoursessionsisinfront = 대기 중(내 세션 중 맨 앞에 있는 것이 없음)
 
-linux.tray.waitingyoursessionisntinfront = 대기 중(내 세션이 앞에 있지 않음)
+linux.tray.waitingyoursessionisntinfront = 대기 중(내 세션이 맨 앞에 있지 않음)
