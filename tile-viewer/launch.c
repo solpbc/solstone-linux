@@ -220,6 +220,23 @@ static int is_socket(const char *path) {
     return stat(path, &st) == 0 && S_ISSOCK(st.st_mode);
 }
 
+// Bubblewrap refuses to mount over a symlink. Fedora's authselect
+// layout has one known destination for the same read-only file.
+static const char *resolver_mount(void) {
+    static const char direct[] = "/etc/nsswitch.conf";
+    static const char fedora[] = "/etc/authselect/nsswitch.conf";
+    struct stat st;
+    if (lstat(direct, &st) != 0) return NULL;
+    if (S_ISREG(st.st_mode)) return direct;
+    char target[sizeof fedora];
+    if (!S_ISLNK(st.st_mode) ||
+        readlink(direct, target, sizeof target) != (ssize_t)sizeof fedora - 1 ||
+        memcmp(target, fedora, sizeof fedora - 1) != 0 ||
+        lstat("/etc/authselect", &st) != 0 || !S_ISDIR(st.st_mode) ||
+        lstat(fedora, &st) != 0 || !S_ISREG(st.st_mode)) return NULL;
+    return fedora;
+}
+
 // Where the installed files are: from the file the kernel actually ran.
 static char *find_root(int verify) {
     // AppArmor's own label; unreadable where AppArmor isn't running (another
@@ -287,6 +304,9 @@ int main(int argc, char **argv) {
     const char *sha_argv[] = {sha, "--strict", "--check", "--status", NULL};
     if (run(sha_argv, root, digests, NULL) != 0) return 1;
     if (mode == VERIFY) return 0;
+
+    const char *resolver = resolver_mount();
+    if (!resolver) return 3;
 
     // The home directory the seal hides, from passwd: an environment value
     // would choose where the seal mounts a directory the caller can write.
@@ -426,7 +446,7 @@ int main(int argc, char **argv) {
     arg("--tmpfs"); arg("/tmp");
     arg("--tmpfs"); arg(home);
     arg("--dir"); arg(SEAL_HOME);
-    arg("--ro-bind"); arg(join(root, "/tile/nsswitch.conf")); arg("/etc/nsswitch.conf");
+    arg("--ro-bind"); arg(join(root, "/tile/nsswitch.conf")); arg(resolver);
     for (size_t i = 0; i < PASS_COUNT; i++) {
         if (!pass[i]) continue;
         arg("--setenv"); arg(pass_vars[i]); arg(pass[i]);

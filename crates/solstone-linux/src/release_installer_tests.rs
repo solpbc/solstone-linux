@@ -677,6 +677,12 @@ fn tile_launcher_disables_webkit_gst_gl_sink_under_worst_case_argv() {
 #include <stdlib.h>
 #include <string.h>
 int main(int argc, char **argv) {
+    const char expected[] = "hosts: files dns\n";
+    char content[sizeof expected];
+    FILE *resolver = fopen("/etc/nsswitch.conf", "rb");
+    if (!resolver || fread(content, 1, sizeof content, resolver) != sizeof expected - 1 ||
+        ferror(resolver) || memcmp(content, expected, sizeof expected - 1)) return 42;
+    fclose(resolver);
     const char *v = getenv("WEBKIT_GST_DISABLE_GL_SINK");
     if (argc == 2 && strcmp(argv[1], "--probe") == 0) {
         if (v && strcmp(v, "1") == 0) {
@@ -745,7 +751,18 @@ int main(int argc, char **argv) {
     let run_dir = format!("/run/user/{uid}");
     let driver = r#"
 import os, socket, subprocess, sys
-launcher, state_dir, run_dir, ambient = sys.argv[1:5]
+launcher, state_dir, run_dir, ambient, layout = sys.argv[1:]
+def check_layout():
+    if layout == "host":
+        return
+    path = "/etc/nsswitch.conf"
+    if layout == "regular":
+        assert not os.path.islink(path)
+    else:
+        assert os.readlink(path) == "/etc/authselect/" + layout
+    with open(path) as f:
+        assert f.read() == "hosts: files\n"
+check_layout()
 sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
 sock.bind("/tmp/.X11-unix/X99")
 sock.listen(1)
@@ -767,16 +784,29 @@ env = {
 }
 if ambient != "UNSET":
     env["WEBKIT_GST_DISABLE_GL_SINK"] = ambient
+subprocess.run([launcher, "--verify-runtime"], env=env, check=True)
 check = subprocess.run([launcher, "--check"], env=env, capture_output=True, text=True)
 opened = subprocess.run([launcher], env=env, capture_output=True, text=True)
 sock.close()
 print(f"check={check.returncode} open_rc={opened.returncode} open_out={opened.stdout.strip()}")
-if check.returncode != 0 or opened.returncode != 0 or opened.stdout.strip() != "1":
+check_layout()
+if layout == "nsswitch.conf.extra":
+    assert check.returncode == opened.returncode == 3 and not opened.stdout
+elif check.returncode != 0 or opened.returncode != 0 or opened.stdout.strip() != "1":
     sys.exit(1)
 "#;
 
-    for ambient in ["UNSET", "0"] {
-        let output = Command::new("/usr/bin/bwrap")
+    let host_resolver = temp.path().join("host-resolver");
+    fs::write(&host_resolver, "hosts: files\n").unwrap();
+    for (layout, ambient) in [
+        ("regular", "UNSET"),
+        ("nsswitch.conf", "UNSET"),
+        ("nsswitch.conf.extra", "UNSET"),
+        ("host", "UNSET"),
+        ("host", "0"),
+    ] {
+        let mut sandbox = Command::new("/usr/bin/bwrap");
+        sandbox
             .args([
                 "--ro-bind",
                 "/",
@@ -797,17 +827,51 @@ if check.returncode != 0 or opened.returncode != 0 or opened.stdout.strip() != "
                 "--bind",
             ])
             .arg(&state)
-            .arg(&state)
-            .args(["--", "python3", "-c", driver])
+            .arg(&state);
+        if layout != "host" {
+            sandbox.args([
+                "--tmpfs",
+                "/etc",
+                "--ro-bind",
+                "/etc/passwd",
+                "/etc/passwd",
+                "--ro-bind",
+                "/etc/group",
+                "/etc/group",
+                "--ro-bind",
+                "/etc/ld.so.cache",
+                "/etc/ld.so.cache",
+            ]);
+            if layout == "regular" {
+                sandbox
+                    .arg("--ro-bind")
+                    .arg(&host_resolver)
+                    .arg("/etc/nsswitch.conf");
+            } else {
+                for file in ["nsswitch.conf", "nsswitch.conf.extra"] {
+                    sandbox
+                        .arg("--ro-bind")
+                        .arg(&host_resolver)
+                        .arg(format!("/etc/authselect/{file}"));
+                }
+                sandbox
+                    .arg("--symlink")
+                    .arg(format!("/etc/authselect/{layout}"))
+                    .arg("/etc/nsswitch.conf");
+            }
+        }
+        let output = sandbox
+            .args(["--", "python3", "-E", "-c", driver])
             .arg(&launcher)
             .arg(&state)
             .arg(&run_dir)
             .arg(ambient)
+            .arg(layout)
             .output()
             .unwrap();
         assert!(
             output.status.success(),
-            "tile launcher worst-case argv test failed (ambient={ambient}): {}",
+            "tile launcher worst-case argv test failed (layout={layout}, ambient={ambient}): {}",
             output_text(&output)
         );
     }
