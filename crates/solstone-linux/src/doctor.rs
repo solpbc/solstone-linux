@@ -133,21 +133,95 @@ fn display_check_name(name: &str) -> &str {
     }
 }
 
+const CHECK_NAMES: [&str; 9] = [
+    "session type",
+    "desktop session",
+    "xdg-desktop-portal",
+    "pipewire (pulse)",
+    "gstreamer",
+    "x11 capture",
+    "systemd --user",
+    "panel icon",
+    "sync health",
+];
+
+/// Terminal display width of one Unicode scalar value.
+const fn char_display_width(ch: char) -> usize {
+    let cp = ch as u32;
+    if matches!(
+        cp,
+        0x0300..=0x036F
+            | 0x1AB0..=0x1AFF
+            | 0x1DC0..=0x1DFF
+            | 0x200B..=0x200F
+            | 0x2066..=0x2069
+            | 0x20D0..=0x20FF
+            | 0xFE00..=0xFE0F
+            | 0xFE20..=0xFE2F
+    ) {
+        return 0;
+    }
+    if matches!(
+        cp,
+        0x1100..=0x115F
+            | 0x2329..=0x232A
+            | 0x2E80..=0x303E
+            | 0x3040..=0xA4CF
+            | 0xA960..=0xA97F
+            | 0xAC00..=0xD7A3
+            | 0xF900..=0xFAFF
+            | 0xFE10..=0xFE19
+            | 0xFE30..=0xFE6F
+            | 0xFF01..=0xFF60
+            | 0xFFE0..=0xFFE6
+            | 0x1F300..=0x1FAFF
+            | 0x20000..=0x3FFFD
+    ) {
+        return 2;
+    }
+    1
+}
+
+fn display_width(text: &str) -> usize {
+    text.chars().map(char_display_width).sum()
+}
+
+fn pad_right(text: &str, target: usize) -> String {
+    let pad = target.saturating_sub(display_width(text));
+    let mut out = String::with_capacity(text.len() + pad);
+    out.push_str(text);
+    for _ in 0..pad {
+        out.push(' ');
+    }
+    out
+}
+
 /// One line of the table. The first two columns fit the longest severity word and the
-/// longest name in this language, so every row starts them at the same place.
+/// longest name in this language by terminal column width, so every row starts them
+/// at the same place.
 fn table_row(severity: &str, name: &str, detail: &str) -> String {
+    let registration = text!("linux.doctor.okbrowserregistrationchromechromiumedgeandfir");
+    let reg_cells = cells(registration);
     let width = [
         Severity::Ok,
         Severity::Warn,
         Severity::Fail,
         Severity::NotApplicable,
     ]
-    .map(|severity| severity.label().chars().count())
+    .map(|severity| display_width(severity.label()))
     .into_iter()
+    .chain(reg_cells.map(|(sev, _, _)| display_width(sev)))
     .fold(4, usize::max);
-    let registration = text!("linux.doctor.okbrowserregistrationchromechromiumedgeandfir");
-    let name_width = cells(registration).map_or(28, |(_, name, _)| name.chars().count().max(28));
-    format!("{severity:<width$}  {name:<name_width$}  {detail}")
+    let name_width = CHECK_NAMES
+        .iter()
+        .map(|check| display_width(display_check_name(check)))
+        .chain(reg_cells.map(|(_, reg_name, _)| display_width(reg_name)))
+        .fold(28, usize::max);
+    format!(
+        "{}  {}  {detail}",
+        pad_right(severity, width),
+        pad_right(name, name_width),
+    )
 }
 
 /// The severity, name and detail of a line that arrives as one message.
@@ -847,6 +921,18 @@ mod tests {
             table_row("warn", "a name", "a detail  with a gap")
         );
         assert_eq!(realign("not a table row"), "not a table row");
+    }
+    #[test]
+    fn wide_script_rows_align_columns_with_ascii_rows() {
+        let ascii = table_row("OK", "gstreamer", "detail");
+        let ja = table_row("警告", "デスクトップセッション", "detail");
+        let ko = table_row("경고", "데스크톱 세션", "detail");
+        let detail_col = |row: &str| {
+            let prefix = row.strip_suffix("detail").expect("row ends with detail");
+            display_width(prefix)
+        };
+        assert_eq!(detail_col(&ascii), detail_col(&ja));
+        assert_eq!(detail_col(&ascii), detail_col(&ko));
     }
     // No Python ancestor: which session capture follows, and why it waits.
     #[test]
