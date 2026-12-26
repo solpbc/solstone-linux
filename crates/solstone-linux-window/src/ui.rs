@@ -901,6 +901,15 @@ fn create_journal_page(
     let open_button = gtk::Button::with_label(CopyKey::ActionOpenJournal.as_str());
     open_button.set_halign(gtk::Align::Start);
     open_button.set_visible(false);
+    // Beside the button, not with the pairing notice: that one is hidden while
+    // this computer is connected, which is when the button shows.
+    let open_notice = gtk::Label::builder()
+        .accessible_role(gtk::AccessibleRole::Alert)
+        .halign(gtk::Align::Start)
+        .xalign(0.0)
+        .visible(false)
+        .build();
+    crate::format::wrap_label(&open_notice);
 
     let held_invite_box = gtk::Box::new(gtk::Orientation::Vertical, 8);
     held_invite_box.set_margin_top(4);
@@ -1208,6 +1217,7 @@ fn create_journal_page(
     container.append(&detail_label);
     container.append(&check_button);
     container.append(&open_button);
+    container.append(&open_notice);
     container.append(&held_invite_box);
     container.append(&unknown_journals_box);
 
@@ -1632,6 +1642,8 @@ fn create_journal_page(
             open_button
                 .set_sensitive(c.browser_request.is_none() && c.held_invite_request.is_none());
             open_button.set_visible(journal_keys.action_open.is_some());
+            open_notice.set_text(c.browser_error.map_or("", |key| key.as_str()));
+            open_notice.set_visible(open_button.is_visible() && c.browser_error.is_some());
 
             let held_keys = map_held_invite(
                 &c.document,
@@ -1799,9 +1811,8 @@ fn create_journal_page(
             }
 
             let pairing_keys = map_pairing(&c.document, c.pairing_attempt_outcome.as_deref());
-            let notice = c.browser_error.or(pairing_keys.title);
-            pairing_notice.set_text(notice.map_or("", |key| key.as_str()));
-            pairing_notice.set_visible(notice.is_some());
+            pairing_notice.set_text(pairing_keys.title.map_or("", |key| key.as_str()));
+            pairing_notice.set_visible(pairing_keys.title.is_some());
             question.set_visible(pairing_keys.secondary_title.is_some());
             question_detail.set_visible(pairing_keys.secondary_detail.is_some());
             pairing_detail.set_text(pairing_keys.detail.map_or("", |key| key.as_str()));

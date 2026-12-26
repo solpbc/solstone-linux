@@ -63,8 +63,10 @@ for soname in libjpeg.so.8 libxml2.so.2 libmanette-0.2.so.0; do
         local_libs="$local_libs:$root/fallback/$soname"
     fi
 done
+# WebKit aborts when it can't start its sandbox helpers. Stop before that, so the
+# app opens the journal in the browser instead.
+[ -x /usr/bin/bwrap ] && [ -x /usr/bin/xdg-dbus-proxy ] || exit 1
 if [ "$mode" = check ]; then
-    [ -x /usr/bin/bwrap ] && [ -x /usr/bin/xdg-dbus-proxy ] || exit 1
     # ldd returns success for an unresolved indirect dependency on some glibc versions.
     linked=$(LD_LIBRARY_PATH="$local_libs" ldd "$root/bin/journal") || exit 1
     case "$linked" in *"not found"*) exit 1 ;; esac

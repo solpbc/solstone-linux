@@ -562,7 +562,9 @@ fn journal_launcher_disables_webkit_gst_gl_sink_in_portable_and_fixed_layouts() 
     fs::write(&launcher, &generated.stdout).unwrap();
     fs::set_permissions(&launcher, fs::Permissions::from_mode(0o755)).unwrap();
 
-    // 1) Portable layout ($root != /opt/solstone-webkit -> bwrap branch).
+    // 1) Portable layout ($root != /opt/solstone-webkit -> bwrap branch). It needs
+    // the host's own helpers, and refuses to start the viewer without them.
+    let host_has_helpers = Path::new("/usr/bin/xdg-dbus-proxy").exists();
     for ambient in [None, Some("0")] {
         let mut cmd = Command::new(&launcher);
         cmd.env("HOME", &home)
@@ -572,6 +574,12 @@ fn journal_launcher_disables_webkit_gst_gl_sink_in_portable_and_fixed_layouts() 
             cmd.env("WEBKIT_GST_DISABLE_GL_SINK", value);
         }
         let output = cmd.output().unwrap();
+        if !host_has_helpers {
+            assert_eq!(output.status.code(), Some(1), "{}", output_text(&output));
+            assert!(output.stdout.is_empty(), "{}", output_text(&output));
+            eprintln!("skipped the portable GL sink check: this host has no xdg-dbus-proxy");
+            continue;
+        }
         assert!(
             output.status.success(),
             "portable launcher failed (ambient={ambient:?}): {}",
@@ -592,7 +600,7 @@ fn journal_launcher_disables_webkit_gst_gl_sink_in_portable_and_fixed_layouts() 
     for entry in fs::read_dir("/usr/bin").unwrap() {
         let entry = entry.unwrap();
         let name = entry.file_name();
-        if name == "solstone-linux-journal" || name == "bwrap" {
+        if name == "solstone-linux-journal" || name == "bwrap" || name == "xdg-dbus-proxy" {
             continue;
         }
         symlink(
@@ -604,11 +612,17 @@ fn journal_launcher_disables_webkit_gst_gl_sink_in_portable_and_fixed_layouts() 
     let trap_bwrap = shadow.join("bwrap");
     fs::write(&trap_bwrap, b"#!/bin/sh\nexit 99\n").unwrap();
     fs::set_permissions(&trap_bwrap, fs::Permissions::from_mode(0o755)).unwrap();
+    let proxy = shadow.join("xdg-dbus-proxy");
+    fs::write(&proxy, b"#!/bin/sh\nexit 99\n").unwrap();
+    fs::set_permissions(&proxy, fs::Permissions::from_mode(0o755)).unwrap();
     let shadow_launcher = shadow.join("solstone-linux-journal");
     fs::write(&shadow_launcher, &generated.stdout).unwrap();
     fs::set_permissions(&shadow_launcher, fs::Permissions::from_mode(0o755)).unwrap();
 
-    for ambient in [None, Some("0")] {
+    for (ambient, has_proxy) in [(None, true), (Some("0"), true), (None, false)] {
+        if !has_proxy {
+            fs::remove_file(&proxy).unwrap();
+        }
         let mut cmd = Command::new("/usr/bin/bwrap");
         cmd.args([
             "--ro-bind",
@@ -644,6 +658,12 @@ fn journal_launcher_disables_webkit_gst_gl_sink_in_portable_and_fixed_layouts() 
             cmd.env("WEBKIT_GST_DISABLE_GL_SINK", value);
         }
         let output = cmd.output().unwrap();
+        if !has_proxy {
+            // WebKit would abort without it, so the viewer must not start.
+            assert_eq!(output.status.code(), Some(1), "{}", output_text(&output));
+            assert!(output.stdout.is_empty(), "{}", output_text(&output));
+            continue;
+        }
         assert!(
             output.status.success(),
             "fixed-layout launcher failed (ambient={ambient:?}): {}",

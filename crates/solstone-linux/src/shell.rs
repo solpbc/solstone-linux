@@ -585,7 +585,8 @@ pub(crate) fn start(runtime: &tokio::runtime::Runtime, inputs: ShellInputs) -> D
         commands: inputs.commands.tray_sender(),
         watcher: Some(watcher_tx),
     };
-    let (render_task, apply_task) = match runtime.block_on(tray.assume_sni_available(true).spawn())
+    let (render_task, apply_task) = match on_tray_thread(tray.assume_sni_available(true).spawn())
+        .unwrap_or_else(|error| Err(ksni::Error::Dbus(zbus::Error::InputOutput(error.into()))))
     {
         Ok(handle) => {
             let (models, model_receiver) = watch::channel(initial_model);
@@ -693,6 +694,31 @@ async fn run_tray_renderer(
             Ok(())
         })
         .await;
+}
+
+/// Run `start` and every task it leaves behind on one thread, for the life of the
+/// app. The menu library answers each request in a task of its own. A panel built on
+/// libdbusmenu asks for a menu's rows, then for the rows inside them, and shows an
+/// empty submenu if the second answer comes first. One thread runs tasks in the
+/// order they arrive. The app's shared worker threads run the newest first.
+fn on_tray_thread<T: Send + 'static>(
+    start: impl Future<Output = T> + Send + 'static,
+) -> std::io::Result<T> {
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?;
+    let (started, result) = std::sync::mpsc::sync_channel(1);
+    std::thread::Builder::new()
+        .name("tray".into())
+        .spawn(move || {
+            runtime.block_on(async move {
+                let _ = started.send(start.await);
+                std::future::pending::<()>().await;
+            });
+        })?;
+    result
+        .recv()
+        .map_err(|_| std::io::Error::other("the tray thread stopped"))
 }
 
 async fn run_tray_applier(
@@ -1207,6 +1233,28 @@ mod tests {
         commands.pause(clamp_pause(-1));
         assert_eq!(receiver.recv().unwrap(), TrayCommand::PauseIndefinite);
         assert_eq!(receiver.recv().unwrap(), TrayCommand::PauseIndefinite);
+    }
+
+    #[test]
+    fn tray_tasks_run_in_the_order_they_arrive() {
+        let order = on_tray_thread(async {
+            let (sender, mut order) = tokio::sync::mpsc::unbounded_channel();
+            // From inside a task, as the menu library's requests are: that is where
+            // the shared worker threads would run the newest first.
+            tokio::spawn(async move {
+                for request in 0..8 {
+                    let sender = sender.clone();
+                    tokio::spawn(async move { sender.send(request).unwrap() });
+                }
+            });
+            let mut seen = Vec::new();
+            while let Some(request) = order.recv().await {
+                seen.push(request);
+            }
+            seen
+        })
+        .unwrap();
+        assert_eq!(order, (0..8).collect::<Vec<_>>());
     }
 
     #[test]

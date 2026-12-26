@@ -634,17 +634,28 @@ fn handle_window_failure(stderr_str: &str, runtime_unavailable: bool) -> i32 {
     1
 }
 
-fn open_journal_in_scope(runner: &dyn Runner, target: &str) -> i32 {
-    let Some(program) = runner.which("gio") else {
-        return 1;
-    };
-    match runner.run(
-        &program,
-        &["open", "--", target],
-        Duration::from_secs(5),
-        &HashMap::new(),
-    ) {
-        Ok(output) if output.success => 0,
+fn open_journal_in_scope(
+    runner: &dyn Runner,
+    start: impl FnOnce(&str, &str) -> bool,
+    target: &str,
+) -> i32 {
+    // gio looks the browser up in a list that some desktops never write: Debian's
+    // KDE leaves out the package that does. It then refuses with the link unused.
+    if let Some(program) = runner.which("gio") {
+        match runner.run(
+            &program,
+            &["open", "--", target],
+            Duration::from_secs(5),
+            &HashMap::new(),
+        ) {
+            Ok(output) if output.success => return 0,
+            Ok(_) => {}
+            // It may already have handed over the one-time link.
+            Err(_) => return 1,
+        }
+    }
+    match runner.which("xdg-open") {
+        Some(program) if start(&program, target) => 0,
         _ => 1,
     }
 }
@@ -652,11 +663,16 @@ fn open_journal_in_scope(runner: &dyn Runner, target: &str) -> i32 {
 pub fn run() -> i32 {
     let arguments: Vec<_> = env::args_os().skip(1).collect();
     if arguments.len() == 2 && arguments[0] == "open-journal-in-scope" {
+        let started = std::time::Instant::now();
         return arguments[1].to_str().map_or(1, |target| {
             match crate::browser_launch::open_known_konqueror(target) {
                 Some(true) => 0,
                 Some(false) => 1,
-                None => open_journal_in_scope(&SystemRunner, target),
+                None => open_journal_in_scope(
+                    &SystemRunner,
+                    |program, target| crate::browser_launch::start_opener(program, target, started),
+                    target,
+                ),
             }
         });
     }
@@ -4935,12 +4951,17 @@ mod tests {
     }
 
     #[test]
-    fn browser_dispatch_checks_the_desktop_opener_exit_without_exposing_its_output() {
-        struct Opener(bool);
-        impl Runner for Opener {
+    fn browser_dispatch_tries_the_second_opener_only_when_the_first_refused() {
+        /// What `gio open` does; None is a computer without it.
+        struct Gio(Option<io::Result<bool>>, bool);
+        impl Runner for Gio {
             fn which(&self, name: &str) -> Option<String> {
-                assert_eq!(name, "gio");
-                Some("/usr/bin/gio".into())
+                let present = match name {
+                    "gio" => self.0.is_some(),
+                    "xdg-open" => self.1,
+                    other => panic!("unexpected opener {other}"),
+                };
+                present.then(|| format!("/usr/bin/{name}"))
             }
             fn run(
                 &self,
@@ -4951,20 +4972,39 @@ mod tests {
             ) -> io::Result<Output> {
                 assert_eq!(args, ["open", "--", "https://journal.example/owner"]);
                 assert_eq!(timeout, Duration::from_secs(5));
-                Ok(Output {
-                    success: self.0,
-                    stdout: "private opener diagnostics".into(),
-                })
+                match self.0.as_ref().unwrap() {
+                    Ok(success) => Ok(Output {
+                        success: *success,
+                        stdout: "private opener diagnostics".into(),
+                    }),
+                    Err(error) => Err(error.kind().into()),
+                }
             }
         }
-        assert_eq!(
-            open_journal_in_scope(&Opener(false), "https://journal.example/owner"),
-            1
-        );
-        assert_eq!(
-            open_journal_in_scope(&Opener(true), "https://journal.example/owner"),
-            0
-        );
+        let timed_out = || Some(Err(io::ErrorKind::TimedOut.into()));
+        for (gio, has_xdg_open, xdg_opens, asked, exit) in [
+            (Some(Ok(true)), true, true, false, 0),
+            (Some(Ok(false)), true, true, true, 0),
+            (Some(Ok(false)), true, false, true, 1),
+            (Some(Ok(false)), false, true, false, 1),
+            // The link works once, and gio may have passed it on before it hung.
+            (timed_out(), true, true, false, 1),
+            (None, true, true, true, 0),
+            (None, false, true, false, 1),
+        ] {
+            let mut started = false;
+            let got = open_journal_in_scope(
+                &Gio(gio, has_xdg_open),
+                |program, target| {
+                    assert_eq!(program, "/usr/bin/xdg-open");
+                    assert_eq!(target, "https://journal.example/owner");
+                    started = true;
+                    xdg_opens
+                },
+                "https://journal.example/owner",
+            );
+            assert_eq!((started, got), (asked, exit));
+        }
     }
 
     #[test]

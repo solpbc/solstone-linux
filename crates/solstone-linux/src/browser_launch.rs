@@ -3,7 +3,11 @@
 
 //! Repair Konqueror's URL-less menu launcher without changing the owner's default.
 
-use std::path::Path;
+use std::{
+    path::Path,
+    process::{Command, Stdio},
+    time::{Duration, Instant},
+};
 
 use gio::prelude::*;
 
@@ -49,9 +53,50 @@ pub(crate) fn open_known_konqueror(target: &str) -> Option<bool> {
     )
 }
 
+/// Start `xdg-open`. On some desktops it stays running as the browser, so it is
+/// left alone, and only an early failure counts as one. `helper_started` is when
+/// this helper began. Its caller allows five seconds, starting it included.
+pub(crate) fn start_opener(program: &str, target: &str, helper_started: Instant) -> bool {
+    const SETTLED: Duration = Duration::from_secs(3);
+    let Ok(mut opener) = Command::new(program)
+        .arg(target)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+    else {
+        return false;
+    };
+    loop {
+        match opener.try_wait() {
+            Ok(Some(status)) => return status.success(),
+            Ok(None) if helper_started.elapsed() >= SETTLED => return true,
+            Ok(None) => std::thread::sleep(Duration::from_millis(20)),
+            Err(_) => return false,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "full-tests")]
+    #[test]
+    fn an_opener_fails_only_when_it_exits_with_an_error() {
+        let now = Instant::now();
+        assert!(start_opener("/usr/bin/true", "http://127.0.0.1/", now));
+        assert!(!start_opener("/usr/bin/false", "http://127.0.0.1/", now));
+        assert!(!start_opener(
+            "/nonexistent/opener",
+            "http://127.0.0.1/",
+            now
+        ));
+        // Still running when the time is up: it is the browser. `sleep` takes the target.
+        let almost_up = now.checked_sub(Duration::from_millis(2900)).unwrap();
+        assert!(start_opener("/usr/bin/sleep", "2", almost_up));
+        assert!(almost_up.elapsed() < Duration::from_secs(4));
+    }
 
     #[test]
     fn only_the_packaged_url_less_entry_is_repaired() {

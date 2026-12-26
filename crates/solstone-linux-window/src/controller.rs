@@ -535,6 +535,13 @@ impl Controller {
 
     fn set_document(&mut self, model: ControlModel) {
         self.document = model;
+        // An old failure must not come back when this computer is paired again.
+        if self.document.view != SessionView::Unknown
+            && (self.document.durable != "confirmed"
+                || crate::copy_map::let_go(&self.document.health))
+        {
+            self.browser_error = None;
+        }
         self.prune_non_confirmed_root_open();
     }
 
@@ -595,8 +602,12 @@ impl Controller {
             None => self.pending_journal_link.current().is_none(),
         };
         if applies {
-            // Where the journal said no, the browser isn't to blame. The page says what to do.
-            self.browser_error = error.filter(|_| !crate::copy_map::let_go(&self.document.health));
+            // Where the journal said no or didn't answer, the browser isn't to blame.
+            // The page or the invite card says what to do.
+            self.browser_error = error.filter(|_| {
+                !crate::copy_map::let_go(&self.document.health)
+                    && self.document.held_social_join.as_deref() != Some("unreachable")
+            });
         }
     }
 
@@ -1651,6 +1662,34 @@ mod journal_link_tests {
         );
         assert_eq!(c.browser_error, Some(CopyKey::BrowserOpenFailed));
         assert_eq!(c.held_invite_feedback, None);
+
+        // The open button's own failure shows, unless no browser was tried because the
+        // journal didn't answer: the invite card says that.
+        for (held, shown) in [
+            (None, Some(CopyKey::BrowserOpenFailed)),
+            (Some("unreachable"), None),
+        ] {
+            let open_id = c.alloc_id();
+            c.browser_request = Some(super::InFlight {
+                id: open_id,
+                bus_owner: ":1.1".into(),
+                payload: (),
+            });
+            c.apply_open_journal_reply(open_id, ":1.1", None, Ok(doc(Some("unavailable"), held)));
+            assert_eq!(c.browser_error, shown);
+        }
+
+        // It stays while the button does, and goes when this computer is no longer paired.
+        c.browser_error = Some(CopyKey::BrowserOpenFailed);
+        let mut failing = c.document.clone();
+        failing.view = SessionView::ConfirmedUnavailable;
+        c.set_document(failing);
+        assert_eq!(c.browser_error, Some(CopyKey::BrowserOpenFailed));
+        let mut unpaired = c.document.clone();
+        unpaired.durable = "unpaired".into();
+        unpaired.view = SessionView::Unpaired;
+        c.set_document(unpaired);
+        assert_eq!(c.browser_error, None);
     }
 
     #[test]
