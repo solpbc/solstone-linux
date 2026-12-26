@@ -956,7 +956,9 @@ impl PhotoFolderState {
                 });
             // Its name may be there with another file under it.
             if found.is_empty()
-                && here.is_none_or(|file| file.lasting_id.is_some())
+                && here.is_none_or(|file| {
+                    file.lasting_id.is_some() || Some(file.size_bytes) != entry.size_bytes
+                })
                 && let Some(size) = entry.size_bytes
             {
                 let has_no_id = entry.lasting_id.is_none() && entry.inode.is_none();
@@ -3089,6 +3091,13 @@ mod tests {
         let later = look(&[("c.jpg", 0), ("b.jpg", 0), ("big.jpg", 0)]);
         state.follow_held_out(&later, None);
         assert!(!state.is_pre_opt_in_excluded("big.jpg"));
+
+        // Another size at its name means that it has moved, so both are held out.
+        let mut state = opted_in(&[("a.jpg", 0)]);
+        let mut moved = look(&[("a.jpg", 0), ("b.jpg", 0), ("big.jpg", 0)]);
+        moved[0].size_bytes = 30;
+        state.follow_held_out(&moved, Some(&dirs));
+        assert_eq!(held(&state), ["a.jpg", "b.jpg"]);
 
         // One known only by name never frees that name for another file.
         let mut state = PhotoFolderState::default();
