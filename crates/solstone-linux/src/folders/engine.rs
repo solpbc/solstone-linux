@@ -50,7 +50,6 @@ use super::local::{self, FileCheck, StagedRead};
 use super::metadata::{
     collect_metadata, collect_metadata_without_xattrs, extension_lower, system_time_ms,
 };
-use super::note_diff::net_line_diff;
 use super::types::{
     ActivityVerb, BackfillEstimate, DeliveryMode, EstimateItem, FacetOption, FileKind,
     FolderAttention, FolderKinds, FolderMode, FolderSummary, FoldersDocument, MountHoldReason,
@@ -137,7 +136,7 @@ pub struct PendingEvent {
     pub metadata: PlatformMetadata,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub content_hash: Option<String>,
-    /// Note text or net diff payload when `kind == FileKind::Note` and `delivery == DeliveryMode::Content`.
+    /// Note text when `kind == FileKind::Note` and `delivery == DeliveryMode::Content`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note_payload: Option<String>,
     #[serde(default)]
@@ -181,7 +180,7 @@ pub struct TrackedFile {
     pub excluded_before_span: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_sent_hash: Option<String>,
-    /// Baseline note text last sent/acknowledged for computing net window diffs.
+    /// Baseline note text last sent/acknowledged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_note_text: Option<String>,
     /// The time of the last note change the journal acknowledged. It ignores a
@@ -6222,7 +6221,7 @@ fn queue_note_change(
     let baseline = tracked.and_then(|t| t.last_note_text.as_deref());
     let undone = baseline
         .zip(change.text.as_deref())
-        .is_some_and(|(before, after)| net_line_diff(before, after).is_none());
+        .is_some_and(|(before, after)| before.lines().eq(after.lines()));
     let verb = if baseline.is_some() || change.text.is_none() {
         ActivityVerb::Edited
     } else {
@@ -7900,6 +7899,48 @@ mod tests {
             [
                 sent("renamed", "final.pdf -> sent.pdf", None),
                 sent("revised", "sent.pdf", None)
+            ]
+        );
+    }
+
+    #[test]
+    fn note_edits_compare_lines_and_keep_the_full_text() {
+        for (before, after, changed) in [
+            ("", "\n", true),
+            ("a", "", true),
+            ("a", "a\n", false),
+            ("a\n", "a\n\n", true),
+            ("a\nb\n", "a\r\nb\r\n", false),
+            ("a\n", "a\r", true),
+            ("café\n", "cafe\u{301}\r\n", true),
+            (&"x\n".repeat(501), &"y\n".repeat(501), true),
+        ] {
+            let mut f = NoteFolder::new(before);
+            f.save("a.md", after);
+            if changed {
+                assert_eq!(f.take(), [sent("edited", "a.md", Some(after))]);
+            } else {
+                assert_eq!(f.take(), []);
+            }
+        }
+    }
+
+    #[test]
+    fn only_an_undo_in_the_same_window_can_drop_the_restored_lines() {
+        let mut f = NoteFolder::new("A\n");
+        f.save("a.md", "B\n");
+        f.save("a.md", "A\r\n");
+        assert_eq!(f.take(), []);
+
+        f.save("a.md", "B\n");
+        f.next_window();
+        f.save("a.md", "A\r\n");
+        f.reopen();
+        assert_eq!(
+            f.take(),
+            [
+                sent("edited", "a.md", Some("B\n")),
+                sent("edited", "a.md", Some("A\r\n"))
             ]
         );
     }

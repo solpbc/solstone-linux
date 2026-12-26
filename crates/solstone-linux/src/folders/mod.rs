@@ -10,7 +10,6 @@ pub mod classify;
 pub mod engine;
 pub(crate) mod local;
 pub mod metadata;
-pub mod note_diff;
 pub mod types;
 pub mod wire;
 
