@@ -12,6 +12,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ### Fixed
 
+- if the app couldn't reach your journal right away when you chose "import once" for Claude Code or Codex, the last reply in a session could be missing.
 - if you turned screen, audio or terminal on while the solstone app was still starting, then turned it off, it could come back on by itself. now it stays off.
 - if a file's name has characters that can't be read as text, choosing it could add a different file with a similar name, or nothing. now the app adds the file you chose.
 - when you set up a folder again, you no longer see the message that nothing comes in until you confirm. files you already approved can still reach your journal.

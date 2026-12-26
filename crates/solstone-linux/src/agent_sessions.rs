@@ -143,10 +143,11 @@ trait Dispatcher: Send + Sync + 'static {
         &'a self,
         dir: &'a Path,
         pairing: &'a str,
+        mode: &'static str,
     ) -> BoxFuture<'a, Option<(serde_json::Value, StateStamps, StateStamps)>> {
         Box::pin(async move {
             let before = state_json_stamps(dir);
-            let value = self.call(dir, "scan", "", pairing).await?;
+            let value = self.call(dir, "scan", mode, pairing).await?;
             let after = state_json_stamps(dir);
             Some((value, before, after))
         })
@@ -193,13 +194,14 @@ impl Dispatcher for RealDispatcher {
         &'a self,
         dir: &'a Path,
         pairing: &'a str,
+        mode: &'static str,
     ) -> BoxFuture<'a, Option<(serde_json::Value, StateStamps, StateStamps)>> {
         let dir = dir.to_owned();
         let pairing = pairing.to_owned();
         Box::pin(async move {
             tokio::task::spawn_blocking(move || {
                 let before = state_json_stamps(&dir);
-                let value = dispatch(&dir, "scan", "", &pairing).ok()?;
+                let value = dispatch(&dir, "scan", mode, &pairing).ok()?;
                 let after = state_json_stamps(&dir);
                 Some((value, before, after))
             })
@@ -340,28 +342,6 @@ async fn control_with<D: Dispatcher>(
     String::new()
 }
 
-/// Turns last replies on or off by what the journal listed. Only a list the
-/// journal returned decides.
-async fn settle_with<D: Dispatcher, E>(
-    dispatcher: &D,
-    dir: &Path,
-    listed: &Result<Vec<String>, E>,
-    status: &serde_json::Value,
-    finals_settled: bool,
-    pairing: &str,
-) -> Option<()> {
-    let Ok(listed) = listed else {
-        return Some(());
-    };
-    let takes = listed.iter().any(|c| c == FINALS_CAPABILITY);
-    if takes && !finals_settled {
-        dispatcher.call(dir, "finals", "", pairing).await?;
-    } else if !takes && status["finals"] == true {
-        dispatcher.call(dir, "finals", "", "").await?;
-    }
-    Some(())
-}
-
 #[derive(Debug, PartialEq, Eq)]
 enum CycleOutcome {
     Parked { stamps: StateStamps },
@@ -389,37 +369,18 @@ async fn cycle_with<B: SessionBackend, D: Dispatcher>(
         *asked_finals = None;
     }
 
-    // Settle last replies before reading, so that a one-time import that
-    // finishes in one pass is read with them. Asked again only after the
-    // journal last answered or last replies were last on a while ago.
     let mut fetched = None;
     if asked_finals.is_none_or(|at| at.elapsed() >= FINALS_RETRY) {
         let Some(before) = dispatcher.call(dir, "status", "", "").await else {
             return CycleOutcome::BackedOff;
         };
-        let any_on = ["claude_code", "codex"]
-            .iter()
-            .any(|a| before[a]["enabled"] == true || before[a]["busy"] == true);
-        // On a re-pair (`pairing_changed`), treat pre-scan `finals` as unsettled
-        // even if the previous journal left `before["finals"] == true`, so a
-        // v2 -> v2 journal switch re-checks FINALS_CAPABILITY for the new journal.
-        let finals_settled = !pairing_changed && before["finals"] == true;
-        if any_on && !finals_settled {
+        if solstone_agent_sessions::needs_scan_answer(&before, pairing_changed) {
             if !backend.association_is_current(&assoc) {
                 return CycleOutcome::BackedOff;
             }
             let Some(listed) = backend.system_capabilities(&assoc).await else {
                 return CycleOutcome::BackedOff;
             };
-            if !backend.association_is_current(&assoc) {
-                return CycleOutcome::BackedOff;
-            }
-            if settle_with(dispatcher, dir, &listed, &before, finals_settled, &pairing)
-                .await
-                .is_none()
-            {
-                return CycleOutcome::BackedOff;
-            }
             if listed.is_ok() {
                 *asked_finals = Some(tokio::time::Instant::now());
             }
@@ -431,8 +392,9 @@ async fn cycle_with<B: SessionBackend, D: Dispatcher>(
         return CycleOutcome::BackedOff;
     }
 
+    let mode = solstone_agent_sessions::scan_mode(fetched.as_ref().and_then(|r| r.as_deref().ok()));
     let Some((status, stamps_before_scan, stamps_after_scan)) =
-        dispatcher.scan_with_stamps(dir, &pairing).await
+        dispatcher.scan_with_stamps(dir, &pairing, mode).await
     else {
         return CycleOutcome::BackedOff;
     };
@@ -440,7 +402,10 @@ async fn cycle_with<B: SessionBackend, D: Dispatcher>(
         return CycleOutcome::BackedOff;
     }
     *synced_pairing = Some(pairing.clone());
-    if status["finals"] == true {
+    if status["once"] == true {
+        // A request arriving between status and scan also needs a fresh answer.
+        *asked_finals = None;
+    } else if status["finals"] == true {
         *asked_finals = Some(tokio::time::Instant::now());
     }
 
@@ -500,19 +465,16 @@ async fn cycle_with<B: SessionBackend, D: Dispatcher>(
     if !backend.association_is_current(&assoc) {
         return CycleOutcome::BackedOff;
     }
-    let post_scan_finals_settled = status["finals"] == true;
-    if settle_with(
-        dispatcher,
-        dir,
-        &fetched,
-        &status,
-        post_scan_finals_settled,
-        &pairing,
-    )
-    .await
-    .is_none()
-    {
-        return CycleOutcome::BackedOff;
+    if let Ok(listed) = &fetched {
+        let takes = listed.iter().any(|c| c == FINALS_CAPABILITY);
+        if takes != (status["finals"] == true)
+            && dispatcher
+                .call(dir, "finals", "", if takes { &pairing } else { "" })
+                .await
+                .is_none()
+        {
+            return CycleOutcome::BackedOff;
+        }
     }
     let listed = fetched.unwrap_or_default();
     if !listed.iter().any(|c| c == CAPABILITY) {
@@ -948,6 +910,7 @@ mod tests {
     struct ScriptedAgentState {
         enabled: bool,
         busy: bool,
+        once: bool,
         error: bool,
         pending: u64,
         finals: bool,
@@ -968,6 +931,7 @@ mod tests {
             json!({
                 "terminal_available": false,
                 "finals": self.finals,
+                "once": self.once || self.busy,
                 "claude_code": {
                     "detected": true,
                     "enabled": self.enabled,
@@ -1049,6 +1013,9 @@ mod tests {
                     let mut st = self.state.lock().unwrap();
                     st.calls.push((op.clone(), source.clone(), token.clone()));
                     if op == "scan" {
+                        if !source.is_empty() {
+                            st.finals = source == FINALS_CAPABILITY;
+                        }
                         st.scan_count += 1;
                         if !token.is_empty() && st.pairing.as_deref() != Some(token.as_str()) {
                             st.pairing = Some(token.clone());
@@ -1135,12 +1102,13 @@ mod tests {
             &'a self,
             dir: &'a Path,
             pairing: &'a str,
+            mode: &'static str,
         ) -> BoxFuture<'a, Option<(serde_json::Value, StateStamps, StateStamps)>> {
             let dir = dir.to_owned();
             let pairing = pairing.to_owned();
             Box::pin(async move {
                 let before = state_json_stamps(&dir);
-                let value = self.call(&dir, "scan", "", &pairing).await?;
+                let value = self.call(&dir, "scan", mode, &pairing).await?;
                 let mode = self.state.lock().unwrap().concurrent_write.take();
                 if let Some(mode) = mode {
                     let mut st = self.state.lock().unwrap();
@@ -1187,6 +1155,45 @@ mod tests {
         }
     }
 
+    #[tokio::test(start_paused = true)]
+    async fn errored_once_retries_even_with_a_previous_finals_marker() {
+        let temp = tempfile::tempdir().unwrap();
+        let backend = FakeBackend::new(Some("new"), vec![]);
+        let dispatcher = ScriptedDispatcher::new(ScriptedAgentState {
+            once: true,
+            error: true,
+            finals: true,
+            ..Default::default()
+        });
+        let (_tx, paused) = watch::channel(snapshot(false));
+        let wake = WakeSignal::default();
+        let mut asked = None;
+        let mut synced = Some("old".to_owned());
+        for (caps, expected) in [
+            (Err(()), ""),
+            (Ok(vec![CAPABILITY]), CAPABILITY),
+            (Ok(vec![CAPABILITY, FINALS_CAPABILITY]), FINALS_CAPABILITY),
+        ] {
+            backend.set_capabilities(caps);
+            let outcome = cycle_with(
+                temp.path(),
+                backend.as_ref(),
+                dispatcher.as_ref(),
+                &paused,
+                &wake,
+                wake.generation(),
+                &mut asked,
+                &mut synced,
+            )
+            .await;
+            assert!(!matches!(outcome, CycleOutcome::Parked { .. }));
+            let calls = dispatcher.calls();
+            let scan = calls.iter().rev().find(|(op, _, _)| op == "scan").unwrap();
+            assert_eq!(scan.1, expected);
+            assert_eq!(scan.2, "new");
+        }
+        assert_eq!(backend.capability_calls(), 3);
+    }
     #[tokio::test(start_paused = true)]
     async fn idle_paired_syncs_once_then_parks_and_unpaired_or_paused_do_zero_dispatches() {
         let temp = tempfile::tempdir().unwrap();
@@ -1279,7 +1286,7 @@ mod tests {
         let _ = control_with(dispatcher.as_ref(), dir.clone(), "", "status", &wake).await;
         settle_tasks().await;
         assert_eq!(dispatcher.count_op("scan"), 2);
-        assert!(dispatcher.count_op("finals") >= 1);
+        assert!(dispatcher.state.lock().unwrap().finals);
         task.abort();
 
         // Path B: fresh parked daemon; CLI edits state.json WITHOUT any D-Bus poke;
@@ -1304,7 +1311,7 @@ mod tests {
         tokio::time::advance(PARK_FALLBACK_INTERVAL).await;
         settle_tasks().await;
         assert_eq!(dispatcher_b.count_op("scan"), 2);
-        assert!(dispatcher_b.count_op("finals") >= 1);
+        assert!(dispatcher_b.state.lock().unwrap().finals);
 
         task_b.abort();
     }
@@ -1534,7 +1541,7 @@ mod tests {
 
         // Upgrade journal to v2 well within FINALS_RETRY (600 s), queue a delivery, and
         // invoke control("once"): must reset asked_finals, re-query system_capabilities,
-        // settle "finals" strictly BEFORE "scan", and drain pending.
+        // pass finals support to the first scan, and drain pending.
         backend.set_capabilities(Ok(vec![CAPABILITY, FINALS_CAPABILITY]));
         dispatcher.state.lock().unwrap().deliveries.push(Delivery {
             source: "claude_code".into(),
@@ -1560,20 +1567,11 @@ mod tests {
         assert_eq!(backend.uploaded_count(), 1);
         let calls = dispatcher.calls();
         let once_idx = calls.iter().position(|(op, _, _)| op == "once").unwrap();
-        let finals_idx = calls[once_idx..]
+        let (_, mode, _) = calls[once_idx..]
             .iter()
-            .position(|(op, _, _)| op == "finals")
-            .expect("finals settled after once")
-            + once_idx;
-        let scan_after_once = calls[once_idx..]
-            .iter()
-            .position(|(op, _, _)| op == "scan")
-            .expect("scan ran after once")
-            + once_idx;
-        assert!(
-            finals_idx < scan_after_once,
-            "FINALS_CAPABILITY must settle before scan on once wake: {calls:?}"
-        );
+            .find(|(op, _, _)| op == "scan")
+            .unwrap();
+        assert_eq!(mode, FINALS_CAPABILITY);
         // Drain pass does NOT park directly: 5 s later one clean post-drain verification pass runs,
         // then parks with zero further scans.
         let scans_after_drain = dispatcher.state.lock().unwrap().scan_count;
@@ -1787,14 +1785,16 @@ mod tests {
             &'a self,
             dir: &'a Path,
             pairing: &'a str,
+            mode: &'static str,
         ) -> BoxFuture<'a, Option<(serde_json::Value, StateStamps, StateStamps)>> {
             let pairing_owned = pairing.to_owned();
             Box::pin(async move {
-                let res = RealDispatcher.scan_with_stamps(dir, pairing).await;
-                self.calls
-                    .lock()
-                    .unwrap()
-                    .push(("scan".to_owned(), String::new(), pairing_owned));
+                let res = RealDispatcher.scan_with_stamps(dir, pairing, mode).await;
+                self.calls.lock().unwrap().push((
+                    "scan".to_owned(),
+                    mode.to_owned(),
+                    pairing_owned,
+                ));
                 res
             })
         }
@@ -1939,10 +1939,9 @@ mod tests {
         let _ = control(state_a.clone(), "", "status", &wake_a).await;
         for _ in 0..100 {
             if dispatcher_a.count_op("scan") >= 3
-                && dispatcher_a
-                    .calls()
-                    .iter()
-                    .any(|(op, _, tok)| op == "finals" && tok == &pair2)
+                && dispatcher_a.calls().iter().any(|(op, mode, tok)| {
+                    op == "scan" && mode == FINALS_CAPABILITY && tok == &pair2
+                })
             {
                 break;
             }
@@ -1994,14 +1993,24 @@ mod tests {
                 dispatch(&dir_l, "on", "claude_code", "").unwrap();
                 tokio::time::advance(PARK_FALLBACK_INTERVAL).await;
                 for _ in 0..100 {
-                    if dispatcher_l.count_op("scan") >= 2 && dispatcher_l.count_op("finals") >= 1 {
+                    if dispatcher_l.count_op("scan") >= 2
+                        && dispatcher_l
+                            .calls()
+                            .iter()
+                            .any(|(op, mode, _)| op == "scan" && mode == FINALS_CAPABILITY)
+                    {
                         break;
                     }
                     tokio::task::yield_now().await;
                     std::thread::sleep(Duration::from_millis(5));
                 }
                 assert!(dispatcher_l.count_op("scan") >= 2);
-                assert!(dispatcher_l.count_op("finals") >= 1);
+                assert!(
+                    dispatcher_l
+                        .calls()
+                        .iter()
+                        .any(|(op, mode, _)| op == "scan" && mode == FINALS_CAPABILITY)
+                );
                 task_l.abort();
             });
         })
@@ -2038,11 +2047,7 @@ mod tests {
             if dispatcher_c
                 .calls()
                 .iter()
-                .any(|(op, _, tok)| op == "finals" && tok == &pair1)
-                && dispatcher_c
-                    .calls()
-                    .iter()
-                    .any(|(op, _, tok)| op == "scan" && tok == &pair1)
+                .any(|(op, mode, tok)| op == "scan" && mode == FINALS_CAPABILITY && tok == &pair1)
             {
                 break;
             }
@@ -2063,11 +2068,7 @@ mod tests {
             if dispatcher_c
                 .calls()
                 .iter()
-                .any(|(op, _, tok)| op == "finals" && tok == &pair2)
-                && dispatcher_c
-                    .calls()
-                    .iter()
-                    .any(|(op, _, tok)| op == "scan" && tok == &pair2)
+                .any(|(op, mode, tok)| op == "scan" && mode == FINALS_CAPABILITY && tok == &pair2)
             {
                 break;
             }
@@ -2081,18 +2082,11 @@ mod tests {
             "v2 -> v2 re-pair must re-check FINALS_CAPABILITY on peer2"
         );
         let calls_c = dispatcher_c.calls();
-        let finals_pair2 = calls_c
+        let (_, mode, _) = calls_c
             .iter()
-            .position(|(op, _, tok)| op == "finals" && tok == &pair2)
-            .expect("finals settled for pair2");
-        let scan_pair2 = calls_c
-            .iter()
-            .position(|(op, _, tok)| op == "scan" && tok == &pair2)
-            .expect("scan ran for pair2");
-        assert!(
-            finals_pair2 < scan_pair2,
-            "v2 -> v2 re-pair must settle finals(pair2) before scan(pair2): {calls_c:?}"
-        );
+            .find(|(op, _, tok)| op == "scan" && tok == &pair2)
+            .unwrap();
+        assert_eq!(mode, FINALS_CAPABILITY);
         task_c.abort();
     }
 }
