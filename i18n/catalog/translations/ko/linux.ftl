@@ -1954,7 +1954,7 @@ linux.local.doorhaveone = 이미 있습니다
 
 linux.local.doorhaveonesub = 내 저널에서 받은 페어링 링크를 붙여넣으세요
 
-linux.metadata.autostartcomment = solstone 앱은 공유한 것을 받으며, 그 모두가 내 저널에 들어갑니다
+linux.metadata.autostartcomment = solstone 앱은 이 앱에 공유한 것을 받으며, 그 모두가 내 저널에 들어갑니다
 
 linux.metadata.autostartname = solstone 앱
 
@@ -2458,13 +2458,13 @@ linux.synchealth.ifyourecentlyresetjournal = 최근에 내 저널을 초기화�
 
 linux.synchealth.thisislesscertainthan = 직접 연결보다 확실성이 낮습니다.
 
-linux.technical.heldnote = 이 컴퓨터에 보관 중인 항목은 전달하거나 완료하지 못한 것입니다. 거부된 항목은 앱이 스스로 다시 시도합니다. 보관하고 싶지 않은 항목만 여기에서 제거하세요.
+linux.technical.heldnote = 이 컴퓨터에 보관 중인 항목은 전달하거나 완료하지 못한 것입니다. 거부된 항목은 앱이 스스로 다시 시도합니다. 보관하고 싶지 않은 항목만 여기에서 삭제하세요.
 
 linux.technical.removeconfirm = 보관 중인 이 항목을 이 컴퓨터에서 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.
 
-linux.technical.removefailed = 지금은 이 항목을 제거하지 못했습니다. 잠시 후에 다시 시도하세요.
+linux.technical.removefailed = 지금은 이 항목을 삭제하지 못했습니다. 잠시 후에 다시 시도하세요.
 
-linux.technical.removing = 제거하는 중…
+linux.technical.removing = 삭제하는 중…
 
 linux.terminal.control.bringold = 대기 중인 것을 옮기는 중
 
@@ -2492,7 +2492,7 @@ linux.terminal.control.morethanoneoldpairing = { $ws1 }이전 페어링이 둘 �
 
 linux.terminal.control.moving = solstone for tmux를 이 앱으로 옮기는 중입니다.
 
-linux.terminal.control.movingsolstonetmuxneedsok = solstone for { $literal1 }를 이 앱으로 옮기려면 확인이 필요합니다. 터미널에서 이 명령을 실행하거나, `terminal adopt-{ $literal1 }` 명령에 --yes 옵션을 추가하세요.
+linux.terminal.control.movingsolstonetmuxneedsok = solstone for { $literal1 }를 이 앱으로 옮기려면 승인이 필요합니다. 터미널에서 이 명령을 실행하거나, `terminal adopt-{ $literal1 }` 명령에 --yes 옵션을 추가하세요.
 
 linux.terminal.control.movingsolstonetmuxphase = { $ws1 }solstone for { $literal2 }를 이 앱으로 옮기는 중: { $phase }
 
@@ -2748,7 +2748,7 @@ linux.window.everythinginyourjournal = 모든 것이 내 저널에 있습니다
 
 linux.window.files = 파일
 
-linux.window.foregroundtitleurlidle = { $route }; 포그라운드: { $foreground }; 제목: { $title }; URL: { $url }; 활동 없음: { $idle }
+linux.window.foregroundtitleurlidle = { $route }; 포그라운드: { $foreground }; 제목: { $title }; URL: { $url }; 유휴: { $idle }
 
 linux.window.goesalongwithit = 함께 받는 항목
 
@@ -2804,9 +2804,9 @@ linux.window.screenaudiostillon = 오디오는 여전히 켜져 있습니다.
 
 linux.window.screenbreath = solstone 앱은 화면에 있는 것을 받아 내 저널에 넣습니다. 아래에서 끄지 않으면 데스크톱 활동도 화면과 함께 시작됩니다.
 
-linux.window.screenloginunavailable = 어느 세션이 앞에 있는지 확인할 수 없습니다.
+linux.window.screenloginunavailable = 어느 세션이 맨 앞에 있는지 확인할 수 없습니다.
 
-linux.window.screenloginunavailabledetail = 어느 세션이 앞에 있는지 확인할 수 없습니다. { $literal1 } 서비스가 실행 중인지 확인한 다음 다시 시도를 선택하세요.
+linux.window.screenloginunavailabledetail = 어느 세션이 맨 앞에 있는지 확인할 수 없습니다. { $literal1 } 서비스가 실행 중인지 확인한 다음 다시 시도를 선택하세요.
 
 linux.window.screenmissingelements = 화면 수신을 시작할 수 없습니다. { $literal1 }에 없는 요소: { $elements }. 패키지 관리자로 { $literal1 }의 { $literal2 }, good 및 base 플러그인을 설치한 다음 다시 시도를 선택하세요.
 
