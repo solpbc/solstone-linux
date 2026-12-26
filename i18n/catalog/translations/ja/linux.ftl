@@ -58,7 +58,7 @@ linux.addmore.choosefilesdesc = PDF、音声、画像、またはアプリのエ
 
 linux.addmore.devicesunavailable = 現在、これらのソースを使っているほかのデバイスを読み込めません。
 
-linux.addmore.empty = "{ $query }"に一致するものはありません。
+linux.addmore.empty = 「{ $query }」に一致するものはありません。
 
 linux.addmore.guide = ガイド
 
@@ -124,7 +124,7 @@ linux.agents.checking = セッションを確認しています…
 
 linux.agents.checkingdetail = { $agent }のセッションを確認しています…
 
-linux.agents.choicehelper = "オンのままにする"では、既存の履歴がジャーナルに入り、新しいセッションのためにソースはオンのままになります。"1回だけインポート"では、既存の履歴を1回取り込み、ソースはオフのままです。
+linux.agents.choicehelper = 「オンのままにする」では、既存の履歴がジャーナルに入り、新しいセッションのためにソースはオンのままになります。「1回だけインポート」では、既存の履歴を1回取り込み、ソースはオフのままです。
 
 linux.agents.claudecodebreath = solstoneアプリは、Claude Codeで入力した内容をその前の返答と一緒に受け取り、セッションで30分間やり取りがないと、そのセッションの最後の返答も受け取ります。そのすべてがジャーナルに入ります。ツールの出力と、非対話型またはSDKのセッションは含めません。Claude Codeに残っている会話履歴より古いプロンプトは、返答なしで届きます。
 
@@ -340,7 +340,7 @@ linux.copy.d10 = スクリーンショットツールの中には、指示した
 
 linux.copy.d15 = これについて詳しく
 
-linux.copy.d8 = このコンピューターに"スクリーンショット"フォルダが見つかりませんでした。スクリーンショットの保存先のフォルダを選択してください。
+linux.copy.d8 = このコンピューターに「スクリーンショット」フォルダが見つかりませんでした。スクリーンショットの保存先のフォルダを選択してください。
 
 linux.copy.d8pickertitle = スクリーンショットの保存先のフォルダを選択
 
@@ -502,13 +502,13 @@ linux.copy.notyet = まだありません
 
 linux.copy.obsidian = { $literal1 }
 
-linux.copy.obsidianwarning = ジャーナルには、別のデバイスの"{ $vault }"という名前の保管庫（Vault）がすでにあります。続けると、両方のデバイスの変更がジャーナルに入ります。
+linux.copy.obsidianwarning = ジャーナルには、別のデバイスの「{ $vault }」という名前の保管庫（Vault）がすでにあります。続けると、両方のデバイスの変更がジャーナルに入ります。
 
-linux.copy.obsidianwarningdate = ジャーナルには、別のデバイスの"{ $vault }"という名前の保管庫（Vault）がすでにあり、最終更新は{ $date }です。続けると、両方のデバイスの変更がジャーナルに入ります。
+linux.copy.obsidianwarningdate = ジャーナルには、別のデバイスの「{ $vault }」という名前の保管庫（Vault）がすでにあり、最終更新は{ $date }です。続けると、両方のデバイスの変更がジャーナルに入ります。
 
-linux.copy.obsidianwarningdevice = ジャーナルには、{ $device }の"{ $vault }"という名前の保管庫（Vault）がすでにあります。続けると、両方のデバイスの変更がジャーナルに入ります。
+linux.copy.obsidianwarningdevice = ジャーナルには、{ $device }の「{ $vault }」という名前の保管庫（Vault）がすでにあります。続けると、両方のデバイスの変更がジャーナルに入ります。
 
-linux.copy.obsidianwarningdevicedate = ジャーナルには、{ $device }の"{ $vault }"という名前の保管庫（Vault）がすでにあり、最終更新は{ $date }です。続けると、両方のデバイスの変更がジャーナルに入ります。
+linux.copy.obsidianwarningdevicedate = ジャーナルには、{ $device }の「{ $vault }」という名前の保管庫（Vault）がすでにあり、最終更新は{ $date }です。続けると、両方のデバイスの変更がジャーナルに入ります。
 
 linux.copy.off = オフ
 
@@ -666,7 +666,7 @@ linux.copy.somenotescouldntgo = 一部のメモをジャーナルに入れられ
 
 linux.copy.somethingansweredinsteadjournal = ジャーナルの代わりに別のものが応答しました
 
-linux.copy.somethingansweredthiscomputerat = { $address }で何かがこのコンピューターに応答しましたが、このコンピューターとペアリングされているジャーナルではありません。現在そのアドレスを使っている別のデバイスか、アイデンティティがリセットされた場合は自分のジャーナルの可能性があります。"応答したもの"の下にあるしるしが、現在ジャーナルに表示されているしるしと一致する場合は、このコンピューターをもう一度ペアリングしてください。
+linux.copy.somethingansweredthiscomputerat = { $address }で何かがこのコンピューターに応答しましたが、このコンピューターとペアリングされているジャーナルではありません。現在そのアドレスを使っている別のデバイスか、アイデンティティがリセットされた場合は自分のジャーナルの可能性があります。「応答したもの」の下にあるしるしが、現在ジャーナルに表示されているしるしと一致する場合は、このコンピューターをもう一度ペアリングしてください。
 
 linux.copy.somethingansweredthiscomputerthrough = リレー経由で何かがこのコンピューターに応答しましたが、このコンピューターとペアリングされているジャーナルではありません。直接の接続に比べると、確実ではありません。
 
@@ -948,7 +948,7 @@ linux.folders.allfolders = すべてのフォルダ
 
 linux.folders.alreadyadded = { $folder }はすでに追加されています。
 
-linux.folders.backfillstatus = 最近の日が先に処理され、それより前の日はそのあとに処理されます。進行状況は、ジャーナルの"状態"で確認できます。
+linux.folders.backfillstatus = 最近の日が先に処理され、それより前の日はそのあとに処理されます。進行状況は、ジャーナルの「状態」で確認できます。
 
 linux.folders.bringinmany = { $count }件を取り込む
 
@@ -1120,13 +1120,13 @@ linux.folders.overlapchoose = 別のフォルダを選択
 
 linux.folders.overlapfact.folder = { $name }フォルダと重なっています。
 
-linux.folders.overlapfact.obsidian = Obsidianの保管庫（Vault）"{ $name }"と重なっています。
+linux.folders.overlapfact.obsidian = Obsidianの保管庫（Vault）「{ $name }」と重なっています。
 
 linux.folders.overlapfact.screenshots = スクリーンショットのフォルダ（{ $name }）と重なっています。
 
 linux.folders.overlapheading.folder = このフォルダは{ $name }フォルダと重なっています。
 
-linux.folders.overlapheading.obsidian = このフォルダはObsidianの保管庫（Vault）"{ $name }"と重なっています。
+linux.folders.overlapheading.obsidian = このフォルダはObsidianの保管庫（Vault）「{ $name }」と重なっています。
 
 linux.folders.overlapheading.screenshots = このフォルダはスクリーンショットのフォルダ（{ $name }）と重なっています。
 
@@ -1440,7 +1440,7 @@ linux.import.discovery.a11yimportkeepblogger = { $name }からGoogle KeepとBlog
 
 linux.import.discovery.a11yrecover = { $name }を再表示
 
-linux.import.discovery.a11yreveal = { $name }を"ファイル"で表示
+linux.import.discovery.a11yreveal = { $name }を「ファイル」で表示
 
 linux.import.discovery.actioncancel = キャンセル
 
@@ -1470,7 +1470,7 @@ linux.import.discovery.actionimportkeep = Google Keepをインポート…
 
 linux.import.discovery.actionimportkeepblogger = Google KeepとBloggerをインポート…
 
-linux.import.discovery.actionreveal = "ファイル"で表示
+linux.import.discovery.actionreveal = 「ファイル」で表示
 
 linux.import.discovery.actionshowagain = 再表示
 
@@ -1508,9 +1508,9 @@ linux.import.discovery.confirmmixedbloggersized = このインポートで取り
 
 linux.import.discovery.confirmmixedbloggerunsized = このインポートで取り込むのはBloggerのみですが、ファイル全体が、インポート処理のためにジャーナルに送られます。ジャーナルはファイルを確認し、インポートが完了すると、アップロードしたコピーを自動で削除します。
 
-linux.import.discovery.confirmmixedgeminisized = このインポートで取り込むのはGeminiのアクティビティのみですが、{ $size }のファイル全体が、インポート処理のためにジャーナルに送られます。ジャーナルはファイルを確認し、インポートが完了すると、アップロードしたコピーを自動で削除します。ただし、ジャーナルでGeminiの"元のファイルを残す"がオンの場合は削除しません。
+linux.import.discovery.confirmmixedgeminisized = このインポートで取り込むのはGeminiのアクティビティのみですが、{ $size }のファイル全体が、インポート処理のためにジャーナルに送られます。ジャーナルはファイルを確認し、インポートが完了すると、アップロードしたコピーを自動で削除します。ただし、ジャーナルでGeminiの「元のファイルを残す」がオンの場合は削除しません。
 
-linux.import.discovery.confirmmixedgeminiunsized = このインポートで取り込むのはGeminiのアクティビティのみですが、ファイル全体が、インポート処理のためにジャーナルに送られます。ジャーナルはファイルを確認し、インポートが完了すると、アップロードしたコピーを自動で削除します。ただし、ジャーナルでGeminiの"元のファイルを残す"がオンの場合は削除しません。
+linux.import.discovery.confirmmixedgeminiunsized = このインポートで取り込むのはGeminiのアクティビティのみですが、ファイル全体が、インポート処理のためにジャーナルに送られます。ジャーナルはファイルを確認し、インポートが完了すると、アップロードしたコピーを自動で削除します。ただし、ジャーナルでGeminiの「元のファイルを残す」がオンの場合は削除しません。
 
 linux.import.discovery.confirmmixedkeepbloggersized = このインポートで取り込むのはGoogle KeepとBloggerのみですが、{ $size }のファイル全体が、インポート処理のためにジャーナルに送られます。ジャーナルはファイルを確認し、インポートが完了すると、アップロードしたコピーを自動で削除します。
 
@@ -1524,9 +1524,9 @@ linux.import.discovery.confirmregularautoremovesized = この{ $size }のファ�
 
 linux.import.discovery.confirmregularautoremoveunsized = このファイルは、インポート処理のためにジャーナルに送られます。ジャーナルはファイルを確認し、インポートが完了すると、アップロードしたコピーを自動で削除します。
 
-linux.import.discovery.confirmregularkeepablesized = この{ $size }のファイルは、インポート処理のためにジャーナルに送られます。ジャーナルはファイルを確認し、インポートが完了すると、アップロードしたコピーを自動で削除します。ただし、ジャーナルでこの形式の"元のファイルを残す"がオンの場合は削除しません。
+linux.import.discovery.confirmregularkeepablesized = この{ $size }のファイルは、インポート処理のためにジャーナルに送られます。ジャーナルはファイルを確認し、インポートが完了すると、アップロードしたコピーを自動で削除します。ただし、ジャーナルでこの形式の「元のファイルを残す」がオンの場合は削除しません。
 
-linux.import.discovery.confirmregularkeepableunsized = このファイルは、インポート処理のためにジャーナルに送られます。ジャーナルはファイルを確認し、インポートが完了すると、アップロードしたコピーを自動で削除します。ただし、ジャーナルでこの形式の"元のファイルを残す"がオンの場合は削除しません。
+linux.import.discovery.confirmregularkeepableunsized = このファイルは、インポート処理のためにジャーナルに送られます。ジャーナルはファイルを確認し、インポートが完了すると、アップロードしたコピーを自動で削除します。ただし、ジャーナルでこの形式の「元のファイルを残す」がオンの場合は削除しません。
 
 linux.import.discovery.confirmwithphotosbloggersized = Google フォトも含む{ $size }のファイル全体が、インポート処理のためにジャーナルに送られます。このインポートで取り込むのはBloggerのみで、Google フォトは取り込みません。ジャーナルはファイルを確認し、インポートが完了すると、アップロードしたコピーを自動で削除します。
 
@@ -1596,7 +1596,7 @@ linux.import.discovery.metasized = { $folder } · { $size } · { $date }
 
 linux.import.discovery.metaunsized = { $folder } · { $date }
 
-linux.import.discovery.mixedcaveatgemini = 混在ZIP · これを選ぶと、インポート処理のためにファイル全体がジャーナルに送られます。完了すると、ジャーナルはアップロードしたコピーを削除します。ただし、Geminiの"元のファイルを残す"がオンの場合は削除しません。
+linux.import.discovery.mixedcaveatgemini = 混在ZIP · これを選ぶと、インポート処理のためにファイル全体がジャーナルに送られます。完了すると、ジャーナルはアップロードしたコピーを削除します。ただし、Geminiの「元のファイルを残す」がオンの場合は削除しません。
 
 linux.import.discovery.mixedcaveatphotosdualblogger = 写真のスキャンは、ファイル全体をコピーせずに元の場所のまま行い、思い出に残る写真だけが入ります。Bloggerをインポートする場合は、Google フォトも含むファイル全体が、インポート処理のためにジャーナルに送られ、入るのはBloggerだけです。
 
@@ -1978,9 +1978,9 @@ linux.metadata.service = linux用のsolstoneアプリ
 
 linux.notification.copied = コピーしました
 
-linux.notification.screenelementsmissing = 画面の受け取りを開始できません: { $literal1 }に{ $elements }がありません。パッケージマネージャーで{ $literal1 }の{ $literal2 }、good、baseプラグインをインストールしてから、画面ページで"再試行"を選んでください。
+linux.notification.screenelementsmissing = 画面の受け取りを開始できません: { $literal1 }に{ $elements }がありません。パッケージマネージャーで{ $literal1 }の{ $literal2 }、good、baseプラグインをインストールしてから、画面ページで「再試行」を選んでください。
 
-linux.notification.screenelementsmissingx11 = 画面の受け取りを開始できません: { $literal1 }に{ $elements }がありません。パッケージマネージャーで{ $literal1 }のgoodとbaseプラグインをインストールしてから、画面ページで"再試行"を選んでください。
+linux.notification.screenelementsmissingx11 = 画面の受け取りを開始できません: { $literal1 }に{ $elements }がありません。パッケージマネージャーで{ $literal1 }のgoodとbaseプラグインをインストールしてから、画面ページで「再試行」を選んでください。
 
 linux.pair.abandon = ペアリングを最初からやり直しますか？
 
@@ -2214,7 +2214,7 @@ linux.service.invalidservicepid = サービスのPIDが無効です
 
 linux.service.keepsrunningafterlogout = solstoneアプリは、ログアウトしたあとも動作を続け、このコンピューターの起動時に起動します。そのために、solstoneアプリはアカウントのlingeringをオンにしました。これにより、ほかのバックグラウンドサービスも動作を続けます。lingeringをオフにするには: { $literal1 }
 
-linux.service.loginstartunchanged = "ログイン時に開く"を変更できませんでした。もう一度お試しください。
+linux.service.loginstartunchanged = 「ログイン時に開く」を変更できませんでした。もう一度お試しください。
 
 linux.service.removed = { $value1 }を削除しました
 
@@ -2658,7 +2658,7 @@ linux.welcome.demopair = デバイスをペアリング
 
 linux.welcome.existing = ジャーナルをすでに持っています
 
-linux.welcome.find = ジャーナルが動いているコンピューターか、すでにジャーナルとペアリング済みのデバイスで、ジャーナルのダッシュボードを開いてください。スマートフォンでは、"その他"から始めます。ネットワーク画面でデバイスまでスクロールし、"デバイスをペアリング"を選びます。
+linux.welcome.find = ジャーナルが動いているコンピューターか、すでにジャーナルとペアリング済みのデバイスで、ジャーナルのダッシュボードを開いてください。スマートフォンでは、「その他」から始めます。ネットワーク画面でデバイスまでスクロールし、「デバイスをペアリング」を選びます。
 
 linux.welcome.here = このデバイス上
 
@@ -2702,7 +2702,7 @@ linux.window.addmore = さらに追加
 
 linux.window.allcaughtup = すべて最新です
 
-linux.window.audioactivityonly = 画面で"アクティビティのみ"をオフにし、設定を保存してから、アプリを再起動してください。
+linux.window.audioactivityonly = 画面で「アクティビティのみ」をオフにし、設定を保存してから、アプリを再起動してください。
 
 linux.window.audiobreath = solstoneアプリは、画面の受け取りがオフのときも、ジャーナルのために音を受け取ります。
 
@@ -2802,7 +2802,7 @@ linux.window.resume = 再開
 
 linux.window.screen = 画面
 
-linux.window.screenactivityfailed = デスクトップのアクティビティをこのコンピューターに保存できませんでした。空き容量を確認してから、"再試行"を選んでください。
+linux.window.screenactivityfailed = デスクトップのアクティビティをこのコンピューターに保存できませんでした。空き容量を確認してから、「再試行」を選んでください。
 
 linux.window.screenaudioandactivitystillon = 音声とアクティビティは引き続きオンです。
 
@@ -2812,15 +2812,15 @@ linux.window.screenbreath = solstoneアプリは、画面に表示されてい�
 
 linux.window.screenloginunavailable = どのセッションが手前にあるかを確認できません。
 
-linux.window.screenloginunavailabledetail = どのセッションが手前にあるかを確認できません。{ $literal1 }が実行中であることを確認してから、"再試行"を選んでください。
+linux.window.screenloginunavailabledetail = どのセッションが手前にあるかを確認できません。{ $literal1 }が実行中であることを確認してから、「再試行」を選んでください。
 
-linux.window.screenmissingelements = 画面の受け取りを開始できません: { $literal1 }に{ $elements }がありません。パッケージマネージャーで{ $literal1 }の{ $literal2 }、good、baseプラグインをインストールしてから、"再試行"を選んでください。
+linux.window.screenmissingelements = 画面の受け取りを開始できません: { $literal1 }に{ $elements }がありません。パッケージマネージャーで{ $literal1 }の{ $literal2 }、good、baseプラグインをインストールしてから、「再試行」を選んでください。
 
-linux.window.screenmissingelementsx11 = 画面の受け取りを開始できません: { $literal1 }に{ $elements }がありません。パッケージマネージャーで{ $literal1 }のgoodとbaseプラグインをインストールしてから、"再試行"を選んでください。
+linux.window.screenmissingelementsx11 = 画面の受け取りを開始できません: { $literal1 }に{ $elements }がありません。パッケージマネージャーで{ $literal1 }のgoodとbaseプラグインをインストールしてから、「再試行」を選んでください。
 
 linux.window.screenretrying = 最初の試行では、画面の受け取りが始まりませんでした。まもなく、もう一度試します。
 
-linux.window.screensharingnotallowed = 画面の共有が許可されませんでした。画面を共有するには"再試行"を選び、デスクトップのアクティビティを停止するには画面の受け取りをオフにしてください。
+linux.window.screensharingnotallowed = 画面の共有が許可されませんでした。画面を共有するには「再試行」を選び、デスクトップのアクティビティを停止するには画面の受け取りをオフにしてください。
 
 linux.window.screensound = 音に含まれるのは、マイクと、このコンピューターで再生される音です。一方が利用できない場合も、もう一方は入ります。
 
@@ -2828,7 +2828,7 @@ linux.window.screenstartfailed = 画面の受け取りを開始できません�
 
 linux.window.screenunreachable = デスクトップに接続できません。
 
-linux.window.screenunreachabledetail = デスクトップセッションに接続できません。"再試行"を選ぶか、ログアウトしてもう一度ログインしてください。
+linux.window.screenunreachabledetail = デスクトップセッションに接続できません。「再試行」を選ぶか、ログアウトしてもう一度ログインしてください。
 
 linux.window.screenwaiting = 画面の受け取りの開始を待っています。
 
@@ -3194,11 +3194,11 @@ linux.window.takeoutphotos.issue.mixed.heading = これらのパートは一緒�
 
 linux.window.takeoutphotos.issue.notphotos.body = solstoneアプリは、選んだものの中にGoogle フォトのエクスポートを見つけられませんでした。ファイルには手を加えません。
 
-linux.window.takeoutphotos.issue.notphotos.bodysuggested = これはGoogle フォトではなく、{ $kind }のようです。代わりに"ファイルを選択…"から選んでください。
+linux.window.takeoutphotos.issue.notphotos.bodysuggested = これはGoogle フォトではなく、{ $kind }のようです。代わりに「ファイルを選択…」から選んでください。
 
 linux.window.takeoutphotos.issue.notphotos.heading = ここにGoogle フォトは見つかりませんでした
 
-linux.window.takeoutphotos.issue.pickerlimit.body = 一度に選べるアーカイブのパートは128個までなので、以前に選んだパートも含めて、この選択は解除されました。"さらにパートを追加…"を使って、すべてのパートを最大128個ずつ選び直してから、スキャンを1回だけ開始してください。この上限は、新しいエクスポートが必要だという意味ではありません。以前のインポートと、一時停止中のインポートには影響しません。
+linux.window.takeoutphotos.issue.pickerlimit.body = 一度に選べるアーカイブのパートは128個までなので、以前に選んだパートも含めて、この選択は解除されました。「さらにパートを追加…」を使って、すべてのパートを最大128個ずつ選び直してから、スキャンを1回だけ開始してください。この上限は、新しいエクスポートが必要だという意味ではありません。以前のインポートと、一時停止中のインポートには影響しません。
 
 linux.window.takeoutphotos.issue.pickerlimit.heading = 一度に選んだアーカイブのパートが多すぎます
 
@@ -3328,9 +3328,9 @@ linux.window.terminal = ターミナル
 
 linux.window.terminalbreath = solstoneアプリが{ $literal1 }のセッションを受け取り、そのすべてがジャーナルに入ります。このコンピューターに{ $literal1 }が必要です。このコンピューターに{ $literal2 }で接続したときも含めて、どのターミナルのセッションでも使えます。
 
-linux.window.terminalrestarting = ターミナルの受け取りを続けられませんでした。"再試行"を選んでください。
+linux.window.terminalrestarting = ターミナルの受け取りを続けられませんでした。「再試行」を選んでください。
 
-linux.window.terminaltmuxmissing = このコンピューターに{ $literal1 }が見つかりませんでした。{ $literal1 }をインストールしてから、"再試行"を選んでください。
+linux.window.terminaltmuxmissing = このコンピューターに{ $literal1 }が見つかりませんでした。{ $literal1 }をインストールしてから、「再試行」を選んでください。
 
 linux.window.terminalwaitinglegacy = solstone for { $literal1 }がまだインストールされています。移行するには、ターミナルで{ $literal2 } terminal onを実行してください。
 
