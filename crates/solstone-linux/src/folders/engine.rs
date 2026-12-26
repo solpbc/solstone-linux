@@ -6311,7 +6311,7 @@ fn queue_note_change(
 }
 
 fn is_ordered(ev: &PendingEvent) -> bool {
-    ev.kind == FileKind::Note || ev.verb == ActivityVerb::Removed
+    ev.kind == FileKind::Note || matches!(ev.verb, ActivityVerb::Removed | ActivityVerb::Renamed)
 }
 
 /// A document's content replaces the note that had its name, so it goes after any
@@ -6363,7 +6363,8 @@ fn note_paths(ev: &PendingEvent) -> impl Iterator<Item = &str> {
 /// A folder's changes that can go now, oldest first. The journal ignores a note
 /// change older than the one it holds, so a change waits until the one before it
 /// on each of its paths can go in the same upload. A removal has no such check, and
-/// takes away whatever note is there, so any file's has its place too.
+/// takes away whatever note is there, so any file's has its place too, and so does
+/// the rename that says which name to remove.
 fn ready_changes(pending: &[PendingEvent], now_ms: i64, holds_photos: bool) -> Vec<&PendingEvent> {
     let mut changes: Vec<&PendingEvent> = pending.iter().collect();
     changes.sort_by(|a, b| {
@@ -8306,6 +8307,25 @@ mod tests {
                 ]
             );
         }
+    }
+
+    #[test]
+    fn a_renamed_document_cut_down_to_a_note_goes_after_its_rename() {
+        let mut f = NoteFolder::new("one\n");
+        f.save("draft.md", &long_note(2));
+        f.take();
+        f.rename("draft.md", "final.md");
+        f.look();
+        f.next_window();
+        f.save("final.md", "short\n");
+        f.next_window();
+        // Only the first upload goes before the note is deleted.
+        let first = f.engine.next_delivery(false).unwrap();
+        assert_eq!(first.events[0].verb, ActivityVerb::Renamed);
+        f.engine.record_outcome(&first, DeliveryOutcome::Delivered);
+        fs::remove_file(f.folder.join("final.md")).unwrap();
+        f.look();
+        assert_eq!(f.take(), [sent("removed", "final.md", None)]);
     }
 
     #[test]
