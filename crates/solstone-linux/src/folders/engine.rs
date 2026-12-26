@@ -839,7 +839,10 @@ pub(crate) fn is_still_photo_ext(ext: Option<&str>) -> bool {
     })
 }
 
-fn walked_to_photo_files(files: &[WalkedFile]) -> (Vec<WalkedPhotoFile>, Vec<WalkedPhotoFile>) {
+fn walked_to_photo_files(
+    files: &[WalkedFile],
+    mounts: &BTreeSet<String>,
+) -> (Vec<WalkedPhotoFile>, Vec<WalkedPhotoFile>) {
     let mut all = Vec::with_capacity(files.len());
     let mut photos = Vec::new();
     for f in files {
@@ -847,6 +850,7 @@ fn walked_to_photo_files(files: &[WalkedFile]) -> (Vec<WalkedPhotoFile>, Vec<Wal
             rel_path: f.rel_path.clone(),
             inode: f.inode,
             lasting_id: f.lasting_id,
+            on_mount: mounts.iter().any(|dir| path_under_dir(&f.rel_path, dir)),
             size_bytes: f.size_bytes,
             mtime_ms: f.metadata.modified_ms,
             resident: f.resident,
@@ -1020,6 +1024,14 @@ impl Engine {
         self.unread_photos.remove(folder_id);
         if let Some(state) = state {
             self.photo_states.insert(folder_id.to_owned(), state);
+        }
+        // What waited meanwhile was queued without knowing how photos go.
+        if self.journal_lists_folder_photos == Some(true)
+            && let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == folder_id)
+            && folder.photo_path_opted_in == Some(true)
+            && send_photo_details_only(&self.state_dir, folder, &self.supported)
+        {
+            let _ = self.save();
         }
     }
 
@@ -1597,19 +1609,27 @@ impl Engine {
                 && !is_root_mount_down(folder, walk)
                 && downed_submounts(folder, walk).is_empty()
         });
-        let (listed, _) =
-            walked_to_photo_files(&listing.map(|walk| walk.files).unwrap_or_default());
+        let listing = listing.unwrap_or_default();
+        let (listed, _) = walked_to_photo_files(&listing.files, &listing.mounted_subdirs);
         let mut existing_files: Vec<PreOptInEntry> = listed.iter().map(PreOptInEntry::of).collect();
-        let known = folder.files.values().map(|t| (&t.rel_path, t.inode));
+        let known = folder.files.values();
+        let known = known.map(|t| (&t.rel_path, t.inode, t.size_bytes));
         let candidates = folder.mount_candidates.iter();
-        existing_files.extend(known.chain(candidates.map(|c| (&c.rel_path, c.inode))).map(
-            |(rel_path, inode)| PreOptInEntry {
-                rel_path: rel_path.clone(),
-                inode,
-                lasting_id: None,
-                missing: false,
-            },
-        ));
+        let candidates = candidates.map(|c| (&c.rel_path, c.inode, c.size_bytes));
+        existing_files.extend(
+            known
+                .chain(candidates)
+                .map(|(rel_path, inode, size_bytes)| {
+                    let mut mounts = folder.mounted_subdirs.iter();
+                    PreOptInEntry {
+                        rel_path: rel_path.clone(),
+                        inode,
+                        lasting_id: None,
+                        size_bytes: Some(size_bytes),
+                        on_mount: mounts.any(|dir| path_under_dir(rel_path, dir)),
+                    }
+                }),
+        );
         self.ledger.folders[idx].photo_path_opted_in = Some(true);
         self.ledger.folders[idx].photo_history_opted_in = None;
         self.ledger.folders[idx].preview = None;
@@ -1622,7 +1642,11 @@ impl Engine {
         }
         let mut is_saved = true;
         if is_existing {
-            let ps = self.photo_states.entry(folder_id.to_owned()).or_default();
+            let first_id = u64::try_from(self.clock.now_ms()).unwrap_or(1);
+            let ps = self
+                .photo_states
+                .entry(folder_id.to_owned())
+                .or_insert_with(|| PhotoFolderState::with_first_id(first_id));
             ps.opt_in_existing_folder(existing_files, is_whole);
             is_saved = self.try_save_photo_state(folder_id).is_ok();
         }
@@ -2117,8 +2141,8 @@ impl Engine {
         self.update_png_mark_cache(folder_id, &walk);
         let photo_walk_snapshot = if opted_in && kinds.photos {
             Some((
-                walked_to_photo_files(&walk.files),
-                walk.seen_dirs.clone(),
+                walked_to_photo_files(&walk.files, &walk.mounted_subdirs),
+                walk.mounted_subdirs.clone(),
                 walk.complete,
             ))
         } else {
@@ -2430,7 +2454,7 @@ impl Engine {
         if planned > 0 {
             folder.backfill_total = folder.backfill_done.saturating_add(planned);
         }
-        if let Some(((all_walked, photo_walked), seen_dirs, complete)) = photo_walk_snapshot {
+        if let Some(((all_walked, photo_walked), mounts, complete)) = photo_walk_snapshot {
             // Made even while the journal can't be asked, so a missing one is a lost one.
             let is_new_photo_state = !self.photo_states.contains_key(folder_id);
             let ps = self.photo_states.entry(folder_id.to_owned()).or_default();
@@ -2446,14 +2470,14 @@ impl Engine {
                     &photo_walked,
                     photo_probes,
                     complete,
-                    &seen_dirs,
+                    &mounts,
                     &downed,
                     allow_remote_photos,
                 );
             } else {
                 ps.follow_held_out(
                     &all_walked,
-                    (complete && downed.is_empty()).then_some(&seen_dirs),
+                    (complete && downed.is_empty()).then_some(&mounts),
                 );
             }
             self.save_photo_state(folder_id);
@@ -2912,8 +2936,8 @@ impl Engine {
         self.update_png_mark_cache(folder_id, &walk);
         let photo_walk_snapshot = if opted_in && kinds.photos {
             Some((
-                walked_to_photo_files(&walk.files),
-                walk.seen_dirs.clone(),
+                walked_to_photo_files(&walk.files, &walk.mounted_subdirs),
+                walk.mounted_subdirs.clone(),
                 walk.complete,
             ))
         } else {
@@ -3821,7 +3845,7 @@ impl Engine {
 
         let released = self.release_due_revisions(idx, now_ms, Some(&walked_meta));
         let mut photo_changed = false;
-        if let Some(((all_walked, photo_walked), seen_dirs, complete)) = photo_walk_snapshot {
+        if let Some(((all_walked, photo_walked), mounts, complete)) = photo_walk_snapshot {
             if shared_photo_path {
                 let is_new = !self.photo_states.contains_key(&folder_id);
                 let ps = self.photo_states.entry(folder_id.clone()).or_default();
@@ -3834,14 +3858,14 @@ impl Engine {
                     &photo_walked,
                     photo_probes,
                     complete,
-                    &seen_dirs,
+                    &mounts,
                     &downed_submounts,
                     allow_remote_photos,
                 );
             } else if let Some(ps) = self.photo_states.get_mut(&folder_id) {
                 photo_changed = ps.follow_held_out(
                     &all_walked,
-                    (complete && downed_submounts.is_empty()).then_some(&seen_dirs),
+                    (complete && downed_submounts.is_empty()).then_some(&mounts),
                 );
             }
             if photo_changed {
@@ -5136,7 +5160,7 @@ impl Engine {
         let root = folder.path.clone();
         let allow_remote =
             folder.reads_mount_contents() && !computer_paused && conditions.hold_reason().is_none();
-        let (all_walked, photo_walked) = walked_to_photo_files(&walk.files);
+        let (all_walked, photo_walked) = walked_to_photo_files(&walk.files, &walk.mounted_subdirs);
         if folder.mode == FolderMode::SettingUp && !self.photo_states.contains_key(folder_id) {
             let mut temp = PhotoFolderState::default();
             let probes = temp.plan_metadata_probes(&all_walked, &photo_walked, allow_remote);
@@ -10035,6 +10059,10 @@ mod tests {
                 .photo_state(&id)
                 .unwrap()
                 .has_held_out_photo_history()
+        );
+        assert_eq!(
+            send_all(&clock, &mut engine),
+            [("new.jpg".to_owned(), false)]
         );
 
         // A new choice doesn't wait for it.

@@ -208,6 +208,8 @@ pub struct WalkedPhotoFile {
     /// One that no other file ever gets, even after this one is deleted. `None` where
     /// the file system has no such thing.
     pub lasting_id: Option<(u64, u64)>,
+    /// On a disk inside the folder, which can be taken out and come back.
+    pub on_mount: bool,
     pub size_bytes: u64,
     pub mtime_ms: i64,
     pub resident: bool,
@@ -252,9 +254,11 @@ pub struct PreOptInEntry {
     pub inode: Option<(u64, u64)>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lasting_id: Option<(u64, u64)>,
-    /// It wasn't there at the last look.
+    /// Rules out files that can't be this one. It never says that one is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size_bytes: Option<u64>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub missing: bool,
+    pub on_mount: bool,
 }
 
 impl PreOptInEntry {
@@ -264,7 +268,8 @@ impl PreOptInEntry {
             rel_path: file.rel_path.clone(),
             inode: file.inode,
             lasting_id: file.lasting_id,
-            missing: false,
+            size_bytes: Some(file.size_bytes),
+            on_mount: file.on_mount,
         }
     }
 
@@ -275,6 +280,16 @@ impl PreOptInEntry {
             } else {
                 self.inode.is_some() && self.inode == file.inode
             }
+    }
+
+    fn key(&self) -> (String, Option<(u64, u64)>) {
+        (self.rel_path.clone(), self.lasting_id)
+    }
+
+    fn is_under(&self, dir: &str) -> bool {
+        self.rel_path
+            .strip_prefix(dir)
+            .is_some_and(|rest| rest.starts_with('/'))
     }
 }
 
@@ -558,17 +573,21 @@ impl Default for PhotoFolderState {
 }
 
 impl PhotoFolderState {
+    /// A new state whose photo ids start past any the journal may know from before.
+    #[must_use]
+    pub fn with_first_id(first_id: u64) -> Self {
+        Self {
+            next_seq: first_id.max(1),
+            ..Self::default()
+        }
+    }
+
     /// The state of an opted-in folder whose saved state is gone. Which photos were
     /// held out isn't known any more, so everything there is until the owner asks
     /// for older photos. The journal keeps the choices it already has.
     #[must_use]
-    ///
-    /// `first_id` starts the photo ids past any the journal may know from before.
     pub fn lost(first_id: u64) -> Self {
-        let mut state = Self {
-            next_seq: first_id.max(1),
-            ..Self::default()
-        };
+        let mut state = Self::with_first_id(first_id);
         state.opt_in_existing_folder([], false);
         state.initial_seed_pending = false;
         state.needs_initial_seed_reconcile = true;
@@ -883,8 +902,9 @@ impl PhotoFolderState {
     ///
     /// A held-out file keeps its place through renames, and a new file under its old
     /// name is free only when the listing shows the old one as another photo.
-    /// `whole` is every folder the listing went through, when nothing was missed or
-    /// offline: then a held-out file that is gone from one of them frees its name.
+    /// `whole` is every disk now mounted inside the folder, when the listing missed
+    /// nothing: then a held-out file that is gone frees its name, unless it was on a
+    /// disk that isn't there.
     pub fn follow_held_out(
         &mut self,
         walked: &[WalkedPhotoFile],
@@ -899,16 +919,16 @@ impl PhotoFolderState {
         let mut by_id: HashMap<(u64, u64), Vec<&WalkedPhotoFile>> = HashMap::new();
         for file in walked {
             at.insert(&file.rel_path, file);
-            if !is_tracked(file) {
-                for id in file.lasting_id.into_iter().chain(file.inode) {
-                    by_id.entry(id).or_default().push(file);
-                }
+            // A held-out photo can take the name of one that isn't.
+            let number = file.inode.filter(|_| !is_tracked(file));
+            for id in file.lasting_id.into_iter().chain(number) {
+                by_id.entry(id).or_default().push(file);
             }
         }
-        let mut held: BTreeMap<String, PreOptInEntry> = BTreeMap::new();
-        // One went missing, and may be back under another name that can't be told.
-        let mut lost_one = false;
-        let mut lost_any = false;
+        let mut held: BTreeMap<_, PreOptInEntry> = BTreeMap::new();
+        // The sizes of those that went missing, and whether one may be back under
+        // another name with an id it didn't have before.
+        let mut lost: HashMap<u64, bool> = HashMap::new();
         for entry in &self.pre_opt_in_excluded {
             let here = at.get(entry.rel_path.as_str()).copied();
             let found: Vec<&WalkedPhotoFile> = entry
@@ -922,58 +942,59 @@ impl PhotoFolderState {
                 .collect();
             // More than one name can be the same file. Any of them may be the old one.
             for file in &found {
-                held.insert(file.rel_path.clone(), PreOptInEntry::of(file));
+                let entry = PreOptInEntry::of(file);
+                held.insert(entry.key(), entry);
             }
             // An original kept beside an edited photo, under a name that isn't a
             // photo's, leaves the name to the edit of the same photo.
             let is_elsewhere = !found.iter().any(|file| file.rel_path == entry.rel_path)
                 && found.iter().any(|file| is_still_photo(file));
-            let was_folder_seen = whole.is_some_and(|dirs| {
-                entry
-                    .rel_path
-                    .rsplit_once('/')
-                    .is_none_or(|(dir, _)| dirs.contains(dir))
-            });
-            let has_no_id = entry.lasting_id.is_none() && entry.inode.is_none();
+            // Nothing says yet where one that an earlier version saved was.
+            let is_reached = entry.size_bytes.is_some()
+                && whole.is_some_and(|mounts| {
+                    !entry.on_mount || mounts.iter().any(|dir| entry.is_under(dir))
+                });
             // Its name may be there with another file under it.
-            let is_missing =
-                found.is_empty() && here.is_none_or(|file| file.lasting_id.is_some() && !has_no_id);
-            lost_one |= is_missing && !entry.missing;
-            lost_any |= has_no_id
-                && here.map_or(
-                    !entry.missing && (whole.is_none() || was_folder_seen),
-                    |file| file.lasting_id.is_some(),
-                );
+            if found.is_empty()
+                && here.is_none_or(|file| file.lasting_id.is_some())
+                && let Some(size) = entry.size_bytes
+            {
+                let has_no_id = entry.lasting_id.is_none() && entry.inode.is_none();
+                *lost.entry(size).or_default() |= has_no_id;
+            }
             let kept = match here {
                 Some(file)
                     if is_elsewhere && entry.lasting_id.is_some() && file.lasting_id.is_some() =>
                 {
-                    None
+                    continue;
                 }
-                // Saved in place as a new file: follow that one from here, once it is
-                // sure that the old one isn't somewhere this listing missed.
+                // Saved in place as a new file: follow that one from here.
                 Some(file)
                     if whole.is_some() || entry.is_file(file) || entry.lasting_id.is_none() =>
                 {
-                    Some(PreOptInEntry::of(file))
+                    PreOptInEntry::of(file)
                 }
-                None if is_elsewhere || (is_missing && was_folder_seen) => None,
-                _ => Some(PreOptInEntry {
-                    missing: is_missing,
-                    ..entry.clone()
-                }),
+                None if is_elsewhere || (found.is_empty() && is_reached) => continue,
+                // The old one may be somewhere this listing missed. Follow both.
+                here => {
+                    if let Some(file) = here {
+                        let entry = PreOptInEntry::of(file);
+                        held.insert(entry.key(), entry);
+                    }
+                    entry.clone()
+                }
             };
-            if let Some(kept) = kept {
-                held.entry(kept.rel_path.clone()).or_insert(kept);
-            }
+            held.entry(kept.key()).or_insert(kept);
         }
         for file in walked {
-            let may_be_lost_one = lost_any || (lost_one && file.lasting_id.is_none());
+            let may_be_lost_one = lost
+                .get(&file.size_bytes)
+                .is_some_and(|had_no_id| *had_no_id || file.lasting_id.is_none());
             if !is_tracked(file)
                 && (self.inventory_owed || (may_be_lost_one && is_still_photo(file)))
             {
-                held.entry(file.rel_path.clone())
-                    .or_insert_with(|| PreOptInEntry::of(file));
+                let entry = PreOptInEntry::of(file);
+                held.entry(entry.key()).or_insert(entry);
             }
         }
         let held: Vec<PreOptInEntry> = held.into_values().collect();
@@ -1093,11 +1114,11 @@ impl PhotoFolderState {
         photo_files: &[WalkedPhotoFile],
         probes: Vec<PhotoMetadataProbeResult>,
         complete_listing: bool,
-        seen_dirs: &BTreeSet<String>,
+        mounts: &BTreeSet<String>,
         downed_submounts: &BTreeSet<String>,
         allow_remote: bool,
     ) -> bool {
-        let whole = (complete_listing && downed_submounts.is_empty()).then_some(seen_dirs);
+        let whole = (complete_listing && downed_submounts.is_empty()).then_some(mounts);
         let mut changed = self.follow_held_out(all_walked_files, whole);
         changed |= std::mem::take(&mut self.held_out_moved);
 
@@ -2740,6 +2761,7 @@ mod tests {
             rel_path: "a.jpg".to_owned(),
             inode: Some((1, 10)),
             lasting_id: Some((1, 10)),
+            on_mount: false,
             size_bytes: 1000,
             mtime_ms: 1_700_000_000_000,
             resident: true,
@@ -2990,15 +3012,16 @@ mod tests {
     }
 
     /// What a look finds: names, and the lasting ids behind them. 0 is a file whose
-    /// file system has none.
+    /// file system has none. A name with "big" in it has another size than the rest.
     fn look(files: &[(&str, u64)]) -> Vec<WalkedPhotoFile> {
         files
             .iter()
             .map(|(name, id)| WalkedPhotoFile {
                 rel_path: (*name).to_owned(),
-                inode: Some((1, 7)),
+                inode: Some((1 + u64::from(name.starts_with("card/")), 7)),
                 lasting_id: (*id != 0).then_some((7, *id)),
-                size_bytes: 10,
+                on_mount: name.starts_with("card/"),
+                size_bytes: if name.contains("big") { 20 } else { 10 },
                 mtime_ms: 1_700_000_000_000,
                 resident: true,
                 is_placeholder: false,
@@ -3021,7 +3044,7 @@ mod tests {
 
     #[test]
     fn a_held_out_photo_is_followed_and_its_name_freed_only_when_that_is_certain() {
-        let dirs = BTreeSet::from(["in".to_owned()]);
+        let dirs = BTreeSet::new();
         // (what a look finds, whether it saw everything, what is held out after it).
         // Every file here has the same number, as a file system that gives them out
         // again could do.
@@ -3063,9 +3086,9 @@ mod tests {
         assert_eq!(held(&state), ["a.jpg"]);
         state.follow_held_out(&look(&[("c.jpg", 0), ("b.jpg", 0)]), None);
         assert!(state.is_pre_opt_in_excluded("c.jpg"));
-        let later = look(&[("c.jpg", 0), ("b.jpg", 0), ("d.jpg", 0)]);
+        let later = look(&[("c.jpg", 0), ("b.jpg", 0), ("big.jpg", 0)]);
         state.follow_held_out(&later, None);
-        assert!(!state.is_pre_opt_in_excluded("d.jpg"));
+        assert!(!state.is_pre_opt_in_excluded("big.jpg"));
 
         // One known only by name never frees that name for another file.
         let mut state = PhotoFolderState::default();
@@ -3077,33 +3100,78 @@ mod tests {
         state.follow_held_out(&look(&[("b.jpg", 1), ("a.jpg", 2)]), Some(&dirs));
         assert_eq!(held(&state), ["a.jpg", "b.jpg"]);
 
-        // Saved in place as a new file, then renamed: still the same photo. A look that
-        // missed something doesn't settle which file it is.
+        // Saved in place as a new file, then renamed: still the same photo.
         let mut state = opted_in(&[("a.jpg", 1)]);
         assert!(state.follow_held_out(&look(&[("a.jpg", 2)]), Some(&dirs)));
         state.follow_held_out(&look(&[("c.jpg", 2)]), Some(&dirs));
         assert_eq!(held(&state), ["c.jpg"]);
-        state.follow_held_out(&look(&[("c.jpg", 3)]), None);
-        state.follow_held_out(&look(&[("c.jpg", 3), ("e.jpg", 2)]), Some(&dirs));
-        assert_eq!(held(&state), ["e.jpg"]);
 
-        // Gone with its whole folder, as when a card is taken out: held out until then.
-        for (name, expected) in [("card/a.jpg", vec!["card/a.jpg"]), ("in/a.jpg", vec![])] {
-            let mut state = opted_in(&[(name, 1)]);
-            state.follow_held_out(&[], Some(&dirs));
-            state.follow_held_out(&[], Some(&dirs));
-            assert_eq!(held(&state), expected);
-        }
+        // An older photo that trades names with a new one is still the older one.
+        let mut state = opted_in(&[("a.jpg", 1)]);
+        let new = look(&[("a.jpg", 1), ("n.jpg", 2)]);
+        let probes = state.plan_metadata_probes(&new, &new, false);
+        let probes = probes.into_iter().map(|request| PhotoMetadataProbeResult {
+            request,
+            outcome: PhotoEdgeMetadataResult::Extracted(Box::new(sample_meta(
+                "2026-07-01T10:00:00Z",
+            ))),
+        });
+        state.apply_walk_and_probes(&new, &new, probes.collect(), true, &dirs, &dirs, false);
+        let id = state.items.keys().next().unwrap().clone();
+        assert_eq!(state.items[&id].rel_path, "n.jpg");
+        let mut traded = look(&[("n.jpg", 1), ("a.jpg", 2)]);
+        traded[0].inode = Some((1, 8));
+        assert!(state.follow_held_out(&traded, Some(&dirs)));
+        assert_eq!(held(&state), ["n.jpg"]);
+
+        // A look that missed something doesn't settle which file is the old one, so
+        // both keep being followed.
+        let mut state = opted_in(&[("a.jpg", 1)]);
+        state.follow_held_out(&look(&[("a.jpg", 2)]), None);
+        state.follow_held_out(&look(&[("c.jpg", 2)]), None);
+        assert_eq!(held(&state), ["a.jpg", "c.jpg"]);
+        state.follow_held_out(&look(&[("c.jpg", 2), ("e.jpg", 1)]), Some(&dirs));
+        assert_eq!(held(&state), ["c.jpg", "e.jpg"]);
 
         // One an earlier version saved has only the number.
         let mut state = opted_in(&[("a.jpg", 1)]);
         state.pre_opt_in_excluded[0].lasting_id = None;
+        state.pre_opt_in_excluded[0].size_bytes = None;
+        state.follow_held_out(&[], Some(&dirs));
+        assert_eq!(held(&state), ["a.jpg"]);
         let mut both = look(&[("a.jpg", 2), ("b.jpg", 1)]);
         both[0].inode = Some((1, 8));
         state.follow_held_out(&both, Some(&dirs));
         assert_eq!(held(&state), ["a.jpg", "b.jpg"]);
         state.follow_held_out(&look(&[("c.jpg", 2), ("d.jpg", 3)]), Some(&dirs));
         assert_eq!(held(&state), ["c.jpg"]);
+    }
+
+    #[test]
+    fn a_held_out_photo_on_a_card_waits_for_the_card() {
+        let none = BTreeSet::new();
+        let card = BTreeSet::from(["card".to_owned()]);
+        for id in [0, 1] {
+            // Taken out, with or without its folder, and back with the photo renamed
+            // and new ones beside it. One without an id can't be told from a new one
+            // of its size.
+            let mut state = opted_in(&[("card/a.jpg", id)]);
+            for whole in [None, Some(&none), Some(&none)] {
+                state.follow_held_out(&look(&[("new.jpg", 9)]), whole);
+                assert_eq!(held(&state), ["card/a.jpg"]);
+            }
+            let back = [("card/b/r.jpg", id), ("card/big.jpg", 3 * id)];
+            state.follow_held_out(&look(&back), Some(&card));
+            assert_eq!(held(&state), ["card/b/r.jpg"]);
+
+            // Deleted there, and its name used again later.
+            state.follow_held_out(&look(&[("card/big.jpg", 3 * id)]), Some(&card));
+            assert_eq!(held(&state), [""; 0]);
+        }
+        // Deleted with its folder, where nothing can be taken out.
+        let mut state = opted_in(&[("trip/a.jpg", 1)]);
+        state.follow_held_out(&[], Some(&none));
+        assert_eq!(held(&state), [""; 0]);
     }
 
     #[test]
@@ -3159,7 +3227,8 @@ mod tests {
             rel_path: "old.jpg".to_owned(),
             inode: Some((1, 100)),
             lasting_id: Some((1, 100)),
-            missing: false,
+            size_bytes: None,
+            on_mount: false,
         };
         st.opt_in_existing_folder([old], true);
 
@@ -3169,6 +3238,7 @@ mod tests {
                 rel_path: "old-renamed.jpg".to_owned(),
                 inode: Some((1, 100)),
                 lasting_id: Some((1, 100)),
+                on_mount: false,
                 size_bytes: 500,
                 mtime_ms: 1_700_000_000_000,
                 resident: true,
@@ -3180,6 +3250,7 @@ mod tests {
                 rel_path: "new.jpg".to_owned(),
                 inode: Some((1, 200)),
                 lasting_id: Some((1, 200)),
+                on_mount: false,
                 size_bytes: 600,
                 mtime_ms: 1_795_000_000_000,
                 resident: true,
@@ -3323,6 +3394,7 @@ mod tests {
                 rel_path: "shot.jpg".to_owned(),
                 inode: Some((1, 42)),
                 lasting_id: Some((1, 42)),
+                on_mount: false,
                 size_bytes: 1000,
                 mtime_ms: t1,
                 resident: true,
@@ -3426,6 +3498,7 @@ mod tests {
                 rel_path: "shot.jpg".to_owned(),
                 inode: Some((1, 42)),
                 lasting_id: Some((1, 42)),
+                on_mount: false,
                 size_bytes: 1000,
                 mtime_ms: t2,
                 resident: true,
@@ -3608,6 +3681,7 @@ mod tests {
                 rel_path: "shot.jpg".to_owned(),
                 inode: Some((1, 42)),
                 lasting_id: Some((1, 42)),
+                on_mount: false,
                 size_bytes: 1000,
                 mtime_ms,
                 resident: true,
@@ -3878,6 +3952,7 @@ mod tests {
                 rel_path: "shot.jpg".to_owned(),
                 inode: Some((1, 42)),
                 lasting_id: Some((1, 42)),
+                on_mount: false,
                 size_bytes: 1000,
                 mtime_ms: t1,
                 resident: true,
@@ -3889,6 +3964,7 @@ mod tests {
                 rel_path: "shot.xmp".to_owned(),
                 inode: Some((1, 43)),
                 lasting_id: Some((1, 43)),
+                on_mount: false,
                 size_bytes: 200,
                 mtime_ms: t1,
                 resident: true,
@@ -4095,6 +4171,7 @@ mod tests {
                 rel_path: "shot.jpg".to_owned(),
                 inode: Some((1, 42)),
                 lasting_id: Some((1, 42)),
+                on_mount: false,
                 size_bytes: 1000,
                 mtime_ms: t1,
                 resident: true,
@@ -4106,6 +4183,7 @@ mod tests {
                 rel_path: "shot.xmp".to_owned(),
                 inode: Some((1, 43)),
                 lasting_id: Some((1, 43)),
+                on_mount: false,
                 size_bytes: 200,
                 mtime_ms: t1,
                 resident: true,
@@ -4175,6 +4253,7 @@ mod tests {
                 rel_path: "shot.xmp".to_owned(),
                 inode: Some((1, 43)),
                 lasting_id: Some((1, 43)),
+                on_mount: false,
                 size_bytes: 240,
                 mtime_ms: t2,
                 resident: true,
@@ -4308,6 +4387,7 @@ mod tests {
                 rel_path: "a.jpg".to_owned(),
                 inode: Some((1, 10)),
                 lasting_id: Some((1, 10)),
+                on_mount: false,
                 size_bytes: 1000,
                 mtime_ms: t1,
                 resident: true,
@@ -4319,6 +4399,7 @@ mod tests {
                 rel_path: "sub/b.jpg".to_owned(),
                 inode: Some((1, 20)),
                 lasting_id: Some((1, 20)),
+                on_mount: false,
                 size_bytes: 1000,
                 mtime_ms: t1,
                 resident: true,
@@ -4420,6 +4501,7 @@ mod tests {
                 rel_path: "a.jpg".to_owned(),
                 inode: Some((1, 10)),
                 lasting_id: Some((1, 10)),
+                on_mount: false,
                 size_bytes: 1000,
                 mtime_ms: t2,
                 resident: true,
@@ -4484,6 +4566,7 @@ mod tests {
             rel_path: "c.jpg".to_owned(),
             inode: Some((1, 30)),
             lasting_id: Some((1, 30)),
+            on_mount: false,
             size_bytes: 1000,
             mtime_ms: t1,
             resident: true,
@@ -4659,6 +4742,7 @@ mod tests {
             rel_path: "corrupt.jpg".to_owned(),
             inode: Some((1, 55)),
             lasting_id: Some((1, 55)),
+            on_mount: false,
             size_bytes: 128,
             mtime_ms: 1_700_000_000_000,
             resident: true,
@@ -5079,6 +5163,7 @@ mod tests {
             rel_path: rel_path.to_owned(),
             inode: Some((1, ino)),
             lasting_id: Some((1, ino)),
+            on_mount: false,
             size_bytes: 1024,
             mtime_ms,
             resident: true,
@@ -5107,7 +5192,8 @@ mod tests {
             rel_path: "old_excl.jpg".to_owned(),
             inode: Some((1, 99)),
             lasting_id: None,
-            missing: false,
+            size_bytes: None,
+            on_mount: false,
         });
 
         let a = mk_file("a.jpg", 1, 1_000);
