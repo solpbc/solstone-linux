@@ -458,7 +458,7 @@ linux.copy.notesprogress = { $count ->
        *[other] { $found }件中{ $sent }件のメモがジャーナルにあります
     }
 
-linux.copy.nothingthiscomputerhaskept = このコンピューターに残していたものが、このリンク経由でそのジャーナルに送られたことはありません。間違ったリンクを貼り付けたか、何か問題がある可能性があります。ジャーナルから新しいペアリングリンクを取得してもう一度試すか、{ $literal1 }にメールで連絡してください。お手伝いします。
+linux.copy.nothingthiscomputerhaskept = このコンピューターに残していたものは、このリンク経由でそのジャーナルに送られていません。間違ったリンクを貼り付けたか、何か問題がある可能性があります。ジャーナルから新しいペアリングリンクを取得してもう一度試すか、{ $literal1 }にメールで連絡してください。お手伝いします。
 
 linux.copy.nothingwaitinggoesintoyourjournaluntilyoudo = 確認するまで、待機中のものはジャーナルに入りません。
 
@@ -924,7 +924,7 @@ linux.doctor.wayland = wayland
 
 linux.doctor.x11randrandximagesrcavailable = { $literal1 } RandRと{ $literal2 }を利用できます
 
-linux.doctor.x11randrunavailablexcheckdisplayandxserverr = { $literal1 } RandRを利用できません: { $error }。{ $literal2 }と、XサーバーがRandRに対応していることを確認してください
+linux.doctor.x11randrunavailablexcheckdisplayandxserverr = { $literal1 } RandRは利用できません: { $error }。{ $literal2 }と、XサーバーがRandRに対応していることを確認してください
 
 linux.doctor.x11usingximagesrccapture = x11 ({ $literal1 }で画面を受け取り)
 
@@ -1194,7 +1194,7 @@ linux.folders.photos.statusoriginals = { $count ->
        *[other] 元のファイル{ $display }個を選択済み
     }
 
-linux.folders.photos.statuspaused = 写真の選択は一時停止中です。写真は入っていません。
+linux.folders.photos.statuspaused = 写真の選択は一時停止中です。現在は写真は入りません。
 
 linux.folders.photos.statusscanning = 写真の詳細をスキャンしています… スキャン中は、写真は入りません。
 
