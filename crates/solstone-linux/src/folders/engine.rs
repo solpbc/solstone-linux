@@ -563,6 +563,25 @@ fn apply_kind_choices(state_dir: &Path, folder: &mut FolderRecord) {
     }
 }
 
+/// Earlier versions kept a document's change after its file was cut down to a note.
+/// Its bytes are gone, so it could never go, and held everything else in its window.
+fn drop_stale_documents(folder: &mut FolderRecord) {
+    let files = &mut folder.files;
+    for file in files.values_mut().filter(|f| f.kind == FileKind::Note) {
+        file.pending_revision_save_ms = None;
+        file.pending_revision_hash = None;
+    }
+    folder.pending.retain(|ev| {
+        let is_stale = is_text(ev.kind)
+            && ev.kind != FileKind::Note
+            && ev.delivery == DeliveryMode::Content
+            && files
+                .get(&ev.rel_path)
+                .is_some_and(|f| f.kind == FileKind::Note && f.content_hash != ev.content_hash);
+        !is_stale
+    });
+}
+
 fn clear_folder_stage_dir(state_dir: &Path, folder_id: &str) {
     if valid_stage_file_name(folder_id) {
         let _ = fs::remove_dir_all(state_dir.join(MOUNT_STAGE_DIR).join(folder_id));
@@ -888,6 +907,7 @@ impl Engine {
         let mut ledger = Self::load_ledger(&state_dir);
         for folder in &mut ledger.folders {
             apply_kind_choices(&state_dir, folder);
+            drop_stale_documents(folder);
         }
         sweep_orphan_stage_files(&state_dir, &ledger.folders);
         sweep_orphan_photo_states(&state_dir, &ledger.folders);
@@ -4326,6 +4346,7 @@ impl Engine {
             let _ = fs::remove_file(staged_path);
             if let Some(tracked) = self.ledger.folders[idx].files.get_mut(&candidate.rel_path) {
                 tracked.fill_last_note_ms();
+                tracked.kind = kind;
             }
             queue_note_change(
                 &mut self.ledger.folders[idx],
@@ -4567,7 +4588,9 @@ impl Engine {
             if selected_events.len() >= 500 {
                 break;
             }
-            if ev.kind == FileKind::Note && note_paths(&ev).any(|path| waiting.contains(path)) {
+            if (ev.kind == FileKind::Note || follows_a_note(&ev))
+                && note_paths(&ev).any(|path| waiting.contains(path))
+            {
                 waiting.extend(note_paths(&ev).map(str::to_owned));
                 continue;
             }
@@ -4832,11 +4855,12 @@ impl Engine {
                         if ev.delivery == DeliveryMode::Content && ev.content_hash.is_some() {
                             tracked.last_sent_hash = ev.content_hash.clone();
                         }
-                        if ev.kind == FileKind::Note
-                            && ev.delivery == DeliveryMode::Content
-                            && let Some(ref text) = ev.note_payload
+                        // The journal lets go of a note's text once it has the file as
+                        // a document.
+                        if ev.delivery == DeliveryMode::Content
+                            && (ev.note_payload.is_some() || ev.kind != FileKind::Note)
                         {
-                            tracked.last_note_text = Some(text.clone());
+                            tracked.last_note_text.clone_from(&ev.note_payload);
                         }
                     }
                 }
@@ -5870,11 +5894,15 @@ fn queue_note_change(
     change: NoteChange,
 ) {
     let rel_path = change.rel_path;
-    if let Some(tracked) = folder.files.get_mut(&rel_path) {
-        // It may have been a document until now.
-        tracked.pending_revision_save_ms = None;
-        tracked.pending_revision_hash = None;
-    }
+    // It may have been a document until now, or have become one since.
+    let is_document = match folder.files.get_mut(&rel_path) {
+        Some(tracked) if tracked.kind == FileKind::Note => {
+            tracked.pending_revision_save_ms = None;
+            tracked.pending_revision_hash = None;
+            false
+        }
+        tracked => tracked.is_some(),
+    };
     let tracked = folder.files.get(&rel_path);
     let last = folder
         .pending
@@ -5905,6 +5933,7 @@ fn queue_note_change(
         // A document's bytes, or text that couldn't be read when it was queued, may
         // never match the file again, and would hold this one.
         let is_unread = is_text(ev.kind)
+            && !(is_document && ev.kind != FileKind::Note)
             && ev.rel_path == rel_path
             && ev.delivery == DeliveryMode::Content
             && ev.note_payload.is_none();
@@ -5944,6 +5973,9 @@ fn queue_note_change(
         } else {
             DeliveryMode::MetadataOnly
         };
+        if carries_text {
+            rename.kind = FileKind::Note;
+        }
         rename.observed_ms = now_ms;
         rename.metadata = change.metadata;
         rename.content_hash = change.content_hash;
@@ -5983,6 +6015,12 @@ fn queue_note_change(
 
 fn is_ordered(ev: &PendingEvent) -> bool {
     ev.kind == FileKind::Note || (ev.verb == ActivityVerb::Removed && is_text(ev.kind))
+}
+
+/// A document's content replaces the note that had its name, so it goes after any
+/// note text still waiting there.
+fn follows_a_note(ev: &PendingEvent) -> bool {
+    is_text(ev.kind) && !is_ordered(ev) && ev.delivery == DeliveryMode::Content
 }
 
 fn is_text(kind: FileKind) -> bool {
@@ -6030,11 +6068,23 @@ fn ready_changes(pending: &[PendingEvent], now_ms: i64, holds_photos: bool) -> V
     });
     // The window the latest change on each path goes in, or `None` while it waits.
     let mut latest: HashMap<&str, Option<&Window>> = HashMap::new();
+    let last_text: HashMap<&str, i64> = changes
+        .iter()
+        .filter(|ev| ev.note_payload.is_some())
+        .map(|ev| (ev.rel_path.as_str(), ev.event_ms))
+        .collect();
     changes.retain(|ev| {
         let is_held =
             holds_photos && ev.kind == FileKind::Photo && ev.delivery == DeliveryMode::Content;
         let is_due =
             !is_held && ev.window_end_ms <= now_ms && ev.retry_at_ms.is_none_or(|at| at <= now_ms);
+        if follows_a_note(ev)
+            && let Some(last_ms) = last_text.get(ev.rel_path.as_str())
+        {
+            return is_due
+                && *last_ms <= ev.event_ms
+                && latest.get(ev.rel_path.as_str()) == Some(&Some(&ev.window));
+        }
         if !is_ordered(ev) {
             return is_due;
         }
@@ -6066,7 +6116,10 @@ fn window_changes(
     let is_stuck = |ev: &PendingEvent| is_ordered(ev) && ev.tries as usize >= RETRY_MS.len();
     if ready.iter().any(|ev| is_stuck(ev)) {
         let mut newest: HashMap<&str, i64> = HashMap::new();
-        for ev in pending.iter().filter(|ev| is_ordered(ev)) {
+        for ev in pending
+            .iter()
+            .filter(|ev| is_ordered(ev) || follows_a_note(ev))
+        {
             for path in note_paths(ev) {
                 let end = newest.entry(path).or_insert(ev.window_end_ms);
                 *end = ev.window_end_ms.max(*end);
@@ -7794,6 +7847,67 @@ mod tests {
                 sent("added", "beside.md", Some("beside\n"))
             ]
         );
+
+        // An earlier version left the document's change waiting.
+        f.save("c.md", &long_note(2));
+        f.save("beside.md", "beside, edited\n");
+        let left = f.engine.folders()[0].pending.clone();
+        f.next_window();
+        f.save("c.md", "short\n");
+        let folder = &mut f.engine.ledger.folders[0];
+        folder.pending.retain(|ev| ev.rel_path == "c.md");
+        folder.pending.extend(left);
+        f.engine.save().unwrap();
+        f.reopen();
+        assert_eq!(
+            f.take(),
+            [
+                sent("added", "c.md", Some("short\n")),
+                sent("edited", "beside.md", Some("beside, edited\n"))
+            ]
+        );
+    }
+
+    #[test]
+    fn a_note_that_became_a_document_and_back_ends_in_the_journal() {
+        let mut f = NoteFolder::new("one\n");
+        let (short, long) = (long_note(1), long_note(2));
+        f.save("a.md", &short);
+        f.take();
+        f.save("a.md", &long);
+        f.clock.advance_ms(3_700_000);
+        f.look();
+        assert_eq!(f.take(), [sent("revised", "a.md", None)]);
+        f.save("a.md", &short);
+        assert_eq!(f.take(), [sent("added", "a.md", Some(&short))]);
+    }
+
+    #[test]
+    fn a_document_goes_after_the_note_it_was() {
+        for renamed in [false, true] {
+            let mut f = NoteFolder::new("one\n");
+            f.save("a.md", "one\ntwo\n");
+            f.save("a.md", &long_note(2));
+            let name = if renamed { "b.md" } else { "a.md" };
+            if renamed {
+                f.rename("a.md", "b.md");
+                f.look();
+            }
+            f.clock.advance_ms(3_700_000);
+            f.look();
+            let went = f.take();
+            let changes: Vec<_> = went.iter().map(|(verb, ..)| verb.as_str()).collect();
+            assert_eq!(
+                changes,
+                if renamed {
+                    vec!["renamed", "revised"]
+                } else {
+                    vec!["edited", "revised"]
+                }
+            );
+            assert_eq!(went[0].2.as_deref(), Some("one\ntwo\n"));
+            assert_eq!(went[1], sent("revised", name, None));
+        }
     }
 
     #[test]
