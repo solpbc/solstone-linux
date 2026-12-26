@@ -291,6 +291,12 @@ pub fn solar_pair(lat: f64, lon: f64, date: Date, utc_offset_minutes: f64) -> Op
     None
 }
 
+/// The ground alone, which doesn't depend on the surface's size.
+#[must_use]
+pub fn ground(clock_minutes: f64, times: SunTimes, appearance: Appearance) -> Rgb {
+    frame(1.0, 1.0, clock_minutes, times.rise, times.set, appearance).ground
+}
+
 #[must_use]
 pub fn frame(
     width: f64,

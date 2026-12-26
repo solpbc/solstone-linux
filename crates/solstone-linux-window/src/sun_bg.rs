@@ -59,17 +59,12 @@ fn plain_ground_rgb(appearance: Appearance) -> Rgb {
 #[derive(Clone)]
 pub struct GroundControl {
     paint: Rc<Paint>,
-    canvas: gtk::DrawingArea,
 }
 
 impl GroundControl {
     pub fn set_plain(&self, plain: bool) {
         if self.paint.plain_ground.replace(plain) != plain {
-            if plain {
-                let appearance = current_appearance(&self.paint);
-                apply_css(&self.paint, &plain_ground_rgb(appearance).css());
-            }
-            self.canvas.queue_draw();
+            refresh(&self.paint);
         }
     }
 }
@@ -191,14 +186,25 @@ struct PortalBinding {
     owner_id: glib::SignalHandlerId,
 }
 
+/// What one picture of the ground is made from. [`refresh`] sets it, the draw reads it.
+#[derive(Clone, Copy)]
+struct Now {
+    minutes: f64,
+    times: SunTimes,
+    appearance: Appearance,
+}
+
 struct Paint {
+    window: glib::WeakRef<gtk::ApplicationWindow>,
+    shelf: glib::WeakRef<gtk::Box>,
+    canvas: glib::WeakRef<gtk::DrawingArea>,
+    now: Cell<Option<Now>>,
     css: gtk::CssProvider,
     css_on_display: Cell<bool>,
     last_css: RefCell<String>,
     mark: RefCell<Option<(i32, Rc<ImageSurface>)>>,
     times: RefCell<TimesCache>,
     theme: Cell<ThemeState>,
-    appearance: Cell<Option<Appearance>>,
     cancellable: gio::Cancellable,
     portal_state: Cell<PortalInit>,
     portal: RefCell<Option<PortalBinding>>,
@@ -246,33 +252,6 @@ pub fn attach(window: &gtk::ApplicationWindow) -> Chrome {
     bar.append(&controls_end);
     header.set_child(Some(&bar));
 
-    let paint = Rc::new(Paint {
-        css: gtk::CssProvider::new(),
-        css_on_display: Cell::new(false),
-        last_css: RefCell::new(String::new()),
-        mark: RefCell::new(None),
-        times: RefCell::new(TimesCache::default()),
-        theme: Cell::new(ThemeState::default()),
-        appearance: Cell::new(None),
-        cancellable: gio::Cancellable::new(),
-        portal_state: Cell::new(PortalInit::Idle),
-        portal: RefCell::new(None),
-        settings_handler: RefCell::new(None),
-        minute_tick: RefCell::new(None),
-        frame_shot: RefCell::new(None),
-        toplevel_hooked: Cell::new(false),
-        plain_ground: Cell::new(false),
-    });
-    apply_css(
-        &paint,
-        &Rgb {
-            r: 0xFE,
-            g: 0xFC,
-            b: 0xF8,
-        }
-        .css(),
-    );
-
     let root = gtk::Overlay::new();
     root.set_hexpand(true);
     root.set_vexpand(true);
@@ -308,46 +287,56 @@ pub fn attach(window: &gtk::ApplicationWindow) -> Chrome {
     root.add_overlay(&header);
     root.add_overlay(&shelf);
 
+    let paint = Rc::new(Paint {
+        window: window.downgrade(),
+        shelf: shelf.downgrade(),
+        canvas: canvas.downgrade(),
+        now: Cell::new(None),
+        css: gtk::CssProvider::new(),
+        css_on_display: Cell::new(false),
+        last_css: RefCell::new(String::new()),
+        mark: RefCell::new(None),
+        times: RefCell::new(TimesCache::default()),
+        theme: Cell::new(ThemeState::default()),
+        cancellable: gio::Cancellable::new(),
+        portal_state: Cell::new(PortalInit::Idle),
+        portal: RefCell::new(None),
+        settings_handler: RefCell::new(None),
+        minute_tick: RefCell::new(None),
+        frame_shot: RefCell::new(None),
+        toplevel_hooked: Cell::new(false),
+        plain_ground: Cell::new(false),
+    });
+    refresh(&paint);
+
     let paint_draw = Rc::clone(&paint);
-    let shelf_draw = shelf.clone();
-    let window_draw = window.clone();
     canvas.set_draw_func(move |_area, cr, width, height| {
-        paint_frame(&paint_draw, &window_draw, &shelf_draw, cr, width, height);
+        paint_frame(&paint_draw, cr, width, height);
     });
 
     let paint_map = Rc::clone(&paint);
-    let canvas_map = canvas.clone();
     window.connect_map(move |win| {
-        ensure_css_provider(win, &paint_map);
-        hook_toplevel(win, &paint_map, &canvas_map);
-        connect_portal(&paint_map, &canvas_map);
-        sync_ticks(win, &paint_map, &canvas_map);
-        canvas_map.queue_draw();
+        hook_toplevel(win, &paint_map);
+        connect_portal(&paint_map);
+        sync_ticks(win, &paint_map);
+        refresh(&paint_map);
     });
 
     let paint_unmap = Rc::clone(&paint);
-    let canvas_unmap = canvas.clone();
     window.connect_unmap(move |win| {
-        sync_ticks(win, &paint_unmap, &canvas_unmap);
+        sync_ticks(win, &paint_unmap);
     });
 
     if let Some(settings) = gtk::Settings::default() {
         let paint_weak = Rc::downgrade(&paint);
-        let canvas_weak = canvas.downgrade();
-        let handler_id = settings.connect_gtk_application_prefer_dark_theme_notify(move |s| {
-            let (Some(paint), Some(canvas)) = (paint_weak.upgrade(), canvas_weak.upgrade()) else {
+        let handler_id = settings.connect_gtk_application_prefer_dark_theme_notify(move |_| {
+            let Some(paint) = paint_weak.upgrade() else {
                 return;
             };
-            if paint.cancellable.is_cancelled() {
-                return;
-            }
-            let theme = paint.theme.get();
-            if !theme.should_redraw_on_gtk_dark_notify() {
-                return;
-            }
-            let next = theme.resolve_appearance(s.is_gtk_application_prefer_dark_theme());
-            if paint.appearance.replace(Some(next)) != Some(next) {
-                canvas.queue_draw();
+            if !paint.cancellable.is_cancelled()
+                && paint.theme.get().should_redraw_on_gtk_dark_notify()
+            {
+                refresh(&paint);
             }
         });
         *paint.settings_handler.borrow_mut() = Some((settings, handler_id));
@@ -373,7 +362,6 @@ pub fn attach(window: &gtk::ApplicationWindow) -> Chrome {
 
     let ground = GroundControl {
         paint: Rc::clone(&paint),
-        canvas,
     };
 
     Chrome {
@@ -495,47 +483,84 @@ fn frame_note(path: &str, line: &str) {
     let _ = std::fs::write(format!("{path}.txt"), line);
 }
 
-fn paint_frame(
-    paint: &Paint,
-    window: &gtk::ApplicationWindow,
-    shelf: &gtk::Box,
-    cr: &cairo::Context,
-    width: i32,
-    height: i32,
-) {
-    ensure_css_provider(window, paint);
-    if width < 2 || height < 2 {
+/// Takes the hour and the owner's light or dark, dresses the window for them, then
+/// asks for a new picture.
+///
+/// Styles change here and never in a draw. GTK keeps hold of a widget's style while
+/// it draws what is inside that widget, so a change in the middle leaves it reading
+/// a style that is gone, and the app crashes.
+fn refresh(paint: &Paint) {
+    let (Some(window), Some(shelf), Some(canvas)) = (
+        paint.window.upgrade(),
+        paint.shelf.upgrade(),
+        paint.canvas.upgrade(),
+    ) else {
         return;
-    }
-    let appearance = current_appearance(paint);
-    if appearance == Appearance::Dark {
-        shelf.add_css_class("sol-shelf-dark");
-        window.add_css_class("sol-dark");
-    } else {
-        shelf.remove_css_class("sol-shelf-dark");
-        window.remove_css_class("sol-dark");
-    }
-    if paint.plain_ground.get() {
-        let ground = plain_ground_rgb(appearance);
-        apply_css(paint, &ground.css());
-        cr.rectangle(0.0, 0.0, f64::from(width), f64::from(height));
-        cr.clip();
-        paint_rgb(cr, ground);
-        return;
-    }
+    };
     let sample = sun_arc::local_clock_sample();
     let times = paint.times.borrow_mut().get_or_compute(&sample, || {
         sun_arc::sun_times_for(&sample.zone_id, sample.date, sample.offset_seconds)
     });
+    let appearance = current_appearance(paint);
+    let before = paint.now.replace(Some(Now {
+        minutes: sample.minutes,
+        times,
+        appearance,
+    }));
+    let ground = if paint.plain_ground.get() {
+        plain_ground_rgb(appearance)
+    } else {
+        sun_arc::ground(sample.minutes, times, appearance)
+    };
+    ensure_css_provider(&window, paint);
+    apply_css(paint, &ground.css());
+    if before.map(|now| now.appearance) != Some(appearance) {
+        for (widget, class) in [
+            (shelf.upcast_ref::<gtk::Widget>(), "sol-shelf-dark"),
+            (window.upcast_ref(), "sol-dark"),
+        ] {
+            if appearance == Appearance::Dark {
+                widget.add_css_class(class);
+            } else {
+                widget.remove_css_class(class);
+            }
+        }
+        redraw_tree(window.upcast_ref());
+    }
+    canvas.queue_draw();
+}
+
+/// The icons and marks are drawn, so GTK doesn't know that they follow light and dark.
+fn redraw_tree(widget: &gtk::Widget) {
+    widget.queue_draw();
+    let mut child = widget.first_child();
+    while let Some(next) = child {
+        redraw_tree(&next);
+        child = next.next_sibling();
+    }
+}
+
+fn paint_frame(paint: &Paint, cr: &cairo::Context, width: i32, height: i32) {
+    if width < 2 || height < 2 {
+        return;
+    }
+    let Some(now) = paint.now.get() else {
+        return;
+    };
+    if paint.plain_ground.get() {
+        cr.rectangle(0.0, 0.0, f64::from(width), f64::from(height));
+        cr.clip();
+        paint_rgb(cr, plain_ground_rgb(now.appearance));
+        return;
+    }
     let frame = sun_arc::frame(
         f64::from(width),
         f64::from(height),
-        sample.minutes,
-        times.rise,
-        times.set,
-        appearance,
+        now.minutes,
+        now.times.rise,
+        now.times.set,
+        now.appearance,
     );
-    apply_css(paint, &frame.ground.css());
 
     cr.rectangle(0.0, 0.0, f64::from(width), f64::from(height));
     cr.clip();
@@ -749,14 +774,11 @@ fn ensure_css_provider(window: &gtk::ApplicationWindow, paint: &Paint) {
 fn current_appearance(paint: &Paint) -> Appearance {
     let gtk_dark =
         gtk::Settings::default().is_some_and(|s| s.is_gtk_application_prefer_dark_theme());
-    let appearance = paint.theme.get().resolve_appearance(gtk_dark);
-    paint.appearance.set(Some(appearance));
-    appearance
+    paint.theme.get().resolve_appearance(gtk_dark)
 }
 
-/// Applies the GTK override action for an updated portal state, then resolves
-/// the resulting appearance from the updated GTK setting and queues a redraw if changed.
-fn apply_portal_action(paint: &Paint, canvas: &gtk::DrawingArea, action: GtkDarkAction) {
+/// Applies the GTK override action for an updated portal state, then follows it.
+fn apply_portal_action(paint: &Paint, action: GtkDarkAction) {
     if let Some(settings) = gtk::Settings::default() {
         match action {
             GtkDarkAction::Set(dark) => {
@@ -769,23 +791,17 @@ fn apply_portal_action(paint: &Paint, canvas: &gtk::DrawingArea, action: GtkDark
             }
         }
     }
-    let gtk_dark =
-        gtk::Settings::default().is_some_and(|s| s.is_gtk_application_prefer_dark_theme());
-    let next = paint.theme.get().resolve_appearance(gtk_dark);
-    if paint.appearance.replace(Some(next)) != Some(next) {
-        canvas.queue_draw();
-    }
+    refresh(paint);
 }
 
 /// Portal `color-scheme`: 1 dark, 2 light, 0 or no portal follows the GTK dark setting.
 /// Connects once asynchronously on map and listens for `SettingChanged` and owner changes.
-fn connect_portal(paint: &Rc<Paint>, canvas: &gtk::DrawingArea) {
+fn connect_portal(paint: &Rc<Paint>) {
     if paint.cancellable.is_cancelled() || paint.portal_state.get() != PortalInit::Idle {
         return;
     }
     paint.portal_state.set(PortalInit::Connecting);
     let paint_weak: Weak<Paint> = Rc::downgrade(paint);
-    let canvas_weak = canvas.downgrade();
     gio::DBusProxy::for_bus(
         gio::BusType::Session,
         gio::DBusProxyFlags::DO_NOT_LOAD_PROPERTIES,
@@ -795,7 +811,7 @@ fn connect_portal(paint: &Rc<Paint>, canvas: &gtk::DrawingArea) {
         "org.freedesktop.portal.Settings",
         Some(&paint.cancellable),
         move |result| {
-            let (Some(paint), Some(canvas)) = (paint_weak.upgrade(), canvas_weak.upgrade()) else {
+            let Some(paint) = paint_weak.upgrade() else {
                 return;
             };
             if paint.cancellable.is_cancelled() {
@@ -807,12 +823,8 @@ fn connect_portal(paint: &Rc<Paint>, canvas: &gtk::DrawingArea) {
             };
 
             let paint_sig = Rc::downgrade(&paint);
-            let canvas_sig = canvas.downgrade();
             let signal_id = proxy.connect_local("g-signal", false, move |values| {
-                let (Some(paint), Some(canvas)) = (paint_sig.upgrade(), canvas_sig.upgrade())
-                else {
-                    return None;
-                };
+                let paint = paint_sig.upgrade()?;
                 if paint.cancellable.is_cancelled() {
                     return None;
                 }
@@ -825,28 +837,26 @@ fn connect_portal(paint: &Rc<Paint>, canvas: &gtk::DrawingArea) {
                 let action = theme.apply_setting_changed(&params);
                 paint.theme.set(theme);
                 if let Some(action) = action {
-                    apply_portal_action(&paint, &canvas, action);
+                    apply_portal_action(&paint, action);
                 }
                 None
             });
 
             let paint_owner = Rc::downgrade(&paint);
-            let canvas_owner = canvas.downgrade();
             let owner_id = proxy.connect_notify_local(Some("g-name-owner"), move |proxy, _| {
-                let (Some(paint), Some(canvas)) = (paint_owner.upgrade(), canvas_owner.upgrade())
-                else {
+                let Some(paint) = paint_owner.upgrade() else {
                     return;
                 };
                 if paint.cancellable.is_cancelled() {
                     return;
                 }
                 if proxy.name_owner().is_some() {
-                    request_portal_read(&paint, &canvas, proxy);
+                    request_portal_read(&paint, proxy);
                 } else {
                     let mut theme = paint.theme.get();
                     let action = theme.on_owner_lost();
                     paint.theme.set(theme);
-                    apply_portal_action(&paint, &canvas, action);
+                    apply_portal_action(&paint, action);
                 }
             });
 
@@ -858,19 +868,18 @@ fn connect_portal(paint: &Rc<Paint>, canvas: &gtk::DrawingArea) {
             });
             paint.portal_state.set(PortalInit::Ready);
             if has_owner {
-                request_portal_read(&paint, &canvas, &proxy);
+                request_portal_read(&paint, &proxy);
             }
         },
     );
 }
 
-fn request_portal_read(paint: &Rc<Paint>, canvas: &gtk::DrawingArea, proxy: &gio::DBusProxy) {
+fn request_portal_read(paint: &Rc<Paint>, proxy: &gio::DBusProxy) {
     let mut theme = paint.theme.get();
     let read_gen = theme.begin_read();
     paint.theme.set(theme);
     let params = glib::Variant::from((PORTAL_APPEARANCE_NS, PORTAL_COLOR_SCHEME_KEY));
     let paint_weak = Rc::downgrade(paint);
-    let canvas_weak = canvas.downgrade();
     proxy.call(
         "Read",
         Some(&params),
@@ -878,7 +887,7 @@ fn request_portal_read(paint: &Rc<Paint>, canvas: &gtk::DrawingArea, proxy: &gio
         -1,
         Some(&paint.cancellable),
         move |result| {
-            let (Some(paint), Some(canvas)) = (paint_weak.upgrade(), canvas_weak.upgrade()) else {
+            let Some(paint) = paint_weak.upgrade() else {
                 return;
             };
             if paint.cancellable.is_cancelled() {
@@ -897,7 +906,7 @@ fn request_portal_read(paint: &Rc<Paint>, canvas: &gtk::DrawingArea, proxy: &gio
             let action = theme.finish_read(read_gen, parsed);
             paint.theme.set(theme);
             if let Some(action) = action {
-                apply_portal_action(&paint, &canvas, action);
+                apply_portal_action(&paint, action);
             }
         },
     );
@@ -931,7 +940,7 @@ fn unpack_u32(value: &glib::Variant) -> Option<u32> {
     None
 }
 
-fn hook_toplevel(window: &gtk::ApplicationWindow, paint: &Rc<Paint>, canvas: &gtk::DrawingArea) {
+fn hook_toplevel(window: &gtk::ApplicationWindow, paint: &Rc<Paint>) {
     if paint.toplevel_hooked.replace(true) {
         return;
     }
@@ -944,32 +953,33 @@ fn hook_toplevel(window: &gtk::ApplicationWindow, paint: &Rc<Paint>, canvas: &gt
         return;
     };
     let paint = Rc::clone(paint);
-    let canvas = canvas.clone();
     let window = window.clone();
     top.connect_state_notify(move |_| {
-        sync_ticks(&window, &paint, &canvas);
-        if window.is_mapped() && !minimized(&window) {
-            canvas.queue_draw();
+        sync_ticks(&window, &paint);
+        if shown(&window) {
+            refresh(&paint);
         }
     });
 }
 
-fn sync_ticks(window: &gtk::ApplicationWindow, paint: &Rc<Paint>, canvas: &gtk::DrawingArea) {
-    let run = window.is_mapped() && !minimized(window);
-    if run {
-        start_minute_tick(paint, canvas);
+fn sync_ticks(window: &gtk::ApplicationWindow, paint: &Rc<Paint>) {
+    if shown(window) {
+        start_minute_tick(paint);
     } else {
         stop_tick(&paint.minute_tick);
     }
 }
 
-fn start_minute_tick(paint: &Paint, canvas: &gtk::DrawingArea) {
+fn start_minute_tick(paint: &Rc<Paint>) {
     if paint.minute_tick.borrow().is_some() {
         return;
     }
-    let canvas = canvas.clone();
+    let paint_tick = Rc::downgrade(paint);
     let id = glib::timeout_add_local(Duration::from_secs(60), move || {
-        canvas.queue_draw();
+        let Some(paint) = paint_tick.upgrade() else {
+            return glib::ControlFlow::Break;
+        };
+        refresh(&paint);
         glib::ControlFlow::Continue
     });
     *paint.minute_tick.borrow_mut() = Some(id);
