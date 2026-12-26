@@ -2951,11 +2951,16 @@ fn make_pane() -> BuiltPane {
     let so_far_head = gtk::Label::new(Some(text!("linux.window.sofar")));
     so_far_head.add_css_class("sol-section");
     so_far_head.add_css_class("sol-faint");
+    so_far_head.set_halign(gtk::Align::End);
+    so_far_head.set_xalign(1.0);
     let last_head = gtk::Label::new(Some(text!("linux.window.lasttakenin")));
     last_head.add_css_class("sol-section");
     last_head.add_css_class("sol-faint");
-    last_head.set_width_chars(14);
+    last_head.set_halign(gtk::Align::End);
     last_head.set_xalign(1.0);
+    last_head.set_justify(gtk::Justification::Right);
+    crate::format::wrap_label(&last_head);
+    last_head.set_max_width_chars(10);
     // One width for the column, however long the language's "2 min ago" is, so the
     // totals beside it line up.
     let last_column = gtk::SizeGroup::new(gtk::SizeGroupMode::Horizontal);
@@ -3864,11 +3869,13 @@ pub(crate) fn fact_row(name: &str) -> (gtk::Box, gtk::Label) {
     label.set_halign(gtk::Align::Start);
     label.set_hexpand(true);
     crate::format::wrap_label(&label);
+    label.set_width_chars(14);
     label.set_xalign(0.0);
     let value = gtk::Label::new(None);
     value.add_css_class("sol-faint");
     value.set_halign(gtk::Align::End);
     value.set_xalign(1.0);
+    value.set_justify(gtk::Justification::Right);
     crate::format::wrap_label(&value);
     row.append(&label);
     row.append(&value);
@@ -3913,6 +3920,7 @@ fn source_row(name: &str, glyph: &str) -> (gtk::Box, gtk::Label, gtk::Label) {
     title.set_hexpand(true);
     title.set_xalign(0.0);
     crate::format::wrap_label(&title);
+    title.set_width_chars(12);
     // The pane never widens for a value: a long one wraps (`10` over `screenshots`).
     let so_far = gtk::Label::new(Some(text!("linux.window.nothingyet")));
     so_far.add_css_class("sol-ink");
@@ -3920,12 +3928,11 @@ fn source_row(name: &str, glyph: &str) -> (gtk::Box, gtk::Label, gtk::Label) {
     so_far.set_xalign(1.0);
     so_far.set_justify(gtk::Justification::Right);
     crate::format::wrap_label(&so_far);
-    so_far.set_max_width_chars(11);
+    so_far.set_max_width_chars(14);
     let last = gtk::Label::new(None);
     last.add_css_class("sol-faint");
     last.set_halign(gtk::Align::End);
     last.set_xalign(1.0);
-    last.set_width_chars(11);
     row.append(&title);
     row.append(&so_far);
     row.append(&last);
@@ -9687,11 +9694,13 @@ fn place_fact_value(row: &gtk::Box, value: &gtk::Label, text: &str) {
         row.set_orientation(gtk::Orientation::Vertical);
         value.set_halign(gtk::Align::Start);
         value.set_xalign(0.0);
+        value.set_justify(gtk::Justification::Left);
         value.set_max_width_chars(28);
     } else {
         row.set_orientation(gtk::Orientation::Horizontal);
         value.set_halign(gtk::Align::End);
         value.set_xalign(1.0);
+        value.set_justify(gtk::Justification::Right);
         value.set_max_width_chars(22);
     }
 }
