@@ -601,24 +601,27 @@ fn drop_stale_documents(folder: &mut FolderRecord) {
 }
 
 /// Earlier versions gave a note put back with its old time that time, even with its
-/// removal still waiting. It goes after the removal now, so it needs a later one.
+/// removal still waiting. It goes after the removal now, so it's dated just after it.
 fn date_after_removals(folder: &mut FolderRecord, clock: &dyn Clock) {
-    let mut removed: HashMap<String, i64> = HashMap::new();
+    let mut last_ms: HashMap<String, i64> = HashMap::new();
     for ev in &mut folder.pending {
         if ev.verb == ActivityVerb::Removed {
-            removed.insert(ev.rel_path.clone(), ev.event_ms);
+            last_ms.insert(ev.rel_path.clone(), ev.event_ms);
         } else if ev.note_payload.is_some()
             && ev.verb != ActivityVerb::Renamed
-            && removed
-                .get(&ev.rel_path)
-                .is_some_and(|removed_ms| ev.event_ms <= *removed_ms)
+            && let Some(last) = last_ms.get_mut(&ev.rel_path)
         {
-            let stamp = clock.stamp_at(clock.now_ms());
-            ev.event_ms = stamp.ms;
+            if ev.event_ms > *last {
+                *last = ev.event_ms;
+                continue;
+            }
+            *last += 1;
+            let stamp = clock.stamp_at(*last);
+            ev.event_ms = *last;
             ev.offset_s = stamp.offset_s;
             ev.window = stamp.window();
             ev.window_end_ms = stamp.window_end_ms();
-            ev.id = event_id_for(&folder.id, &ev.rel_path, ev.verb, stamp.ms);
+            ev.id = event_id_for(&folder.id, &ev.rel_path, ev.verb, *last);
         }
     }
 }
@@ -8345,30 +8348,36 @@ mod tests {
 
     #[test]
     fn a_note_an_earlier_version_put_back_goes_after_its_removal() {
-        let mut f = NoteFolder::new("one\n");
-        let saved = f.clock.now_ms();
-        fs::remove_file(f.folder.join("a.md")).unwrap();
-        f.next_window();
-        f.look();
-        f.save_at("a.md", "older copy\n", saved);
-        // It gave the note its own old time.
-        let stamp = f.clock.stamp_at(saved);
-        for ev in &mut f.engine.ledger.folders[0].pending {
-            if ev.verb == ActivityVerb::Added {
-                ev.event_ms = saved;
-                ev.window = stamp.window();
-                ev.window_end_ms = stamp.window_end_ms();
+        for edited_since in [false, true] {
+            let mut f = NoteFolder::new("one\n");
+            let saved = f.clock.now_ms();
+            fs::remove_file(f.folder.join("a.md")).unwrap();
+            f.next_window();
+            f.look();
+            f.save_at("a.md", "older copy\n", saved);
+            // It gave the note its own old time.
+            let stamp = f.clock.stamp_at(saved);
+            for ev in &mut f.engine.ledger.folders[0].pending {
+                if ev.verb == ActivityVerb::Added {
+                    ev.event_ms = saved;
+                    ev.window = stamp.window();
+                    ev.window_end_ms = stamp.window_end_ms();
+                }
             }
-        }
-        f.engine.save().unwrap();
-        f.reopen();
-        assert_eq!(
-            f.take(),
-            [
+            let mut expected = vec![
                 sent("removed", "a.md", None),
-                sent("added", "a.md", Some("older copy\n"))
-            ]
-        );
+                sent("added", "a.md", Some("older copy\n")),
+            ];
+            if edited_since {
+                f.next_window();
+                f.save("a.md", "newer\n");
+                expected.push(sent("added", "a.md", Some("newer\n")));
+            }
+            f.next_window();
+            f.engine.save().unwrap();
+            f.reopen();
+            assert_eq!(f.take(), expected);
+        }
     }
 
     #[test]
