@@ -32,10 +32,6 @@ typedef gboolean (*SolTileAuthFn)(gpointer user_data);
  * callback's caller frame by blocking: the GTK main loop must keep running. */
 typedef void (*SolTileReadFn)(SolTileHost *host, guint64 read_id, const char *request_json, gpointer user_data);
 
-/* Per-pin host preference store callbacks (strings bounded by host). */
-typedef char *(*SolTilePrefGetFn)(const char *key, gpointer user_data);
-typedef gboolean (*SolTilePrefPutFn)(const char *key, const char *value, gpointer user_data);
-
 /* Optional callback fired once the tile calls tp-data listen(). */
 typedef void (*SolTileReadyFn)(SolTileHost *host, gpointer user_data);
 
@@ -62,8 +58,6 @@ SolTileHost *sol_tile_host_new(
     const SolTilePackage *pkg,
     SolTileAuthFn auth_fn,
     SolTileReadFn read_fn,
-    SolTilePrefGetFn pref_get_fn,
-    SolTilePrefPutFn pref_put_fn,
     SolTileReadyFn ready_fn,
     gpointer user_data,
     const char *fixed_origin_id_for_test,
@@ -102,7 +96,6 @@ typedef enum {
     SOL_TILE_ROUTE_DENIED = 0,
     SOL_TILE_ROUTE_DATA_JS,
     SOL_TILE_ROUTE_SOLSTONE_JS,
-    SOL_TILE_ROUTE_PIN_STORE_JS,
     SOL_TILE_ROUTE_ASSET,
     SOL_TILE_ROUTE_NOT_FOUND,
 } SolTileRouteKind;
@@ -112,7 +105,6 @@ SolTileRouteKind sol_tile_resolve_route(
     const char *method,
     const char *uri,
     const char *root_url,
-    gboolean has_pin_store,
     const SolTilePackage *pkg,
     const char **static_body_out,
     const char **static_mime_out);

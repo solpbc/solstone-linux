@@ -29,8 +29,6 @@
 #define MAX_ASSET_BYTES (8u * 1024u * 1024u)
 #define MAX_TOTAL_BYTES (32u * 1024u * 1024u)
 #define MAX_MESSAGE_BYTES (64u * 1024u)
-#define MAX_KEY_BYTES 128u
-#define MAX_VAL_BYTES 8192u
 #define SOL_TILE_MAX_QUEUED_PUSHES 64
 #define SOL_TILE_MAX_PENDING_READS 16
 
@@ -235,8 +233,6 @@ struct SolTileHost {
     GHashTable *assets; /* copied reference to owned immutable GBytes */
     SolTileAuthFn auth_fn;
     SolTileReadFn read_fn;
-    SolTilePrefGetFn pref_get_fn;
-    SolTilePrefPutFn pref_put_fn;
     SolTileReadyFn ready_fn;
     gpointer user_data;
     gboolean closed;
@@ -431,7 +427,6 @@ static SolTileRouteKind resolve_route_table(
     const char *method,
     const char *uri_str,
     const char *root_url,
-    gboolean has_pin_store,
     GHashTable *assets,
     const OwnedAsset **asset_out,
     const char **static_body_out,
@@ -463,9 +458,6 @@ static SolTileRouteKind resolve_route_table(
         if (static_mime_out) *static_mime_out = SOLSTONE_MODULE_MIME;
         return SOL_TILE_ROUTE_SOLSTONE_JS;
     }
-    if (strcmp(path, "/.well-known/web-tiles/pin-store.js") == 0 && has_pin_store) {
-        return SOL_TILE_ROUTE_PIN_STORE_JS;
-    }
     const OwnedAsset *a = assets ? g_hash_table_lookup(assets, path) : NULL;
     if (a) {
         if (asset_out) *asset_out = a;
@@ -479,7 +471,6 @@ SolTileRouteKind sol_tile_resolve_route(
     const char *method,
     const char *uri,
     const char *root_url,
-    gboolean has_pin_store,
     const SolTilePackage *pkg,
     const char **static_body_out,
     const char **static_mime_out)
@@ -489,14 +480,13 @@ SolTileRouteKind sol_tile_resolve_route(
         method,
         uri,
         root_url,
-        has_pin_store,
         pkg ? pkg->assets : NULL,
         NULL,
         static_body_out,
         static_mime_out);
 }
 
-/* Serve verified in-memory resources + reserved /.well-known/web-tiles/{data,solstone,pin-store}.js */
+/* Serve verified in-memory resources + reserved /.well-known/web-tiles/{data,solstone}.js */
 static void on_uri_scheme(WebKitURISchemeRequest *req, gpointer user_data) {
     SolTileHost *h = user_data;
     if (!h) {
@@ -516,7 +506,6 @@ static void on_uri_scheme(WebKitURISchemeRequest *req, gpointer user_data) {
         method,
         uri_str,
         h->root_url,
-        h->pref_get_fn != NULL || h->pref_put_fn != NULL,
         h->assets,
         &asset,
         &static_body,
@@ -575,31 +564,6 @@ static void on_uri_scheme(WebKitURISchemeRequest *req, gpointer user_data) {
     } else if (route == SOL_TILE_ROUTE_SOLSTONE_JS) {
         body = g_bytes_new_static(static_body, strlen(static_body));
         mime = static_mime;
-    } else if (route == SOL_TILE_ROUTE_PIN_STORE_JS) {
-        g_autofree char *js = g_strdup_printf(
-            "const tok = '%s';\n"
-            "const pending = new Map();\n"
-            "let seq = 100000;\n"
-            "window.addEventListener('message', ev => {\n"
-            "  if (ev.source !== window || !ev.data || ev.data.__sol !== tok || ev.data.dir !== 'reply') return;\n"
-            "  const p = pending.get(ev.data.id);\n"
-            "  if (!p) return;\n"
-            "  pending.delete(ev.data.id);\n"
-            "  if (ev.data.ok) p.resolve(ev.data.value); else p.reject(new Error(ev.data.error || 'denied'));\n"
-            "});\n"
-            "function rpc(action, payload) {\n"
-            "  return new Promise((resolve, reject) => {\n"
-            "    const id = ++seq;\n"
-            "    pending.set(id, { resolve, reject });\n"
-            "    window.postMessage({ __sol: tok, dir: 'req', id, action, payload }, '*');\n"
-            "  });\n"
-            "}\n"
-            "export const get = key => rpc('get', { key });\n"
-            "export const put = (key, value) => rpc('put', { key, value });\n",
-            h->bridge_token);
-        gsize js_len = strlen(js);
-        body = g_bytes_new_take(g_steal_pointer(&js), js_len);
-        mime = "text/javascript; charset=utf-8";
     } else if (route == SOL_TILE_ROUTE_ASSET && asset) {
         body = g_bytes_ref(asset->data);
         mime = asset->mime;
@@ -737,51 +701,8 @@ static gboolean on_script_message(
         h->read_fn(h, id, arg, h->user_data);
         return TRUE;
     }
-    if (strcmp(action, "get") == 0) {
-        if (!h->pref_get_fn || arg[0] == '\0' || strlen(arg) > MAX_KEY_BYTES) {
-            webkit_script_message_reply_return_error_message(reply, "denied");
-            return TRUE;
-        }
-        g_autofree char *val = h->pref_get_fn(arg, h->user_data);
-        if (!val) {
-            JSCValue *v = jsc_value_new_from_json(jctx, "null");
-            webkit_script_message_reply_return_value(reply, v);
-            g_object_unref(v);
-            return TRUE;
-        }
-        GString *esc = g_string_new("\"");
-        for (const char *p = val; *p; p++) {
-            unsigned char c = (unsigned char)*p;
-            if (c == '"' || c == '\\') { g_string_append_c(esc, '\\'); g_string_append_c(esc, (char)c); }
-            else if (c == '\n') g_string_append(esc, "\\n");
-            else if (c == '\r') g_string_append(esc, "\\r");
-            else if (c < 0x20) g_string_append_printf(esc, "\\u%04x", c);
-            else g_string_append_c(esc, (char)c);
-        }
-        g_string_append_c(esc, '"');
-        JSCValue *v = jsc_value_new_from_json(jctx, esc->str);
-        g_string_free(esc, TRUE);
-        webkit_script_message_reply_return_value(reply, v);
-        g_object_unref(v);
-        return TRUE;
-    }
-    if (strcmp(action, "put") == 0) {
-        char *sep = strchr((char *)arg, '\n');
-        if (!h->pref_put_fn || !sep) {
-            webkit_script_message_reply_return_error_message(reply, "denied");
-            return TRUE;
-        }
-        *sep = '\0';
-        const char *k = arg;
-        const char *val = sep + 1;
-        if (k[0] == '\0' || strlen(k) > MAX_KEY_BYTES || strlen(val) > MAX_VAL_BYTES ||
-            !h->pref_put_fn(k, val, h->user_data)) {
-            webkit_script_message_reply_return_error_message(reply, "denied");
-            return TRUE;
-        }
-        JSCValue *v = jsc_value_new_from_json(jctx, "true");
-        webkit_script_message_reply_return_value(reply, v);
-        g_object_unref(v);
+    if (strcmp(action, "get") == 0 || strcmp(action, "put") == 0) {
+        webkit_script_message_reply_return_error_message(reply, "denied");
         return TRUE;
     }
     webkit_script_message_reply_return_error_message(reply, "unsupported");
@@ -951,8 +872,6 @@ SolTileHost *sol_tile_host_new(
     const SolTilePackage *pkg,
     SolTileAuthFn auth_fn,
     SolTileReadFn read_fn,
-    SolTilePrefGetFn pref_get_fn,
-    SolTilePrefPutFn pref_put_fn,
     SolTileReadyFn ready_fn,
     gpointer user_data,
     const char *fixed_origin_id_for_test,
@@ -966,8 +885,6 @@ SolTileHost *sol_tile_host_new(
     SolTileHost *h = g_new0(SolTileHost, 1);
     h->auth_fn = auth_fn;
     h->read_fn = read_fn;
-    h->pref_get_fn = pref_get_fn;
-    h->pref_put_fn = pref_put_fn;
     h->ready_fn = ready_fn;
     h->user_data = user_data;
     h->allow_initial_nav = TRUE;
@@ -1215,8 +1132,6 @@ void sol_tile_host_close(SolTileHost *h) {
     h->closed = TRUE;
     h->ready = FALSE;
     h->read_fn = NULL;
-    h->pref_get_fn = NULL;
-    h->pref_put_fn = NULL;
     h->ready_fn = NULL;
     abandon_parked_reply(h);
     if (h->view) {

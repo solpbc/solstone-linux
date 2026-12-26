@@ -117,10 +117,21 @@ static void test_package(void) {
     expect(pkg == NULL && err != NULL && strstr(err, "CID mismatch") != NULL, "tampered cid rejected");
     g_free(err);
 
+    SolTileAssetInput pair[] = {
+        html_asset("/", body, sizeof body - 1, cid),
+        html_asset("/pin-store.js", body, sizeof body - 1, cid),
+    };
+    err = NULL;
+    pkg = sol_tile_package_new(pair, 2, manifest, &err);
+    expect(pkg != NULL && err == NULL, "ordinary pin-store.js asset accepted");
+    sol_tile_package_free(pkg);
+    g_free(err);
+
     const char *bad_paths[] = {
         "/../secret",
         "/assets/../../etc/passwd",
         "/.well-known/web-tiles/data.js",
+        "/.well-known/web-tiles/pin-store.js",
         "/.well-known/web-tiles/solstone.js",
         "relative.html",
         "/a//b",
@@ -397,12 +408,12 @@ static void test_route_dispatch(void) {
     const char *out_mime = NULL;
 
     expect(
-        sol_tile_resolve_route(TRUE, "GET", marker_uri, root, FALSE, pkg, &out_body, &out_mime) == SOL_TILE_ROUTE_SOLSTONE_JS &&
+        sol_tile_resolve_route(TRUE, "GET", marker_uri, root, pkg, &out_body, &out_mime) == SOL_TILE_ROUTE_SOLSTONE_JS &&
             out_body != NULL && strcmp(out_body, expected_src) == 0 &&
             out_mime != NULL && strcmp(out_mime, "text/javascript; charset=utf-8") == 0,
-        "route: solstone.js served with exact body and mime without pin store");
+        "route: solstone.js served with exact body and mime");
     expect(
-        sol_tile_resolve_route(TRUE, "GET", marker_uri, root, FALSE, pkg, NULL, NULL) == SOL_TILE_ROUTE_SOLSTONE_JS,
+        sol_tile_resolve_route(TRUE, "GET", marker_uri, root, pkg, NULL, NULL) == SOL_TILE_ROUTE_SOLSTONE_JS,
         "route: solstone.js tolerates NULL out-params");
     expect(
         sol_tile_resolve_route(
@@ -410,7 +421,6 @@ static void test_route_dispatch(void) {
             "GET",
             "tile://11111111-2222-4333-8444-555555555555/.well-known/web-tiles/solstone.js#frag",
             root,
-            FALSE,
             pkg,
             &out_body,
             &out_mime) == SOL_TILE_ROUTE_SOLSTONE_JS,
@@ -421,35 +431,27 @@ static void test_route_dispatch(void) {
             "GET",
             "tile://11111111-2222-4333-8444-555555555555/.well-known/web-tiles/data.js",
             root,
-            FALSE,
             pkg,
             NULL,
             NULL) == SOL_TILE_ROUTE_DATA_JS,
         "route: data.js resolves");
+    g_autofree char *pin = g_strconcat(root, ".well-known/web-tiles/pin-store.js", NULL);
+    g_autofree char *fragment = g_strconcat(pin, "#part", NULL);
+    g_autofree char *query = g_strconcat(pin, "?x=1", NULL);
+    expect(sol_tile_resolve_route(TRUE, "GET", pin, root, pkg, NULL, NULL) == SOL_TILE_ROUTE_NOT_FOUND,
+           "route: pin-store.js returns 404");
+    expect(sol_tile_resolve_route(TRUE, "GET", fragment, root, pkg, NULL, NULL) == SOL_TILE_ROUTE_NOT_FOUND,
+           "route: pin-store.js ignores fragment");
+    expect(sol_tile_resolve_route(FALSE, "GET", pin, root, pkg, NULL, NULL) == SOL_TILE_ROUTE_DENIED,
+           "route: closed pin-store.js denied");
+    expect(sol_tile_resolve_route(TRUE, "GET", query, root, pkg, NULL, NULL) == SOL_TILE_ROUTE_DENIED,
+           "route: pin-store.js with query denied");
+    expect(sol_tile_resolve_route(TRUE, "POST", pin, root, pkg, NULL, NULL) == SOL_TILE_ROUTE_DENIED,
+           "route: pin-store.js POST denied");
+    expect(sol_tile_resolve_route(TRUE, "GET", pin, "tile://other-origin/", pkg, NULL, NULL) == SOL_TILE_ROUTE_DENIED,
+           "route: wrong-origin pin-store.js denied");
     expect(
-        sol_tile_resolve_route(
-            TRUE,
-            "GET",
-            "tile://11111111-2222-4333-8444-555555555555/.well-known/web-tiles/pin-store.js",
-            root,
-            FALSE,
-            pkg,
-            NULL,
-            NULL) == SOL_TILE_ROUTE_NOT_FOUND,
-        "route: pin-store.js 404 when disabled");
-    expect(
-        sol_tile_resolve_route(
-            TRUE,
-            "GET",
-            "tile://11111111-2222-4333-8444-555555555555/.well-known/web-tiles/pin-store.js",
-            root,
-            TRUE,
-            pkg,
-            NULL,
-            NULL) == SOL_TILE_ROUTE_PIN_STORE_JS,
-        "route: pin-store.js resolves when enabled");
-    expect(
-        sol_tile_resolve_route(TRUE, "GET", root, root, FALSE, pkg, NULL, NULL) == SOL_TILE_ROUTE_ASSET,
+        sol_tile_resolve_route(TRUE, "GET", root, root, pkg, NULL, NULL) == SOL_TILE_ROUTE_ASSET,
         "route: root package asset resolves");
     expect(
         sol_tile_resolve_route(
@@ -457,7 +459,6 @@ static void test_route_dispatch(void) {
             "GET",
             "tile://11111111-2222-4333-8444-555555555555/.well-known/web-tiles/unknown.js",
             root,
-            FALSE,
             pkg,
             NULL,
             NULL) == SOL_TILE_ROUTE_NOT_FOUND,
@@ -465,7 +466,7 @@ static void test_route_dispatch(void) {
 
     /* Closed/deauthorized, query string, non-GET, or wrong origin return DENIED, never 404. */
     expect(
-        sol_tile_resolve_route(FALSE, "GET", marker_uri, root, FALSE, pkg, NULL, NULL) == SOL_TILE_ROUTE_DENIED,
+        sol_tile_resolve_route(FALSE, "GET", marker_uri, root, pkg, NULL, NULL) == SOL_TILE_ROUTE_DENIED,
         "route: not-live solstone.js denied (never 404)");
     expect(
         sol_tile_resolve_route(
@@ -473,13 +474,12 @@ static void test_route_dispatch(void) {
             "GET",
             "tile://11111111-2222-4333-8444-555555555555/.well-known/web-tiles/solstone.js?x=1",
             root,
-            FALSE,
             pkg,
             NULL,
             NULL) == SOL_TILE_ROUTE_DENIED,
         "route: query solstone.js denied");
     expect(
-        sol_tile_resolve_route(TRUE, "POST", marker_uri, root, FALSE, pkg, NULL, NULL) == SOL_TILE_ROUTE_DENIED,
+        sol_tile_resolve_route(TRUE, "POST", marker_uri, root, pkg, NULL, NULL) == SOL_TILE_ROUTE_DENIED,
         "route: non-GET solstone.js denied");
     expect(
         sol_tile_resolve_route(
@@ -487,7 +487,6 @@ static void test_route_dispatch(void) {
             "GET",
             "tile://other-origin/.well-known/web-tiles/solstone.js",
             root,
-            FALSE,
             pkg,
             NULL,
             NULL) == SOL_TILE_ROUTE_DENIED,
@@ -498,7 +497,6 @@ static void test_route_dispatch(void) {
             "GET",
             "tile://11111111-2222-4333-8444-555555555555.evil/.well-known/web-tiles/solstone.js",
             "tile://11111111-2222-4333-8444-555555555555",
-            FALSE,
             pkg,
             NULL,
             NULL) == SOL_TILE_ROUTE_DENIED,
