@@ -372,7 +372,7 @@ pub(crate) struct Handoff {
 
 type PublishDiscovery = Arc<dyn Fn(Option<(&Path, &Path)>) -> io::Result<()> + Send + Sync>;
 enum PickedFile {
-    Path(String),
+    Path(PathBuf),
     Open(String, File),
     Discovered(
         String,
@@ -383,14 +383,24 @@ enum PickedFile {
 }
 
 impl PickedFile {
+    /// A local file arrives as its path, or as its `file://` address when the path isn't
+    /// UTF-8. Any other address names nothing here, and opening it fails.
+    fn picked(text: String) -> Self {
+        let addressed = text
+            .starts_with("file:///")
+            .then(|| gio::glib::filename_from_uri(&text).ok())
+            .flatten();
+        Self::Path(addressed.map_or_else(|| text.into(), |(path, _)| path))
+    }
     fn name(&self) -> &Path {
         match self {
-            Self::Path(path) | Self::Open(path, _) | Self::Discovered(path, ..) => Path::new(path),
+            Self::Path(path) => path,
+            Self::Open(name, _) | Self::Discovered(name, ..) => Path::new(name),
         }
     }
     fn open(self) -> io::Result<File> {
         match self {
-            Self::Path(path) => regular_file(Path::new(&path)),
+            Self::Path(path) => regular_file(&path),
             Self::Open(_, file) | Self::Discovered(_, file, ..) if file.metadata()?.is_file() => {
                 Ok(file)
             }
@@ -1193,7 +1203,7 @@ impl ImportHandle {
 
     pub async fn add_files(&self, paths: Vec<String>) -> bool {
         let result = self
-            .add_selected(paths.into_iter().map(PickedFile::Path).collect(), None)
+            .add_selected(paths.into_iter().map(PickedFile::picked).collect(), None)
             .await;
         matches!(result["outcome"].as_str(), Some("queued" | "refused"))
             && result["store_error"] != true
@@ -5702,6 +5712,68 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec!["large.pdf: it's larger than your journal takes"]
         );
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[tokio::test]
+    async fn a_name_that_is_not_utf8_takes_in_its_own_file_and_never_a_neighbor() {
+        use std::os::unix::ffi::OsStrExt;
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("import");
+        let handle = ImportHandle {
+            root: Some(root.clone()),
+            ..ImportHandle::default()
+        };
+        let named = temp
+            .path()
+            .join(std::ffi::OsStr::from_bytes(b"caf\xff #1?.txt"));
+        fs::write(&named, b"chosen").unwrap();
+        fs::write(temp.path().join("caf\u{fffd} #1?.txt"), b"neighbor").unwrap();
+        let good = temp.path().join("good.txt");
+        fs::write(&good, b"good").unwrap();
+        let picked = || {
+            vec![
+                format!(
+                    "file://{}/caf%FF%20%231%3F.txt",
+                    temp.path().to_str().unwrap()
+                ),
+                "smb://example.invalid/share/far.txt".to_owned(),
+                good.display().to_string(),
+            ]
+        };
+        let taken = || {
+            let state = handle.state.lock().unwrap();
+            let mut taken: Vec<_> = state
+                .items
+                .keys()
+                .map(|id| fs::read(root.join(id).join("payload")).unwrap())
+                .collect();
+            taken.sort();
+            taken
+        };
+        let refused = || {
+            let refused = handle.document().intake_refused;
+            refused.into_iter().map(|r| r.name).collect::<Vec<_>>()
+        };
+
+        assert!(handle.add_files(picked()).await);
+        assert_eq!(taken(), [&b"chosen"[..], b"good"]);
+        assert!(
+            handle
+                .state
+                .lock()
+                .unwrap()
+                .items
+                .values()
+                .any(|item| item.name == "caf\u{fffd} #1?.txt")
+        );
+        assert_eq!(refused(), ["far.txt"]);
+
+        // Gone by the time it is read: refused, with the neighbor still there to mistake.
+        fs::remove_file(&named).unwrap();
+        assert!(handle.add_files(picked()).await);
+        assert_eq!(taken(), [&b"chosen"[..], b"good", b"good"]);
+        assert_eq!(refused(), ["caf\u{fffd} #1?.txt", "far.txt"]);
     }
 
     #[cfg(feature = "full-tests")]

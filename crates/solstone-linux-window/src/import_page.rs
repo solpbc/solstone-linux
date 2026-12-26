@@ -14,7 +14,6 @@ use solstone_linux::{
 use std::{
     cell::{Cell, RefCell},
     collections::HashSet,
-    path::PathBuf,
     rc::Rc,
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -118,15 +117,12 @@ fn ok(
         .is_some_and(|v| v["ok"] == true)
 }
 
+/// Each file as the text `ImportFiles` takes: its local path, or its address when there is
+/// no path or the path isn't UTF-8. An address keeps every byte of the name.
 pub fn file_paths(files: impl IntoIterator<Item = gio::File>) -> Vec<String> {
     files
         .into_iter()
-        .map(|file| {
-            file.path()
-                .unwrap_or_else(|| PathBuf::from(file.uri().as_str()))
-                .to_string_lossy()
-                .into_owned()
-        })
+        .map(|file| local_folder_path(&file).unwrap_or_else(|| file.uri().into()))
         .collect()
 }
 
@@ -2667,6 +2663,22 @@ mod tests {
             vec!["/tmp/movie.mp4"]
         );
         assert!(drop_paths(&42i32.to_value()).is_none());
+    }
+
+    #[test]
+    fn a_name_that_is_not_utf8_is_handed_over_byte_for_byte() {
+        use std::os::unix::ffi::OsStrExt;
+        let named = std::ffi::OsStr::from_bytes(b"/tmp/a b/caf\xff #1?.txt");
+        assert_eq!(
+            file_paths([
+                gio::File::for_path(named),
+                gio::File::for_path("/tmp/a b/caf\u{fffd} #1?.txt"),
+            ]),
+            [
+                "file:///tmp/a%20b/caf%FF%20%231%3F.txt",
+                "/tmp/a b/caf\u{fffd} #1?.txt"
+            ]
+        );
     }
 
     #[test]
