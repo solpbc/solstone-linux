@@ -492,7 +492,7 @@ linux.copy.noticeunsupported = jurnal Anda belum memiliki riwayat notifikasi.
 
 linux.copy.notpaired = belum dipasangkan
 
-linux.copy.notreachingyourjournalrightnow = tidak sampai ke jurnal Anda saat ini
+linux.copy.notreachingyourjournalrightnow = tidak dapat terhubung ke jurnal Anda saat ini
 
 linux.copy.notthisdevice = tidak ada di perangkat ini
 
