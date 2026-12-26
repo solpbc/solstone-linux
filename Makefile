@@ -19,11 +19,6 @@ UPDATE_DEPS_ARGS ?=
 CARGO_DENY_VERSION := 0.20.2
 CARGO_DEB_VERSION := 3.7.0
 CARGO_GENERATE_RPM_VERSION := 0.21.0
-# The in-repo v1 publisher is retired. Each changed app release gets a v2 record
-# produced outside this repository, followed by an independent audit. Records are
-# published at trust.solstone.app. Keep the v1 targets dormant.
-# This flag alone does not authorize a v1 publish.
-TRANSPARENCY_ACTIVATED ?= 0
 # The release rail builds and proves natively for the host architecture only.
 RELEASE_ARCH ?= $(shell uname -m)
 # Proof roles are provisioned images now, so keep their immutable stock bases explicit.
@@ -178,7 +173,7 @@ check-rust-release-manifest: rust-preflight
 		[ "$$actual" -eq 1 ] || { echo "error: release manifest test inventory mismatch: expected 1, actual $$actual" >&2; exit 1; }; \
 		output=$$(mktemp); \
 		trap 'rm -f "$$output"' EXIT; \
-		CARGO_NET_OFFLINE=true $(CARGO) test $(CARGO_LOCKED) -p rust-release-manifest -- --skip transparency >"$$output" 2>&1 || { status=$$?; tail -50 "$$output"; exit $$status; }; \
+		CARGO_NET_OFFLINE=true $(CARGO) test $(CARGO_LOCKED) -p rust-release-manifest >"$$output" 2>&1 || { status=$$?; tail -50 "$$output"; exit $$status; }; \
 		tail -50 "$$output"; \
 		results=$$(grep '^test result:' "$$output" || true); \
 		[ -n "$$results" ] && ! printf '%s\n' "$$results" | grep -Ev '^test result: ok\..*0 failed' >/dev/null && ! grep -F 'FAILED' "$$output" >/dev/null || { echo "error: release manifest test suite did not pass" >&2; exit 1; }; \
@@ -231,9 +226,7 @@ ci-full: rust-preflight check-cargo-deny check-observer-contract check-rust-rele
 	$(MAKE) shellcheck
 	cargo deny $(CARGO_LOCKED) --offline check licenses bans sources
 
-check-transparency-minisign:
-	@test "$(TRANSPARENCY_ACTIVATED)" = 1 || { echo "the in-repo v1 transparency publisher is retired; v2 app records are produced outside this repository (see trust.solstone.app); TRANSPARENCY_ACTIVATED=1 does not by itself authorize a publish" >&2; exit 2; }
-	@$(MAKE) rust-preflight
+check-transparency-minisign: rust-preflight
 	@command -v minisign >/dev/null 2>&1 || { echo "error: minisign prerequisite mismatch: expected minisign on PATH, actual missing" >&2; echo "repair: sudo zypper install minisign" >&2; exit 1; }
 	CARGO_NET_OFFLINE=true $(CARGO) test $(CARGO_LOCKED) -p rust-release-manifest transparency_tests::real_minisign_sign_verify_and_reject_tamper -- --exact --ignored
 
@@ -241,11 +234,8 @@ check-audit-signed-packet: rust-preflight check-cargo-deny
 	@command -v minisign >/dev/null 2>&1 || { echo "error: minisign prerequisite mismatch: expected minisign on PATH, actual missing" >&2; echo "repair: sudo zypper install minisign" >&2; exit 1; }
 	CARGO_NET_OFFLINE=true $(CARGO) test $(CARGO_LOCKED) -p rust-release-manifest audit_tests::real_signed_packet_local_audit -- --exact --ignored
 
-publish-transparency:
-	@test "$(TRANSPARENCY_ACTIVATED)" = 1 || { echo "the in-repo v1 transparency publisher is retired; v2 app records are produced outside this repository (see trust.solstone.app); TRANSPARENCY_ACTIVATED=1 does not by itself authorize a publish" >&2; exit 2; }
-	@$(MAKE) rust-preflight
-	@test -n "$(strip $(RELEASE_DIR))" || { echo "error: transparency release directory mismatch: expected RELEASE_DIR, actual missing" >&2; echo "repair: make publish-transparency RELEASE_DIR=<retained-candidate>" >&2; exit 1; }
-	CARGO_NET_OFFLINE=true $(CARGO) run $(CARGO_LOCKED) -p rust-release-manifest -- transparency publish --release-dir "$(RELEASE_DIR)"
+publish-transparency resign-transparency-pointer:
+	@echo "error: the v1 transparency publisher is retired" >&2; echo "repair: use the external v2 release process described in RELEASING.md" >&2; exit 2
 
 # The release origin. This is the publish owners fetch from; it never contacts
 # GitHub and deliberately does not require the Rust toolchain on the staging and
@@ -261,11 +251,6 @@ publish-origin:
 publish-release: rust-preflight
 	@test -n "$(strip $(RELEASE_DIR))" || { echo "error: release directory mismatch: expected RELEASE_DIR, actual missing" >&2; echo "repair: make publish-release RELEASE_DIR=dist/rust" >&2; exit 1; }
 	bash scripts/publish-release.sh "$(RELEASE_DIR)"
-
-resign-transparency-pointer:
-	@test "$(TRANSPARENCY_ACTIVATED)" = 1 || { echo "the in-repo v1 transparency publisher is retired; v2 app records are produced outside this repository (see trust.solstone.app); TRANSPARENCY_ACTIVATED=1 does not by itself authorize a publish" >&2; exit 2; }
-	@$(MAKE) rust-preflight
-	CARGO_NET_OFFLINE=true $(CARGO) run $(CARGO_LOCKED) -p rust-release-manifest -- transparency resign-pointer
 
 audit: rust-preflight check-cargo-deny
 	@test -n "$(strip $(BUNDLE))" || { echo "error: audit bundle mismatch: expected BUNDLE, actual missing" >&2; echo "repair: make audit BUNDLE=<bundle> RECEIPT=<receipt> PUBKEY=<pubkey> LOCATOR=<locator>" >&2; exit 1; }

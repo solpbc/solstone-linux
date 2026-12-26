@@ -386,82 +386,13 @@ followed by an independent audit. Records are published at
 [trust.solstone.app](https://trust.solstone.app/). The v2 record is produced
 outside this repository; a late or failed record never holds app delivery.
 
-### Dormant v1 publisher
+The v1 publisher is retired. `make publish-transparency` and
+`make resign-transparency-pointer` always exit 2. The corresponding
+`rust-release-manifest` commands also refuse to run. The
+[head log](transparency-head-log.jsonl) preserves the v1 history.
 
-The in-repo v1 publisher is retired.
-`make publish-transparency` and `make resign-transparency-pointer` exit 2 unless
-`TRANSPARENCY_ACTIVATED=1`, and that flag does not by itself authorize a
-publish. Do not override that guard during a release. The rest of this section
-describes the dormant v1 publisher.
-
-When active, publication runs after delivery with `make publish-transparency
-RELEASE_DIR=<retained-candidate>`. This env-driven, retryable step never gates
-delivery; see the retained candidate paths above rather than reconstructing its
-inventory. Minisign is a development prerequisite. Version keys are one-shot and
-permanent. The final `latest.json` body PUT is the commit boundary: before it the
-pointer body is old and afterward it is new. The signature-first write can briefly
-produce a pointer/signature mismatch; consumers retry that recognized transient.
-The archive retains the candidate artifact bytes alongside the release evidence;
-the public transparency surface carries evidence only, never artifact bytes.
-If an entry was uploaded before its pointer, retry the same command; if
-the version was permanently recorded against a superseded chain head, cut the next
-version.
-
-`publish-transparency` reads exactly these operator settings:
-
-- `TRANSPARENCY_BASE_URL` — public HTTPS base URL; defaults to
-  `https://transparency.solstone.app`.
-- `TRANSPARENCY_S3_ENDPOINT` — HTTPS endpoint for the S3-compatible transparency
-  store.
-- `TRANSPARENCY_BUCKET` — bucket containing the transparency objects.
-- `TRANSPARENCY_S3_ACCESS_KEY_ID` — access-key identifier used for S3 SigV4
-  authentication.
-- `TRANSPARENCY_S3_SECRET_ACCESS_KEY` — secret access key supplied to curl over
-  stdin, never in its argument vector.
-- `TRANSPARENCY_MINISIGN_KEY` — local path to the encrypted transparency signing
-  key.
-- `TRANSPARENCY_MINISIGN_PUB` — local path to the corresponding public trust
-  anchor.
-- `TRANSPARENCY_ARCHIVE_CHANNEL` — archive command invoked with the staging
-  directory as its sole argument; required for publication. The command must
-  emit an `ARCHIVED <sha256>` receipt as the last line of stdout, which the
-  publisher verifies against the manifest SHA-256.
-- `TRANSPARENCY_GENESIS` — first-publication approval; only the literal value `1`
-  enables genesis.
-
-The retained evidence directory is derived from the validated release manifest,
-not supplied separately. For release directory `<release_dir>` and manifest
-version `<version>`, publication reads
-`<release_dir>/../rust-evidence/<version>/ledger.json` and
-`<release_dir>/../rust-evidence/<version>/proofs/{debian-amd64,rpm-x86_64,tar-x86_64}.json`
-(on aarch64, `{debian-arm64,rpm-aarch64,tar-aarch64}.json`).
-It rejects evidence whose version or source commit does not bind to the release
-manifest.
-
-For the first publication into a confirmed empty transparency bucket, verify that
-`transparency-head-log.jsonl` has no recorded sequence, set
-`TRANSPARENCY_GENESIS=1`, and run
-`make publish-transparency RELEASE_DIR=<retained-candidate>`. Genesis additionally
-rejects any existing object under the product's version prefix. After genesis
-succeeds, unset `TRANSPARENCY_GENESIS`; later publications derive their predecessor
-exclusively from the verified signed chain. If the bucket appears empty while the
-local head log records a sequence, stop and restore or select the correct bucket
-rather than starting a new genesis.
-
-Verifiers fetch the public trust anchor at
-`releases/keys/solpbc-transparency-1.pub`; key rotation increments the numeric suffix
-and publishes cross-signed successor files. `TRANSPARENCY_MINISIGN_PUB` remains the
-operator-supplied local path to that trust anchor.
-
-`make resign-transparency-pointer` is the freeze defense. It first verifies the
-signed pointer, signed tip, product binding, and rollback protection against the
-[transparency head log](transparency-head-log.jsonl), then renews only the pointer
-signature and validity. It never re-attests a rolled-back or foreign pointer.
-
-The surface attests what was released, that it is immutable, and that history is
-publicly reconstructible — not that binaries provably match source. Publication is
-operator-approved.
-
+Run `make check-transparency-minisign` to test signature verification with a
+temporary key.
 
 ## Private Linux journal runtime
 

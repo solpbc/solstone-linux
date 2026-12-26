@@ -15,7 +15,7 @@ crates/solstone-linux/src/  Shipping Rust observer, CLI, service, sync, and capt
 crates/solstone-linux-window/src/ Separate GTK4 desktop window
 crates/solstone-terminal/src/  Terminal-capture engine and solstone-terminal helper
 crates/solstone-vault/src/  Obsidian vault source engine, shared with the Windows app
-crates/rust-release-manifest/src/transparency.rs  Retired v1 release-transparency publisher
+crates/rust-release-manifest/src/transparency.rs  Minisign checks for release manifests and advisory receipts
 transparency-head-log.jsonl Tracked transparency head witness
 packaging/                  Native package Containerfile and install notes
 scripts/build-release.sh    Non-candidate native package drift helper
@@ -43,8 +43,7 @@ make install        # Establish pinned Rust/tools and install the observer
 make format         # Format Rust source
 make test           # Run locked Rust tests
 make check-rust-release-manifest  # Validate release-manifest fixtures offline
-make publish-transparency RELEASE_DIR=<candidate>  # Dormant v1 publisher: exits 2
-make resign-transparency-pointer  # Dormant v1 publisher: exits 2
+make check-transparency-minisign  # Sign with a temporary key and reject tampering
 make release-candidate  # Create and locally prove one atomic candidate
 make release-images  # Build the local Ubuntu and Fedora release build/proof images
 make release-candidate-prove  # Resume only missing package proofs
