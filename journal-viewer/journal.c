@@ -814,6 +814,8 @@ static gboolean sandbox_available(void)
 
 int main(void)
 {
+    // GTK uses this as the window's desktop ID without registering another GtkApplication.
+    g_set_prgname("org.solpbc.solstone.Window");
     Journal journal = { .events = -1, .availability = "unknown", .showing = 1 };
     if (!take_reservation(&journal) || !sandbox_available() || !gtk_init_check())
         return 1;

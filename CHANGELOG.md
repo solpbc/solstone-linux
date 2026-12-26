@@ -20,6 +20,8 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ### Fixed
 
+- on GNOME, your journal's window now shows the solstone sun in the dock instead of a gear.
+- small links like "‹ home" and "‹ back" are easier to read in light and dark modes.
 - when you remove this computer in your journal, home now says "pair again", and you can pair it right there with a new link from your journal. before, home still said "connected".
 - sometimes home closed by itself just as it opened. it no longer does.
 - in light mode, the text on home's background is easier to read late in the evening. in dark mode, the icons on home's tiles now show from the start.

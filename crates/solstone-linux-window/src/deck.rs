@@ -8534,6 +8534,7 @@ const DECK_CSS: &str = "\
 .sol-wordmark.sol-display { font-size: 18px; }\
 button.link, button.link:visited, button.link > label, button.link:visited > label,\
 button.sol-link-btn, button.sol-link-btn > label,\
+button.sol-back, button.sol-back > label,\
 button.sol-welcome-link, button.sol-welcome-link > label {\
   color: #A15F17;\
   font-weight: 600;\
@@ -8541,6 +8542,7 @@ button.sol-welcome-link, button.sol-welcome-link > label {\
 }\
 button.link:hover, button.link:hover > label,\
 button.sol-link-btn:hover, button.sol-link-btn:hover > label,\
+button.sol-back:hover, button.sol-back:hover > label,\
 button.sol-welcome-link:hover, button.sol-welcome-link:hover > label {\
   color: #824A0E;\
   text-decoration: underline;\
@@ -8548,12 +8550,14 @@ button.sol-welcome-link:hover, button.sol-welcome-link:hover > label {\
 window.sol-dark button.link, window.sol-dark button.link:visited,\
 window.sol-dark button.link > label, window.sol-dark button.link:visited > label,\
 window.sol-dark button.sol-link-btn, window.sol-dark button.sol-link-btn > label,\
+window.sol-dark button.sol-back, window.sol-dark button.sol-back > label,\
 window.sol-dark button.sol-welcome-link, window.sol-dark button.sol-welcome-link > label {\
   color: #F2A754;\
   font-weight: 600;\
 }\
 window.sol-dark button.link:hover, window.sol-dark button.link:hover > label,\
 window.sol-dark button.sol-link-btn:hover, window.sol-dark button.sol-link-btn:hover > label,\
+window.sol-dark button.sol-back:hover, window.sol-dark button.sol-back:hover > label,\
 window.sol-dark button.sol-welcome-link:hover, window.sol-dark button.sol-welcome-link:hover > label {\
   color: #F7BC78;\
 }\
@@ -8806,6 +8810,7 @@ button.sol-action:focus-visible, button.sol-glyph:focus-visible, button.sol-back
   outline: 2px solid #E8913A;\
   outline-offset: 2px;\
 }\
+button.sol-back:focus-visible { outline-color: currentColor; }\
 .sol-remote-card { border: 1px solid alpha(currentColor,0.18); border-radius: 10px; padding: 12px 14px; }\
 .sol-remote-card separator { margin: 2px 0 2px 28px; background-color: alpha(currentColor,0.12); }\
 .sol-remote-device { font-weight: 600; }\
@@ -8903,8 +8908,6 @@ button.sol-back, button.sol-back:hover, button.sol-back:active, button.sol-back:
   padding: 0;\
   min-height: 0;\
   min-width: 0;\
-  color: #E8913A;\
-  font-weight: 600;\
 }\
 .sol-review-card {\
   background-color: rgba(232, 145, 58, 0.11);\
