@@ -48,7 +48,7 @@ linux.about.versionosversionarch = { $name } { $version } · { $os } { $osversio
 
 linux.addmore.browseall = ジャーナルのすべてのインポート機能を見る
 
-linux.addmore.browsealldesc = 日記、ブログ、AIチャット、メモ、からだのデータ
+linux.addmore.browsealldesc = 日記アプリ、ブログ、AIチャット、メモ、からだのデータ
 
 linux.addmore.checkingstatusnote = 状態を確認しています…
 
@@ -90,7 +90,7 @@ linux.addmore.openfailed = 現在、ジャーナルを開けません。もう�
 
 linux.addmore.openimports = ジャーナルでインポートを開く
 
-linux.addmore.opensources = ジャーナルでソースを開く
+linux.addmore.opensources = ジャーナルでソース画面を開く
 
 linux.addmore.refusednote = ジャーナルがこのコンピューターを受け付けなくなりました。もう一度ペアリングすると、ジャーナルに接続するソース、アプリのインポート機能、ほかのデバイス向けのソースが表示されます。
 
@@ -834,7 +834,7 @@ linux.doctor.label.gstreamer = gstreamer
 
 linux.doctor.label.na = なし
 
-linux.doctor.label.ok = 正常
+linux.doctor.label.ok = OK
 
 linux.doctor.label.panelicon = パネルアイコン
 
@@ -1779,7 +1779,7 @@ linux.import.progressof = { $total }中{ $sent }
 linux.import.progresspercent = { $total }中{ $sent }（{ $percent }%）
 
 linux.import.progressqueued = { $count ->
-       *[other] { $total }中{ $sent } · ほか{ $count }個が待機中
+       *[other] { $total }中{ $sent } · ほか{ $count }件が待機中
     }
 
 linux.import.readyinjournalcount = { $count ->
@@ -1909,7 +1909,7 @@ linux.import.waitforupdate = ジャーナルがアップデートされるまで
 linux.import.waiting = 待機中
 
 linux.import.waitingcount = { $count ->
-       *[other] { $count }個待機中
+       *[other] { $count }件待機中
     }
 
 linux.import.waitingdetail = ジャーナルに入るのを待っています
@@ -3003,7 +3003,7 @@ linux.window.takeoutphotos.details.localdups = { $count ->
 }
 
 linux.window.takeoutphotos.details.otherleftout = { $count ->
-   *[other] そのほかに含めていない項目{ $display }件
+   *[other] そのほかに除外された項目{ $display }件
 }
 
 linux.window.takeoutphotos.details.summary = インポートの詳細

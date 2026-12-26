@@ -146,35 +146,35 @@ linux.cli.verifyinstallprerequisites = インストールの前提条件を確�
 
 linux.cli.windowscopeexitedx = ウィンドウのスコープが終了しました: { $status }
 
-linux.health.idleconfirmingwithyourjournal = 操作なし、ジャーナルに確認中
+linux.health.idleconfirmingwithyourjournal = 待機中、ジャーナルに確認中
 
-linux.health.idleconnected = 操作なし、接続済み
+linux.health.idleconnected = 待機中、接続済み
 
-linux.health.idleconnecting = 操作なし、接続中
+linux.health.idleconnecting = 待機中、接続中
 
-linux.health.idleconnectionunavailableheldonthisdevice = 操作なし、接続は利用できません（このデバイスに保存済み）
+linux.health.idleconnectionunavailableheldonthisdevice = 待機中、接続は利用できません（このデバイスに保存済み）
 
-linux.health.idleconnectionunavailableheldonthisdevice2 = 操作なし、接続は利用できません、このデバイスに保存済み
+linux.health.idleconnectionunavailableheldonthisdevice2 = 待機中、接続は利用できません、このデバイスに保存済み
 
-linux.health.idlenostatus = 操作なし、ステータスなし
+linux.health.idlenostatus = 待機中、ステータスなし
 
-linux.health.idleofflineheldonthisdevice = 操作なし、オフライン（このデバイスに保存済み）
+linux.health.idleofflineheldonthisdevice = 待機中、オフライン（このデバイスに保存済み）
 
-linux.health.idleofflineheldonthisdevice2 = 操作なし、オフライン、このデバイスに保存済み
+linux.health.idleofflineheldonthisdevice2 = 待機中、オフライン、このデバイスに保存済み
 
-linux.health.idlepairagain = 操作なし、もう一度ペアリング
+linux.health.idlepairagain = 待機中、もう一度ペアリング
 
-linux.health.idlepairingnotsaved = 操作なし、ペアリングは未保存
+linux.health.idlepairingnotsaved = 待機中、ペアリングは未保存
 
-linux.health.idlepairingrequired = 操作なし、ペアリングが必要
+linux.health.idlepairingrequired = 待機中、ペアリングが必要
 
-linux.health.idlepairingunsafe = 操作なし、ペアリングが安全ではありません
+linux.health.idlepairingunsafe = 待機中、ペアリングが安全ではありません
 
-linux.health.idlesyncing = 操作なし、同期中
+linux.health.idlesyncing = 待機中、同期中
 
-linux.health.idlesyncuptodate = 操作なし、同期は最新
+linux.health.idlesyncuptodate = 待機中、同期は最新
 
-linux.health.idleupdaterequired = 操作なし、アップデートが必要
+linux.health.idleupdaterequired = 待機中、アップデートが必要
 
 linux.health.journalmark = ジャーナル:{ $ws1 }{ $paired }
 
@@ -332,7 +332,7 @@ linux.tray.connectedwaitingunconfirmed = 接続済み · 同期待ち
 
 linux.tray.connecting = 接続しています…
 
-linux.tray.idlescreeninactive = 操作なし（画面は使われていません）
+linux.tray.idlescreeninactive = 待機中（画面は使われていません）
 
 linux.tray.n15minutes = 15分
 
