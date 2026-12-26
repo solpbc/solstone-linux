@@ -253,6 +253,8 @@ pub(crate) struct Engine {
     on_intake: Option<IntakeHook>,
     /// The record as last written, so an unchanged one isn't written again.
     saved: Option<Vec<u8>>,
+    /// The last save didn't work.
+    save_failed: bool,
     #[cfg(test)]
     png_probes: Cell<usize>,
     #[cfg(test)]
@@ -304,6 +306,7 @@ impl Engine {
             folder_unreadable: false,
             on_intake: None,
             saved,
+            save_failed: false,
             #[cfg(test)]
             png_probes: Cell::new(0),
             #[cfg(test)]
@@ -365,7 +368,18 @@ impl Engine {
             .map(|counted| (counted.span, counted.ids.len() + counted.unreadable))
     }
 
-    fn save(&mut self) -> std::io::Result<()> {
+    pub(crate) fn save_failed(&self) -> bool {
+        self.save_failed
+    }
+
+    /// Save what has changed.
+    pub(crate) fn save(&mut self) -> std::io::Result<()> {
+        let saved = self.write_ledger();
+        self.save_failed = saved.is_err();
+        saved
+    }
+
+    fn write_ledger(&mut self) -> std::io::Result<()> {
         if !self.ledger_dirty {
             return Ok(());
         }

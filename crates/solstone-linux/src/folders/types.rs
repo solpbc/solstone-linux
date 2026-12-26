@@ -467,6 +467,9 @@ pub struct FoldersDocument {
     pub journal_lists: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub journal_lists_folder_photos: Option<bool>,
+    /// A choice the owner made here isn't saved yet.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub choice_unsaved: bool,
 }
 
 impl FoldersDocument {

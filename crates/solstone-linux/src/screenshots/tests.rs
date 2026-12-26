@@ -391,6 +391,55 @@ async fn screenshots_wait_for_a_journal_that_lists_them_then_go_once() {
     handle.shutdown(task).await;
 }
 
+#[tokio::test]
+async fn an_off_that_cant_be_saved_counts_at_once_and_is_saved_later() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path().join("home");
+    fs::create_dir_all(home.join("Pictures/Screenshots")).unwrap();
+    let state = temp.path().join("state");
+    let open = || {
+        let places = folder::Places {
+            config: home.join(".config"),
+            data: home.join(".local/share"),
+            home: home.clone(),
+            locale_dirs: Vec::new(),
+            languages: Vec::new(),
+        };
+        Engine::open(state.clone(), places, Arc::new(SystemClock))
+    };
+    let mut engine = open();
+    engine.confirm(Span::Last30Days).unwrap();
+    assert!(engine.is_on());
+    let (_paused_tx, paused_rx) = watch::channel(snapshot(false));
+    let (handle, mut worker) = spawnable(
+        engine,
+        Arc::new(FakeJournal::default()),
+        paused_rx,
+        temp.path().join("outbox"),
+        Converter::Fixed(Err(())),
+    );
+    // A folder with something in it can't be replaced by a file.
+    let saved = state.join("ledger.json");
+    let aside = temp.path().join("aside.json");
+    fs::rename(&saved, &aside).unwrap();
+    fs::create_dir_all(saved.join("in-the-way")).unwrap();
+
+    let (reply, answer) = tokio::sync::oneshot::channel();
+    worker.handle(super::Command::TurnOff, reply).await;
+    let off = answer.await.unwrap();
+    assert_eq!(off.mode, Mode::Off);
+    assert!(off.choice_unsaved);
+
+    fs::remove_dir_all(&saved).unwrap();
+    fs::rename(&aside, &saved).unwrap();
+    assert!(open().is_on(), "the old choice is what is saved");
+    worker.save_what_is_owed().await;
+    worker.publish();
+    let doc = decode_document(&handle.state_json()).unwrap();
+    assert!(!doc.choice_unsaved);
+    assert!(!open().is_on());
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_source_that_is_off_rests_between_looks() {
     let temp = tempfile::tempdir().unwrap();

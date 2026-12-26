@@ -2343,6 +2343,10 @@ fn create_obsidian_section(
                     refusal_label.set_text(map_obsidian_refusal(refusal));
                     refusal_label.set_visible(true);
                 }
+                None if doc.choice_unsaved => {
+                    refusal_label.set_text(text!("linux.welcome.save"));
+                    refusal_label.set_visible(true);
+                }
                 None => refusal_label.set_visible(false),
             }
 

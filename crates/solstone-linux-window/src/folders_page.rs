@@ -344,6 +344,7 @@ pub struct FoldersSection {
     pub root: gtk::Box,
     confirmed: Cell<bool>,
     history_notice: gtk::Box,
+    unsaved_note: gtk::Label,
 
     // List view
     list_box: gtk::Box,
@@ -502,6 +503,8 @@ impl FoldersSection {
         root.set_visible(false);
         let history_notice = crate::welcome::history_notice();
         root.append(&history_notice);
+        let unsaved_note = crate::welcome::unsaved_choice_note();
+        root.append(&unsaved_note);
 
         // --- List view ---
         let list_box = gtk::Box::new(gtk::Orientation::Vertical, 8);
@@ -944,6 +947,7 @@ impl FoldersSection {
         let section = Rc::new(Self {
             confirmed: Cell::new(false),
             history_notice,
+            unsaved_note,
             root,
             list_box,
             empty_breath,
@@ -1797,6 +1801,7 @@ impl FoldersSection {
             return;
         };
         self.root.set_visible(true);
+        self.unsaved_note.set_visible(doc.choice_unsaved);
 
         // If selected folder disappeared, fall back to list.
         let active_folder: Option<FolderSummary> = {

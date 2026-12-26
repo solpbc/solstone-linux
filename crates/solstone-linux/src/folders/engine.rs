@@ -8,9 +8,7 @@
 //!
 //! Zero journal identity is stored in `ledger.json`.
 
-#[cfg(test)]
-use std::cell::Cell;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::io;
@@ -60,6 +58,8 @@ use super::types::{
 };
 
 const LEDGER_FILE: &str = "ledger.json";
+/// There while a journal was paired and the saved list doesn't have it yet.
+const SETUP_OWED_FILE: &str = "setup-owed";
 const MOUNT_STAGE_DIR: &str = "mount_stage";
 const PHOTOS_STATE_DIR: &str = "photos";
 const LEDGER_VERSION: u32 = 1;
@@ -532,18 +532,16 @@ fn cleanup_stage_file(state_dir: &Path, folder_id: &str, file_name: Option<&str>
     }
 }
 
-fn apply_kind_choices(state_dir: &Path, folder: &mut FolderRecord) {
+/// Take what the owner left out off the queue. Its staged copies stay for a sweep.
+fn apply_kind_choices(folder: &mut FolderRecord) {
     let kinds = folder.kinds;
-    let folder_id = folder.id.clone();
     folder.pending.retain_mut(|event| {
         if kinds.enabled_for(event.kind) {
             return true;
         }
         if !kinds.other {
-            cleanup_stage_file(state_dir, &folder_id, event.staged_file.as_deref());
             return false;
         }
-        cleanup_stage_file(state_dir, &folder_id, event.staged_file.as_deref());
         event.delivery = DeliveryMode::MetadataOnly;
         event.content_hash = None;
         event.note_payload = None;
@@ -582,47 +580,51 @@ fn drop_stale_documents(folder: &mut FolderRecord) {
     });
 }
 
-fn clear_folder_stage_dir(state_dir: &Path, folder_id: &str) {
-    if valid_stage_file_name(folder_id) {
-        let _ = fs::remove_dir_all(state_dir.join(MOUNT_STAGE_DIR).join(folder_id));
+/// Delete a folder's staged copies that nothing waiting uses.
+fn sweep_folder_stage_files(state_dir: &Path, folder_id: &str, folder: Option<&FolderRecord>) {
+    if !valid_stage_file_name(folder_id) {
+        return;
     }
-}
-
-fn sweep_orphan_stage_files(state_dir: &Path, folders: &[FolderRecord]) {
-    let stage_root = state_dir.join(MOUNT_STAGE_DIR);
-    let Ok(dirs) = fs::read_dir(&stage_root) else {
+    let dir = state_dir.join(MOUNT_STAGE_DIR).join(folder_id);
+    let Some(folder) = folder else {
+        let _ = fs::remove_dir_all(dir);
         return;
     };
-    let live: HashMap<&str, BTreeSet<&str>> = folders
+    let referenced: BTreeSet<&str> = folder
+        .pending
         .iter()
-        .map(|folder| {
-            let files = folder
-                .pending
-                .iter()
-                .filter_map(|ev| ev.staged_file.as_deref())
-                .collect();
-            (folder.id.as_str(), files)
-        })
+        .filter_map(|ev| ev.staged_file.as_deref())
         .collect();
+    let Ok(files) = fs::read_dir(&dir) else {
+        return;
+    };
+    for entry in files.flatten() {
+        let name = entry.file_name();
+        if !name.to_str().is_some_and(|n| referenced.contains(n)) {
+            let _ = fs::remove_file(entry.path());
+        }
+    }
+    // Only an empty one goes.
+    let _ = fs::remove_dir(dir);
+}
+
+fn sweep_orphan_stage_files(state_dir: &Path, folders: &[FolderRecord], keep_unknown: bool) {
+    let Ok(dirs) = fs::read_dir(state_dir.join(MOUNT_STAGE_DIR)) else {
+        return;
+    };
     for entry in dirs.flatten() {
-        let path = entry.path();
-        let name_os = entry.file_name();
-        let Some(folder_id) = name_os.to_str() else {
-            let _ = fs::remove_dir_all(&path);
-            continue;
-        };
-        let Some(referenced) = live.get(folder_id) else {
-            let _ = fs::remove_dir_all(&path);
-            continue;
-        };
-        let Ok(files) = fs::read_dir(&path) else {
-            continue;
-        };
-        for file_entry in files.flatten() {
-            let fname = file_entry.file_name();
-            let keep = fname.to_str().is_some_and(|n| referenced.contains(n));
-            if !keep {
-                let _ = fs::remove_file(file_entry.path());
+        let name = entry.file_name();
+        let folder = name
+            .to_str()
+            .and_then(|id| folders.iter().find(|folder| folder.id == id));
+        match (folder, name.to_str()) {
+            (Some(folder), _) => sweep_folder_stage_files(state_dir, &folder.id, Some(folder)),
+            (None, _) if keep_unknown => {}
+            (None, Some(id)) if valid_stage_file_name(id) => {
+                sweep_folder_stage_files(state_dir, id, None);
+            }
+            (None, _) => {
+                let _ = fs::remove_dir_all(entry.path());
             }
         }
     }
@@ -686,6 +688,16 @@ impl FolderWaitingSnapshot {
     }
 }
 
+/// Why the saved list of folders isn't in use.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum ListFault {
+    /// It couldn't be read just now, and is read again at the next look.
+    Unreadable,
+    /// It is damaged or from a newer version. Only a folder the owner adds starts a new
+    /// list, and this one is kept beside it.
+    Unusable,
+}
+
 pub struct Engine {
     state_dir: PathBuf,
     home: PathBuf,
@@ -693,6 +705,18 @@ pub struct Engine {
     recents_cache: RefCell<Option<(RecentsStamp, Recents)>>,
     clock: Arc<dyn Clock>,
     ledger: Ledger,
+    /// While this is set nothing is taken in, sent, deleted or saved.
+    list_fault: Option<ListFault>,
+    /// The list has changes that couldn't be saved yet.
+    unsaved: Cell<bool>,
+    /// Folders whose photo state couldn't be saved yet.
+    unsaved_photos: RefCell<BTreeSet<String>>,
+    /// One of the unsaved changes is a choice the owner made.
+    choice_unsaved: Cell<bool>,
+    /// Folders with files to delete once the choice that lets go of them is saved.
+    let_go: RefCell<BTreeSet<String>>,
+    /// A journal was paired, and the saved list doesn't have it yet.
+    setup_owed: Cell<bool>,
     supported: SupportedList,
     supported_gen: u64,
     ignored_cache: HashMap<String, HashMap<String, IgnoredEntry>>,
@@ -709,6 +733,20 @@ pub struct Engine {
     classification_read_count: Cell<usize>,
     #[cfg(test)]
     png_mark_probe_count: Cell<usize>,
+}
+
+fn empty_ledger() -> Ledger {
+    Ledger {
+        v: LEDGER_VERSION,
+        folders: Vec::new(),
+        pending_photo_turn_offs: BTreeSet::new(),
+    }
+}
+
+/// Where a list this version can't use is kept, the `n`th time.
+fn set_aside_list_path(state_dir: &Path, n: u32) -> PathBuf {
+    let name = format!("{LEDGER_FILE}.unread");
+    state_dir.join(if n == 1 { name } else { format!("{name}-{n}") })
 }
 
 fn photo_state_path(state_dir: &Path, folder_id: &str) -> Option<PathBuf> {
@@ -729,15 +767,10 @@ fn unread_photo_state_path(path: &Path) -> PathBuf {
 
 /// The journal asks for the photos it wants from an opted-in folder, so the ones
 /// waiting here go as details only. Returns `true` if anything changed.
-fn send_photo_details_only(
-    state_dir: &Path,
-    folder: &mut FolderRecord,
-    supported: &SupportedList,
-) -> bool {
+fn send_photo_details_only(folder: &mut FolderRecord, supported: &SupportedList) -> bool {
     let mut changed = false;
     for ev in &mut folder.pending {
         if ev.kind == FileKind::Photo && ev.delivery == DeliveryMode::Content {
-            cleanup_stage_file(state_dir, &folder.id, ev.staged_file.as_deref());
             ev.delivery = DeliveryMode::MetadataOnly;
             ev.content_hash = None;
             ev.staged_file = None;
@@ -886,45 +919,59 @@ fn walked_to_photo_files(
 }
 
 impl Engine {
-    fn load_ledger(state_dir: &Path) -> Ledger {
-        let ledger_path = state_dir.join(LEDGER_FILE);
-        let mut ledger = fs::read(&ledger_path)
-            .ok()
-            .and_then(|bytes| serde_json::from_slice::<Ledger>(&bytes).ok())
-            .filter(|l| l.v == LEDGER_VERSION)
-            .unwrap_or_else(|| Ledger {
-                v: LEDGER_VERSION,
-                folders: Vec::new(),
-                pending_photo_turn_offs: BTreeSet::new(),
-            });
+    fn load_ledger(state_dir: &Path) -> Result<Ledger, ListFault> {
+        let mut ledger = match fs::read(state_dir.join(LEDGER_FILE)) {
+            Ok(bytes) => serde_json::from_slice::<Ledger>(&bytes)
+                .ok()
+                .filter(|ledger| ledger.v == LEDGER_VERSION)
+                .ok_or(ListFault::Unusable)?,
+            Err(err) if err.kind() == io::ErrorKind::NotFound => empty_ledger(),
+            Err(_) => return Err(ListFault::Unreadable),
+        };
         for folder in &mut ledger.folders {
             folder.name = super::classify::bounded_folder_name(&folder.name);
         }
-        ledger
+        Ok(ledger)
     }
 
     pub fn open(state_dir: PathBuf, home: PathBuf, clock: Arc<dyn Clock>) -> Self {
-        let mut ledger = Self::load_ledger(&state_dir);
-        for folder in &mut ledger.folders {
-            apply_kind_choices(&state_dir, folder);
-            drop_stale_documents(folder);
+        let loaded = Self::load_ledger(&state_dir);
+        let list_fault = loaded.as_ref().err().copied();
+        let mut ledger = loaded.unwrap_or_else(|_| empty_ledger());
+        let mut photo_states = HashMap::new();
+        let mut unread_photos = BTreeSet::new();
+        if list_fault.is_none() {
+            for folder in &mut ledger.folders {
+                apply_kind_choices(folder);
+                drop_stale_documents(folder);
+            }
+            // Folders in a list that was set aside still own what is here.
+            let has_set_aside = set_aside_list_path(&state_dir, 1).exists();
+            sweep_orphan_stage_files(&state_dir, &ledger.folders, has_set_aside);
+            if !has_set_aside {
+                sweep_orphan_photo_states(&state_dir, &ledger.folders);
+            }
+            (photo_states, unread_photos) =
+                load_photo_states(&state_dir, &ledger.folders, clock.now_ms(), true);
         }
-        sweep_orphan_stage_files(&state_dir, &ledger.folders);
-        sweep_orphan_photo_states(&state_dir, &ledger.folders);
-        let (photo_states, unread_photos) =
-            load_photo_states(&state_dir, &ledger.folders, clock.now_ms(), true);
         let recents_path = std::env::var_os("XDG_DATA_HOME")
             .map(PathBuf::from)
             .filter(|p| p.is_absolute())
             .unwrap_or_else(|| home.join(".local/share"))
             .join("recently-used.xbel");
-        Self {
+        let mut engine = Self {
             state_dir,
             home,
             recents_path: Some(recents_path),
             recents_cache: RefCell::new(None),
             clock,
             ledger,
+            list_fault,
+            unsaved: Cell::new(false),
+            unsaved_photos: RefCell::default(),
+            choice_unsaved: Cell::new(false),
+            let_go: RefCell::default(),
+            setup_owed: Cell::new(false),
             supported: SupportedList::default(),
             supported_gen: 0,
             ignored_cache: HashMap::new(),
@@ -940,14 +987,20 @@ impl Engine {
             classification_read_count: Cell::new(0),
             #[cfg(test)]
             png_mark_probe_count: Cell::new(0),
+        };
+        if engine.list_fault.is_none() && engine.state_dir.join(SETUP_OWED_FILE).exists() {
+            engine.restart_setup();
         }
+        engine
     }
 
     /// Read-only ledger open for CLI status snapshots: never modifies
     /// `mount_stage/` or mutates disk state while a live worker may be staging.
     #[must_use]
     pub fn open_readonly(state_dir: PathBuf, home: PathBuf, clock: Arc<dyn Clock>) -> Self {
-        let ledger = Self::load_ledger(&state_dir);
+        let loaded = Self::load_ledger(&state_dir);
+        let list_fault = loaded.as_ref().err().copied();
+        let ledger = loaded.unwrap_or_else(|_| empty_ledger());
         let (photo_states, unread_photos) =
             load_photo_states(&state_dir, &ledger.folders, clock.now_ms(), false);
         Self {
@@ -957,6 +1010,12 @@ impl Engine {
             recents_cache: RefCell::new(None),
             clock,
             ledger,
+            list_fault,
+            unsaved: Cell::new(false),
+            unsaved_photos: RefCell::default(),
+            choice_unsaved: Cell::new(false),
+            let_go: RefCell::default(),
+            setup_owed: Cell::new(false),
             supported: SupportedList::default(),
             supported_gen: 0,
             ignored_cache: HashMap::new(),
@@ -997,8 +1056,11 @@ impl Engine {
                     folder.photo_path_opted_in = Some(true);
                     changed = true;
                 }
-                if folder.photo_path_opted_in == Some(true) {
-                    changed |= send_photo_details_only(&self.state_dir, folder, &self.supported);
+                if folder.photo_path_opted_in == Some(true)
+                    && send_photo_details_only(folder, &self.supported)
+                {
+                    self.let_go.borrow_mut().insert(folder.id.clone());
+                    changed = true;
                 }
             }
             if changed {
@@ -1049,8 +1111,9 @@ impl Engine {
         if self.journal_lists_folder_photos == Some(true)
             && let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == folder_id)
             && folder.photo_path_opted_in == Some(true)
-            && send_photo_details_only(&self.state_dir, folder, &self.supported)
+            && send_photo_details_only(folder, &self.supported)
         {
+            self.let_go.borrow_mut().insert(folder_id.to_owned());
             let _ = self.save();
         }
     }
@@ -1080,6 +1143,17 @@ impl Engine {
         let Some(state) = self.photo_states.get(folder_id) else {
             return Err("missing photo state".to_owned());
         };
+        let saved = self.write_photo_state(folder_id, state);
+        let mut unsaved = self.unsaved_photos.borrow_mut();
+        if saved.is_ok() {
+            unsaved.remove(folder_id);
+        } else {
+            unsaved.insert(folder_id.to_owned());
+        }
+        saved
+    }
+
+    fn write_photo_state(&self, folder_id: &str, state: &PhotoFolderState) -> Result<(), String> {
         let Some(path) = photo_state_path(&self.state_dir, folder_id) else {
             return Err("invalid photo state path".to_owned());
         };
@@ -1281,12 +1355,116 @@ impl Engine {
         &self.ledger.folders
     }
 
+    /// Save the list. What couldn't be saved is tried again at every look.
     fn save(&self) -> io::Result<()> {
+        let saved = self.write_ledger();
+        self.unsaved.set(saved.is_err());
+        if saved.is_ok() {
+            self.delete_what_was_let_go();
+            if self.setup_owed.take() {
+                let _ = fs::remove_file(self.state_dir.join(SETUP_OWED_FILE));
+            }
+            if self.unsaved_photos.borrow().is_empty() {
+                self.choice_unsaved.set(false);
+            }
+        }
+        saved
+    }
+
+    fn write_ledger(&self) -> io::Result<()> {
+        if self.list_fault.is_some() {
+            return Err(io::Error::other("the saved list isn't in use"));
+        }
         fs::create_dir_all(&self.state_dir)?;
         let bytes = serde_json::to_vec_pretty(&self.ledger)
             .map_err(|err| io::Error::other(err.to_string()))?;
         atomic_write_bytes(&self.state_dir.join(LEDGER_FILE), &bytes)
             .map_err(|err| io::Error::other(err.to_string()))
+    }
+
+    /// Save a choice the owner made. It counts from now on either way, and the owner is
+    /// told while it isn't saved.
+    fn save_choice(&self) -> bool {
+        let is_saved = self.save().is_ok() && self.unsaved_photos.borrow().is_empty();
+        if !is_saved {
+            self.choice_unsaved.set(true);
+        }
+        is_saved
+    }
+
+    /// Until a choice is saved, a restart goes back to the one before it, which needs
+    /// these files.
+    fn delete_what_was_let_go(&self) {
+        for id in self.let_go.take() {
+            let folder = self.ledger.folders.iter().find(|folder| folder.id == id);
+            sweep_folder_stage_files(&self.state_dir, &id, folder);
+            if !self.photo_states.contains_key(&id)
+                && folder.is_none_or(|folder| folder.photo_path_opted_in != Some(true))
+            {
+                self.delete_photo_state_file(&id);
+            }
+        }
+    }
+
+    /// Try again to save what couldn't be saved.
+    pub fn save_what_is_owed(&self) {
+        let owed: Vec<String> = self.unsaved_photos.borrow().iter().cloned().collect();
+        for id in &owed {
+            if self.photo_states.contains_key(id) {
+                self.save_photo_state(id);
+            } else {
+                self.unsaved_photos.borrow_mut().remove(id);
+            }
+        }
+        if self.unsaved.get() || !owed.is_empty() {
+            let _ = self.save();
+        }
+    }
+
+    /// Read a list that couldn't be read before. `true` when its folders are back, which
+    /// then ask the journal afresh what it takes.
+    pub fn read_list_again(&mut self) -> bool {
+        if self.list_fault != Some(ListFault::Unreadable) {
+            return false;
+        }
+        let next = Self::open(
+            self.state_dir.clone(),
+            self.home.clone(),
+            Arc::clone(&self.clock),
+        );
+        if next.list_fault == Some(ListFault::Unreadable) {
+            return false;
+        }
+        let setup_owed = self.setup_owed.get();
+        *self = Self {
+            recents_path: self.recents_path.take(),
+            intake_hook: self.intake_hook.take(),
+            photo_counters: Arc::clone(&self.photo_counters),
+            ..next
+        };
+        if setup_owed {
+            self.restart_setup();
+        }
+        true
+    }
+
+    /// Make way for the first folder of a new list. The list it replaces is kept.
+    fn start_new_list(&mut self) -> io::Result<()> {
+        match self.list_fault {
+            None => return Ok(()),
+            Some(ListFault::Unreadable) => {
+                return Err(io::Error::other("the saved list can't be read"));
+            }
+            Some(ListFault::Unusable) => {}
+        }
+        let aside = (1..=u32::MAX)
+            .map(|n| set_aside_list_path(&self.state_dir, n))
+            .find(|path| !path.exists())
+            .ok_or_else(|| io::Error::other("no name to keep the saved list under"))?;
+        fs::rename(self.state_dir.join(LEDGER_FILE), aside)?;
+        let _ = fs::remove_file(self.state_dir.join(SETUP_OWED_FILE));
+        self.list_fault = None;
+        Ok(())
     }
 
     /// Pure overlap check for an already-probed readable canonical directory.
@@ -1365,6 +1543,12 @@ impl Engine {
         if let Some(existing) = self.ledger.folders.iter().find(|f| f.path == canonical) {
             return Ok(existing.id.clone());
         }
+        if self.start_new_list().is_err() {
+            self.choice_unsaved.set(true);
+            return Err(PathCheckResult::Refused {
+                path: canonical.to_string_lossy().into_owned(),
+            });
+        }
         let name = folder_name(&canonical);
         let id = make_folder_id(&name, &canonical);
         let label = folder_label(&canonical, &self.home);
@@ -1412,7 +1596,7 @@ impl Engine {
             last_walk_complete: false,
         };
         self.ledger.folders.push(record);
-        let _ = self.save();
+        self.save_choice();
         Ok(id)
     }
 
@@ -1480,7 +1664,7 @@ impl Engine {
             ps.journal_paused = false;
             self.save_photo_state(folder_id);
         }
-        let _ = self.save();
+        self.save_choice();
         Ok(())
     }
 
@@ -1504,7 +1688,8 @@ impl Engine {
         let shared_photo_path = self.shared_photo_path_active(&self.ledger.folders[idx]);
         let folder = &mut self.ledger.folders[idx];
         folder.kinds = kinds;
-        apply_kind_choices(&self.state_dir, folder);
+        apply_kind_choices(folder);
+        self.let_go.borrow_mut().insert(folder.id.clone());
         folder.mount_candidates.retain(|cand| {
             could_be_content_for_photo_path(
                 cand.metadata.extension.as_deref(),
@@ -1554,7 +1739,7 @@ impl Engine {
                 self.save_photo_state(folder_id);
             }
         }
-        let _ = self.save();
+        self.save_choice();
         true
     }
 
@@ -1607,11 +1792,11 @@ impl Engine {
             self.ledger.folders[idx].preview = None;
             self.photo_states.remove(folder_id);
             self.unread_photos.remove(folder_id);
-            self.delete_photo_state_file(folder_id);
+            self.let_go.borrow_mut().insert(folder_id.to_owned());
             self.ledger
                 .pending_photo_turn_offs
                 .insert(folder_id.to_owned());
-            let _ = self.save();
+            self.save_choice();
             return true;
         }
         let is_existing = self.ledger.folders[idx].mode != FolderMode::SettingUp;
@@ -1654,13 +1839,9 @@ impl Engine {
         self.ledger.folders[idx].photo_history_opted_in = None;
         self.ledger.folders[idx].preview = None;
         if self.journal_lists_folder_photos == Some(true) {
-            send_photo_details_only(
-                &self.state_dir,
-                &mut self.ledger.folders[idx],
-                &self.supported,
-            );
+            send_photo_details_only(&mut self.ledger.folders[idx], &self.supported);
+            self.let_go.borrow_mut().insert(folder_id.to_owned());
         }
-        let mut is_saved = true;
         if is_existing {
             let first_id = u64::try_from(self.clock.now_ms()).unwrap_or(1);
             let ps = self
@@ -1668,9 +1849,9 @@ impl Engine {
                 .entry(folder_id.to_owned())
                 .or_insert_with(|| PhotoFolderState::with_first_id(first_id));
             ps.opt_in_existing_folder(existing_files, is_whole);
-            is_saved = self.try_save_photo_state(folder_id).is_ok();
+            self.save_photo_state(folder_id);
         }
-        self.save().is_ok() && is_saved
+        self.save_choice()
     }
 
     /// Set the owner-chosen interpretation for shared folder photo selection.
@@ -1689,7 +1870,7 @@ impl Engine {
             ps.interpretation_dirty = true;
             self.save_photo_state(folder_id);
         }
-        let _ = self.save();
+        self.save_choice();
         true
     }
 
@@ -1706,7 +1887,7 @@ impl Engine {
             ps.keep_originals_dirty = true;
             self.save_photo_state(folder_id);
         }
-        let _ = self.save();
+        self.save_choice();
         true
     }
 
@@ -1757,7 +1938,7 @@ impl Engine {
         } else {
             maybe_clear_backfill(folder);
         }
-        let _ = self.save();
+        self.save_choice();
         true
     }
 
@@ -1795,7 +1976,7 @@ impl Engine {
             ps.facet_dirty = true;
             self.save_photo_state(folder_id);
         }
-        let _ = self.save();
+        self.save_choice();
         true
     }
 
@@ -2502,7 +2683,7 @@ impl Engine {
             }
             self.save_photo_state(folder_id);
         }
-        let _ = self.save();
+        self.save_choice();
         Ok(())
     }
 
@@ -2533,7 +2714,7 @@ impl Engine {
                 ps.pause_dirty = true;
                 self.save_photo_state(folder_id);
             }
-            let _ = self.save();
+            self.save_choice();
             return true;
         }
         false
@@ -2551,7 +2732,7 @@ impl Engine {
                 ps.pause_dirty = true;
                 self.save_photo_state(folder_id);
             }
-            let _ = self.save();
+            self.save_choice();
             return true;
         }
         false
@@ -2570,7 +2751,7 @@ impl Engine {
         folder.mode = FolderMode::Off;
         folder.pause_during_setup = false;
         folder.pending.clear();
-        clear_folder_stage_dir(&self.state_dir, folder_id);
+        self.let_go.borrow_mut().insert(folder_id.to_owned());
         for tracked in folder.files.values_mut() {
             tracked.pending_revision_save_ms = None;
             tracked.pending_revision_hash = None;
@@ -2595,7 +2776,7 @@ impl Engine {
                 self.save_photo_state(folder_id);
             }
         }
-        let _ = self.save();
+        self.save_choice();
         true
     }
 
@@ -2634,7 +2815,7 @@ impl Engine {
             ps.facet_dirty = false;
             self.save_photo_state(folder_id);
         }
-        let _ = self.save();
+        self.save_choice();
         true
     }
 
@@ -2652,16 +2833,15 @@ impl Engine {
         let removed = self.ledger.folders.len() != before;
         if removed {
             self.clear_folder_caches(folder_id);
-            clear_folder_stage_dir(&self.state_dir, folder_id);
             self.photo_states.remove(folder_id);
             self.unread_photos.remove(folder_id);
-            self.delete_photo_state_file(folder_id);
+            self.let_go.borrow_mut().insert(folder_id.to_owned());
             if had_photo_path {
                 self.ledger
                     .pending_photo_turn_offs
                     .insert(folder_id.to_owned());
             }
-            let _ = self.save();
+            self.save_choice();
         }
         removed
     }
@@ -2670,6 +2850,13 @@ impl Engine {
     /// active/paused folders while keeping the owner's granted folders, kinds,
     /// and facet choice. Already confirmed changes follow the new pairing.
     pub fn restart_setup(&mut self) {
+        // Until the list is saved as asking again, it is as it was for the journal before
+        // this one. A mark beside it says so, for a restart.
+        self.setup_owed.set(true);
+        if self.list_fault.is_some() {
+            let _ = fs::write(self.state_dir.join(SETUP_OWED_FILE), b"");
+            return;
+        }
         self.ignored_cache.clear();
         self.png_mark_cache.clear();
         self.ledger.pending_photo_turn_offs.clear();
@@ -2713,7 +2900,9 @@ impl Engine {
                 self.save_photo_state(&id);
             }
         }
-        let _ = self.save();
+        if self.save().is_err() {
+            let _ = fs::write(self.state_dir.join(SETUP_OWED_FILE), b"");
+        }
     }
 
     /// True while the folder is still in `SettingUp` mode (before owner confirmation).
@@ -3988,7 +4177,10 @@ impl Engine {
         }
 
         if changed {
-            apply_kind_choices(&self.state_dir, &mut self.ledger.folders[idx]);
+            apply_kind_choices(&mut self.ledger.folders[idx]);
+            self.let_go
+                .borrow_mut()
+                .insert(self.ledger.folders[idx].id.clone());
         }
         changed
     }
@@ -5095,6 +5287,7 @@ impl Engine {
             offline,
             journal_lists,
             journal_lists_folder_photos: self.journal_lists_folder_photos,
+            choice_unsaved: self.choice_unsaved.get(),
         }
     }
 
@@ -10231,6 +10424,210 @@ mod tests {
         assert!(!list().complete);
         for name in ["private", "lost+found"] {
             fs::set_permissions(root.join(name), fs::Permissions::from_mode(0o700)).unwrap();
+        }
+    }
+
+    /// Whether the saved list and photo state can be replaced.
+    fn set_savable(tmp: &tempfile::TempDir, is_savable: bool) {
+        use std::os::unix::fs::PermissionsExt;
+        let state = tmp.path().join("state");
+        let mode = if is_savable { 0o700 } else { 0o500 };
+        for dir in [state.join(PHOTOS_STATE_DIR), state] {
+            fs::set_permissions(dir, fs::Permissions::from_mode(mode)).unwrap();
+        }
+    }
+
+    fn reopen(tmp: &tempfile::TempDir, clock: &Arc<TestClock>) -> Engine {
+        let mut engine = Engine::open(
+            tmp.path().join("state"),
+            tmp.path().to_path_buf(),
+            clock.clone(),
+        );
+        engine.set_journal_lists_folder_photos(Some(true));
+        engine
+    }
+
+    /// A folder with a waiting note, a copy staged for sending and photo state.
+    fn folder_with_waiting_note() -> (tempfile::TempDir, Arc<TestClock>, Engine, String, PathBuf) {
+        let (tmp, clock, mut engine, id) = opted_in_folder(FolderKinds::default());
+        engine.set_journal_lists_folder_photos(Some(true));
+        save_file(&tmp, &clock, "a.md", b"note\n");
+        engine.scan_all();
+        assert_eq!(engine.folders()[0].pending.len(), 1);
+        let staged = stage_path_for(&tmp.path().join("state"), &id, "copy").unwrap();
+        fs::create_dir_all(staged.parent().unwrap()).unwrap();
+        fs::write(&staged, b"copy").unwrap();
+        engine.ledger.folders[0].pending[0].staged_file = Some("copy".to_owned());
+        engine.save().unwrap();
+        (tmp, clock, engine, id, staged)
+    }
+
+    #[test]
+    fn a_choice_that_cant_be_saved_counts_at_once_and_is_saved_later() {
+        type Choose = fn(&mut Engine, &str);
+        type IsMade = fn(&[FolderRecord]) -> bool;
+        let choices: [(&str, Choose, IsMade, bool); 5] = [
+            (
+                "off",
+                |engine, id| assert!(engine.turn_off_folder(id)),
+                |folders| folders[0].mode == FolderMode::Off,
+                true,
+            ),
+            (
+                "pause",
+                |engine, id| assert!(engine.pause_folder(id)),
+                |folders| folders[0].mode == FolderMode::Paused,
+                false,
+            ),
+            (
+                "notes off",
+                |engine, id| {
+                    let kinds = FolderKinds {
+                        notes: false,
+                        other: false,
+                        ..FolderKinds::default()
+                    };
+                    assert!(engine.set_kinds(id, kinds));
+                },
+                |folders| !folders[0].kinds.notes,
+                true,
+            ),
+            (
+                "photo choices off",
+                |engine, id| assert!(engine.set_photo_path(id, false, false)),
+                |folders| folders[0].photo_path_opted_in != Some(true),
+                false,
+            ),
+            (
+                "removed",
+                |engine, id| assert!(engine.remove_folder(id)),
+                |folders| folders.is_empty(),
+                true,
+            ),
+        ];
+        for (name, choose, is_made, drops_the_note) in choices {
+            let (tmp, clock, mut engine, id, staged) = folder_with_waiting_note();
+            let state = tmp.path().join("state");
+            let photos = photo_state_path(&state, &id).unwrap();
+            let before = fs::read(state.join(LEDGER_FILE)).unwrap();
+
+            set_savable(&tmp, false);
+            choose(&mut engine, &id);
+            engine.save_what_is_owed();
+            assert!(is_made(engine.folders()), "{name}");
+            assert!(engine.choice_unsaved.get(), "{name}");
+            // A restart now goes back to the choice before, and finds all it needs.
+            assert_eq!(fs::read(state.join(LEDGER_FILE)).unwrap(), before, "{name}");
+            assert!(staged.exists() && photos.exists(), "{name}");
+            if name != "photo choices off" {
+                engine.scan_all();
+                clock.advance_ms(310_000);
+                assert!(engine.next_delivery(false).is_none(), "{name}");
+            }
+
+            set_savable(&tmp, true);
+            engine.save_what_is_owed();
+            assert!(!engine.choice_unsaved.get(), "{name}");
+            assert!(is_made(reopen(&tmp, &clock).folders()), "{name}");
+            assert_eq!(staged.exists(), !drops_the_note, "{name}");
+            let keeps_photos = !matches!(name, "photo choices off" | "removed");
+            assert_eq!(photos.exists(), keeps_photos, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_receipt_that_cant_be_saved_is_saved_later_without_a_notice() {
+        let (tmp, clock, mut engine, _id) = opted_in_folder(FolderKinds::default());
+        save_file(&tmp, &clock, "a.md", b"note\n");
+        engine.scan_all();
+        set_savable(&tmp, false);
+        assert_eq!(send_all(&clock, &mut engine), [("a.md".to_owned(), true)]);
+        assert!(!engine.choice_unsaved.get());
+        set_savable(&tmp, true);
+        assert_eq!(reopen(&tmp, &clock).folders()[0].pending.len(), 1);
+        engine.save_what_is_owed();
+        assert!(reopen(&tmp, &clock).folders()[0].pending.is_empty());
+    }
+
+    #[test]
+    fn a_list_that_cant_be_read_just_now_comes_back_whole() {
+        for (pairs, restarts) in [(false, false), (false, true), (true, false), (true, true)] {
+            let case = format!("pairs {pairs} restarts {restarts}");
+            let (tmp, clock, engine, id, staged) = folder_with_waiting_note();
+            let state = tmp.path().join("state");
+            let photos = photo_state_path(&state, &id).unwrap();
+            let list = state.join(LEDGER_FILE);
+            let aside = tmp.path().join("list.json");
+            drop(engine);
+            // A folder where the file should be can't be read as one, whoever asks.
+            fs::rename(&list, &aside).unwrap();
+            fs::create_dir(&list).unwrap();
+
+            let mut engine = reopen(&tmp, &clock);
+            let other = tmp.path().join("Other");
+            fs::create_dir(&other).unwrap();
+            assert!(engine.begin_setup(&other, None).is_err(), "{case}");
+            assert!(engine.choice_unsaved.get(), "{case}");
+            if pairs {
+                engine.restart_setup();
+            }
+            engine.scan_all();
+            clock.advance_ms(310_000);
+            assert!(engine.next_delivery(false).is_none(), "{case}");
+            engine.save_what_is_owed();
+            assert!(!engine.read_list_again(), "{case}");
+            assert!(
+                list.is_dir() && staged.exists() && photos.exists(),
+                "{case}"
+            );
+
+            fs::remove_dir(&list).unwrap();
+            fs::rename(&aside, &list).unwrap();
+            if restarts {
+                engine = reopen(&tmp, &clock);
+            } else {
+                assert!(engine.read_list_again(), "{case}");
+            }
+            assert!(!engine.choice_unsaved.get(), "{case}");
+            assert_eq!(engine.folders()[0].pending.len(), 1, "{case}");
+            assert!(engine.photo_state(&id).is_some(), "{case}");
+            assert!(staged.exists(), "{case}");
+            let mode = if pairs {
+                FolderMode::SettingUp
+            } else {
+                FolderMode::On
+            };
+            assert_eq!(engine.folders()[0].mode, mode, "{case}");
+            // It is asked for only once.
+            assert!(!state.join(SETUP_OWED_FILE).exists(), "{case}");
+        }
+    }
+
+    #[test]
+    fn a_list_from_a_newer_or_damaged_file_is_kept_when_a_new_one_starts() {
+        let (tmp, clock, engine, id, staged) = folder_with_waiting_note();
+        let state = tmp.path().join("state");
+        let photos = photo_state_path(&state, &id).unwrap();
+        let list = state.join(LEDGER_FILE);
+        drop(engine);
+        for (n, bytes) in [(1, &b"{"[..]), (2, &b"{\"v\":99,\"folders\":[]}"[..])] {
+            fs::write(&list, bytes).unwrap();
+            let mut engine = reopen(&tmp, &clock);
+            assert!(engine.folders().is_empty());
+            engine.scan_all();
+            engine.restart_setup();
+            engine.save_what_is_owed();
+            assert!(!engine.read_list_again());
+            assert_eq!(fs::read(&list).unwrap(), bytes);
+
+            let root = tmp.path().join(format!("New {n}"));
+            fs::create_dir(&root).unwrap();
+            engine.begin_setup(&root, None).unwrap();
+            assert_eq!(fs::read(set_aside_list_path(&state, n)).unwrap(), bytes);
+            let engine = reopen(&tmp, &clock);
+            assert_eq!(engine.folders().len(), 1);
+            assert_eq!(engine.folders()[0].path, root);
+            assert!(staged.exists() && photos.exists());
         }
     }
 

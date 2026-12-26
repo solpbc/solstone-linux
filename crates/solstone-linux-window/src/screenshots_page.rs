@@ -48,6 +48,7 @@ pub struct ScreenshotsSection {
     pub root: gtk::Box,
     confirmed: Cell<bool>,
     history_notice: gtk::Box,
+    unsaved_note: gtk::Label,
     reason: gtk::Label,
     reason_actions: gtk::Box,
     reason_retry: gtk::Button,
@@ -102,6 +103,8 @@ impl ScreenshotsSection {
         root.set_visible(false);
         let history_notice = crate::welcome::history_notice();
         root.append(&history_notice);
+        let unsaved_note = crate::welcome::unsaved_choice_note();
+        root.append(&unsaved_note);
 
         let reason = ink(note_label(None));
         let reason_actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
@@ -185,6 +188,7 @@ impl ScreenshotsSection {
         let section = Rc::new(Self {
             confirmed: Cell::new(false),
             history_notice,
+            unsaved_note,
             root,
             reason,
             reason_actions,
@@ -396,6 +400,7 @@ impl ScreenshotsSection {
             return;
         };
         self.root.set_visible(true);
+        self.unsaved_note.set_visible(doc.choice_unsaved);
         let setting_up = matches!(doc.mode, Mode::NotSetUp | Mode::Choosing);
         let hide_unpaired = gate_hides_setup_controls(confirmed, doc.mode);
 

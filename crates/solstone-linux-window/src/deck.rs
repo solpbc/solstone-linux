@@ -13473,6 +13473,7 @@ mod tests {
             },
             refusal: None,
             has_chosen_vault: Some(true),
+            choice_unsaved: false,
         };
         let obs_json = serde_json::to_string(&obs_doc).unwrap();
         let snap = apply_document(ctrl_json, Some(&obs_json), None, None).unwrap();

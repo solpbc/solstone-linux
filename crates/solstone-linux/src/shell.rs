@@ -1453,6 +1453,7 @@ mod tests {
             },
             refusal: None,
             has_chosen_vault: None,
+            choice_unsaved: false,
         })
         .unwrap();
         let screenshots_doc = serde_json::to_string(&crate::screenshots::ScreenshotsDocument {

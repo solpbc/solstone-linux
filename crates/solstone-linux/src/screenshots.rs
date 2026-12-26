@@ -81,6 +81,9 @@ pub struct ScreenshotsDocument {
     pub journal_lists: Option<bool>,
     /// The computer is paused.
     pub paused: bool,
+    /// A choice the owner made here isn't saved yet.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub choice_unsaved: bool,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
@@ -493,6 +496,7 @@ fn spawnable<T: Transport<Upload = Upload, Reply = Option<Outcome>>>(
         converter,
         capability: CapabilityCache::default(),
         count_failed: false,
+        choice_unsaved: false,
         next_look: CheckSchedule::default(),
     };
     (handle, worker)
@@ -511,6 +515,7 @@ struct Worker<T: Transport<Upload = Upload, Reply = Option<Outcome>>> {
     converter: Converter,
     capability: CapabilityCache,
     count_failed: bool,
+    choice_unsaved: bool,
     next_look: CheckSchedule,
 }
 
@@ -550,6 +555,7 @@ impl<T: Transport<Upload = Upload, Reply = Option<Outcome>>> Worker<T> {
             }
             #[cfg(test)]
             TURNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            self.save_what_is_owed().await;
             let busy = self.step().await;
             self.publish();
             let wait = if busy {
@@ -576,6 +582,7 @@ impl<T: Transport<Upload = Upload, Reply = Option<Outcome>>> Worker<T> {
                 },
             }
         }
+        self.save_what_is_owed().await;
     }
 
     fn document_with_folder(&self, folder: Option<&Path>) -> ScreenshotsDocument {
@@ -613,6 +620,7 @@ impl<T: Transport<Upload = Upload, Reply = Option<Outcome>>> Worker<T> {
             last_checked_ms: ledger.last_checked_ms,
             journal_lists: self.capability.listed(),
             paused: self.paused(),
+            choice_unsaved: self.choice_unsaved,
         }
     }
 
@@ -628,7 +636,18 @@ impl<T: Transport<Upload = Upload, Reply = Option<Outcome>>> Worker<T> {
         document
     }
 
+    /// Try again to save what couldn't be saved, on or off.
+    async fn save_what_is_owed(&mut self) {
+        if self.engine.as_ref().is_some_and(Engine::save_failed)
+            && let Some(Err(error)) = self.with_engine(Engine::save).await
+        {
+            tracing::warn!(%error, "Couldn't save the screenshots source");
+        }
+        self.choice_unsaved &= self.engine.as_ref().is_some_and(Engine::save_failed);
+    }
+
     async fn handle(&mut self, command: Command, reply: oneshot::Sender<ScreenshotsDocument>) {
+        let is_choice = !matches!(command, Command::Count(_) | Command::Retry);
         let result = match command {
             Command::TurnOn => self.with_engine(Engine::turn_on).await,
             Command::TurnOff => self.with_engine(Engine::turn_off).await,
@@ -651,6 +670,7 @@ impl<T: Transport<Upload = Upload, Reply = Option<Outcome>>> Worker<T> {
         };
         if let Some(Err(error)) = result {
             tracing::warn!(%error, "Couldn't save the screenshots source");
+            self.choice_unsaved |= is_choice;
         }
         let document = self.publish();
         let _ = reply.send(document);

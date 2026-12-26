@@ -1730,6 +1730,16 @@ async fn run_worker(
         }
 
         if schedule.due() {
+            let is_back = folder_worker::with_state(&mut state, |eng| {
+                eng.save_what_is_owed();
+                eng.read_list_again()
+            })
+            .await;
+            if matches!(is_back, Ok(Some(true))) {
+                cap_cache.clear();
+                photo_cap = None;
+                supported_until = None;
+            }
             let paired = transport.is_paired();
             let listed = if paired {
                 let listed = cap_cache.check(&*transport, CAPABILITY_RETRY).await;
@@ -2474,6 +2484,7 @@ async fn run_worker(
             }
         }
     }
+    let _ = folder_worker::with_state(&mut state, |eng| eng.save_what_is_owed()).await;
 }
 
 fn apply_action(engine: &mut Engine, req: FolderActionRequest) {
@@ -6938,6 +6949,86 @@ mod tests {
             can_report_gone: true,
             lease_expires_at: None,
         }
+    }
+
+    #[tokio::test]
+    async fn the_worker_saves_an_off_choice_later_even_for_its_only_folder() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path();
+        let state_dir = home.join("state");
+        let folder = home.join("Notes");
+        std::fs::create_dir_all(&folder).unwrap();
+        let (transport, _mock) = MockPhotoJournal::new(true);
+        let (_cond_tx, cond_rx) = watch::channel(HostReadConditions::default());
+        let (_ready_tx, ready_rx) = watch::channel(true);
+        let (handle, task, _wake, _shutdown) = start_inner_with_photo_edge(
+            Arc::new(transport),
+            state_dir.clone(),
+            home.to_owned(),
+            home.join("intake"),
+            Arc::new(SystemClock),
+            Arc::new(OverlapContext::default),
+            None,
+            None,
+            cond_rx,
+            ready_rx,
+            fast_worker_timeouts(),
+        );
+        let act = async |req: FolderActionRequest| -> FoldersDocument {
+            let text = serde_json::to_string(&req).unwrap();
+            serde_json::from_str(&handle.action(&text).await).unwrap()
+        };
+        let set_savable = |is_savable: bool| {
+            let mode = if is_savable { 0o700 } else { 0o500 };
+            std::fs::set_permissions(&state_dir, std::fs::Permissions::from_mode(mode)).unwrap();
+        };
+        let saved_mode = || {
+            let bytes = std::fs::read(state_dir.join("ledger.json")).unwrap();
+            let list: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+            list["folders"][0]["mode"].as_str().unwrap().to_owned()
+        };
+        let doc = act(FolderActionRequest::BeginSetup {
+            path: folder.display().to_string(),
+            overlap: None,
+        })
+        .await;
+        let id = doc.folders[0].id.clone();
+        let doc = act(FolderActionRequest::Confirm {
+            id: id.clone(),
+            span: Span::Today,
+        })
+        .await;
+        assert!(!doc.choice_unsaved);
+        let on = saved_mode();
+
+        set_savable(false);
+        let doc = act(FolderActionRequest::TurnOff { id: id.clone() }).await;
+        assert!(doc.choice_unsaved);
+        assert_eq!(saved_mode(), on);
+        set_savable(true);
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                let doc: FoldersDocument = serde_json::from_str(&handle.state_json()).unwrap();
+                if !doc.choice_unsaved {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .expect("the choice is saved at a later look");
+        let off = saved_mode();
+        assert_ne!(off, on);
+
+        // Quitting tries once more.
+        set_savable(false);
+        assert!(act(FolderActionRequest::Remove { id }).await.choice_unsaved);
+        set_savable(true);
+        handle.shutdown(task).await;
+        let bytes = std::fs::read(state_dir.join("ledger.json")).unwrap();
+        let list: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        assert!(list["folders"].as_array().unwrap().is_empty());
     }
 
     struct TwoPhotoWorkerHarness {

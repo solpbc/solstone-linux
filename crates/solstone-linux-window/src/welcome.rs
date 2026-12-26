@@ -157,6 +157,14 @@ pub fn journal_gate_buttons() -> gtk::Box {
     actions
 }
 
+/// Shown on a source's page while a choice made there isn't saved.
+pub(crate) fn unsaved_choice_note() -> gtk::Label {
+    let label = crate::deck::note_label(Some(text!("linux.welcome.save")));
+    label.add_css_class("sol-attn");
+    label.set_visible(false);
+    label
+}
+
 pub fn history_notice() -> gtk::Box {
     let notice = gtk::Box::new(gtk::Orientation::Vertical, 8);
     notice.append(&crate::deck::note_label(Some(text!("linux.welcome.range"))));

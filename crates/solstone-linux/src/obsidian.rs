@@ -30,6 +30,8 @@ pub(crate) const INVALID_REASON: &str = "obsidian_note_invalid";
 
 const TICK: Duration = Duration::from_secs(2);
 const IDLE_WAIT: Duration = Duration::from_secs(3600);
+/// Between tries to save that the source is off.
+const OFF_RETRY: Duration = Duration::from_secs(30);
 const CAPABILITY_RETRY: Duration = Duration::from_secs(30);
 const VAULT_CHECK_RETRY: Duration = Duration::from_secs(30);
 const CLOSE_BATCH: usize = 500;
@@ -44,15 +46,24 @@ pub struct ObsidianDocument {
     pub refusal: Option<Refusal>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub has_chosen_vault: Option<bool>,
+    /// A choice the owner made here isn't saved yet.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub choice_unsaved: bool,
 }
 
 impl ObsidianDocument {
-    fn new(status: Status, refusal: Option<Refusal>, has_chosen_vault: Option<bool>) -> Self {
+    fn new(
+        status: Status,
+        refusal: Option<Refusal>,
+        has_chosen_vault: Option<bool>,
+        choice_unsaved: bool,
+    ) -> Self {
         Self {
             v: 1,
             status,
             refusal,
             has_chosen_vault,
+            choice_unsaved,
         }
     }
 
@@ -366,6 +377,7 @@ struct HandleInner {
     commands: mpsc::Sender<Command>,
     status: Arc<Mutex<Status>>,
     has_chosen_vault: Arc<Mutex<Option<bool>>>,
+    off_unsaved: Arc<AtomicBool>,
     cancel: Arc<AtomicBool>,
     cancel_notify: Arc<tokio::sync::Notify>,
     stop: Arc<AtomicBool>,
@@ -401,7 +413,11 @@ impl ObsidianHandle {
                 (status, has_chosen_vault)
             },
         );
-        ObsidianDocument::new(status, None, has_chosen_vault).encoded()
+        let off_unsaved = self
+            .inner
+            .as_ref()
+            .is_some_and(|inner| inner.off_unsaved.load(Ordering::Acquire));
+        ObsidianDocument::new(status, None, has_chosen_vault, off_unsaved).encoded()
     }
 
     async fn call(
@@ -548,6 +564,7 @@ fn spawnable_with_paths<T: Transport>(
     let initial_chosen = engine.as_ref().map(Engine::has_chosen_vault);
     let status = Arc::new(Mutex::new(initial));
     let has_chosen_vault = Arc::new(Mutex::new(initial_chosen));
+    let off_unsaved = Arc::new(AtomicBool::new(false));
     let cancel = Arc::new(AtomicBool::new(false));
     let cancel_notify = Arc::new(tokio::sync::Notify::new());
     let stop = Arc::new(AtomicBool::new(false));
@@ -558,6 +575,7 @@ fn spawnable_with_paths<T: Transport>(
             commands,
             status: Arc::clone(&status),
             has_chosen_vault: Arc::clone(&has_chosen_vault),
+            off_unsaved: Arc::clone(&off_unsaved),
             cancel: Arc::clone(&cancel),
             cancel_notify: Arc::clone(&cancel_notify),
             stop: Arc::clone(&stop),
@@ -571,6 +589,7 @@ fn spawnable_with_paths<T: Transport>(
         transport,
         status,
         has_chosen_vault,
+        off_unsaved,
         paused,
         commands: receiver,
         cancel,
@@ -597,6 +616,8 @@ struct Worker<T: Transport> {
     transport: T,
     status: Arc<Mutex<Status>>,
     has_chosen_vault: Arc<Mutex<Option<bool>>>,
+    /// The owner turned the source off, and that isn't saved yet.
+    off_unsaved: Arc<AtomicBool>,
     paused: watch::Receiver<crate::observer::StateSnapshot>,
     commands: mpsc::Receiver<Command>,
     cancel: Arc<AtomicBool>,
@@ -652,6 +673,9 @@ impl<T: Transport> Worker<T> {
         {
             Ok(Ok(engine)) => {
                 self.engine = Some(engine);
+                if self.off_unsaved.load(Ordering::Acquire) {
+                    self.turn_off().await;
+                }
                 self.publish();
                 true
             }
@@ -681,6 +705,9 @@ impl<T: Transport> Worker<T> {
             while let Ok(command) = self.commands.try_recv() {
                 self.handle(command).await;
             }
+            if self.off_unsaved.load(Ordering::Acquire) {
+                self.turn_off().await;
+            }
             let busy = self.step().await;
             self.publish();
             if self.stop.load(Ordering::Acquire) {
@@ -688,6 +715,8 @@ impl<T: Transport> Worker<T> {
             }
             let wait = if busy {
                 Duration::ZERO
+            } else if self.off_unsaved.load(Ordering::Acquire) {
+                OFF_RETRY
             } else if self.engine.as_ref().is_none_or(|e| !e.is_on()) {
                 IDLE_WAIT
             } else {
@@ -701,6 +730,9 @@ impl<T: Transport> Worker<T> {
                     Event::Wake => {}
                 },
             }
+        }
+        if self.off_unsaved.load(Ordering::Acquire) {
+            self.turn_off().await;
         }
         if let Some(mut engine) = self.engine.take() {
             let _ = tokio::task::spawn_blocking(move || engine.flush()).await;
@@ -735,7 +767,44 @@ impl<T: Transport> Worker<T> {
                 .has_chosen_vault
                 .lock()
                 .unwrap_or_else(|p| p.into_inner()),
+            self.off_unsaved.load(Ordering::Acquire),
         )
+    }
+
+    /// Whether the source is off in what is saved, or nothing is saved.
+    async fn is_off_on_disk(&self) -> bool {
+        let Some((root, _)) = self.open_paths.clone() else {
+            return false;
+        };
+        tokio::task::spawn_blocking(move || match std::fs::read(root.join("source.json")) {
+            Ok(bytes) => serde_json::from_slice::<serde_json::Value>(&bytes)
+                .is_ok_and(|saved| saved["enabled"] == false),
+            Err(error) => error.kind() == std::io::ErrorKind::NotFound,
+        })
+        .await
+        .unwrap_or(false)
+    }
+
+    /// Turn the source off, and save that. It is off from now on either way.
+    async fn turn_off(&mut self) {
+        let result = if self.engine.is_some() {
+            self.with_engine(|engine| engine.turn_off()).await
+        } else if let Some((root, _)) = self.open_paths.clone() {
+            tokio::task::spawn_blocking(move || disable_source_json_on_disk(&root))
+                .await
+                .ok()
+        } else {
+            Some(Ok(()))
+        };
+        // The engine also reports what it couldn't tidy up, with the choice saved.
+        let is_saved = matches!(result, Some(Ok(()))) || self.is_off_on_disk().await;
+        if let Some(Err(error)) = result {
+            tracing::warn!(%error, "Couldn't save that the Obsidian source is off");
+        }
+        if self.engine.is_none() && is_saved {
+            *self.status.lock().unwrap_or_else(|p| p.into_inner()) = off_status();
+        }
+        self.off_unsaved.store(!is_saved, Ordering::Release);
     }
 
     async fn handle(&mut self, command: Command) {
@@ -756,6 +825,13 @@ impl<T: Transport> Worker<T> {
                         }
                     })
                     .await;
+                let couldnt_save = matches!(
+                    result,
+                    Some(Err(solstone_vault::engine::TurnOnError::Io(_)))
+                );
+                if matches!(result, Some(Ok(()))) {
+                    self.off_unsaved.store(false, Ordering::Release);
+                }
                 let refusal = match result {
                     Some(Err(solstone_vault::engine::TurnOnError::Refused(refusal))) => {
                         Some(refusal)
@@ -771,19 +847,12 @@ impl<T: Transport> Worker<T> {
                     self.next_vault_check.defer(Duration::ZERO);
                     self.capability.clear();
                 }
-                let _ = reply.send(self.document(refusal));
+                let mut document = self.document(refusal);
+                document.choice_unsaved |= couldnt_save;
+                let _ = reply.send(document);
             }
             Command::TurnOff(reply) => {
-                if self.engine.is_some() {
-                    let _ = self.with_engine(|engine| engine.turn_off()).await;
-                } else if let Some((root, _)) = self.open_paths.clone() {
-                    let disabled =
-                        tokio::task::spawn_blocking(move || disable_source_json_on_disk(&root))
-                            .await;
-                    if matches!(disabled, Ok(Ok(()))) {
-                        *self.status.lock().unwrap_or_else(|p| p.into_inner()) = off_status();
-                    }
-                }
+                self.turn_off().await;
                 let _ = reply.send(self.document(None));
             }
             Command::Continue(reply) => {
@@ -792,7 +861,9 @@ impl<T: Transport> Worker<T> {
                 let _ = reply.send(self.document(None));
             }
             Command::Cancel(reply) => {
-                let _ = self.with_engine(|engine| engine.cancel_warning()).await;
+                if let Some(Err(_)) = self.with_engine(|engine| engine.cancel_warning()).await {
+                    self.turn_off().await;
+                }
                 let _ = reply.send(self.document(None));
             }
             Command::TryAgain(reply) => {
@@ -1392,6 +1463,38 @@ mod tests {
         f.worker.next_scan.defer(Duration::from_secs(3600));
         f.worker.step().await;
         assert_eq!(f.journal.delivered.lock().unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn an_off_that_cant_be_saved_counts_at_once_and_is_saved_later() {
+        let mut f = fixture();
+        write_note(&f.vault, "a.md", "aaa", T0 - 7_200_000);
+        turn_on(&mut f).await;
+        let saved = f._temp.path().join("state/source.json");
+        let aside = f._temp.path().join("aside.json");
+        // A folder with something in it can't be replaced by a file.
+        fs::rename(&saved, &aside).unwrap();
+        fs::create_dir_all(saved.join("in-the-way")).unwrap();
+
+        let (reply, answer) = oneshot::channel();
+        f.worker.handle(Command::TurnOff(reply)).await;
+        let off = answer.await.unwrap();
+        assert_eq!(off.status.state, State::Off);
+        assert!(off.choice_unsaved);
+        assert!(state(&f).choice_unsaved);
+
+        fs::remove_dir_all(&saved).unwrap();
+        fs::rename(&aside, &saved).unwrap();
+        f.worker.stop.store(true, Ordering::Release);
+        f.worker.run().await;
+        assert!(
+            !decode_document(&f.handle.state_json())
+                .unwrap()
+                .choice_unsaved
+        );
+        let clock = Arc::new(TestClock(Arc::clone(&f.clock)));
+        let reopened = Engine::open(f._temp.path().join("state"), clock).unwrap();
+        assert!(!reopened.is_on());
     }
 
     #[tokio::test]
