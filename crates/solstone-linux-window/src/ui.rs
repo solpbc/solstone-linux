@@ -2098,23 +2098,22 @@ fn set_text_view_text(view: &gtk::TextView, text: &str) {
 fn activity_route_line(
     status: Option<&solstone_linux::window_control::RouteStatusModel>,
 ) -> String {
-    let route = status
-        .and_then(|item| item.route.clone())
-        .filter(|name| !name.is_empty())
-        .unwrap_or_else(|| "unavailable".into());
-    let foreground = status
-        .map(|item| item.foreground.as_str())
-        .unwrap_or("unavailable");
-    let title = status
-        .map(|item| item.title.as_str())
-        .unwrap_or("unavailable");
-    let url = status
-        .map(|item| item.url.as_str())
-        .unwrap_or("unavailable");
-    let idle = status
-        .map(|item| item.idle.as_str())
-        .unwrap_or("unavailable");
-    message!("linux.window.foregroundtitleurlidle", "route" => route, "foreground" => foreground, "title" => title, "url" => url, "idle" => idle)
+    fn label(value: Option<&str>) -> &str {
+        match value {
+            Some("available") => text!("linux.window.available"),
+            None | Some("" | "unavailable") => text!("linux.copy.unavailable"),
+            Some(other) => other,
+        }
+    }
+
+    message!(
+        "linux.window.foregroundtitleurlidle",
+        "route" => label(status.and_then(|item| item.route.as_deref())),
+        "foreground" => label(status.map(|item| item.foreground.as_str())),
+        "title" => label(status.map(|item| item.title.as_str())),
+        "url" => label(status.map(|item| item.url.as_str())),
+        "idle" => label(status.map(|item| item.idle.as_str())),
+    )
 }
 
 fn create_settings_page(
@@ -3751,6 +3750,38 @@ mod tests {
     use solstone_linux::copy::CopyKey;
     use solstone_linux::dbus_client::ControlClientError;
     use std::time::{Duration, Instant};
+
+    #[test]
+    fn activity_route_uses_localized_availability_and_keeps_route_and_unknown_values() {
+        use solstone_i18n::{message, text};
+        use solstone_linux::window_control::RouteStatusModel;
+
+        let missing = text!("linux.copy.unavailable");
+        let present = text!("linux.window.available");
+        let status = RouteStatusModel {
+            route: Some("X11".into()),
+            foreground: "available".into(),
+            title: "unavailable".into(),
+            url: "other".into(),
+            idle: "available".into(),
+        };
+        assert_eq!(
+            super::activity_route_line(Some(&status)),
+            message!(
+                "linux.window.foregroundtitleurlidle",
+                "route" => "X11", "foreground" => present, "title" => missing,
+                "url" => "other", "idle" => present,
+            )
+        );
+        assert_eq!(
+            super::activity_route_line(None),
+            message!(
+                "linux.window.foregroundtitleurlidle",
+                "route" => missing, "foreground" => missing, "title" => missing,
+                "url" => missing, "idle" => missing,
+            )
+        );
+    }
 
     #[test]
     fn journal_banner_keeps_unavailable_honest_and_handles_idle_stopped() {

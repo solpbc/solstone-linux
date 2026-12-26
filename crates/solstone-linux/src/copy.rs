@@ -1456,7 +1456,7 @@ impl CopyKey {
             Self::MarkGenericSecond => text!("linux.copy.journal"),
             Self::MarkGenericSpeech => text!("linux.copy.yourjournalnotsetupyet"),
             Self::MarkUnavailableFirst => text!("linux.copy.mark"),
-            Self::MarkUnavailableSecond => text!("linux.copy.unavailable"),
+            Self::MarkUnavailableSecond => text!("linux.copy.markunavailablesecond"),
             Self::MarkUnavailableSpeech => {
                 text!("linux.copy.yourjournalsmarkunavailablerightnow")
             }

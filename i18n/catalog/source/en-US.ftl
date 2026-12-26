@@ -2317,3 +2317,7 @@ linux.local.doorcreate = set up a journal
 linux.local.doorhaveone = i already have one
 linux.local.doorhaveonesub = paste a pairing link from your journal
 linux.addmore.needsjournal = needs a journal
+
+linux.copy.markunavailablesecond = unavailable
+
+linux.window.available = available

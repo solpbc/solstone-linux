@@ -3349,3 +3349,7 @@ linux.window.wontstartatlogin = aplikasi solstone tidak akan dimulai saat Anda m
 linux.window.yourjournal = jurnal Anda
 
 linux.window.yourjournal.vc43fd4d5 = jurnal · Anda
+
+linux.copy.markunavailablesecond = tidak tersedia
+
+linux.window.available = tersedia

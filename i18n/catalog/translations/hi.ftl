@@ -3475,3 +3475,7 @@ linux.terminal.takeover.stillrunning = { $literal1 } के लिए solstone �
 linux.terminal.takeover.stillstopping = { $literal1 } के लिए solstone अभी भी रुक रहा है।
 
 linux.terminal.takeover.wouldnotstop = { $literal1 } के लिए solstone नहीं रुका।
+
+linux.copy.markunavailablesecond = उपलब्ध नहीं
+
+linux.window.available = उपलब्ध

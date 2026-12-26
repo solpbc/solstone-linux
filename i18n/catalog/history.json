@@ -4720,6 +4720,18 @@
       "selector": null
     },
     {
+      "id": "linux.copy.markunavailablesecond",
+      "resource": "m6c696e75782e636f70792e6d61726b756e617661696c61626c657365636f6e64",
+      "namespace": "linux.copy",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.copy.moveit",
       "resource": "m6c696e75782e636f70792e6d6f76656974",
       "namespace": "linux.copy",
@@ -24501,6 +24513,18 @@
     {
       "id": "linux.window.audiounavailable",
       "resource": "m6c696e75782e77696e646f772e617564696f756e617661696c61626c65",
+      "namespace": "linux.window",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.window.available",
+      "resource": "m6c696e75782e77696e646f772e617661696c61626c65",
       "namespace": "linux.window",
       "owner": "linux",
       "tombstone": false,

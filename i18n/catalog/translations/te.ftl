@@ -3494,3 +3494,7 @@ linux.terminal.takeover.stillrunning = { $literal1 } కోసం solstone ఇ�
 linux.terminal.takeover.stillstopping = { $literal1 } కోసం solstone ఇంకా ఆగుతోంది.
 
 linux.terminal.takeover.wouldnotstop = { $literal1 } కోసం solstone ఆగలేదు.
+
+linux.copy.markunavailablesecond = అందుబాటులో లేదు
+
+linux.window.available = అందుబాటులో ఉంది

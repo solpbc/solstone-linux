@@ -3623,3 +3623,7 @@ linux.terminal.takeover.stillrunning = solstone per { $literal1 } è ancora in e
 linux.terminal.takeover.stillstopping = solstone per { $literal1 } si sta ancora arrestando.
 
 linux.terminal.takeover.wouldnotstop = solstone per { $literal1 } non si è fermato.
+
+linux.copy.markunavailablesecond = non disponibile
+
+linux.window.available = disponibile

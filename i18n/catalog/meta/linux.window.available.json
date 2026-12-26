@@ -1,0 +1,17 @@
+{
+  "description": "Availability of a desktop activity signal.",
+  "context": "In settings after a label such as title or url, paired with linux.copy.unavailable.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "dbb71a7800aed5e61846d92e600d4ed2c2add8c37379bac378819fac8fe0325d",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

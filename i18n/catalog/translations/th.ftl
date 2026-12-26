@@ -3337,3 +3337,7 @@ linux.terminal.takeover.stillrunning = solstone สำหรับ { $literal1 }
 linux.terminal.takeover.stillstopping = solstone สำหรับ { $literal1 } ยังกำลังหยุดอยู่
 
 linux.terminal.takeover.wouldnotstop = solstone สำหรับ { $literal1 } ไม่ยอมหยุด
+
+linux.copy.markunavailablesecond = ใช้งานไม่ได้
+
+linux.window.available = พร้อมใช้งาน

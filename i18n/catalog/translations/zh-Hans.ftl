@@ -3368,3 +3368,7 @@ linux.terminal.takeover.stillrunning = solstone for { $literal1 } 仍在运行�
 linux.terminal.takeover.stillstopping = solstone for { $literal1 } 仍在停止。
 
 linux.terminal.takeover.wouldnotstop = solstone for { $literal1 } 未能停止。
+
+linux.copy.markunavailablesecond = 不可用
+
+linux.window.available = 可用

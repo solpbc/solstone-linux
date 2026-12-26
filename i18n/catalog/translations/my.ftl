@@ -3378,3 +3378,7 @@ linux.terminal.takeover.stillrunning = { $literal1 } အတွက် solstone �
 linux.terminal.takeover.stillstopping = { $literal1 } အတွက် solstone ရပ်နေဆဲ ဖြစ်သည်။
 
 linux.terminal.takeover.wouldnotstop = { $literal1 } အတွက် solstone ရပ်တန့်၍ မရခဲ့ပါ။
+
+linux.copy.markunavailablesecond = မရနိုင်ပါ
+
+linux.window.available = ရနိုင်သည်
