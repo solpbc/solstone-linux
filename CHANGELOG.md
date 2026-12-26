@@ -18,6 +18,8 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 - when you set up a folder again, you no longer see the message that nothing comes in until you confirm. files you already approved can still reach your journal.
 - when audio alone couldn't be added to your journal, technical details called it "screen", even when you went to remove it. now it says "audio".
 - on a computer that can't open tiles, a good tile link also showed a message that the link was wrong. now you only see that tiles can't open on this computer. if you installed with apt on ubuntu, the [install guide](https://github.com/solpbc/solstone/blob/main/INSTALL.md#opening-your-journal-on-linux) now has the step that lets tiles open.
+- when you renamed and edited a note around the same time in a folder you've added, your journal could miss the edit. it now gets the new text under the new name.
+- when you undid an edit to a note in a folder you've added, or put back an older copy of the note, your journal could miss the change. it now gets the text that's in the file. if either already happened to a note, your next edit to it brings your journal up to date.
 
 ## [2.0.82] - 2026-12-26
 
