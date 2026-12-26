@@ -63,6 +63,8 @@ use self::local::{
 const LOOK_EVERY: Duration = Duration::from_secs(5);
 const CAPABILITY_RETRY: Duration = Duration::from_secs(60);
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(5);
+/// How long a running send holds up quitting. It leaves time to save the last choices.
+const QUIT_SEND_TIMEOUT: Duration = Duration::from_secs(3);
 const PROBE_TIMEOUT: Duration = Duration::from_secs(5);
 const WALK_TIMEOUT: Duration = Duration::from_secs(15);
 const MOUNT_READ_FILE_TIMEOUT: Duration = Duration::from_secs(10);
@@ -95,6 +97,7 @@ struct WorkerTimeouts {
     mount_check_budget: Duration,
     check_file: Duration,
     look_every: Duration,
+    quit_send: Duration,
 }
 
 impl Default for WorkerTimeouts {
@@ -106,6 +109,7 @@ impl Default for WorkerTimeouts {
             mount_check_budget: engine::MOUNT_CHECK_BUDGET,
             check_file: CHECK_FILE_TIMEOUT,
             look_every: LOOK_EVERY,
+            quit_send: QUIT_SEND_TIMEOUT,
         }
     }
 }
@@ -2063,9 +2067,18 @@ async fn run_worker(
                     if !commands.is_empty() {
                         break;
                     }
-                    let reply = folder_worker::deliver(&*transport, &delivery, None)
-                        .await
-                        .flatten();
+                    let mut quitting = shutdown_rx.clone();
+                    let reply = tokio::select! {
+                        reply = folder_worker::deliver(&*transport, &delivery, None) => {
+                            reply.flatten()
+                        }
+                        // What it was sending goes again next time.
+                        Ok(()) = async {
+                            quitting.wait_for(|is_quitting| *is_quitting).await?;
+                            tokio::time::sleep(timeouts.quit_send).await;
+                            Ok::<_, watch::error::RecvError>(())
+                        } => break,
+                    };
                     if wake.restart_pending() {
                         break;
                     }
@@ -2915,6 +2928,7 @@ mod tests {
                 mount_check_budget: Duration::from_millis(500),
                 check_file: Duration::from_millis(120),
                 look_every: Duration::from_millis(80),
+                quit_send: Duration::from_millis(100),
             },
         );
 
@@ -3136,6 +3150,7 @@ mod tests {
                 mount_check_budget: Duration::from_secs(5),
                 check_file: Duration::from_secs(1),
                 look_every: Duration::from_millis(60),
+                quit_send: Duration::from_millis(100),
             },
         );
 
@@ -4002,6 +4017,7 @@ mod tests {
             mount_check_budget: Duration::from_secs(5),
             check_file: Duration::from_secs(2),
             look_every: Duration::from_millis(40),
+            quit_send: Duration::from_millis(100),
         }
     }
 
@@ -7068,6 +7084,55 @@ mod tests {
             fast_worker_timeouts(),
         );
         // Both are waiting before the worker first runs.
+        let (reply, _answer) = oneshot::channel();
+        let req = FolderActionRequest::TurnOff { id };
+        let commands = &handle.inner.as_ref().unwrap().commands;
+        assert!(commands.try_send(Command::Action { req, reply }).is_ok());
+        handle.shutdown(task).await;
+        assert_eq!(open().folders()[0].mode, FolderMode::Off);
+    }
+
+    #[tokio::test]
+    async fn an_off_chosen_during_a_send_that_outlasts_quitting_is_saved() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path();
+        let state_dir = home.join("state");
+        let folder = home.join("Pictures");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("a.jpg"), b"a picture").unwrap();
+        let open = || Engine::open(state_dir.clone(), home.to_owned(), Arc::new(SystemClock));
+        let mut engine = open();
+        let id = engine.begin_setup(&folder, None).unwrap();
+        engine.confirm_folder(&id, Span::All).unwrap();
+        drop(engine);
+        let list = state_dir.join("ledger.json");
+        let mut saved: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(&list).unwrap()).unwrap();
+        // Its five minutes are over.
+        saved["folders"][0]["pending"][0]["window_end_ms"] = 1.into();
+        std::fs::write(&list, saved.to_string()).unwrap();
+
+        let (send, mut sends) = mpsc::unbounded_channel();
+        let (_cond_tx, cond_rx) = watch::channel(HostReadConditions::default());
+        let (_ready_tx, ready_rx) = watch::channel(true);
+        let (handle, task, _wake, _shutdown) = start_inner_with_photo_edge(
+            Arc::new(ReceiptTransport(send)),
+            state_dir.clone(),
+            home.to_owned(),
+            home.join("intake"),
+            Arc::new(SystemClock),
+            Arc::new(OverlapContext::default),
+            None,
+            None,
+            cond_rx,
+            ready_rx,
+            fast_worker_timeouts(),
+        );
+        // The journal never answers this one.
+        let _unanswered = tokio::time::timeout(Duration::from_secs(5), sends.recv())
+            .await
+            .unwrap()
+            .unwrap();
         let (reply, _answer) = oneshot::channel();
         let req = FolderActionRequest::TurnOff { id };
         let commands = &handle.inner.as_ref().unwrap().commands;

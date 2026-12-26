@@ -736,11 +736,7 @@ impl<T: Transport> Worker<T> {
         }
         // Turning the source off while a send was running still counts.
         while let Ok(command) = self.commands.try_recv() {
-            match command {
-                Command::TurnOff(_) => self.off_unsaved = true,
-                Command::TurnOn { .. } => self.off_unsaved = false,
-                _ => {}
-            }
+            self.off_unsaved |= matches!(command, Command::TurnOff(_));
         }
         if self.off_unsaved {
             self.turn_off().await;
