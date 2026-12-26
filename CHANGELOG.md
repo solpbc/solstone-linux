@@ -11,6 +11,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ### Fixed
 
+- if you turned screen, audio or terminal on while the solstone app was still starting, then turned it off, it could come back on by itself. now it stays off.
 - when you set up a folder again, you no longer see the message that nothing comes in until you confirm. files you already approved can still reach your journal.
 
 ## [2.0.82] - 2026-12-26

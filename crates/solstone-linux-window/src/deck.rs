@@ -1159,6 +1159,7 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         start_button,
         start_note,
         start: RefCell::new(StartUi::new()),
+        switch_turns: SwitchTurns::default(),
         shelf_button: shelf_button.clone(),
         tiles,
         add_more,
@@ -2264,6 +2265,7 @@ struct Ui {
     start_button: gtk::Button,
     start_note: gtk::Label,
     start: RefCell<StartUi>,
+    switch_turns: SwitchTurns,
     connect: gtk::Box,
     shelf_button: gtk::Button,
     tiles: Vec<TileWidgets>,
@@ -5103,22 +5105,16 @@ fn leave_welcome_connect(state: &DeckState) {
     }
 }
 
-/// Persist a local `OwnerSwitch` toggle, recording a pending replay write when the
-/// daemon is booting (or about to boot) so switch flips during boot are never lost,
-/// clearing any stale queued entry once D-Bus accepts a write or the switch turns off
-/// while stopped, and transparently auto-starting the stopped local service when toggled ON.
+/// Persist a local `OwnerSwitch` toggle, and transparently auto-start the stopped local
+/// service when toggled on.
 async fn toggle_owner_switch(state: &Rc<DeckState>, which: OwnerSwitch, on: bool) -> bool {
-    let was_starting = {
-        let start = state.ui.start.borrow();
-        start.flight == StartFlight::Starting || start.auto_start_armed
-    };
-    let outcome = save_owner_switch(which, on).await;
-    let should_start =
-        state
-            .ui
-            .start
-            .borrow_mut()
-            .apply_switch_save_outcome(which, on, outcome, was_starting);
+    // A write can wait its turn, so closing the window doesn't end the process before it lands.
+    let _hold = state.ui.window.application().map(|app| app.hold());
+    let (outcome, should_start) =
+        save_switch_in_turn(&state.ui.start, &state.ui.switch_turns, which, on, || {
+            save_owner_switch(which, on)
+        })
+        .await;
     if should_start {
         ensure_service_started_for_state(state);
     }
@@ -10425,20 +10421,20 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
                             .persisted_pairing_present
                             .set(next.durable != "unpaired");
                     }
-                    let (_, replay) = state.ui.start.borrow_mut().on_reading(
+                    state.ui.start.borrow_mut().on_reading(
                         ServiceReading::Answering,
                         Some(solstone_linux::service::ServicePresence::Active),
                     );
-                    if !replay.is_empty() {
-                        let failed = replay_pending_switches(&replay).await;
+                    if replay_pending_switches(
+                        &state.ui.start,
+                        &state.ui.switch_turns,
+                        replay_switch_to_app,
+                    )
+                    .await
+                    {
                         if driver.is_destroyed() {
                             return;
                         }
-                        state
-                            .ui
-                            .start
-                            .borrow_mut()
-                            .reconcile_replay_results(&replay, &failed);
                         if let Ok(refreshed) = fetch_service().await {
                             if driver.is_destroyed() {
                                 return;
@@ -10543,8 +10539,7 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
                     let reading = ServiceReading::unanswered(presence);
                     snap.borrow_mut().withdraw(presence);
                     if !has_deck_fixture {
-                        let (trigger, _) =
-                            state.ui.start.borrow_mut().on_reading(reading, presence);
+                        let trigger = state.ui.start.borrow_mut().on_reading(reading, presence);
                         if let StartTrigger::SpawnStart { generation } = trigger {
                             spawn_start_attempt(&state, generation);
                         }
@@ -10577,11 +10572,15 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
 const START_TIMEOUT: Duration = Duration::from_secs(35);
 const MAX_SWITCH_REPLAY_RETRIES: u8 = 3;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct PendingSwitchReplay {
-    which: OwnerSwitch,
-    on: bool,
-    epoch: u64,
+/// One write at a time for each switch, so the last one sent is the last one the owner made.
+/// Writes for different switches don't wait for each other.
+#[derive(Default)]
+struct SwitchTurns([tokio::sync::Mutex<()>; 3]);
+
+impl SwitchTurns {
+    async fn take(&self, which: OwnerSwitch) -> tokio::sync::MutexGuard<'_, ()> {
+        self.0[owner_switch_index(which)].lock().await
+    }
 }
 
 fn owner_switch_index(which: OwnerSwitch) -> usize {
@@ -10620,8 +10619,9 @@ struct StartUi {
     generation: u64,
     auto_start_armed: bool,
     timeout_source: Option<glib::SourceId>,
+    /// Switches saved while nothing answered, which an app already starting may have read its
+    /// settings too early to see. Sent once it answers, if this window is still open.
     pending_switches: Vec<(OwnerSwitch, bool)>,
-    switch_epochs: [u64; 3],
     replay_failures: [u8; 3],
 }
 
@@ -10637,7 +10637,6 @@ impl StartUi {
             auto_start_armed: false,
             timeout_source: None,
             pending_switches: Vec::new(),
-            switch_epochs: [0; 3],
             replay_failures: [0; 3],
         }
     }
@@ -10648,20 +10647,23 @@ impl StartUi {
         }
     }
 
-    fn bump_switch_epoch(&mut self, which: OwnerSwitch) {
-        let idx = owner_switch_index(which);
-        self.switch_epochs[idx] = self.switch_epochs[idx].wrapping_add(1);
-        self.replay_failures[idx] = 0;
+    fn pending_switch(&self, which: OwnerSwitch) -> Option<bool> {
+        self.pending_switches
+            .iter()
+            .find(|(existing, _)| *existing == which)
+            .map(|(_, on)| *on)
     }
 
     fn clear_pending_switch(&mut self, which: OwnerSwitch) {
-        self.bump_switch_epoch(which);
+        self.replay_failures[owner_switch_index(which)] = 0;
         self.pending_switches
             .retain(|(existing, _)| *existing != which);
     }
 
-    fn clear_all_pending_switches(&mut self) {
-        self.pending_switches.clear();
+    /// Forget each pending On, since the app may never answer. An Off stays: an app that read
+    /// its settings before the Off was saved would otherwise keep taking in what is off.
+    fn drop_pending_ons(&mut self) {
+        self.pending_switches.retain(|(_, on)| !on);
         self.replay_failures = [0; 3];
     }
 
@@ -10730,7 +10732,7 @@ impl StartUi {
     }
 
     fn record_pending_switch(&mut self, which: OwnerSwitch, on: bool) {
-        self.bump_switch_epoch(which);
+        self.replay_failures[owner_switch_index(which)] = 0;
         if let Some(entry) = self
             .pending_switches
             .iter_mut()
@@ -10749,21 +10751,14 @@ impl StartUi {
         which: OwnerSwitch,
         on: bool,
         outcome: SwitchSaveOutcome,
-        was_starting: bool,
     ) -> bool {
-        let starting =
-            was_starting || self.flight == StartFlight::Starting || self.auto_start_armed;
         match outcome {
             SwitchSaveOutcome::AppliedViaDbus => {
                 self.clear_pending_switch(which);
                 false
             }
             SwitchSaveOutcome::SavedForStart => {
-                if starting || on {
-                    self.record_pending_switch(which, on);
-                } else {
-                    self.clear_pending_switch(which);
-                }
+                self.record_pending_switch(which, on);
                 on
             }
             SwitchSaveOutcome::Failed => false,
@@ -10774,7 +10769,7 @@ impl StartUi {
         &mut self,
         reading: ServiceReading,
         presence: Option<solstone_linux::service::ServicePresence>,
-    ) -> (StartTrigger, Vec<PendingSwitchReplay>) {
+    ) -> StartTrigger {
         self.presence = presence;
         match reading {
             ServiceReading::Answering => {
@@ -10783,71 +10778,49 @@ impl StartUi {
                 self.detail.clear();
                 self.pending_detail.clear();
                 self.auto_start_armed = false;
-                let replay = std::mem::take(&mut self.pending_switches)
-                    .into_iter()
-                    .map(|(which, on)| PendingSwitchReplay {
-                        which,
-                        on,
-                        epoch: self.switch_epochs[owner_switch_index(which)],
-                    })
-                    .collect();
-                (StartTrigger::None, replay)
+                StartTrigger::None
             }
             ServiceReading::Stopped => {
                 if self.auto_start_armed && self.flight == StartFlight::Idle {
                     self.auto_start_armed = false;
-                    (self.begin_attempt(), Vec::new())
+                    self.begin_attempt()
                 } else {
-                    (StartTrigger::None, Vec::new())
+                    if self.flight != StartFlight::Starting {
+                        // The next start reads what is saved.
+                        self.pending_switches.clear();
+                    }
+                    StartTrigger::None
                 }
             }
             ServiceReading::Unavailable => {
                 self.auto_start_armed = false;
                 if self.flight != StartFlight::Starting {
-                    self.clear_all_pending_switches();
+                    self.drop_pending_ons();
                 }
-                (StartTrigger::None, Vec::new())
+                StartTrigger::None
             }
-            ServiceReading::Checking => (StartTrigger::None, Vec::new()),
+            ServiceReading::Checking => StartTrigger::None,
         }
     }
 
-    fn reconcile_replay_results(
-        &mut self,
-        attempted: &[PendingSwitchReplay],
-        failed: &[PendingSwitchReplay],
-    ) {
-        for item in attempted {
-            let idx = owner_switch_index(item.which);
-            if !failed.contains(item) {
-                if self.switch_epochs[idx] == item.epoch {
-                    self.replay_failures[idx] = 0;
-                }
-                continue;
+    /// Settle one replayed write. An On the owner turned off while it was in flight has been
+    /// withdrawn, so its failure queues nothing.
+    fn finish_replay(&mut self, which: OwnerSwitch, taken: bool) {
+        let Some(on) = self.pending_switch(which) else {
+            return;
+        };
+        if !taken {
+            let failures = &mut self.replay_failures[owner_switch_index(which)];
+            *failures = failures.saturating_add(1);
+            if !on || *failures < MAX_SWITCH_REPLAY_RETRIES {
+                return;
             }
-            // A newer toggle while the D-Bus write was in flight supersedes this replay.
-            if self.switch_epochs[idx] != item.epoch {
-                continue;
-            }
-            self.replay_failures[idx] = self.replay_failures[idx].saturating_add(1);
-            if self.replay_failures[idx] < MAX_SWITCH_REPLAY_RETRIES {
-                if !self
-                    .pending_switches
-                    .iter()
-                    .any(|(existing, _)| *existing == item.which)
-                {
-                    self.pending_switches.push((item.which, item.on));
-                }
-            } else {
-                eprintln!(
-                    "solstone-linux-window: could not replay pending switch {}={} after {} attempts",
-                    owner_switch_field(item.which),
-                    item.on,
-                    self.replay_failures[idx],
-                );
-                self.replay_failures[idx] = 0;
-            }
+            eprintln!(
+                "solstone-linux-window: could not replay pending switch {}={on} after {failures} attempts",
+                owner_switch_field(which),
+            );
         }
+        self.clear_pending_switch(which);
     }
 
     fn on_start_command_finished(
@@ -10872,7 +10845,7 @@ impl StartUi {
                 self.flight = StartFlight::Failed;
                 self.detail = trimmed;
                 self.pending_detail.clear();
-                self.clear_all_pending_switches();
+                self.drop_pending_ons();
                 true
             }
         }
@@ -10884,7 +10857,7 @@ impl StartUi {
             return false;
         }
         self.flight = StartFlight::Failed;
-        self.clear_all_pending_switches();
+        self.drop_pending_ons();
         if self.detail.is_empty() && !self.pending_detail.is_empty() {
             self.detail = std::mem::take(&mut self.pending_detail);
         }
@@ -10991,42 +10964,88 @@ fn paint_start(ui: &Ui, answering: bool) {
     }
 }
 
-async fn replay_pending_switches(switches: &[PendingSwitchReplay]) -> Vec<PendingSwitchReplay> {
-    let client = match crate::dbus_session::session_client().await {
-        Ok(client) => client,
-        Err(error) => {
-            eprintln!(
-                "solstone-linux-window: could not connect to session bus to replay {} pending switch(es): {error}",
-                switches.len()
-            );
-            return switches.to_vec();
+/// Save one switch the owner just changed, after any write already in flight for it.
+/// Returns the outcome, and whether the stopped app should be started.
+async fn save_switch_in_turn<F, Fut>(
+    start: &RefCell<StartUi>,
+    turns: &SwitchTurns,
+    which: OwnerSwitch,
+    on: bool,
+    save: F,
+) -> (SwitchSaveOutcome, bool)
+where
+    F: FnOnce() -> Fut,
+    Fut: Future<Output = SwitchSaveOutcome>,
+{
+    // A failed Off doesn't bring the older On back: the failure can be a lost reply to a
+    // write that landed.
+    let withdraw_on = || {
+        if !on && start.borrow().pending_switch(which) == Some(true) {
+            start.borrow_mut().clear_pending_switch(which);
         }
     };
-    let mut failed = Vec::new();
-    for &item in switches {
-        let field = owner_switch_field(item.which);
-        match crate::dbus_session::note_result(
-            &client,
-            client.write_setting(field, &item.on.to_string()).await,
-        ) {
-            Ok(reply) if setting_taken(&reply) => {}
-            Ok(reply) => {
-                eprintln!(
-                    "solstone-linux-window: daemon rejected pending switch {field}={}: {reply}",
-                    item.on
-                );
-                failed.push(item);
-            }
-            Err(error) => {
-                eprintln!(
-                    "solstone-linux-window: failed to replay pending switch {field}={}: {error}",
-                    item.on
-                );
-                failed.push(item);
-            }
+    withdraw_on();
+    let _turn = turns.take(which).await;
+    // An On that held the turn can have been recorded meanwhile.
+    withdraw_on();
+    let outcome = save().await;
+    let should_start = start
+        .borrow_mut()
+        .apply_switch_save_outcome(which, on, outcome);
+    (outcome, should_start)
+}
+
+/// Send the app each pending switch. What is pending is read when its turn comes, because
+/// the owner can change a switch while an earlier write waits for its reply. Returns
+/// whether anything was pending, so the caller reads the app again.
+async fn replay_pending_switches<F, Fut>(
+    start: &RefCell<StartUi>,
+    turns: &SwitchTurns,
+    send: F,
+) -> bool
+where
+    F: Fn(OwnerSwitch, bool) -> Fut,
+    Fut: Future<Output = bool>,
+{
+    let mut owed = start.borrow().pending_switches.clone();
+    // Each Off first, so none waits for an On's reply.
+    owed.sort_by_key(|(_, on)| *on);
+    for (which, _) in &owed {
+        if start.borrow().pending_switch(*which).is_none() {
+            continue;
+        }
+        let _turn = turns.take(*which).await;
+        let Some(on) = start.borrow().pending_switch(*which) else {
+            continue;
+        };
+        let taken = send(*which, on).await;
+        start.borrow_mut().finish_replay(*which, taken);
+    }
+    !owed.is_empty()
+}
+
+/// Whether the running app took one switch saved before it answered.
+async fn replay_switch_to_app(which: OwnerSwitch, on: bool) -> bool {
+    let field = owner_switch_field(which);
+    let reply = crate::dbus_session::run_with_client(|client| async move {
+        client.write_setting(field, &on.to_string()).await
+    })
+    .await;
+    match reply {
+        Ok(reply) if setting_taken(&reply) => true,
+        Ok(reply) => {
+            eprintln!(
+                "solstone-linux-window: daemon rejected pending switch {field}={on}: {reply}"
+            );
+            false
+        }
+        Err(error) => {
+            eprintln!(
+                "solstone-linux-window: failed to replay pending switch {field}={on}: {error}"
+            );
+            false
         }
     }
-    failed
 }
 
 fn ensure_service_started_for_state(state: &Rc<DeckState>) {
@@ -12540,7 +12559,7 @@ mod tests {
         );
         assert_eq!(
             ctl.on_reading(ServiceReading::Unavailable, None),
-            (StartTrigger::None, Vec::new())
+            StartTrigger::None
         );
         assert!(!ctl.auto_start_armed);
         assert_eq!(
@@ -12553,9 +12572,7 @@ mod tests {
             ctl.request_auto_start(ServiceReading::Checking),
             StartTrigger::None
         );
-        let (trigger, replay) =
-            ctl.on_reading(ServiceReading::Stopped, Some(ServicePresence::Inactive));
-        assert!(replay.is_empty());
+        let trigger = ctl.on_reading(ServiceReading::Stopped, Some(ServicePresence::Inactive));
         let StartTrigger::SpawnStart { generation: gen1 } = trigger else {
             panic!("expected SpawnStart on Stopped after armed Checking");
         };
@@ -12598,18 +12615,15 @@ mod tests {
         ctl.record_pending_switch(OwnerSwitch::Audio, true);
         ctl.record_pending_switch(OwnerSwitch::Screen, true);
         ctl.record_pending_switch(OwnerSwitch::Audio, false);
-        let (post, replay) =
-            ctl.on_reading(ServiceReading::Answering, Some(ServicePresence::Active));
+        let post = ctl.on_reading(ServiceReading::Answering, Some(ServicePresence::Active));
         assert_eq!(post, StartTrigger::None);
         assert_eq!(ctl.flight, StartFlight::Idle);
-        let pairs: Vec<(OwnerSwitch, bool)> = replay.iter().map(|r| (r.which, r.on)).collect();
-        assert_eq!(
-            pairs,
-            vec![(OwnerSwitch::Audio, false), (OwnerSwitch::Screen, true)]
-        );
-        // Drained on Answering so subsequent polls do not replay again.
-        let (_, replay2) = ctl.on_reading(ServiceReading::Answering, Some(ServicePresence::Active));
-        assert!(replay2.is_empty());
+        assert_eq!(ctl.pending_switch(OwnerSwitch::Audio), Some(false));
+        assert_eq!(ctl.pending_switch(OwnerSwitch::Screen), Some(true));
+        // Taken by the app, so later polls send neither again.
+        ctl.finish_replay(OwnerSwitch::Audio, true);
+        ctl.finish_replay(OwnerSwitch::Screen, true);
+        assert!(ctl.pending_switches.is_empty());
     }
 
     #[test]
@@ -12624,18 +12638,14 @@ mod tests {
             OwnerSwitch::Audio,
             true,
             SwitchSaveOutcome::SavedForStart,
-            false,
         ));
         assert_eq!(ctl.pending_switches, vec![(OwnerSwitch::Audio, true)]);
         assert!(!ctl.apply_switch_save_outcome(
             OwnerSwitch::Audio,
             false,
             SwitchSaveOutcome::AppliedViaDbus,
-            true,
         ));
         assert!(ctl.pending_switches.is_empty());
-        let (_, replay) = ctl.on_reading(ServiceReading::Answering, Some(ServicePresence::Active));
-        assert!(replay.is_empty());
 
         // Race (b): SavedForStart(true) -> start fails -> SavedForStart(false) while stopped
         // -> subsequent restart must NOT replay stale `true`.
@@ -12644,7 +12654,6 @@ mod tests {
             OwnerSwitch::Screen,
             true,
             SwitchSaveOutcome::SavedForStart,
-            false,
         ));
         let StartTrigger::SpawnStart { generation: gen1 } =
             ctl2.request_auto_start(ServiceReading::Stopped)
@@ -12657,24 +12666,23 @@ mod tests {
             OwnerSwitch::Screen,
             false,
             SwitchSaveOutcome::SavedForStart,
-            false,
         ));
-        assert!(ctl2.pending_switches.is_empty());
         let StartTrigger::SpawnStart { .. } = ctl2.request_retry(ServiceReading::Stopped) else {
             panic!("expected retry SpawnStart");
         };
-        let (_, replay_after_retry) =
-            ctl2.on_reading(ServiceReading::Answering, Some(ServicePresence::Active));
-        assert!(replay_after_retry.is_empty());
+        let _ = ctl2.on_reading(ServiceReading::Answering, Some(ServicePresence::Active));
+        assert_eq!(ctl2.pending_switches, vec![(OwnerSwitch::Screen, false)]);
 
-        // Even if a stale entry existed while stopped/idle, SavedForStart(false) clears it.
+        // SavedForStart(false) replaces an older entry, and a stopped app with no start in
+        // flight is owed nothing: the next one reads what is saved.
         ctl2.record_pending_switch(OwnerSwitch::Terminal, true);
         assert!(!ctl2.apply_switch_save_outcome(
             OwnerSwitch::Terminal,
             false,
             SwitchSaveOutcome::SavedForStart,
-            false,
         ));
+        assert_eq!(ctl2.pending_switch(OwnerSwitch::Terminal), Some(false));
+        let _ = ctl2.on_reading(ServiceReading::Stopped, Some(ServicePresence::Inactive));
         assert!(ctl2.pending_switches.is_empty());
 
         // Unavailable when NOT starting clears pending switches (config.json already holds the persisted value).
@@ -12690,44 +12698,205 @@ mod tests {
             OwnerSwitch::Audio,
             true,
             SwitchSaveOutcome::SavedForStart,
-            false,
         ));
         let StartTrigger::SpawnStart { .. } = ctl_boot.request_auto_start(ServiceReading::Stopped)
         else {
             panic!("expected SpawnStart");
         };
         assert_eq!(ctl_boot.flight, StartFlight::Starting);
-        let (mid_trigger, mid_replay) =
+        let mid_trigger =
             ctl_boot.on_reading(ServiceReading::Unavailable, Some(ServicePresence::Active));
         assert_eq!(mid_trigger, StartTrigger::None);
-        assert!(mid_replay.is_empty());
         assert_eq!(ctl_boot.pending_switches, vec![(OwnerSwitch::Audio, true)]);
-        let (_, boot_replay) =
-            ctl_boot.on_reading(ServiceReading::Answering, Some(ServicePresence::Active));
-        let boot_pairs: Vec<(OwnerSwitch, bool)> =
-            boot_replay.iter().map(|r| (r.which, r.on)).collect();
-        assert_eq!(boot_pairs, vec![(OwnerSwitch::Audio, true)]);
+        let _ = ctl_boot.on_reading(ServiceReading::Answering, Some(ServicePresence::Active));
+        assert_eq!(ctl_boot.pending_switches, vec![(OwnerSwitch::Audio, true)]);
+    }
 
-        // Failed D-Bus replay is retained for retry unless superseded by a newer owner toggle.
-        ctl2.record_pending_switch(OwnerSwitch::Audio, true);
-        let (_, first_batch) =
-            ctl2.on_reading(ServiceReading::Answering, Some(ServicePresence::Active));
-        assert_eq!(first_batch.len(), 1);
-        ctl2.reconcile_replay_results(&first_batch, &first_batch);
-        assert_eq!(ctl2.pending_switches, vec![(OwnerSwitch::Audio, true)]);
+    /// Screen and Audio turned on while the app was stopped, and the app now answering.
+    fn two_switches_owed() -> RefCell<StartUi> {
+        let mut start = StartUi::new();
+        for which in [OwnerSwitch::Screen, OwnerSwitch::Audio] {
+            start.apply_switch_save_outcome(which, true, SwitchSaveOutcome::SavedForStart);
+        }
+        let _ = start.on_reading(ServiceReading::Answering, Some(ServicePresence::Active));
+        RefCell::new(start)
+    }
 
-        // If the owner turns Audio OFF via D-Bus while a retry is in flight, a failed replay
-        // of the older `true` epoch must NOT re-queue `true`.
-        let (_, second_batch) =
-            ctl2.on_reading(ServiceReading::Answering, Some(ServicePresence::Active));
-        assert!(!ctl2.apply_switch_save_outcome(
+    fn run<T>(future: impl Future<Output = T>) -> T {
+        tokio::runtime::Builder::new_current_thread()
+            .enable_time()
+            .build()
+            .unwrap()
+            .block_on(async { tokio::time::timeout(Duration::from_secs(5), future).await })
+            .expect("a switch write never got its turn")
+    }
+
+    /// The app holds its reply to the replayed Screen until the owner has turned audio
+    /// off. `off_waits` keeps that Off unanswered until the held reply is in.
+    /// Returns every write in the order the app received them.
+    fn audio_off_during_replay(
+        start: &RefCell<StartUi>,
+        off: SwitchSaveOutcome,
+        off_waits: bool,
+    ) -> Vec<(OwnerSwitch, bool)> {
+        let turns = SwitchTurns::default();
+        let writes = RefCell::new(Vec::new());
+        let (held_sent, release, replayed) = (
+            tokio::sync::Notify::new(),
+            tokio::sync::Notify::new(),
+            tokio::sync::Notify::new(),
+        );
+        run(async {
+            tokio::join!(
+                async {
+                    replay_pending_switches(start, &turns, |which, on| {
+                        let (writes, held_sent, release) = (&writes, &held_sent, &release);
+                        async move {
+                            writes.borrow_mut().push((which, on));
+                            if which == OwnerSwitch::Screen {
+                                held_sent.notify_one();
+                                release.notified().await;
+                            }
+                            true
+                        }
+                    })
+                    .await;
+                    replayed.notify_one();
+                },
+                async {
+                    held_sent.notified().await;
+                    if off_waits {
+                        // The reply arrives with the Off made and not yet answered.
+                        release.notify_one();
+                    }
+                    save_switch_in_turn(start, &turns, OwnerSwitch::Audio, false, || async {
+                        writes.borrow_mut().push((OwnerSwitch::Audio, false));
+                        if off_waits {
+                            replayed.notified().await;
+                        }
+                        off
+                    })
+                    .await;
+                    release.notify_one();
+                }
+            );
+        });
+        writes.into_inner()
+    }
+
+    #[test]
+    fn a_switch_turned_off_during_replay_is_never_sent_on_again() {
+        use SwitchSaveOutcome::{AppliedViaDbus, Failed};
+        for (off, off_waits) in [
+            (Failed, false),
+            (AppliedViaDbus, false),
+            (Failed, true),
+            (AppliedViaDbus, true),
+        ] {
+            let start = two_switches_owed();
+            assert_eq!(
+                audio_off_during_replay(&start, off, off_waits),
+                vec![(OwnerSwitch::Screen, true), (OwnerSwitch::Audio, false)],
+                "{off:?}, still in flight: {off_waits}"
+            );
+            assert!(start.borrow().pending_switches.is_empty());
+        }
+    }
+
+    #[test]
+    fn an_off_waits_for_an_on_already_sent_for_the_same_switch() {
+        let start = RefCell::new(StartUi::new());
+        start
+            .borrow_mut()
+            .record_pending_switch(OwnerSwitch::Audio, true);
+        let turns = SwitchTurns::default();
+        let (events, sent) = (RefCell::new(Vec::new()), tokio::sync::Notify::new());
+        run(async {
+            tokio::join!(
+                replay_pending_switches(&start, &turns, |_, _| async {
+                    events.borrow_mut().push("on sent");
+                    sent.notify_one();
+                    tokio::task::yield_now().await;
+                    events.borrow_mut().push("on answered");
+                    true
+                }),
+                async {
+                    sent.notified().await;
+                    save_switch_in_turn(&start, &turns, OwnerSwitch::Audio, false, || async {
+                        events.borrow_mut().push("off sent");
+                        SwitchSaveOutcome::AppliedViaDbus
+                    })
+                    .await;
+                }
+            );
+        });
+        assert_eq!(events.take(), ["on sent", "on answered", "off sent"]);
+    }
+
+    #[test]
+    fn an_owed_switch_is_kept_until_the_app_takes_it_or_it_fails_too_often() {
+        let turns = SwitchTurns::default();
+        let sent = RefCell::new(Vec::new());
+        let replay = |start: &RefCell<StartUi>, taken: bool| {
+            run(replay_pending_switches(start, &turns, |which, on| {
+                sent.borrow_mut().push((which, on));
+                async move { taken }
+            }))
+        };
+
+        // Saved while the app was stopped, each On is sent once and never again.
+        let start = two_switches_owed();
+        assert!(replay(&start, true));
+        assert!(!replay(&start, true));
+        assert_eq!(
+            sent.take(),
+            vec![(OwnerSwitch::Screen, true), (OwnerSwitch::Audio, true)]
+        );
+
+        // An Off made while the app was starting outlives a newer On that failed.
+        let start = RefCell::new(StartUi::new());
+        start
+            .borrow_mut()
+            .record_pending_switch(OwnerSwitch::Audio, false);
+        let (outcome, _) = run(save_switch_in_turn(
+            &start,
+            &turns,
             OwnerSwitch::Audio,
-            false,
-            SwitchSaveOutcome::AppliedViaDbus,
-            false,
+            true,
+            || async { SwitchSaveOutcome::Failed },
         ));
-        ctl2.reconcile_replay_results(&second_batch, &second_batch);
-        assert!(ctl2.pending_switches.is_empty());
+        assert_eq!(outcome, SwitchSaveOutcome::Failed);
+        assert!(replay(&start, false));
+        assert!(replay(&start, true));
+        assert!(!replay(&start, true));
+        assert_eq!(
+            sent.take(),
+            vec![(OwnerSwitch::Audio, false), (OwnerSwitch::Audio, false)]
+        );
+
+        let start = RefCell::new(StartUi::new());
+        start
+            .borrow_mut()
+            .record_pending_switch(OwnerSwitch::Screen, true);
+        for _ in 0..5 {
+            replay(&start, false);
+        }
+        assert_eq!(sent.take().len(), usize::from(MAX_SWITCH_REPLAY_RETRIES));
+
+        // An On is dropped when the app stops answering. An Off is sent until it lands.
+        let start = RefCell::new(StartUi::new());
+        for (which, on) in [(OwnerSwitch::Screen, true), (OwnerSwitch::Audio, false)] {
+            start.borrow_mut().record_pending_switch(which, on);
+        }
+        let _ = start
+            .borrow_mut()
+            .on_reading(ServiceReading::Unavailable, None);
+        for _ in 0..5 {
+            replay(&start, false);
+        }
+        assert!(replay(&start, true));
+        assert!(!replay(&start, true));
+        assert_eq!(sent.take(), vec![(OwnerSwitch::Audio, false); 6]);
     }
 
     #[test]
@@ -13036,9 +13205,8 @@ mod tests {
         ctl.record_pending_switch(OwnerSwitch::Screen, true);
         let activating = ServiceReading::unanswered(Some(ServicePresence::Active));
         assert_eq!(activating, ServiceReading::Unavailable);
-        let (trigger, replay) = ctl.on_reading(activating, Some(ServicePresence::Active));
+        let trigger = ctl.on_reading(activating, Some(ServicePresence::Active));
         assert_eq!(trigger, StartTrigger::None);
-        assert!(replay.is_empty());
         assert_eq!(ctl.flight, StartFlight::Starting);
         assert_eq!(ctl.pending_switches, vec![(OwnerSwitch::Screen, true)]);
         let mut snap = ServiceSnap::unread();
