@@ -555,18 +555,186 @@ fn animate(
     });
 }
 
+fn demo_font(px: f64) -> gtk::pango::FontDescription {
+    let mut desc = gtk::pango::FontDescription::new();
+    desc.set_family("Sans");
+    desc.set_weight(gtk::pango::Weight::Bold);
+    desc.set_absolute_size((px * f64::from(gtk::pango::SCALE)).round());
+    desc
+}
+
+fn demo_text_size(widget: &gtk::DrawingArea, text: &str, px: f64) -> (f64, f64) {
+    let layout = widget.create_pango_layout(Some(text));
+    let desc = demo_font(px);
+    layout.set_font_description(Some(&desc));
+    let (w, h) = layout.pixel_size();
+    (f64::from(w), f64::from(h))
+}
+
+fn style_demo_label(label: &gtk::Label, px: f64, color: (f64, f64, f64)) {
+    let attrs = gtk::pango::AttrList::new();
+    attrs.insert(gtk::pango::AttrFontDesc::new(&demo_font(px)));
+    let to_u16 = |v: f64| (v.clamp(0., 1.) * 65535.).round() as u16;
+    attrs.insert(gtk::pango::AttrColor::new_foreground(
+        to_u16(color.0),
+        to_u16(color.1),
+        to_u16(color.2),
+    ));
+    label.set_attributes(Some(&attrs));
+}
+
 /// An example only. The adjacent instructions expose the same steps to assistive technology.
-pub(crate) fn dashboard() -> gtk::DrawingArea {
+pub(crate) fn dashboard() -> gtk::Overlay {
+    let overlay = gtk::Overlay::builder()
+        .accessible_role(gtk::AccessibleRole::Presentation)
+        .overflow(gtk::Overflow::Hidden)
+        .build();
+
     let area = gtk::DrawingArea::builder()
         .content_height(156)
         .accessible_role(gtk::AccessibleRole::Presentation)
         .build();
-    area.connect_map(|area| {
-        let start = std::rc::Rc::new(std::cell::Cell::new(std::time::Instant::now()));
-        let reduce = !area.settings().is_gtk_enable_animations();
-        if !reduce {
-            animate(area, start.clone(), 3.5);
+    overlay.set_child(Some(&area));
+
+    let fixed = gtk::Fixed::builder()
+        .accessible_role(gtk::AccessibleRole::Presentation)
+        .overflow(gtk::Overflow::Hidden)
+        .can_target(false)
+        .build();
+
+    let make_label = |text: &str| {
+        gtk::Label::builder()
+            .label(text)
+            .accessible_role(gtk::AccessibleRole::Presentation)
+            .halign(gtk::Align::Start)
+            .valign(gtk::Align::Start)
+            .can_target(false)
+            .build()
+    };
+    let net_label = make_label(text!("linux.welcome.demonetwork"));
+    let dev_label = make_label(text!("linux.welcome.demodevices"));
+    let pair_label = make_label(text!("linux.welcome.demopair"));
+    fixed.put(&net_label, 0., 0.);
+    fixed.put(&dev_label, 0., 0.);
+    fixed.put(&pair_label, 0., 0.);
+    overlay.add_overlay(&fixed);
+    overlay.set_clip_overlay(&fixed, true);
+
+    let state = std::rc::Rc::new(std::cell::RefCell::new((
+        std::time::Instant::now(),
+        false,
+        0_i32,
+        false,
+        103.0_f64,
+        55.0_f64,
+    )));
+
+    let sync_labels = {
+        let state = std::rc::Rc::clone(&state);
+        let fixed = fixed.clone();
+        let net_label = net_label.clone();
+        let dev_label = dev_label.clone();
+        let pair_label = pair_label.clone();
+        move |area: &gtk::DrawingArea, width: i32| {
+            let (start, reduce, prev_w, prev_dark, _, _) = *state.borrow();
+            let width = width.max(1);
+            let dark = crate::deck::widget_dark(area.upcast_ref());
+            let unit = (f64::from(width) / 352.).min(1.);
+            let ox = (f64::from(width) - 352. * unit) / 2.;
+            let t = if reduce {
+                4.
+            } else {
+                start.elapsed().as_secs_f64()
+            };
+            let dy = -86. * ((t - 1.25) / 0.75).clamp(0., 1.);
+
+            let (ink, pair_ink) = if dark {
+                ((0.96, 0.94, 0.90), (0.14, 0.09, 0.06))
+            } else {
+                ((0.16, 0.12, 0.08), (1., 1., 1.))
+            };
+
+            let base_px = 14. * unit;
+            let net_text = text!("linux.welcome.demonetwork");
+            let pair_text = text!("linux.welcome.demopair");
+            let (raw_net_w, _) = demo_text_size(area, net_text, base_px);
+            let net_max_w = 88. * unit;
+            let net_px = if raw_net_w > net_max_w && raw_net_w > 1. {
+                (base_px * (net_max_w / raw_net_w)).max(9. * unit)
+            } else {
+                base_px
+            };
+            let (net_w, net_h) = demo_text_size(area, net_text, net_px);
+            let nav_len = (net_w / unit - 14.).clamp(55., 68.);
+
+            let (raw_pair_w, _) = demo_text_size(area, pair_text, base_px);
+            let pair_max_w = 204. * unit;
+            let pair_px = if raw_pair_w > pair_max_w && raw_pair_w > 1. {
+                (base_px * (pair_max_w / raw_pair_w)).max(9. * unit)
+            } else {
+                base_px
+            };
+            let (pair_w, pair_h) = demo_text_size(area, pair_text, pair_px);
+            let pair_length = (pair_w / unit - 10.).clamp(103., 198.);
+
+            if prev_w != width || prev_dark != dark {
+                style_demo_label(&net_label, net_px, ink);
+                style_demo_label(&dev_label, base_px, ink);
+                style_demo_label(&pair_label, pair_px, pair_ink);
+            }
+            {
+                let mut st = state.borrow_mut();
+                st.2 = width;
+                st.3 = dark;
+                st.4 = pair_length;
+                st.5 = nav_len;
+            }
+
+            fixed.move_(
+                &net_label,
+                ox + 52.5 * unit - net_w / 2.,
+                111. * unit - net_h / 2.,
+            );
+            let dev_y = (167. + dy) * unit;
+            dev_label.set_visible(dev_y < 156. * unit);
+            fixed.move_(&dev_label, ox + 117. * unit, dev_y);
+
+            let pair_y = (207. + dy) * unit - pair_h / 2.;
+            pair_label.set_visible(pair_y < 156. * unit);
+            let pair_x = ox + 117. * unit + ((pair_length + 32.) * unit - pair_w) / 2.;
+            fixed.move_(&pair_label, pair_x, pair_y);
         }
+    };
+
+    {
+        let sync_resize = sync_labels.clone();
+        area.connect_resize(move |area, width, _| {
+            sync_resize(area, width);
+        });
+    }
+
+    let state_map = std::rc::Rc::clone(&state);
+    area.connect_map(move |area| {
+        let start = std::time::Instant::now();
+        let reduce = !area.settings().is_gtk_enable_animations();
+        {
+            let mut st = state_map.borrow_mut();
+            st.0 = start;
+            st.1 = reduce;
+            st.2 = 0;
+        }
+        sync_labels(area, area.width());
+        if !reduce {
+            let sync_tick = sync_labels.clone();
+            let state_tick = std::rc::Rc::clone(&state_map);
+            area.add_tick_callback(move |area, _| {
+                let elapsed = state_tick.borrow().0.elapsed().as_secs_f64();
+                sync_tick(area, area.width());
+                area.queue_draw();
+                (elapsed < 3.5).into()
+            });
+        }
+        let state_draw = std::rc::Rc::clone(&state_map);
         area.set_draw_func(move |area, cr, width, _| {
             let dark = crate::deck::widget_dark(area.upcast_ref());
             let (
@@ -577,8 +745,6 @@ pub(crate) fn dashboard() -> gtk::DrawingArea {
                 card_bg,
                 card_head,
                 card_body,
-                ink,
-                pair_ink,
                 tap_fill,
                 tap_stroke,
             ) = if dark {
@@ -590,8 +756,6 @@ pub(crate) fn dashboard() -> gtk::DrawingArea {
                     (0.18, 0.16, 0.14),
                     (0.36, 0.31, 0.27),
                     (0.26, 0.23, 0.20),
-                    (0.96, 0.94, 0.90),
-                    (0.14, 0.09, 0.06),
                     (0.95, 0.65, 0.33),
                     (0.14, 0.12, 0.11),
                 )
@@ -604,16 +768,15 @@ pub(crate) fn dashboard() -> gtk::DrawingArea {
                     (1., 1., 1.),
                     (0.85, 0.78, 0.69),
                     (0.93, 0.89, 0.83),
-                    (0.16, 0.12, 0.08),
-                    (0.16, 0.12, 0.08),
                     (0.54, 0.31, 0.1),
                     (1., 1., 1.),
                 )
             };
+            let (start, reduce, _, _, pair_length, nav_len) = *state_draw.borrow();
             let t = if reduce {
                 4.
             } else {
-                start.get().elapsed().as_secs_f64()
+                start.elapsed().as_secs_f64()
             };
             let unit = (f64::from(width) / 352.).min(1.);
             cr.translate((f64::from(width) - 352. * unit) / 2., 0.);
@@ -636,18 +799,7 @@ pub(crate) fn dashboard() -> gtk::DrawingArea {
                 bar(18., y, 62., 6.);
             }
             cr.set_source_rgb(nav_hi.0, nav_hi.1, nav_hi.2);
-            bar(25., 111., 55., 30.);
-            cr.select_font_face(
-                "Sans",
-                gtk::cairo::FontSlant::Normal,
-                gtk::cairo::FontWeight::Bold,
-            );
-            cr.set_font_size(14.);
-            let label = |x, y, text: &str, color: (f64, f64, f64)| {
-                cr.set_source_rgb(color.0, color.1, color.2);
-                cr.move_to(x, y);
-                let _ = cr.show_text(text);
-            };
+            bar(52.5 - nav_len / 2., 111., nav_len, 30.);
             let tap = |x, y| {
                 cr.new_sub_path();
                 cr.set_source_rgb(tap_fill.0, tap_fill.1, tap_fill.2);
@@ -657,7 +809,6 @@ pub(crate) fn dashboard() -> gtk::DrawingArea {
                 cr.set_line_width(2.);
                 let _ = cr.stroke();
             };
-            label(18., 116., text!("linux.welcome.demonetwork"), ink);
             if t < 1.15 {
                 tap(91., 123.);
             }
@@ -670,20 +821,14 @@ pub(crate) fn dashboard() -> gtk::DrawingArea {
                 cr.set_source_rgb(card_body.0, card_body.1, card_body.2);
                 bar(136., y + 7., 153., 5.);
             }
-            label(117., 181., text!("linux.welcome.demodevices"), ink);
             cr.set_source_rgb(0.91, 0.57, 0.23);
-            let pair = text!("linux.welcome.demopair");
-            let pair_length = cr
-                .text_extents(pair)
-                .map_or(103., |text| (text.x_advance() - 10.).max(103.));
             bar(133., 207., pair_length, 32.);
-            label(128., 212., pair, pair_ink);
             if (2.35..3.5).contains(&t) {
                 tap(141. + pair_length, 217.);
             }
         });
     });
-    area
+    overlay
 }
 
 #[cfg(test)]
