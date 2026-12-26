@@ -434,6 +434,8 @@ linux.copy.mark = 표식
 
 linux.copy.markunavailable = 표식을 사용할 수 없음
 
+linux.copy.markunavailablesecond = 없음
+
 linux.copy.moveit = 옮기기
 
 linux.copy.movesolstonetmux = solstone for { $literal1 }를 이 앱으로 옮기시겠습니까?
@@ -2708,6 +2710,8 @@ linux.window.audioinputs = 마이크와 컴퓨터 소리
 
 linux.window.audiounavailable = 소리 설정을 확인한 다음 오디오를 껐다가 다시 켜세요.
 
+linux.window.available = 사용 가능
+
 linux.window.brightharbor = bright · harbor
 
 linux.window.browserdiscard = 대기 중인 브라우저 페이지 버리기
@@ -2745,6 +2749,8 @@ linux.window.connected = 연결됨
 linux.window.connection = 연결
 
 linux.window.everythinginyourjournal = 모든 것이 내 저널에 있습니다
+
+linux.window.exitfullscreen = 전체 화면 나가기
 
 linux.window.files = 파일
 
