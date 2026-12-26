@@ -775,22 +775,24 @@ impl PhotoFolderState {
                 }))
     }
 
-    /// Reset server-side sync cursors on new pairing while preserving owner
-    /// opt-in boundaries and local candidate IDs.
-    pub fn restart_setup(&mut self) {
+    /// A stop still waiting here may never have reached the journal. Keep the
+    /// previous seed decision in that case, including a first setup still owed.
+    pub fn reenable(&mut self, stop_pending: bool) {
+        self.reset_scan();
+        self.activate_on_full_scan = true;
+        self.initial_seed_pending |= !stop_pending;
+    }
+
+    fn reset_scan(&mut self) {
         self.scan_completed = false;
-        self.initial_seed_pending = true;
         self.needs_initial_seed_reconcile = false;
         self.needs_full_scan = true;
-        self.activate_on_full_scan = false;
         self.needs_walk_before_full_scan = !self.bootstrap_zero_scan_pending;
         self.pending_initial_range = Some(RangeSpec::none());
         self.interpretation_dirty = false;
         self.keep_originals_dirty = false;
         self.facet_dirty = false;
         self.older_photo_history_scan_requested = false;
-        self.pending_removed_ids.clear();
-        self.pending_wanted.clear();
         self.runtime_collection = None;
         self.last_status = None;
         self.status_refresh_needed = false;
@@ -799,6 +801,16 @@ impl PhotoFolderState {
         self.journal_paused = false;
         self.retry_after_ms = None;
         self.last_reported_access = None;
+    }
+
+    /// Reset server-side sync cursors on new pairing while preserving owner
+    /// opt-in boundaries and local candidate IDs.
+    pub fn restart_setup(&mut self) {
+        self.reset_scan();
+        self.initial_seed_pending = true;
+        self.activate_on_full_scan = false;
+        self.pending_removed_ids.clear();
+        self.pending_wanted.clear();
         for item in self.items.values_mut() {
             item.synced_revision = None;
             item.synced_rel_path = None;
@@ -5140,30 +5152,82 @@ mod tests {
     }
 
     #[test]
-    fn explicit_reactivation_without_initial_seed_includes_write_if_none_interpretation_only() {
-        let st = PhotoFolderState {
-            activate_on_full_scan: true,
-            initial_seed_pending: false,
-            needs_full_scan: true,
-            ..PhotoFolderState::default()
+    fn reenable_preserves_pending_setup_and_only_reseeds_after_a_delivered_stop() {
+        for stop_pending in [true, false] {
+            for seed in [true, false] {
+                for bootstrap in [true, false] {
+                    let mut st = opted_in(&[("before.jpg", 42)]);
+                    st.bootstrap_zero_scan_pending = bootstrap;
+                    st.initial_seed_pending = seed;
+                    st.needs_initial_seed_reconcile = !seed;
+                    st.scan_completed = true;
+                    st.pause_dirty = seed;
+                    st.pending_removed_ids.insert("fp-2".into());
+                    st.reenable(stop_pending);
+                    let st = read_state(&st.to_json_bytes().unwrap());
+                    assert_eq!(st.needs_walk_before_full_scan, !bootstrap);
+                    assert!(st.needs_full_scan && !st.scan_completed);
+                    assert!(!st.needs_initial_seed_reconcile);
+                    assert_eq!(st.pause_dirty, seed);
+                    assert_eq!(held(&st), ["before.jpg"]);
+                    assert!(st.pending_removed_ids.contains("fp-2"));
+                    assert_eq!(st.pending_initial_range, Some(RangeSpec::none()));
+                    let (start, _, _) = st.build_full_scan(
+                        "fld-reactivate",
+                        "scan-reactivate".to_owned(),
+                        "Photos",
+                        "Desk",
+                        "linux",
+                        FolderInterpretation::PersonalPhotoCollection,
+                        true,
+                        Some("work"),
+                    );
+                    assert!(start.activate);
+                    assert_eq!(
+                        start.interpretation,
+                        Some(FolderInterpretation::PersonalPhotoCollection)
+                    );
+                    let send_defaults = seed || !stop_pending;
+                    assert_eq!(start.keep_originals, send_defaults.then_some(true));
+                    assert_eq!(start.facet.as_deref(), send_defaults.then_some("work"));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn indexed_walk_prefers_path_then_first_candidate_in_key_order() {
+        let mut st = PhotoFolderState::with_first_id(9);
+        let apply = |st: &mut PhotoFolderState, names: &[(&str, u64)]| {
+            let mut files = look(names);
+            for file in &mut files {
+                file.inode = file.lasting_id;
+                file.resident = false;
+            }
+            st.apply_walk_and_probes(
+                &files,
+                &files,
+                vec![],
+                false,
+                &BTreeSet::new(),
+                &BTreeSet::new(),
+                false,
+            );
         };
-        let (start, _, _) = st.build_full_scan(
-            "fld-reactivate",
-            "scan-reactivate".to_owned(),
-            "Photos",
-            "Desk",
-            "linux",
-            FolderInterpretation::PersonalPhotoCollection,
-            true,
-            Some("work"),
-        );
-        assert!(start.activate);
-        assert_eq!(
-            start.interpretation,
-            Some(FolderInterpretation::PersonalPhotoCollection)
-        );
-        assert_eq!(start.keep_originals, None);
-        assert_eq!(start.facet, None);
+        apply(&mut st, &[("a.jpg", 1), ("b.jpg", 2)]);
+        // The replacement matches a by path, even though b has the same inode.
+        // The next lookup by inode sees both and picks fp-10 before fp-9.
+        apply(&mut st, &[("a.jpg", 2), ("c.jpg", 2)]);
+        assert_eq!(st.items["fp-9"].rel_path, "a.jpg");
+        assert_eq!(st.items["fp-10"].rel_path, "c.jpg");
+
+        // A prior listing left two records at the same path. Moving the first
+        // must expose the other to the next path lookup in this walk.
+        st.items.get_mut("fp-9").unwrap().rel_path = "c.jpg".into();
+        apply(&mut st, &[("c.jpg", 3), ("d.jpg", 3), ("c.jpg", 4)]);
+        assert_eq!(st.items["fp-10"].rel_path, "d.jpg");
+        assert_eq!(st.items["fp-9"].inode, Some((7, 4)));
+        assert_eq!(st.items.len(), 2);
     }
 
     #[test]

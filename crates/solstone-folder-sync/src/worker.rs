@@ -58,11 +58,11 @@ impl<J: Journal + ?Sized> Journal for Arc<J> {
 }
 
 /// A worker's next check, independent of the source's cadence and durable state.
-pub struct CheckSchedule(std::time::Instant);
+pub struct CheckSchedule(Instant);
 
 impl Default for CheckSchedule {
     fn default() -> Self {
-        Self(std::time::Instant::now())
+        Self(Instant::now())
     }
 }
 
@@ -72,11 +72,11 @@ impl CheckSchedule {
     }
 
     pub fn remaining(&self) -> Duration {
-        self.0.saturating_duration_since(std::time::Instant::now())
+        self.0.saturating_duration_since(Instant::now())
     }
 
     pub fn defer(&mut self, delay: Duration) {
-        self.0 = std::time::Instant::now() + delay;
+        self.0 = Instant::now() + delay;
     }
 }
 

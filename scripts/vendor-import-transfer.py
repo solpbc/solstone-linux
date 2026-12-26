@@ -106,10 +106,7 @@ def main() -> None:
         files["Cargo.toml"] = f"# From solpbc/solstone-linux {rev}\n".encode() + manifest
     base = args.desktop
     if args.folder_eligibility and (base / "crates/folders-source").is_dir():
-        # Windows checks that every source module stays in its workspace member.
-        base = base / "crates/folders-source"
-        if base.is_symlink() or base.parent.is_symlink():
-            parser.error("expected a local folders-source crate")
+        parser.error("Windows uses the full folder module. Run scripts/vendor-folders.py in its checkout.")
     dest = base / "vendor" / package
     if not (args.desktop / "Makefile").is_file() or dest.is_symlink() or dest.parent.is_symlink():
         parser.error("expected a desktop checkout with a local vendor directory")

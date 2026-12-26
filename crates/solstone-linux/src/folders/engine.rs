@@ -1807,27 +1807,7 @@ impl Engine {
             } else if !was_photos && kinds.photos {
                 let was_pending_turn_off = self.ledger.pending_photo_turn_offs.remove(folder_id);
                 let ps = self.photo_states.entry(folder_id.to_owned()).or_default();
-                ps.scan_completed = false;
-                if !was_pending_turn_off {
-                    ps.initial_seed_pending = true;
-                }
-                ps.needs_initial_seed_reconcile = false;
-                ps.last_status = None;
-                ps.runtime_collection = None;
-                ps.status_refresh_needed = false;
-                ps.last_wanted_range = None;
-                ps.last_status_refreshed_ms = None;
-                ps.journal_paused = false;
-                ps.last_reported_access = None;
-                ps.retry_after_ms = None;
-                ps.older_photo_history_scan_requested = false;
-                ps.needs_full_scan = true;
-                ps.activate_on_full_scan = true;
-                ps.needs_walk_before_full_scan = !ps.bootstrap_zero_scan_pending;
-                ps.pending_initial_range = Some(RangeSpec::none());
-                ps.keep_originals_dirty = false;
-                ps.interpretation_dirty = false;
-                ps.facet_dirty = false;
+                ps.reenable(was_pending_turn_off);
                 self.save_photo_state(folder_id);
             }
         }
@@ -2895,27 +2875,7 @@ impl Engine {
         let was_pending_turn_off = self.ledger.pending_photo_turn_offs.remove(folder_id);
         if self.ledger.folders[idx].photo_path_opted_in == Some(true) {
             let ps = self.photo_states.entry(folder_id.to_owned()).or_default();
-            ps.scan_completed = false;
-            if !was_pending_turn_off {
-                ps.initial_seed_pending = true;
-            }
-            ps.needs_initial_seed_reconcile = false;
-            ps.last_status = None;
-            ps.runtime_collection = None;
-            ps.status_refresh_needed = false;
-            ps.last_wanted_range = None;
-            ps.last_status_refreshed_ms = None;
-            ps.journal_paused = false;
-            ps.last_reported_access = None;
-            ps.retry_after_ms = None;
-            ps.older_photo_history_scan_requested = false;
-            ps.needs_full_scan = true;
-            ps.activate_on_full_scan = true;
-            ps.needs_walk_before_full_scan = !ps.bootstrap_zero_scan_pending;
-            ps.pending_initial_range = Some(RangeSpec::none());
-            ps.keep_originals_dirty = false;
-            ps.interpretation_dirty = false;
-            ps.facet_dirty = false;
+            ps.reenable(was_pending_turn_off);
             self.save_photo_state(folder_id);
         }
         self.save_choice();
@@ -10560,6 +10520,8 @@ mod tests {
                 && ps_reloaded.needs_initial_seed_reconcile,
             "reloaded state after clean durable spend must persist spent flags and needs_initial_seed_reconcile=true"
         );
+        engine = reloaded_spent;
+        engine.set_journal_lists_folder_photos(Some(true));
         // Before status reconciliation, next_photo_full_scan waits for status reconciliation!
         assert!(
             engine.next_photo_full_scan(&id, "Linux Box").is_none(),
@@ -10604,6 +10566,8 @@ mod tests {
             photos: false,
             ..FolderKinds::default()
         };
+        assert!(engine.pause_folder(&id));
+        assert!(engine.resume_folder(&id));
         assert!(engine.set_kinds(&id, no_photos));
         assert!(engine.pending_photo_turn_offs().contains(&id));
         assert!(engine.set_kinds(&id, FolderKinds::default()));
@@ -10614,6 +10578,25 @@ mod tests {
             engine.photo_state(&id).unwrap().pending_initial_range,
             Some(RangeSpec::none())
         );
+
+        // A resume still waiting when photos were switched off survives a restart.
+        engine = Engine::open(state.clone(), tmp.path().to_path_buf(), clock.clone());
+        engine.set_journal_lists_folder_photos(Some(true));
+        assert!(!engine.photo_state(&id).unwrap().initial_seed_pending);
+        assert!(!engine.pending_photo_turn_offs().contains(&id));
+        engine.scan_all();
+        let (start, _, _) = engine.next_photo_full_scan(&id, "Desk").unwrap();
+        assert!(start.activate);
+        assert!(start.interpretation.is_some());
+        assert!(start.keep_originals.is_none() && start.facet.is_none());
+        engine.mark_photo_scan_started(&id, col.clone());
+        engine.mark_photo_full_scan_completed(&id, make_status(false, true, true));
+        let resume = engine.next_photo_configure(&id).unwrap();
+        assert_eq!(resume.paused, Some(false));
+        assert!(resume.initial_range.is_none() && resume.range.is_none());
+        assert!(resume.keep_originals.is_none() && resume.interpretation.is_none());
+        assert!(resume.facet.is_none());
+        engine.mark_photo_configure_applied(&id, &resume, make_status(false, true, true));
 
         // repoint_folder_probed resets items, requires walk before full scan, and keeps
         // activate_on_full_scan = false (ordinary repoint is not a photo re-enable).
