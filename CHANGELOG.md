@@ -12,6 +12,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ### Fixed
 
+- while the app checks your Obsidian vault, it no longer counts notes as waiting to sync if the vault needs attention or your journal needs an update to receive them.
 - if the app couldn't save your choice when you turned off a folder, your screenshots or Obsidian, it could come back on the next time the app started. now the app tells you it couldn't save, and keeps trying while it's open.
 - with "choose photos with your journal" on for a folder, a photo that was already waiting when you turned that on could still go into your journal whole. now only its details go, unless your journal asks for the photo.
 - if part of a folder couldn't be reached when you turned on "choose photos with your journal", such as a drive that wasn't connected, older photos there could later come into your journal as if they were new. if you turn it on now, they stay as they are until you scan older photos.

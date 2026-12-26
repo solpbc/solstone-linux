@@ -2872,6 +2872,24 @@ mod tests {
         let mut reloaded = read_state(&persisted);
         assert!(reloaded.runtime_collection.is_none());
 
+        // Turning photos back on keeps the delivery record. Pairing again clears it.
+        for stop_pending in [false, true] {
+            let mut restored = read_state(&persisted);
+            restored.reenable(stop_pending);
+            let mut restored = read_state(&restored.to_json_bytes().unwrap());
+            let item = &restored.items[&cid];
+            assert_eq!(item.synced_revision.as_ref(), Some(&item.revision));
+            assert_eq!(item.synced_rel_path.as_ref(), Some(&item.rel_path));
+            assert_eq!(item.synced_availability, Some(item.candidate.availability));
+            assert!(restored.pending_wanted.contains_key(&cid));
+            restored.restart_setup();
+            let item = &restored.items[&cid];
+            assert!(item.synced_revision.is_none());
+            assert!(item.synced_rel_path.is_none());
+            assert!(item.synced_availability.is_none());
+            assert!(restored.pending_wanted.is_empty());
+        }
+
         // Before hydrating collection, prepare_wanted_upload refuses cleanly (never sends empty cid).
         assert_eq!(
             reloaded.prepare_wanted_upload(&edge, Path::new("/root"), &wanted, false, true),

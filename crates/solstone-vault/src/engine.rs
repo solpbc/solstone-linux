@@ -2574,13 +2574,10 @@ impl Engine {
             }),
             _ => None,
         };
-        let sealed_waiting = if matches!(
-            state,
-            State::Off | State::WaitingForJournalUpdate | State::Confirm | State::NeedsAttention
-        ) {
-            0
-        } else {
-            self.sealed_files()
+        let sealed_waiting = match state {
+            State::Checking if attention.is_some() || capability == Some(false) => 0,
+            State::Checking | State::On | State::Paused => self.sealed_files(),
+            State::Off | State::WaitingForJournalUpdate | State::Confirm | State::NeedsAttention => 0,
         };
         Status {
             state,
@@ -3275,6 +3272,7 @@ mod tests {
         let vault = temp.path().join("Notes");
         std::fs::create_dir_all(vault.join(".obsidian")).unwrap();
         std::fs::write(vault.join("a.md"), "hello").unwrap();
+        std::fs::write(vault.join("b.md"), "second note").unwrap();
         let root = temp.path().join("engine");
         let clock = Arc::new(StepClock(std::sync::atomic::AtomicI64::new(
             1_760_000_000_000,
@@ -3293,6 +3291,7 @@ mod tests {
             .fetch_add(600_000, std::sync::atomic::Ordering::SeqCst);
         assert!(engine.close_due_windows(10).unwrap() >= 1);
         let sealed = engine.status(false, Some(true));
+        assert_eq!(sealed.waiting, 2);
         assert_eq!(sealed.sealed_waiting, 1);
         engine.runtime.part_unreadable = true;
         let part = engine.status(false, Some(true));
@@ -3300,8 +3299,10 @@ mod tests {
         assert_eq!(part.attention, Some(Attention::PartUnreadable));
         assert_eq!(part.sealed_waiting, 0);
         assert_eq!(engine.sealed_files(), 1);
+        engine.restart_send().unwrap();
+        assert_eq!(engine.status(false, Some(true)).sealed_waiting, 0);
         engine.runtime.part_unreadable = false;
-        engine.source.phase = Phase::Checking;
+        assert_eq!(engine.status(false, Some(false)).sealed_waiting, 0);
         let checking = engine.status(false, Some(true));
         assert_eq!(checking.state, State::Checking);
         assert_eq!(checking.sealed_waiting, 1);
