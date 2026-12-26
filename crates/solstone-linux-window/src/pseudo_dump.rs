@@ -22,7 +22,7 @@ use crate::add_more_page::{self, AddMoreCatalogStatus, AddMoreInput, LocalSource
 use crate::controller::{HeldInviteFeedback, HeldInviteRequestKind};
 use crate::copy_map::{
     self, map_held_invite, map_journal_health, map_obsidian, map_obsidian_refusal, map_pairing,
-    map_settings_state, unknown_journal_rows,
+    unknown_journal_rows,
 };
 use crate::takeout_photos::{self, TakeoutPhotosStrings};
 use crate::welcome;
@@ -135,19 +135,14 @@ pub fn dump_models() -> i32 {
             copy_map_strings.push(k.discard_label.as_str().to_owned());
         }
     }
-    let saved_settings = ControlModel::unknown().settings;
-    let s_keys = map_settings_state(true, &saved_settings, None, true, true, false, false);
-    push_opt(
-        &mut copy_map_strings,
-        s_keys.saved_banner.map(|k| k.as_str()),
-    );
-    push_opt(
-        &mut copy_map_strings,
-        s_keys.restart_needed.map(|k| k.as_str()),
-    );
-    push_opt(
-        &mut copy_map_strings,
-        s_keys.save_action.map(|k| k.as_str()),
+    copy_map_strings.extend(
+        [
+            solstone_linux::copy::settings_save(),
+            solstone_linux::copy::settings_saving(),
+            solstone_linux::copy::settings_saved(),
+            solstone_linux::copy::settings_save_unavailable(),
+        ]
+        .map(str::to_owned),
     );
     let mut uj_model = ControlModel::unknown();
     uj_model.durable = "confirmed".into();

@@ -84,20 +84,6 @@ fn date_text(at: &glib::DateTime) -> String {
     )
 }
 
-pub fn parse_integer(text: &str) -> Option<i64> {
-    let text = text.trim();
-    if let Ok(value) = text.parse() {
-        return Some(value);
-    }
-    let locale = SystemLocale::default().ok()?;
-    let separator = locale.separator();
-    if separator.is_empty() {
-        return None;
-    }
-    let value = text.replace(separator, "").parse::<i64>().ok()?;
-    (format_integer(value) == text).then_some(value)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

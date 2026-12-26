@@ -86,14 +86,6 @@ pub(super) fn failure(c: &Controller) -> Option<&'static str> {
     })
 }
 
-pub(super) fn needs_restart(c: &Controller) -> bool {
-    c.document.durable == "unavailable"
-        && matches!(
-            c.document.fault.as_deref(),
-            Some("disconnect-failed" | "owner-stop-failed")
-        )
-}
-
 pub(super) fn recovery(c: &Controller) -> Option<&'static str> {
     Some(match c.document.fault.as_deref()? {
         "pairing-ended" if c.document.durable == "unpaired" => text!("linux.copy.pairagain"),
@@ -388,12 +380,13 @@ mod tests {
         let mut c = Controller::new();
         c.document.durable = "unavailable".into();
         c.document.fault = Some("disconnect-failed".into());
-        assert!(needs_restart(&c));
         assert_eq!(failure(&c), Some(text!("linux.pair.disconnectfailed")));
+        assert!(recovery(&c).is_none());
+        c.document.fault = Some("owner-stop-failed".into());
+        assert_eq!(failure(&c), Some(text!("linux.copy.restartthesolstoneapp")));
         assert!(recovery(&c).is_none());
         c.document.durable = "unpaired".into();
         c.document.fault = Some("insecure-relay".into());
-        assert!(!needs_restart(&c));
         assert_eq!(failure(&c), Some(text!("linux.pair.insecurerelay")));
         assert_eq!(recovery(&c), Some(text!("linux.pair.link")));
     }

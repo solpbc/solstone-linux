@@ -3,9 +3,7 @@
 
 use solstone_linux::copy::CopyKey;
 use solstone_linux::copy::{unknown_journal_body_direct, unknown_journal_seen_at};
-use solstone_linux::window_control::{
-    ControlModel, MarkRenderDocument, SettingsModel, adapt_graphical_link,
-};
+use solstone_linux::window_control::{ControlModel, MarkRenderDocument, adapt_graphical_link};
 
 /// The state line and its detail for the Obsidian section.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -733,111 +731,6 @@ pub fn map_service_start(
 }
 
 #[cfg(test)]
-pub fn validate_settings_inputs(segment_str: &str) -> Result<i64, CopyKey> {
-    let segment: i64 = segment_str
-        .trim()
-        .parse()
-        .map_err(|_| CopyKey::SettingsSegmentInvalid)?;
-    if segment <= 0 {
-        return Err(CopyKey::SettingsSegmentInvalid);
-    }
-
-    Ok(segment)
-}
-
-pub fn validate_settings_changes(
-    saved: &SettingsModel,
-    segment: Option<&str>,
-) -> Result<SettingsModel, CopyKey> {
-    let mut requested = saved.clone();
-    if let Some(text) = segment {
-        let value = crate::format::parse_integer(text).ok_or(CopyKey::SettingsSegmentInvalid)?;
-        if value <= 0 {
-            return Err(CopyKey::SettingsSegmentInvalid);
-        }
-        requested.segment_interval = value;
-    }
-    Ok(requested)
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct SettingsKeys {
-    pub load_failed: Option<CopyKey>,
-    pub reload: Option<CopyKey>,
-    pub save_action: Option<CopyKey>,
-    pub saved_banner: Option<CopyKey>,
-    pub restart_needed: Option<CopyKey>,
-    pub restart_detail: Option<CopyKey>,
-    pub restart_action: Option<CopyKey>,
-    pub restart_failed: Option<CopyKey>,
-}
-
-pub fn map_settings_state(
-    saved_available: bool,
-    saved_settings: &SettingsModel,
-    effective_settings: Option<&SettingsModel>,
-    saved_verified: bool,
-    latest_owner_matches: bool,
-    verified_save_restart_failed: bool,
-    recovery_failed_without_save: bool,
-) -> SettingsKeys {
-    if !saved_available {
-        return SettingsKeys {
-            load_failed: Some(CopyKey::SettingsLoadFailed),
-            reload: Some(CopyKey::SettingsReload),
-            save_action: None,
-            restart_failed: recovery_failed_without_save
-                .then_some(CopyKey::SettingsRestartRecoveryFailed),
-            ..Default::default()
-        };
-    }
-
-    let saved_banner = if saved_verified {
-        Some(CopyKey::SettingsSaved)
-    } else {
-        None
-    };
-
-    let differ = match effective_settings {
-        Some(eff) => eff != saved_settings,
-        None => false,
-    };
-
-    let (restart_needed, restart_detail, restart_action) = if differ {
-        (
-            Some(CopyKey::SettingsRestartNeeded),
-            Some(CopyKey::SettingsRestartDetail),
-            if latest_owner_matches {
-                Some(CopyKey::SettingsRestart)
-            } else {
-                None
-            },
-        )
-    } else {
-        (None, None, None)
-    };
-
-    let restart_failed = if verified_save_restart_failed {
-        Some(CopyKey::SettingsRestartFailed)
-    } else if recovery_failed_without_save {
-        Some(CopyKey::SettingsRestartRecoveryFailed)
-    } else {
-        None
-    };
-
-    SettingsKeys {
-        load_failed: None,
-        reload: None,
-        save_action: Some(CopyKey::SettingsSave),
-        saved_banner,
-        restart_needed,
-        restart_detail,
-        restart_action,
-        restart_failed,
-    }
-}
-
-#[cfg(test)]
 mod obsidian_copy_tests {
     use super::*;
     use solstone_linux::obsidian::{Refusal, State, Status};
@@ -1080,31 +973,6 @@ mod tests {
     }
 
     #[test]
-    fn validation_does_not_rewrite_untouched_hand_edited_settings() {
-        let saved = SettingsModel {
-            draw_cursor: false,
-            start_paused: true,
-            segment_interval: 1500,
-            activity_source: false,
-            activity_titles: false,
-            activity_urls: false,
-            activity_exclude_apps: Vec::new(),
-            activity_exclude_titles: Vec::new(),
-            activity_through_pause: false,
-            activity_only: false,
-            terminal: false,
-            desktop_capture: true,
-            journal_notice_alerts: false,
-            terminal_status: String::new(),
-        };
-        assert_eq!(validate_settings_changes(&saved, None), Ok(saved.clone()));
-        assert_eq!(
-            validate_settings_changes(&saved, Some("0")),
-            Err(CopyKey::SettingsSegmentInvalid)
-        );
-    }
-
-    #[test]
     fn non_https_06_identifies_the_refused_relay() {
         let mut model = ControlModel::unknown();
         model.fault = Some("insecure-relay".into());
@@ -1308,60 +1176,6 @@ mod tests {
         let deadline = map_service_start(ServicePresenceKind::Inactive, false, false, true);
         assert_eq!(deadline.status, Some(CopyKey::StatusStartUnavailable));
         assert_eq!(deadline.check_status, Some(CopyKey::ActionCheckStatus));
-    }
-
-    #[test]
-    fn test_settings_mapping() {
-        let saved = SettingsModel {
-            draw_cursor: true,
-            start_paused: false,
-            segment_interval: 10,
-            activity_source: false,
-            activity_titles: false,
-            activity_urls: false,
-            activity_exclude_apps: Vec::new(),
-            activity_exclude_titles: Vec::new(),
-            activity_through_pause: false,
-            activity_only: false,
-            terminal: false,
-            desktop_capture: true,
-            journal_notice_alerts: false,
-            terminal_status: String::new(),
-        };
-        let keys_unavailable = map_settings_state(false, &saved, None, false, true, false, false);
-        assert_eq!(
-            keys_unavailable.load_failed,
-            Some(CopyKey::SettingsLoadFailed)
-        );
-        assert_eq!(keys_unavailable.reload, Some(CopyKey::SettingsReload));
-        assert_eq!(keys_unavailable.save_action, None);
-
-        let eff_same = saved.clone();
-        let keys_same = map_settings_state(true, &saved, Some(&eff_same), true, true, false, false);
-        assert_eq!(keys_same.saved_banner, Some(CopyKey::SettingsSaved));
-        assert_eq!(keys_same.restart_needed, None);
-
-        let eff_diff = SettingsModel {
-            segment_interval: 20,
-            ..saved.clone()
-        };
-        let keys_diff =
-            map_settings_state(true, &saved, Some(&eff_diff), false, true, false, false);
-        assert_eq!(
-            keys_diff.restart_needed,
-            Some(CopyKey::SettingsRestartNeeded)
-        );
-        assert_eq!(keys_diff.restart_action, Some(CopyKey::SettingsRestart));
-
-        assert_eq!(
-            validate_settings_inputs("0"),
-            Err(CopyKey::SettingsSegmentInvalid)
-        );
-        assert_eq!(
-            validate_settings_inputs("-1"),
-            Err(CopyKey::SettingsSegmentInvalid)
-        );
-        assert!(validate_settings_inputs("10").is_ok());
     }
 
     fn sighting_mark() -> MarkRenderDocument {

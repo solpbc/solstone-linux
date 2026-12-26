@@ -48,175 +48,6 @@ pub struct PairingPresentation {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct SettingsDraft {
-    pub cursor: Option<bool>,
-    pub cursor_dirty: bool,
-    pub start_paused: Option<bool>,
-    pub start_paused_dirty: bool,
-    pub segment: Option<i64>,
-    pub segment_dirty: bool,
-    pub activity_source: Option<bool>,
-    pub activity_source_dirty: bool,
-    pub activity_titles: Option<bool>,
-    pub activity_titles_dirty: bool,
-    pub activity_urls: Option<bool>,
-    pub activity_urls_dirty: bool,
-    pub activity_exclude_apps: Option<Vec<String>>,
-    pub activity_exclude_apps_dirty: bool,
-    pub activity_exclude_titles: Option<Vec<String>>,
-    pub activity_exclude_titles_dirty: bool,
-    pub activity_through_pause: Option<bool>,
-    pub activity_through_pause_dirty: bool,
-    pub activity_only: Option<bool>,
-    pub activity_only_dirty: bool,
-    pub terminal: Option<bool>,
-    pub terminal_dirty: bool,
-    pub desktop_capture: Option<bool>,
-    pub desktop_capture_dirty: bool,
-    pub in_flight: Option<InFlight<SettingsModel>>,
-    pub saved_verified: bool,
-    pub write_failed: bool,
-    pub waiting_confirming_read: bool,
-    pub requested_writes: Vec<(&'static str, String)>,
-    pub confirm_after: u64,
-    pub write_uncertain: bool,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SettingsWriteOutcome {
-    Complete,
-    Rejected,
-    Unknown,
-}
-
-impl SettingsDraft {
-    pub fn is_dirty(&self) -> bool {
-        self.cursor_dirty
-            || self.start_paused_dirty
-            || self.segment_dirty
-            || self.activity_source_dirty
-            || self.activity_titles_dirty
-            || self.activity_urls_dirty
-            || self.activity_exclude_apps_dirty
-            || self.activity_exclude_titles_dirty
-            || self.activity_through_pause_dirty
-            || self.activity_only_dirty
-            || self.terminal_dirty
-            || self.desktop_capture_dirty
-    }
-
-    pub fn changed_writes(&self) -> Vec<(&'static str, String)> {
-        let mut writes = Vec::new();
-        if self.cursor_dirty
-            && let Some(val) = self.cursor
-        {
-            writes.push(("draw_cursor", val.to_string()));
-        }
-        if self.start_paused_dirty
-            && let Some(val) = self.start_paused
-        {
-            writes.push(("start_paused", val.to_string()));
-        }
-        if self.segment_dirty
-            && let Some(val) = self.segment
-        {
-            writes.push(("segment_interval", val.to_string()));
-        }
-        // One atomic policy write carrying only the activity choices the owner
-        // changed. Untouched choices stay unsaved, so they keep the app's defaults.
-        let mut policy = serde_json::Map::new();
-        if self.activity_source_dirty
-            && let Some(val) = self.activity_source
-        {
-            policy.insert("activity_source".into(), val.into());
-        }
-        if self.activity_titles_dirty
-            && let Some(val) = self.activity_titles
-        {
-            policy.insert("activity_titles".into(), val.into());
-        }
-        if self.activity_urls_dirty
-            && let Some(val) = self.activity_urls
-        {
-            policy.insert("activity_urls".into(), val.into());
-        }
-        if self.activity_exclude_apps_dirty
-            && let Some(ref val) = self.activity_exclude_apps
-        {
-            policy.insert("activity_exclude_apps".into(), val.clone().into());
-        }
-        if self.activity_exclude_titles_dirty
-            && let Some(ref val) = self.activity_exclude_titles
-        {
-            policy.insert("activity_exclude_titles".into(), val.clone().into());
-        }
-        if self.activity_through_pause_dirty
-            && let Some(val) = self.activity_through_pause
-        {
-            policy.insert("activity_through_pause".into(), val.into());
-        }
-        if !policy.is_empty() {
-            writes.push((
-                "activity_policy",
-                serde_json::Value::Object(policy).to_string(),
-            ));
-        }
-        if self.terminal_dirty
-            && let Some(val) = self.terminal
-        {
-            writes.push(("terminal", val.to_string()));
-        }
-        if self.desktop_capture_dirty
-            && let Some(val) = self.desktop_capture
-        {
-            writes.push(("desktop_capture", val.to_string()));
-        }
-        if self.activity_only_dirty
-            && let Some(val) = self.activity_only
-        {
-            writes.push(("activity_only", val.to_string()));
-        }
-        writes
-    }
-
-    pub fn matches_writes(settings: &SettingsModel, writes: &[(&'static str, String)]) -> bool {
-        writes.iter().all(|(field, expected)| match *field {
-            "draw_cursor" => settings.draw_cursor.to_string() == *expected,
-            "start_paused" => settings.start_paused.to_string() == *expected,
-            "segment_interval" => settings.segment_interval.to_string() == *expected,
-            "activity_only" => settings.activity_only.to_string() == *expected,
-            "terminal" => settings.terminal.to_string() == *expected,
-            "desktop_capture" => settings.desktop_capture.to_string() == *expected,
-            "activity_policy" => {
-                let Ok(serde_json::Value::Object(val)) =
-                    serde_json::from_str::<serde_json::Value>(expected)
-                else {
-                    return false;
-                };
-                val.iter().all(|(key, item)| match key.as_str() {
-                    "activity_source" => item.as_bool() == Some(settings.activity_source),
-                    "activity_titles" => item.as_bool() == Some(settings.activity_titles),
-                    "activity_urls" => item.as_bool() == Some(settings.activity_urls),
-                    "activity_through_pause" => {
-                        item.as_bool() == Some(settings.activity_through_pause)
-                    }
-                    "activity_exclude_apps" => {
-                        serde_json::from_value::<Vec<String>>(item.clone()).ok()
-                            == Some(settings.activity_exclude_apps.clone())
-                    }
-                    "activity_exclude_titles" => {
-                        serde_json::from_value::<Vec<String>>(item.clone()).ok()
-                            == Some(settings.activity_exclude_titles.clone())
-                    }
-                    _ => false,
-                })
-            }
-            _ => false,
-        })
-    }
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct LogSlot {
     pub in_flight: Option<InFlight<()>>,
     pub frozen: Option<crate::logs::FrozenLog>,
@@ -361,7 +192,6 @@ pub struct Controller {
     pub local_journal_offer: Option<LocalJournalOffer>,
     pub local_pairing_absent: bool,
     pub connected_from_offer: bool,
-    pub settings_draft: SettingsDraft,
     pub logs: LogSlot,
     pub start: Option<InFlight<StartActionKind>>,
     pub start_error: Option<String>,
@@ -415,7 +245,6 @@ impl Controller {
             local_journal_offer: None,
             local_pairing_absent: false,
             connected_from_offer: false,
-            settings_draft: SettingsDraft::default(),
             logs: LogSlot::default(),
             start: None,
             start_error: None,
@@ -447,16 +276,6 @@ impl Controller {
             self.held_invite_feedback = None;
             self.document = ControlModel::unknown();
             self.last_status_id = 0;
-            self.settings_draft.saved_verified = false;
-            if self.settings_draft.in_flight.is_some()
-                || self.settings_draft.waiting_confirming_read
-            {
-                self.settings_draft.in_flight = None;
-                self.settings_draft.waiting_confirming_read = true;
-                self.settings_draft.confirm_after = 0;
-                self.settings_draft.write_uncertain = true;
-                self.settings_draft.write_failed = false;
-            }
             if self.pairing.take().is_some() {
                 self.pairing_attempt_outcome = Some("outcome-unknown".into());
             }
@@ -588,23 +407,6 @@ impl Controller {
         let command = PairingCommand::Cancel(shown.attempt_id.clone());
         let id = self.start_pairing(&shown.bus_owner, command.clone());
         Ok((id, command))
-    }
-
-    pub fn start_settings_save(&mut self, bus_owner: &str, settings: SettingsModel) -> u64 {
-        self.restart_verified = false;
-        let id = self.alloc_id();
-        self.settings_draft.requested_writes = self.settings_draft.changed_writes();
-        self.settings_draft.in_flight = Some(InFlight {
-            id,
-            bus_owner: bus_owner.to_string(),
-            payload: settings,
-        });
-        self.settings_draft.saved_verified = false;
-        self.settings_draft.write_failed = false;
-        self.settings_draft.waiting_confirming_read = true;
-        self.settings_draft.write_uncertain = false;
-        self.settings_draft.confirm_after = u64::MAX;
-        id
     }
 
     pub fn start_logs_request(&mut self, bus_owner: &str) -> u64 {
@@ -910,109 +712,6 @@ impl Controller {
             self.last_answer_mark = None;
         }
 
-        // Dirty settings fields stay dirty until a fresh read shows that field's requested value
-        if self.document.saved_available {
-            if self.settings_draft.saved_verified
-                && !SettingsDraft::matches_writes(
-                    &self.document.settings,
-                    &self.settings_draft.requested_writes,
-                )
-            {
-                self.settings_draft.saved_verified = false;
-            }
-            if self.settings_draft.cursor_dirty
-                && let Some(val) = self.settings_draft.cursor
-                && val == self.document.settings.draw_cursor
-            {
-                self.settings_draft.cursor_dirty = false;
-            }
-            if self.settings_draft.start_paused_dirty
-                && let Some(val) = self.settings_draft.start_paused
-                && val == self.document.settings.start_paused
-            {
-                self.settings_draft.start_paused_dirty = false;
-            }
-            if self.settings_draft.segment_dirty
-                && let Some(val) = self.settings_draft.segment
-                && val == self.document.settings.segment_interval
-            {
-                self.settings_draft.segment_dirty = false;
-            }
-            if self.settings_draft.activity_source_dirty
-                && let Some(val) = self.settings_draft.activity_source
-                && val == self.document.settings.activity_source
-            {
-                self.settings_draft.activity_source_dirty = false;
-            }
-            if self.settings_draft.activity_titles_dirty
-                && let Some(val) = self.settings_draft.activity_titles
-                && val == self.document.settings.activity_titles
-            {
-                self.settings_draft.activity_titles_dirty = false;
-            }
-            if self.settings_draft.activity_urls_dirty
-                && let Some(val) = self.settings_draft.activity_urls
-                && val == self.document.settings.activity_urls
-            {
-                self.settings_draft.activity_urls_dirty = false;
-            }
-            if self.settings_draft.activity_exclude_apps_dirty
-                && let Some(ref val) = self.settings_draft.activity_exclude_apps
-                && val == &self.document.settings.activity_exclude_apps
-            {
-                self.settings_draft.activity_exclude_apps_dirty = false;
-            }
-            if self.settings_draft.activity_exclude_titles_dirty
-                && let Some(ref val) = self.settings_draft.activity_exclude_titles
-                && val == &self.document.settings.activity_exclude_titles
-            {
-                self.settings_draft.activity_exclude_titles_dirty = false;
-            }
-            if self.settings_draft.activity_through_pause_dirty
-                && let Some(val) = self.settings_draft.activity_through_pause
-                && val == self.document.settings.activity_through_pause
-            {
-                self.settings_draft.activity_through_pause_dirty = false;
-            }
-            if self.settings_draft.terminal_dirty
-                && self.settings_draft.terminal == Some(self.document.settings.terminal)
-            {
-                self.settings_draft.terminal_dirty = false;
-            }
-            if self.settings_draft.desktop_capture_dirty
-                && self.settings_draft.desktop_capture
-                    == Some(self.document.settings.desktop_capture)
-            {
-                self.settings_draft.desktop_capture_dirty = false;
-            }
-            if self.settings_draft.activity_only_dirty
-                && let Some(val) = self.settings_draft.activity_only
-                && val == self.document.settings.activity_only
-            {
-                self.settings_draft.activity_only_dirty = false;
-            }
-        }
-
-        if self.settings_draft.waiting_confirming_read
-            && self.document.saved_available
-            && self.settings_draft.in_flight.is_none()
-            && id > self.settings_draft.confirm_after
-        {
-            if SettingsDraft::matches_writes(
-                &self.document.settings,
-                &self.settings_draft.requested_writes,
-            ) {
-                self.settings_draft.saved_verified = !self.settings_draft.is_dirty();
-                self.settings_draft.waiting_confirming_read = false;
-                self.settings_draft.write_failed = false;
-                self.settings_draft.write_uncertain = false;
-            } else if !self.settings_draft.write_uncertain {
-                self.settings_draft.saved_verified = false;
-                self.settings_draft.waiting_confirming_read = false;
-                self.settings_draft.write_failed = true;
-            }
-        }
-
         // Completion of Pause/Resume: later document whose pause facts match the request
         if let Some(in_flight) = self
             .intake_command
@@ -1153,29 +852,6 @@ impl Controller {
         }
     }
 
-    pub fn apply_settings_write_reply(
-        &mut self,
-        id: u64,
-        reply_owner: &str,
-        reply: SettingsWriteOutcome,
-    ) {
-        if self.bus_owner.as_deref() != Some(reply_owner) {
-            return;
-        }
-        let matches = self
-            .settings_draft
-            .in_flight
-            .as_ref()
-            .is_some_and(|request| request.id == id && request.bus_owner == reply_owner);
-        if matches {
-            self.settings_draft.confirm_after = self.alloc_id();
-            self.settings_draft.in_flight = None;
-            self.settings_draft.waiting_confirming_read = true;
-            self.settings_draft.write_failed = false;
-            self.settings_draft.write_uncertain = reply == SettingsWriteOutcome::Unknown;
-        }
-    }
-
     pub fn apply_logs_reply(&mut self, id: u64, reply_owner: &str, frozen: crate::logs::FrozenLog) {
         if let Some(in_flight) = &self.logs.in_flight
             && in_flight.id == id
@@ -1228,12 +904,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_status_reply_does_not_overwrite_settings_draft_or_logs() {
+    fn test_status_reply_does_not_overwrite_logs() {
         let mut controller = Controller::new();
         controller.set_bus_owner(Some(":1.100".into()));
 
-        controller.settings_draft.segment = Some(7);
-        controller.settings_draft.segment_dirty = true;
         controller.logs.frozen = Some(crate::logs::FrozenLog {
             content: "pre-existing log".into(),
             outcome: crate::logs::LogOutcome::Complete,
@@ -1255,434 +929,11 @@ mod tests {
 
         controller.apply_status_reply(1, ":1.100", Ok(doc_json.into()));
 
-        // Settings draft is preserved and still dirty because 10 != 7
-        assert_eq!(controller.settings_draft.segment, Some(7));
-        assert!(controller.settings_draft.segment_dirty);
-
         // Logs are untouched
         assert_eq!(
             controller.logs.frozen.as_ref().unwrap().content,
             "pre-existing log"
         );
-    }
-
-    #[test]
-    fn test_clean_available_status_read_does_not_set_saved_verified() {
-        let mut controller = Controller::new();
-        controller.set_bus_owner(Some(":1.100".into()));
-
-        let doc_json = r#"{
-            "v": 1,
-            "durable": "confirmed",
-            "owner": "running",
-            "health": "connected",
-            "capture": "recording",
-            "settings": {
-                "draw_cursor": true,
-                "start_paused": false,
-                "segment_interval": 10
-            },
-            "saved_available": true
-        }"#;
-
-        controller.apply_status_reply(1, ":1.100", Ok(doc_json.into()));
-        assert!(!controller.settings_draft.saved_verified);
-    }
-
-    #[test]
-    fn test_dirty_fields_clear_when_read_matches_requested() {
-        let mut controller = Controller::new();
-        controller.set_bus_owner(Some(":1.100".into()));
-
-        controller.settings_draft.segment = Some(7);
-        controller.settings_draft.segment_dirty = true;
-
-        let doc_json = r#"{
-            "v": 1,
-            "durable": "confirmed",
-            "owner": "running",
-            "health": "connected",
-            "capture": "recording",
-            "settings": {
-                "draw_cursor": true,
-                "start_paused": false,
-                "segment_interval": 7
-            },
-            "saved_available": true
-        }"#;
-
-        controller.apply_status_reply(1, ":1.100", Ok(doc_json.into()));
-        assert!(!controller.settings_draft.segment_dirty);
-        assert!(!controller.settings_draft.saved_verified);
-    }
-
-    fn begin_segment_save(controller: &mut Controller) -> u64 {
-        controller.settings_draft.segment = Some(7);
-        controller.settings_draft.segment_dirty = true;
-        let owner = controller.bus_owner.clone().unwrap();
-        controller.start_settings_save(
-            &owner,
-            SettingsModel {
-                draw_cursor: true,
-                start_paused: false,
-                segment_interval: 7,
-                activity_source: false,
-                activity_titles: false,
-                activity_urls: false,
-                activity_exclude_apps: Vec::new(),
-                activity_exclude_titles: Vec::new(),
-                activity_through_pause: false,
-                activity_only: false,
-                terminal: false,
-                desktop_capture: true,
-                journal_notice_alerts: false,
-                terminal_status: String::new(),
-            },
-        )
-    }
-
-    fn saved_segment_reply() -> String {
-        CURRENT_RESPONSE.replace("\"segment_interval\":300", "\"segment_interval\":7")
-    }
-
-    fn fresh_reply(controller: &mut Controller, reply: Result<String, ControlClientError>) {
-        let id = controller.alloc_id();
-        controller.apply_status_reply(id, ":1.100", reply);
-    }
-
-    #[test]
-    fn saved_requires_a_read_started_after_write_completion() {
-        let mut controller = Controller::new();
-        controller.set_bus_owner(Some(":1.100".into()));
-        let save_id = begin_segment_save(&mut controller);
-        let older_read_id = controller.alloc_id();
-        controller.apply_settings_write_reply(save_id, ":1.100", SettingsWriteOutcome::Complete);
-        controller.apply_status_reply(older_read_id, ":1.100", Ok(saved_segment_reply()));
-        assert!(!controller.settings_draft.saved_verified);
-        assert!(controller.settings_draft.waiting_confirming_read);
-        fresh_reply(&mut controller, Ok(saved_segment_reply()));
-        assert!(controller.settings_draft.saved_verified);
-        assert!(!controller.settings_draft.waiting_confirming_read);
-    }
-
-    #[test]
-    fn failed_followup_read_does_not_report_save_success_or_definite_failure() {
-        let mut controller = Controller::new();
-        controller.set_bus_owner(Some(":1.100".into()));
-        let id = begin_segment_save(&mut controller);
-        controller.apply_settings_write_reply(id, ":1.100", SettingsWriteOutcome::Complete);
-        fresh_reply(&mut controller, Err(ControlClientError::Timeout));
-        assert!(!controller.settings_draft.saved_verified);
-        assert!(!controller.settings_draft.write_failed);
-        assert!(controller.settings_draft.waiting_confirming_read);
-        assert!(controller.settings_draft.segment_dirty);
-        fresh_reply(&mut controller, Ok(saved_segment_reply()));
-        assert!(controller.settings_draft.saved_verified);
-    }
-
-    #[test]
-    fn lost_reply_settles_when_a_fresh_read_establishes_every_requested_write() {
-        let mut controller = Controller::new();
-        controller.set_bus_owner(Some(":1.100".into()));
-        let id = begin_segment_save(&mut controller);
-        controller.apply_settings_write_reply(id, ":1.100", SettingsWriteOutcome::Unknown);
-        assert!(!controller.settings_draft.write_failed);
-        assert!(controller.settings_draft.write_uncertain);
-        fresh_reply(&mut controller, Ok(saved_segment_reply()));
-        assert!(controller.settings_draft.saved_verified);
-        assert!(!controller.settings_draft.write_uncertain);
-    }
-
-    #[test]
-    fn partial_save_keeps_outstanding_edits_and_a_lost_reply_stays_unknown() {
-        for outcome in [
-            SettingsWriteOutcome::Rejected,
-            SettingsWriteOutcome::Unknown,
-        ] {
-            let mut controller = Controller::new();
-            controller.set_bus_owner(Some(":1.100".into()));
-            controller.settings_draft.cursor = Some(false);
-            controller.settings_draft.cursor_dirty = true;
-            let id = begin_segment_save(&mut controller);
-            controller.apply_settings_write_reply(id, ":1.100", outcome);
-            fresh_reply(&mut controller, Ok(saved_segment_reply()));
-            assert!(!controller.settings_draft.segment_dirty);
-            assert!(controller.settings_draft.cursor_dirty);
-            assert!(!controller.settings_draft.saved_verified);
-            assert_eq!(
-                controller.settings_draft.write_failed,
-                outcome == SettingsWriteOutcome::Rejected
-            );
-            assert_eq!(
-                controller.settings_draft.write_uncertain,
-                outcome == SettingsWriteOutcome::Unknown
-            );
-        }
-    }
-
-    #[test]
-    fn edits_made_after_save_are_preserved_without_a_whole_form_saved_claim() {
-        let mut controller = Controller::new();
-        controller.set_bus_owner(Some(":1.100".into()));
-        let id = begin_segment_save(&mut controller);
-        controller.settings_draft.segment = Some(8);
-        controller.settings_draft.segment_dirty = true;
-        controller.apply_settings_write_reply(id, ":1.100", SettingsWriteOutcome::Complete);
-        fresh_reply(&mut controller, Ok(saved_segment_reply()));
-        assert_eq!(controller.settings_draft.segment, Some(8));
-        assert!(controller.settings_draft.segment_dirty);
-        assert!(!controller.settings_draft.saved_verified);
-        assert!(!controller.settings_draft.waiting_confirming_read);
-    }
-
-    fn sample_baseline() -> SettingsModel {
-        SettingsModel {
-            draw_cursor: true,
-            start_paused: false,
-            segment_interval: 300,
-            activity_source: false,
-            activity_titles: false,
-            activity_urls: false,
-            activity_exclude_apps: Vec::new(),
-            activity_exclude_titles: Vec::new(),
-            activity_through_pause: false,
-            activity_only: false,
-            terminal: false,
-            desktop_capture: true,
-            journal_notice_alerts: false,
-            terminal_status: String::new(),
-        }
-    }
-
-    #[test]
-    fn test_changed_writes_contains_only_dirty_fields() {
-        let mut draft = SettingsDraft::default();
-        assert!(draft.changed_writes().is_empty());
-
-        draft.cursor = Some(false);
-        assert!(draft.changed_writes().is_empty()); // not dirty yet
-
-        draft.cursor_dirty = true;
-        assert_eq!(
-            draft.changed_writes(),
-            vec![("draw_cursor", "false".to_string())]
-        );
-
-        draft.start_paused = Some(true);
-        draft.start_paused_dirty = true;
-        draft.segment = Some(15);
-        draft.segment_dirty = true;
-
-        assert_eq!(
-            draft.changed_writes(),
-            vec![
-                ("draw_cursor", "false".to_string()),
-                ("start_paused", "true".to_string()),
-                ("segment_interval", "15".to_string()),
-            ]
-        );
-    }
-
-    #[test]
-    fn test_changed_writes_activity_policy_carries_only_changed_choices() {
-        let draft = SettingsDraft {
-            activity_titles: Some(false),
-            activity_titles_dirty: true,
-            activity_through_pause: Some(true),
-            activity_through_pause_dirty: true,
-            // Shown but untouched: not sent, so it keeps the app's default.
-            activity_source: Some(true),
-            ..SettingsDraft::default()
-        };
-
-        let writes = draft.changed_writes();
-        assert_eq!(writes.len(), 1);
-        assert_eq!(writes[0].0, "activity_policy");
-        let val: serde_json::Value = serde_json::from_str(&writes[0].1).unwrap();
-        assert_eq!(
-            val,
-            serde_json::json!({"activity_titles": false, "activity_through_pause": true})
-        );
-
-        let mut saved = sample_baseline();
-        assert!(!SettingsDraft::matches_writes(&saved, &writes));
-        saved.activity_through_pause = true;
-        assert!(SettingsDraft::matches_writes(&saved, &writes));
-    }
-
-    #[test]
-    fn save_applies_exclusions_before_content_reads() {
-        use std::cell::Cell;
-
-        use solstone_linux::activity::{ActivityFacts, BoundBackends};
-        use solstone_linux::activity_prefs::{ActivityPolicy, ActivityPrefs};
-        use solstone_linux::activity_source::{
-            ActivitySampler, ForegroundProvider, ForegroundRead, ForegroundWindow, PollInput,
-        };
-        use solstone_linux::config::Config;
-        use solstone_linux::observer::ActivityState;
-
-        struct Sentinel {
-            app: &'static str,
-            title: &'static str,
-            identity_reads: Cell<usize>,
-            title_reads: Cell<usize>,
-            url_reads: Cell<usize>,
-        }
-
-        impl ForegroundProvider for Sentinel {
-            fn read_foreground(
-                &mut self,
-                want_title: bool,
-                _facts: &ActivityFacts,
-            ) -> ForegroundRead {
-                let title = if want_title {
-                    self.title_reads.set(self.title_reads.get() + 1);
-                    Some(self.title.to_string())
-                } else {
-                    self.identity_reads.set(self.identity_reads.get() + 1);
-                    None
-                };
-                ForegroundRead::Window(ForegroundWindow {
-                    app: self.app.into(),
-                    app_id: None,
-                    title,
-                    pid: Some(4),
-                    window_id: 9,
-                    window_token: String::new(),
-                })
-            }
-
-            fn read_committed_url(&mut self, _pid: u32) -> Option<String> {
-                self.url_reads.set(self.url_reads.get() + 1);
-                Some("https://user:secret@sentinel.example/path?q=1#frag".into())
-            }
-        }
-
-        fn poll(sampler: &mut ActivitySampler, prefs: &ActivityPrefs, provider: &mut Sentinel) {
-            sampler.poll(
-                &PollInput {
-                    now_ms: 1_000,
-                    prefs: prefs.snapshot(),
-                    activity: ActivityState::default(),
-                    bound: BoundBackends::default(),
-                    paused: false,
-                    route: "gnome-shell",
-                },
-                provider,
-                &ActivityFacts::default(),
-                &mut || true,
-            );
-        }
-
-        fn withheld(blob: &str) {
-            assert!(!blob.contains("SENTINEL_APP"));
-            assert!(!blob.contains("SENTINEL_TITLE"));
-            assert!(!blob.contains("sentinel.example"));
-            assert!(!blob.contains("secret"));
-            assert!(!blob.contains("Notes"));
-        }
-
-        // What the app applies: its current choices with the sent ones on top.
-        fn applied(base: &Config, sent: &str) -> ActivityPolicy {
-            let mut policy = serde_json::to_value(ActivityPolicy::from_config(base)).unwrap();
-            let sent: serde_json::Value = serde_json::from_str(sent).unwrap();
-            for (key, value) in sent.as_object().unwrap() {
-                policy[key] = value.clone();
-            }
-            serde_json::from_value(policy).unwrap()
-        }
-
-        let off = Config {
-            activity_source: false,
-            ..Config::default()
-        };
-        let draft = SettingsDraft {
-            activity_source: Some(true),
-            activity_source_dirty: true,
-            activity_titles: Some(true),
-            activity_titles_dirty: true,
-            activity_urls: Some(true),
-            activity_urls_dirty: true,
-            activity_exclude_apps: Some(vec!["SENTINEL_APP".into()]),
-            activity_exclude_apps_dirty: true,
-            activity_exclude_titles: Some(vec!["SENTINEL_TITLE".into()]),
-            activity_exclude_titles_dirty: true,
-            ..SettingsDraft::default()
-        };
-        let writes = draft.changed_writes();
-        assert_eq!(writes.len(), 1);
-        assert_eq!(writes[0].0, "activity_policy");
-
-        let policy = applied(&off, &writes[0].1);
-        assert!(policy.activity_source);
-        assert!(policy.activity_titles);
-        assert!(policy.activity_urls);
-        assert_eq!(
-            policy.activity_exclude_apps,
-            vec!["SENTINEL_APP".to_string()]
-        );
-        assert_eq!(
-            policy.activity_exclude_titles,
-            vec!["SENTINEL_TITLE".to_string()]
-        );
-
-        let prefs = ActivityPrefs::new(&off);
-        let mut sampler = ActivitySampler::new();
-        let mut provider = Sentinel {
-            app: "SENTINEL_APP",
-            title: "SENTINEL_TITLE",
-            identity_reads: Cell::new(0),
-            title_reads: Cell::new(0),
-            url_reads: Cell::new(0),
-        };
-        poll(&mut sampler, &prefs, &mut provider);
-        sampler.seal(2_000);
-        assert_eq!(provider.identity_reads.get(), 0);
-        assert_eq!(provider.title_reads.get(), 0);
-        assert_eq!(provider.url_reads.get(), 0);
-        withheld(&serde_json::to_string(&sampler.take_pending()).unwrap());
-
-        prefs.apply_policy(policy);
-        poll(&mut sampler, &prefs, &mut provider);
-        sampler.seal(2_000);
-        assert_eq!(provider.identity_reads.get(), 1);
-        assert_eq!(provider.title_reads.get(), 0);
-        assert_eq!(provider.url_reads.get(), 0);
-        withheld(&serde_json::to_string(&sampler.take_pending()).unwrap());
-
-        let title_draft = SettingsDraft {
-            activity_source: Some(true),
-            activity_source_dirty: true,
-            activity_titles: Some(true),
-            activity_titles_dirty: true,
-            activity_urls: Some(true),
-            activity_urls_dirty: true,
-            activity_exclude_titles: Some(vec!["SENTINEL_TITLE".into()]),
-            activity_exclude_titles_dirty: true,
-            ..SettingsDraft::default()
-        };
-        let title_writes = title_draft.changed_writes();
-        assert_eq!(title_writes.len(), 1);
-        assert_eq!(title_writes[0].0, "activity_policy");
-        let title_policy = applied(&Config::default(), &title_writes[0].1);
-        assert!(title_policy.activity_exclude_apps.is_empty());
-        let title_prefs = ActivityPrefs::new(&Config::default());
-        title_prefs.apply_policy(title_policy);
-        let mut title_sampler = ActivitySampler::new();
-        let mut title_provider = Sentinel {
-            app: "Notes",
-            title: "SENTINEL_TITLE",
-            identity_reads: Cell::new(0),
-            title_reads: Cell::new(0),
-            url_reads: Cell::new(0),
-        };
-        poll(&mut title_sampler, &title_prefs, &mut title_provider);
-        title_sampler.seal(2_000);
-        assert_eq!(title_provider.identity_reads.get(), 1);
-        assert_eq!(title_provider.title_reads.get(), 1);
-        assert_eq!(title_provider.url_reads.get(), 0);
-        withheld(&serde_json::to_string(&title_sampler.take_pending()).unwrap());
     }
 
     #[test]
@@ -1802,45 +1053,10 @@ mod tests {
     }
 
     #[test]
-    fn save_reconciliation_survives_owner_replacement_without_erasing_partial_edits() {
-        for complete in [false, true] {
-            let mut c = Controller::new();
-            c.set_bus_owner(Some(":1.old".into()));
-            c.document = decode_control_str(CURRENT_RESPONSE).unwrap();
-            c.settings_draft.segment = Some(7);
-            c.settings_draft.segment_dirty = true;
-            c.settings_draft.cursor = Some(false);
-            c.settings_draft.cursor_dirty = true;
-            let wanted = SettingsModel {
-                segment_interval: 7,
-                draw_cursor: false,
-                ..c.document.settings.clone()
-            };
-            let write_id = c.start_settings_save(":1.old", wanted);
-            c.set_bus_owner(Some(":1.new".into()));
-            c.apply_settings_write_reply(write_id, ":1.old", SettingsWriteOutcome::Complete);
-            assert!(c.settings_draft.waiting_confirming_read);
-            let mut reply = response_with_effective(7);
-            if complete {
-                reply = reply.replace("\"draw_cursor\":true", "\"draw_cursor\":false");
-            }
-            let id = c.alloc_id();
-            c.apply_status_reply(id, ":1.new", Ok(reply));
-            assert_eq!(c.settings_draft.saved_verified, complete);
-            assert!(!c.settings_draft.segment_dirty);
-            assert_eq!(c.settings_draft.cursor_dirty, !complete);
-            assert_eq!(c.settings_draft.write_uncertain, !complete);
-        }
-    }
-
-    #[test]
-    fn new_save_and_changed_instance_facts_invalidate_previous_restart_success() {
+    fn changed_instance_facts_invalidate_previous_restart_success() {
         let mut c = Controller::new();
         c.set_bus_owner(Some(":1.old".into()));
         c.document = decode_control_str(&response_with_effective(300)).unwrap();
-        c.restart_verified = true;
-        begin_segment_save(&mut c);
-        assert!(!c.restart_verified);
         c.restart_verified = true;
         let mismatch = response_with_effective(7).replace(
             "\"effective\":{\"draw_cursor\":true",
@@ -2011,21 +1227,12 @@ mod tests {
     const CURRENT_RESPONSE: &str = r#"{"v":1,"durable":"confirmed","owner":"running","health":"connected","capture":"recording","settings":{"draw_cursor":true,"start_paused":false,"segment_interval":300},"saved_available":true}"#;
 
     #[test]
-    fn failed_reads_do_not_consume_drafts_or_finish_resume() {
+    fn failed_reads_do_not_finish_resume() {
         let mut controller = Controller::new();
         controller.set_bus_owner(Some(":1.100".into()));
-        controller.settings_draft.segment = Some(1);
-        controller.settings_draft.segment_dirty = true;
         controller.start_intake_command(":1.100", IntakeCommand::Resume);
         controller.apply_status_reply(2, ":1.100", Err(ControlClientError::Timeout));
-        assert!(controller.settings_draft.segment_dirty);
         assert!(controller.intake_command.is_some());
-        assert!(!controller.settings_draft.saved_verified);
-
-        let unreadable =
-            CURRENT_RESPONSE.replace("\"saved_available\":true", "\"saved_available\":false");
-        controller.apply_status_reply(3, ":1.100", Ok(unreadable));
-        assert!(controller.settings_draft.segment_dirty);
     }
 
     #[test]
@@ -2036,15 +1243,11 @@ mod tests {
         assert_eq!(controller.document.view, SessionView::Confirmed);
         let pairing_id =
             controller.start_pairing(":1.100", PairingCommand::Begin("synthetic".into()));
-        let save_id =
-            controller.start_settings_save(":1.100", controller.document.settings.clone());
         controller.set_bus_owner(None);
         assert_eq!(controller.document.view, SessionView::Unknown);
         controller.set_bus_owner(Some(":1.200".into()));
         controller.apply_pairing_reply(pairing_id, ":1.100", Ok(CURRENT_RESPONSE.into()));
-        controller.apply_settings_write_reply(save_id, ":1.100", SettingsWriteOutcome::Complete);
         assert_eq!(controller.document.view, SessionView::Unknown);
-        assert!(!controller.settings_draft.saved_verified);
     }
 
     #[test]

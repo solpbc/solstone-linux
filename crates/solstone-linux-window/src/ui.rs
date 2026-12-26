@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
-use solstone_i18n::{message, text};
+use solstone_i18n::text;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
@@ -13,14 +13,12 @@ use gtk::prelude::*;
 use solstone_linux::copy::CopyKey;
 use solstone_linux::dbus_client::ControlClientError;
 
-use crate::controller::{
-    Controller, HeldInviteRequestKind, PairingCommand, SettingsDraft, SettingsWriteOutcome,
-};
+use crate::controller::{Controller, HeldInviteRequestKind, PairingCommand};
 use crate::copy_map::{
     map_held_invite, map_journal_health, map_obsidian, map_obsidian_refusal, map_pairing,
-    map_settings_state, validate_pairing_link, validate_settings_changes,
+    validate_pairing_link,
 };
-use crate::format::{format_date, format_integer, parse_integer};
+use crate::format::{format_date, format_integer};
 use crate::logs::{collect_recent_logs, save_frozen_log};
 
 #[cfg(feature = "spl2")]
@@ -32,8 +30,6 @@ fn notify(changed: &Changed) {
         update();
     }
 }
-
-const SETTINGS_PAGE_NAME: &str = "settings";
 
 /// Opens the window on the deck, with status showing.
 pub fn show_settings(app: &gtk::Application) {
@@ -107,8 +103,6 @@ pub fn build_ui(app: &gtk::Application) {
 
     window.set_size_request(400, 480);
 
-    // The shell is shown before the notebook pages are built, so the window can
-    // paint before that work touches the session bus.
     let chrome = crate::sun_bg::attach(&window);
     window.set_child(Some(&chrome.root));
     crate::deck::mount(&window, &chrome);
@@ -146,8 +140,6 @@ fn schedule_pages(window: gtk::ApplicationWindow) {
 }
 
 fn build_deferred_pages(window: &gtk::ApplicationWindow) {
-    let notebook = gtk::Notebook::new();
-
     let controller = Rc::new(RefCell::new(Controller::new()));
     let changed: Changed = Rc::new(RefCell::new(None));
 
@@ -207,29 +199,20 @@ fn build_deferred_pages(window: &gtk::ApplicationWindow) {
         notify(&link_changed);
     })));
 
-    // Page 3: Settings
-    let (settings_page, update_settings) =
-        create_settings_page(Rc::clone(&controller), Rc::clone(&changed));
-    settings_page.set_widget_name(SETTINGS_PAGE_NAME);
-    notebook.append_page(
-        &settings_page,
-        Some(&gtk::Label::new(Some(CopyKey::NavSettings.as_str()))),
-    );
+    let (obsidian_section, update_obsidian) =
+        create_obsidian_section(Rc::clone(&controller), Rc::clone(&changed));
+    crate::deck::adopt_obsidian(&obsidian_section);
 
     // The help page sits under the shelf's "help" row.
     let (help_page, quit_row) = create_help_page(Rc::clone(&controller), window);
     crate::deck::adopt_pages(&journal_page, &help_page, &quit_row);
 
-    // The settings page stays built for its state. The deck carries status,
-    // and the screen page carries its settings.
     let update_all: Rc<dyn Fn()> = {
-        let update_journal = update_journal.clone();
-        let update_settings = update_settings.clone();
         let ctrl = Rc::clone(&controller);
         let changed = Rc::clone(&changed);
         Rc::new(move || {
             update_journal();
-            update_settings();
+            update_obsidian();
             if ctrl.borrow().pending_journal_link.current().is_some()
                 && ctrl.borrow().browser_error.is_none()
                 && ctrl.borrow().document.durable == "confirmed"
@@ -571,13 +554,11 @@ fn spawn_poll_loop(
     });
 }
 
+#[expect(dead_code, reason = "guarded service restart has no visible control")]
 fn begin_restart(controller: Rc<RefCell<Controller>>, changed: Changed) {
     let (owner, expected_pid, wanted) = {
         let c = controller.borrow();
-        if c.restart.is_some()
-            || c.settings_draft.is_dirty()
-            || c.settings_draft.in_flight.is_some()
-        {
+        if c.restart.is_some() {
             return;
         }
         let (Some(owner), Some(pid)) = (&c.bus_owner, c.service_owner_pid) else {
@@ -2067,805 +2048,6 @@ fn journal_banner_state(
     }
 }
 
-fn split_exclusion_list(text: &str) -> Vec<String> {
-    text.lines()
-        .map(str::trim)
-        .filter(|item| !item.is_empty())
-        .map(str::to_string)
-        .collect()
-}
-
-fn join_exclusion_list(items: &[String]) -> String {
-    items.join("\n")
-}
-
-fn exclusion_text_view() -> gtk::TextView {
-    let view = gtk::TextView::new();
-    view.set_accepts_tab(false);
-    view.set_wrap_mode(gtk::WrapMode::None);
-    view
-}
-
-fn text_view_text(view: &gtk::TextView) -> String {
-    let buffer = view.buffer();
-    buffer
-        .text(&buffer.start_iter(), &buffer.end_iter(), false)
-        .to_string()
-}
-
-fn set_text_view_text(view: &gtk::TextView, text: &str) {
-    let buffer = view.buffer();
-    let current = buffer.text(&buffer.start_iter(), &buffer.end_iter(), false);
-    if current.as_str() != text {
-        buffer.set_text(text);
-    }
-}
-
-fn activity_route_line(
-    status: Option<&solstone_linux::window_control::RouteStatusModel>,
-) -> String {
-    fn label(value: Option<&str>) -> &str {
-        match value {
-            Some("available") => text!("linux.window.available"),
-            None | Some("" | "unavailable") => text!("linux.copy.unavailable"),
-            Some(other) => other,
-        }
-    }
-
-    message!(
-        "linux.window.foregroundtitleurlidle",
-        "route" => label(status.and_then(|item| item.route.as_deref())),
-        "foreground" => label(status.map(|item| item.foreground.as_str())),
-        "title" => label(status.map(|item| item.title.as_str())),
-        "url" => label(status.map(|item| item.url.as_str())),
-        "idle" => label(status.map(|item| item.idle.as_str())),
-    )
-}
-
-fn create_settings_page(
-    controller: Rc<RefCell<Controller>>,
-    changed: Changed,
-) -> (gtk::ScrolledWindow, Rc<dyn Fn()>) {
-    let rendering = Rc::new(Cell::new(false));
-    let scrolled = gtk::ScrolledWindow::new();
-    let container = gtk::Box::new(gtk::Orientation::Vertical, 16);
-    container.set_margin_top(24);
-    container.set_margin_bottom(24);
-    container.set_margin_start(24);
-    container.set_margin_end(24);
-
-    let load_failed_label = gtk::Label::new(Some(CopyKey::SettingsLoadFailed.as_str()));
-    load_failed_label.set_halign(gtk::Align::Start);
-    let reload_button = gtk::Button::with_label(CopyKey::SettingsReload.as_str());
-    reload_button.set_halign(gtk::Align::Start);
-
-    let form_box = gtk::Box::new(gtk::Orientation::Vertical, 12);
-
-    let cursor_switch = gtk::Switch::new();
-    cursor_switch.set_halign(gtk::Align::Start);
-    let cursor_label = gtk::Label::new(Some(CopyKey::SettingsCursor.as_str()));
-    cursor_label.set_halign(gtk::Align::Start);
-
-    let start_paused_switch = gtk::Switch::new();
-    start_paused_switch.set_halign(gtk::Align::Start);
-    let start_paused_label = gtk::Label::new(Some(CopyKey::SettingsStartPaused.as_str()));
-    start_paused_label.set_halign(gtk::Align::Start);
-
-    let segment_entry = gtk::Entry::new();
-    let segment_help = gtk::Label::new(Some(CopyKey::SettingsSegmentHelp.as_str()));
-    segment_help.set_halign(gtk::Align::Start);
-
-    let activity_explain = gtk::Label::new(Some(CopyKey::SettingsActivityExplain.as_str()));
-    activity_explain.set_halign(gtk::Align::Start);
-    crate::format::wrap_label(&activity_explain);
-    let activity_source_switch = gtk::Switch::new();
-    activity_source_switch.set_halign(gtk::Align::Start);
-    let activity_source_label = gtk::Label::new(Some(CopyKey::SettingsActivitySource.as_str()));
-    activity_source_label.set_halign(gtk::Align::Start);
-    activity_source_label.set_mnemonic_widget(Some(&activity_source_switch));
-    let activity_through_pause_switch = gtk::Switch::new();
-    activity_through_pause_switch.set_halign(gtk::Align::Start);
-    let activity_through_pause_label =
-        gtk::Label::new(Some(CopyKey::SettingsActivityThroughPause.as_str()));
-    activity_through_pause_label.set_halign(gtk::Align::Start);
-    activity_through_pause_label.set_mnemonic_widget(Some(&activity_through_pause_switch));
-    let activity_through_pause_help =
-        gtk::Label::new(Some(CopyKey::SettingsActivityThroughPauseHelp.as_str()));
-    activity_through_pause_help.set_halign(gtk::Align::Start);
-    crate::format::wrap_label(&activity_through_pause_help);
-    let activity_titles_switch = gtk::Switch::new();
-    activity_titles_switch.set_halign(gtk::Align::Start);
-    let activity_titles_label = gtk::Label::new(Some(CopyKey::SettingsActivityTitles.as_str()));
-    activity_titles_label.set_halign(gtk::Align::Start);
-    activity_titles_label.set_mnemonic_widget(Some(&activity_titles_switch));
-    let activity_urls_switch = gtk::Switch::new();
-    activity_urls_switch.set_halign(gtk::Align::Start);
-    let activity_urls_label = gtk::Label::new(Some(CopyKey::SettingsActivityUrls.as_str()));
-    activity_urls_label.set_halign(gtk::Align::Start);
-    crate::format::wrap_label(&activity_urls_label);
-    activity_urls_label.set_mnemonic_widget(Some(&activity_urls_switch));
-    let activity_exclude_apps_entry = exclusion_text_view();
-    let activity_exclude_apps_label =
-        gtk::Label::new(Some(CopyKey::SettingsActivityExcludeApps.as_str()));
-    activity_exclude_apps_label.set_halign(gtk::Align::Start);
-    activity_exclude_apps_label.set_mnemonic_widget(Some(&activity_exclude_apps_entry));
-    let activity_exclude_titles_entry = exclusion_text_view();
-    let activity_exclude_titles_label =
-        gtk::Label::new(Some(CopyKey::SettingsActivityExcludeTitles.as_str()));
-    activity_exclude_titles_label.set_halign(gtk::Align::Start);
-    activity_exclude_titles_label.set_mnemonic_widget(Some(&activity_exclude_titles_entry));
-    let terminal_switch = gtk::Switch::new();
-    terminal_switch.set_halign(gtk::Align::Start);
-    let terminal_settings_label = gtk::Label::new(Some(CopyKey::SettingsTerminal.as_str()));
-    terminal_settings_label.set_halign(gtk::Align::Start);
-    terminal_settings_label.set_mnemonic_widget(Some(&terminal_switch));
-    let terminal_help = gtk::Label::new(Some(CopyKey::SettingsTerminalHelp.as_str()));
-    terminal_help.set_halign(gtk::Align::Start);
-    crate::format::wrap_label(&terminal_help);
-    let desktop_capture_switch = gtk::Switch::new();
-    desktop_capture_switch.set_halign(gtk::Align::Start);
-    let desktop_capture_label = gtk::Label::new(Some(CopyKey::SettingsDesktopCapture.as_str()));
-    desktop_capture_label.set_halign(gtk::Align::Start);
-    desktop_capture_label.set_mnemonic_widget(Some(&desktop_capture_switch));
-    let desktop_capture_help = gtk::Label::new(Some(CopyKey::SettingsDesktopCaptureHelp.as_str()));
-    desktop_capture_help.set_halign(gtk::Align::Start);
-    crate::format::wrap_label(&desktop_capture_help);
-    let activity_only_switch = gtk::Switch::new();
-    activity_only_switch.set_halign(gtk::Align::Start);
-    let activity_only_label = gtk::Label::new(Some(CopyKey::SettingsActivityOnly.as_str()));
-    activity_only_label.set_halign(gtk::Align::Start);
-    activity_only_label.set_mnemonic_widget(Some(&activity_only_switch));
-    let activity_only_help = gtk::Label::new(Some(CopyKey::SettingsActivityOnlyHelp.as_str()));
-    activity_only_help.set_halign(gtk::Align::Start);
-    crate::format::wrap_label(&activity_only_help);
-    let activity_private_note =
-        gtk::Label::new(Some(CopyKey::SettingsActivityPrivateWindowsNote.as_str()));
-    activity_private_note.set_halign(gtk::Align::Start);
-    crate::format::wrap_label(&activity_private_note);
-    let activity_route_label = gtk::Label::new(Some(CopyKey::SettingsActivityRoute.as_str()));
-    activity_route_label.set_halign(gtk::Align::Start);
-    crate::format::wrap_label(&activity_route_label);
-
-    let save_button = gtk::Button::with_label(CopyKey::SettingsSave.as_str());
-    save_button.set_halign(gtk::Align::Start);
-
-    let saved_banner = gtk::Label::new(Some(CopyKey::SettingsSaved.as_str()));
-    saved_banner.set_halign(gtk::Align::Start);
-    saved_banner.set_visible(false);
-
-    let restart_needed_label = gtk::Label::new(Some(CopyKey::SettingsRestartNeeded.as_str()));
-    restart_needed_label.set_halign(gtk::Align::Start);
-    restart_needed_label.set_visible(false);
-
-    let restart_detail_label = gtk::Label::new(Some(CopyKey::SettingsRestartDetail.as_str()));
-    restart_detail_label.set_halign(gtk::Align::Start);
-    crate::format::wrap_label(&restart_detail_label);
-    restart_detail_label.set_visible(false);
-
-    let restart_button = gtk::Button::with_label(CopyKey::SettingsRestart.as_str());
-    restart_button.set_halign(gtk::Align::Start);
-    restart_button.set_visible(false);
-
-    let error_label = gtk::Label::new(None);
-    error_label.set_halign(gtk::Align::Start);
-    crate::format::wrap_label(&error_label);
-    error_label.set_visible(false);
-    let save_error_label = gtk::Label::new(None);
-    save_error_label.set_halign(gtk::Align::Start);
-    crate::format::wrap_label(&save_error_label);
-    save_error_label.set_visible(false);
-
-    form_box.append(&cursor_label);
-    form_box.append(&cursor_switch);
-    form_box.append(&start_paused_label);
-    form_box.append(&start_paused_switch);
-    let segment_label = gtk::Label::new(Some(CopyKey::SettingsSegment.as_str()));
-    segment_label.set_halign(gtk::Align::Start);
-    segment_label.set_mnemonic_widget(Some(&segment_entry));
-    cursor_label.set_mnemonic_widget(Some(&cursor_switch));
-    start_paused_label.set_mnemonic_widget(Some(&start_paused_switch));
-    form_box.append(&segment_label);
-    form_box.append(&segment_entry);
-    form_box.append(&segment_help);
-    form_box.append(&activity_explain);
-    form_box.append(&activity_source_label);
-    form_box.append(&activity_source_switch);
-    form_box.append(&activity_through_pause_label);
-    form_box.append(&activity_through_pause_switch);
-    form_box.append(&activity_through_pause_help);
-    form_box.append(&activity_titles_label);
-    form_box.append(&activity_titles_switch);
-    form_box.append(&activity_urls_label);
-    form_box.append(&activity_urls_switch);
-    form_box.append(&activity_exclude_apps_label);
-    form_box.append(&activity_exclude_apps_entry);
-    form_box.append(&activity_exclude_titles_label);
-    form_box.append(&activity_exclude_titles_entry);
-    form_box.append(&terminal_settings_label);
-    form_box.append(&terminal_switch);
-    form_box.append(&terminal_help);
-    form_box.append(&desktop_capture_label);
-    form_box.append(&desktop_capture_switch);
-    form_box.append(&desktop_capture_help);
-    form_box.append(&activity_only_label);
-    form_box.append(&activity_only_switch);
-    form_box.append(&activity_only_help);
-    form_box.append(&activity_private_note);
-    form_box.append(&activity_route_label);
-    form_box.append(&save_button);
-    form_box.append(&saved_banner);
-    form_box.append(&restart_needed_label);
-    form_box.append(&error_label);
-
-    container.append(&load_failed_label);
-    container.append(&reload_button);
-    container.append(&form_box);
-    container.append(&restart_detail_label);
-    container.append(&restart_button);
-    container.append(&save_error_label);
-    // The Obsidian flow lives on the shell's Obsidian page, not on this page.
-    let (obsidian_section, update_obsidian) =
-        create_obsidian_section(Rc::clone(&controller), Rc::clone(&changed));
-    crate::deck::adopt_obsidian(&obsidian_section);
-    scrolled.set_child(Some(&container));
-
-    {
-        let ctrl = Rc::clone(&controller);
-        let rendering = Rc::clone(&rendering);
-        segment_entry.connect_changed(move |e| {
-            if !rendering.get() {
-                let mut state = ctrl.borrow_mut();
-                state.settings_draft.segment = parse_integer(&e.text());
-                state.settings_draft.segment_dirty = !state.document.saved_available
-                    || state.settings_draft.segment
-                        != Some(state.document.settings.segment_interval);
-            }
-        });
-    }
-
-    {
-        let ctrl = Rc::clone(&controller);
-        let rendering = Rc::clone(&rendering);
-        cursor_switch.connect_state_set(move |_, state| {
-            if !rendering.get() {
-                let mut c = ctrl.borrow_mut();
-                c.settings_draft.cursor = Some(state);
-                c.settings_draft.cursor_dirty =
-                    !c.document.saved_available || state != c.document.settings.draw_cursor;
-            }
-            glib::Propagation::Proceed
-        });
-    }
-
-    {
-        let ctrl = Rc::clone(&controller);
-        let rendering = Rc::clone(&rendering);
-        start_paused_switch.connect_state_set(move |_, state| {
-            if !rendering.get() {
-                let mut c = ctrl.borrow_mut();
-                c.settings_draft.start_paused = Some(state);
-                c.settings_draft.start_paused_dirty =
-                    !c.document.saved_available || state != c.document.settings.start_paused;
-            }
-            glib::Propagation::Proceed
-        });
-    }
-
-    {
-        let ctrl = Rc::clone(&controller);
-        let rendering = Rc::clone(&rendering);
-        activity_source_switch.connect_state_set(move |_, state| {
-            if !rendering.get() {
-                let mut c = ctrl.borrow_mut();
-                c.settings_draft.activity_source = Some(state);
-                c.settings_draft.activity_source_dirty =
-                    !c.document.saved_available || state != c.document.settings.activity_source;
-            }
-            glib::Propagation::Proceed
-        });
-    }
-    {
-        let ctrl = Rc::clone(&controller);
-        let rendering = Rc::clone(&rendering);
-        activity_through_pause_switch.connect_state_set(move |_, state| {
-            if !rendering.get() {
-                let mut c = ctrl.borrow_mut();
-                c.settings_draft.activity_through_pause = Some(state);
-                c.settings_draft.activity_through_pause_dirty = !c.document.saved_available
-                    || state != c.document.settings.activity_through_pause;
-            }
-            glib::Propagation::Proceed
-        });
-    }
-
-    {
-        let ctrl = Rc::clone(&controller);
-        let rendering = Rc::clone(&rendering);
-        activity_titles_switch.connect_state_set(move |_, state| {
-            if !rendering.get() {
-                let mut c = ctrl.borrow_mut();
-                c.settings_draft.activity_titles = Some(state);
-                c.settings_draft.activity_titles_dirty =
-                    !c.document.saved_available || state != c.document.settings.activity_titles;
-            }
-            glib::Propagation::Proceed
-        });
-    }
-    {
-        let ctrl = Rc::clone(&controller);
-        let rendering = Rc::clone(&rendering);
-        activity_urls_switch.connect_state_set(move |_, state| {
-            if !rendering.get() {
-                let mut c = ctrl.borrow_mut();
-                c.settings_draft.activity_urls = Some(state);
-                c.settings_draft.activity_urls_dirty =
-                    !c.document.saved_available || state != c.document.settings.activity_urls;
-            }
-            glib::Propagation::Proceed
-        });
-    }
-    {
-        let ctrl = Rc::clone(&controller);
-        let rendering = Rc::clone(&rendering);
-        terminal_switch.connect_state_set(move |switch, state| {
-            if !rendering.get() {
-                {
-                    let mut c = ctrl.borrow_mut();
-                    c.settings_draft.terminal = Some(state);
-                    c.settings_draft.terminal_dirty =
-                        !c.document.saved_available || state != c.document.settings.terminal;
-                }
-                if state {
-                    offer_tmux_move(switch.clone(), Rc::clone(&ctrl), Rc::clone(&rendering));
-                }
-            }
-            glib::Propagation::Proceed
-        });
-    }
-    {
-        let ctrl = Rc::clone(&controller);
-        let rendering = Rc::clone(&rendering);
-        desktop_capture_switch.connect_state_set(move |_, state| {
-            if !rendering.get() {
-                let mut c = ctrl.borrow_mut();
-                c.settings_draft.desktop_capture = Some(state);
-                c.settings_draft.desktop_capture_dirty =
-                    !c.document.saved_available || state != c.document.settings.desktop_capture;
-            }
-            glib::Propagation::Proceed
-        });
-    }
-    {
-        let ctrl = Rc::clone(&controller);
-        let rendering = Rc::clone(&rendering);
-        activity_only_switch.connect_state_set(move |_, state| {
-            if !rendering.get() {
-                let mut c = ctrl.borrow_mut();
-                c.settings_draft.activity_only = Some(state);
-                c.settings_draft.activity_only_dirty =
-                    !c.document.saved_available || state != c.document.settings.activity_only;
-            }
-            glib::Propagation::Proceed
-        });
-    }
-    {
-        let ctrl = Rc::clone(&controller);
-        let rendering = Rc::clone(&rendering);
-        let apps_view = activity_exclude_apps_entry.clone();
-        activity_exclude_apps_entry
-            .buffer()
-            .connect_changed(move |_| {
-                if !rendering.get() {
-                    let mut c = ctrl.borrow_mut();
-                    let parsed = split_exclusion_list(&text_view_text(&apps_view));
-                    c.settings_draft.activity_exclude_apps_dirty = !c.document.saved_available
-                        || parsed != c.document.settings.activity_exclude_apps;
-                    c.settings_draft.activity_exclude_apps = Some(parsed);
-                }
-            });
-    }
-    {
-        let ctrl = Rc::clone(&controller);
-        let rendering = Rc::clone(&rendering);
-        let titles_view = activity_exclude_titles_entry.clone();
-        activity_exclude_titles_entry
-            .buffer()
-            .connect_changed(move |_| {
-                if !rendering.get() {
-                    let mut c = ctrl.borrow_mut();
-                    let parsed = split_exclusion_list(&text_view_text(&titles_view));
-                    c.settings_draft.activity_exclude_titles_dirty = !c.document.saved_available
-                        || parsed != c.document.settings.activity_exclude_titles;
-                    c.settings_draft.activity_exclude_titles = Some(parsed);
-                }
-            });
-    }
-
-    let update: Rc<dyn Fn()> = {
-        let ctrl = Rc::clone(&controller);
-        let rendering = Rc::clone(&rendering);
-        let save_button = save_button.clone();
-        let load_failed_label = load_failed_label.clone();
-        let reload_button = reload_button.clone();
-        let form_box = form_box.clone();
-        let cursor_switch = cursor_switch.clone();
-        let start_paused_switch = start_paused_switch.clone();
-        let segment_entry = segment_entry.clone();
-        let activity_source_switch = activity_source_switch.clone();
-        let activity_through_pause_switch = activity_through_pause_switch.clone();
-        let activity_titles_switch = activity_titles_switch.clone();
-        let activity_urls_switch = activity_urls_switch.clone();
-        let activity_exclude_apps_entry = activity_exclude_apps_entry.clone();
-        let activity_exclude_titles_entry = activity_exclude_titles_entry.clone();
-        let activity_only_switch = activity_only_switch.clone();
-        let terminal_switch = terminal_switch.clone();
-        let desktop_capture_switch = desktop_capture_switch.clone();
-        let activity_route_label = activity_route_label.clone();
-        let cursor_switch_for_mode = cursor_switch.clone();
-        let segment_entry_for_mode = segment_entry.clone();
-        let saved_banner = saved_banner.clone();
-        let restart_needed_label = restart_needed_label.clone();
-        let restart_detail_label = restart_detail_label.clone();
-        let restart_button = restart_button.clone();
-        let save_error_label = save_error_label.clone();
-        Rc::new(move || {
-            let (
-                keys,
-                cursor_dirty,
-                start_paused_dirty,
-                segment_dirty,
-                activity_source_dirty,
-                activity_titles_dirty,
-                activity_urls_dirty,
-                activity_exclude_apps_dirty,
-                activity_exclude_titles_dirty,
-                activity_through_pause_dirty,
-                activity_only_dirty,
-                terminal_dirty,
-                desktop_capture_dirty,
-                saved_cursor,
-                saved_start_paused,
-                saved_segment,
-                saved_activity_source,
-                saved_activity_titles,
-                saved_activity_urls,
-                saved_exclude_apps,
-                saved_exclude_titles,
-                saved_activity_through_pause,
-                saved_activity_only,
-                saved_terminal,
-                saved_desktop_capture,
-                route_line,
-                write_failed,
-                write_uncertain,
-                waiting_read,
-                write_in_flight,
-            ) = {
-                let c = ctrl.borrow();
-                let keys = map_settings_state(
-                    c.document.saved_available,
-                    &c.document.settings,
-                    c.document.effective.as_ref(),
-                    c.settings_draft.saved_verified && !c.settings_draft.is_dirty(),
-                    c.service_owner_pid.is_some() && !c.settings_draft.is_dirty(),
-                    c.settings_draft.saved_verified && c.restart_error.as_deref() == Some("failed"),
-                    !c.settings_draft.saved_verified
-                        && c.restart_error.as_deref() == Some("failed"),
-                );
-                (
-                    keys,
-                    c.settings_draft.cursor_dirty,
-                    c.settings_draft.start_paused_dirty,
-                    c.settings_draft.segment_dirty,
-                    c.settings_draft.activity_source_dirty,
-                    c.settings_draft.activity_titles_dirty,
-                    c.settings_draft.activity_urls_dirty,
-                    c.settings_draft.activity_exclude_apps_dirty,
-                    c.settings_draft.activity_exclude_titles_dirty,
-                    c.settings_draft.activity_through_pause_dirty,
-                    c.settings_draft.activity_only_dirty,
-                    c.settings_draft.terminal_dirty,
-                    c.settings_draft.desktop_capture_dirty,
-                    c.document.settings.draw_cursor,
-                    c.document.settings.start_paused,
-                    c.document.settings.segment_interval,
-                    c.document.settings.activity_source,
-                    c.document.settings.activity_titles,
-                    c.document.settings.activity_urls,
-                    c.document.settings.activity_exclude_apps.clone(),
-                    c.document.settings.activity_exclude_titles.clone(),
-                    c.document.settings.activity_through_pause,
-                    c.document.settings.activity_only,
-                    c.document.settings.terminal,
-                    c.document.settings.desktop_capture,
-                    activity_route_line(c.document.route_status.as_ref()),
-                    c.settings_draft.write_failed,
-                    c.settings_draft.write_uncertain,
-                    c.settings_draft.waiting_confirming_read,
-                    c.settings_draft.in_flight.is_some(),
-                )
-            };
-
-            rendering.set(true);
-            if keys.load_failed.is_some() {
-                load_failed_label.set_visible(true);
-                reload_button.set_visible(true);
-                form_box.set_visible(false);
-            } else {
-                load_failed_label.set_visible(false);
-                reload_button.set_visible(false);
-                form_box.set_visible(true);
-
-                // GTK must not replace a dirty or focused settings buffer
-                if !cursor_dirty
-                    && !cursor_switch.has_focus()
-                    && cursor_switch.is_active() != saved_cursor
-                {
-                    cursor_switch.set_active(saved_cursor);
-                }
-                if !start_paused_dirty
-                    && !start_paused_switch.has_focus()
-                    && start_paused_switch.is_active() != saved_start_paused
-                {
-                    start_paused_switch.set_active(saved_start_paused);
-                }
-                if !segment_dirty
-                    && !segment_entry
-                        .state_flags()
-                        .contains(gtk::StateFlags::FOCUS_WITHIN)
-                    && segment_entry.text().as_str() != format_integer(saved_segment)
-                {
-                    segment_entry.set_text(&format_integer(saved_segment));
-                }
-                if !activity_source_dirty
-                    && !activity_source_switch.has_focus()
-                    && activity_source_switch.is_active() != saved_activity_source
-                {
-                    activity_source_switch.set_active(saved_activity_source);
-                }
-                if !activity_through_pause_dirty
-                    && !activity_through_pause_switch.has_focus()
-                    && activity_through_pause_switch.is_active() != saved_activity_through_pause
-                {
-                    activity_through_pause_switch.set_active(saved_activity_through_pause);
-                }
-                if !activity_titles_dirty
-                    && !activity_titles_switch.has_focus()
-                    && activity_titles_switch.is_active() != saved_activity_titles
-                {
-                    activity_titles_switch.set_active(saved_activity_titles);
-                }
-                if !activity_urls_dirty
-                    && !activity_urls_switch.has_focus()
-                    && activity_urls_switch.is_active() != saved_activity_urls
-                {
-                    activity_urls_switch.set_active(saved_activity_urls);
-                }
-                if !activity_exclude_apps_dirty
-                    && !activity_exclude_apps_entry
-                        .state_flags()
-                        .contains(gtk::StateFlags::FOCUS_WITHIN)
-                {
-                    set_text_view_text(
-                        &activity_exclude_apps_entry,
-                        &join_exclusion_list(&saved_exclude_apps),
-                    );
-                }
-                if !activity_exclude_titles_dirty
-                    && !activity_exclude_titles_entry
-                        .state_flags()
-                        .contains(gtk::StateFlags::FOCUS_WITHIN)
-                {
-                    set_text_view_text(
-                        &activity_exclude_titles_entry,
-                        &join_exclusion_list(&saved_exclude_titles),
-                    );
-                }
-                if !terminal_dirty
-                    && !terminal_switch.has_focus()
-                    && terminal_switch.is_active() != saved_terminal
-                {
-                    terminal_switch.set_active(saved_terminal);
-                }
-                if !desktop_capture_dirty
-                    && !desktop_capture_switch.has_focus()
-                    && desktop_capture_switch.is_active() != saved_desktop_capture
-                {
-                    desktop_capture_switch.set_active(saved_desktop_capture);
-                }
-                if !activity_only_dirty
-                    && !activity_only_switch.has_focus()
-                    && activity_only_switch.is_active() != saved_activity_only
-                {
-                    activity_only_switch.set_active(saved_activity_only);
-                }
-                let activity_only_selected = if activity_only_dirty {
-                    activity_only_switch.state()
-                } else {
-                    saved_activity_only
-                };
-                cursor_switch_for_mode.set_sensitive(!activity_only_selected);
-                segment_entry_for_mode.set_sensitive(!activity_only_selected);
-                activity_route_label.set_text(&route_line);
-
-                saved_banner.set_visible(keys.saved_banner.is_some());
-                restart_needed_label.set_visible(keys.restart_needed.is_some());
-                restart_detail_label.set_visible(keys.restart_detail.is_some());
-                restart_button.set_visible(keys.restart_action.is_some());
-
-                save_button.set_sensitive(!write_in_flight && (!waiting_read || write_uncertain));
-                save_button.set_label(
-                    if write_in_flight || (waiting_read && !write_uncertain) {
-                        CopyKey::SettingsSaving
-                    } else {
-                        CopyKey::SettingsSave
-                    }
-                    .as_str(),
-                );
-            }
-            {
-                let c = ctrl.borrow();
-                let recover = c.older_daemon && c.service_owner_pid.is_some();
-                #[cfg(feature = "spl2")]
-                let recover =
-                    recover || (verified::needs_restart(&c) && c.service_owner_pid.is_some());
-                restart_button
-                    .set_visible(keys.restart_action.is_some() || recover || c.restart.is_some());
-                restart_button.set_sensitive(
-                    c.restart.is_none()
-                        && c.service_owner_pid.is_some()
-                        && !c.settings_draft.is_dirty(),
-                );
-                restart_button.set_label(
-                    if c.restart.is_some() {
-                        CopyKey::SettingsRestarting
-                    } else {
-                        CopyKey::SettingsRestart
-                    }
-                    .as_str(),
-                );
-                if let Some(key) = keys.restart_failed {
-                    restart_detail_label.set_text(key.as_str());
-                    restart_detail_label.set_visible(true);
-                } else if c.restart_error.is_some() {
-                    restart_detail_label.set_text(CopyKey::StatusStartUnavailable.as_str());
-                    restart_detail_label.set_visible(true);
-                } else if c.restart_verified
-                    && !c.settings_draft.is_dirty()
-                    && c.document.saved_available
-                    && c.document.effective.as_ref() == Some(&c.document.settings)
-                {
-                    restart_detail_label.set_text(CopyKey::SettingsRestarted.as_str());
-                    restart_detail_label.set_visible(true);
-                } else {
-                    restart_detail_label.set_text(CopyKey::SettingsRestartDetail.as_str());
-                }
-            }
-            reload_button.set_visible(keys.load_failed.is_some() || write_uncertain);
-            if write_failed {
-                save_error_label.set_text(CopyKey::SettingsSaveIncomplete.as_str());
-                save_error_label.set_visible(true);
-            } else if write_uncertain || (waiting_read && keys.load_failed.is_some()) {
-                save_error_label.set_text(CopyKey::SettingsSaveUnavailable.as_str());
-                save_error_label.set_visible(true);
-            } else {
-                save_error_label.set_visible(false);
-            }
-            rendering.set(false);
-            update_obsidian();
-        })
-    };
-
-    {
-        let ctrl = Rc::clone(&controller);
-        let changed = Rc::clone(&changed);
-        reload_button.connect_clicked(move |_| {
-            let ctrl = Rc::clone(&ctrl);
-            let changed = Rc::clone(&changed);
-            glib::MainContext::default().spawn_local(async move {
-                refresh_state(&ctrl).await;
-                notify(&changed);
-            });
-        });
-    }
-    {
-        let ctrl = Rc::clone(&controller);
-        let changed = Rc::clone(&changed);
-        restart_button
-            .connect_clicked(move |_| begin_restart(Rc::clone(&ctrl), Rc::clone(&changed)));
-    }
-
-    {
-        let ctrl = Rc::clone(&controller);
-        let segment_entry = segment_entry.clone();
-        let cursor_switch = cursor_switch.clone();
-        let start_paused_switch = start_paused_switch.clone();
-        let error_label = error_label.clone();
-        let update_fn = Rc::clone(&update);
-        save_button.connect_clicked(move |_| {
-            if ctrl.borrow().settings_draft.in_flight.is_some() {
-                return;
-            }
-            let segment_text = segment_entry.text();
-            let res = {
-                let c = ctrl.borrow();
-                validate_settings_changes(&c.document.settings,
-                    c.settings_draft.segment_dirty.then_some(segment_text.as_str()))
-            };
-            match res {
-                Ok(mut settings) => {
-                    error_label.set_visible(false);
-                    let writes = ctrl.borrow().settings_draft.changed_writes();
-                    if writes.is_empty() {
-                        return;
-                    }
-                    settings.draw_cursor = cursor_switch.state();
-                    settings.start_paused = start_paused_switch.state();
-                    let owner = ctrl.borrow().bus_owner.clone();
-                    if let Some(owner) = owner {
-                        let id = ctrl.borrow_mut().start_settings_save(&owner, settings);
-                        update_fn();
-                        let c_inner = Rc::clone(&ctrl);
-                        let upd = Rc::clone(&update_fn);
-                        glib::MainContext::default().spawn_local(async move {
-                            match crate::dbus_session::session_client().await {
-                                Ok(client) => {
-                                    let client = client.expect_owner(owner.clone());
-                                    let mut write_res = SettingsWriteOutcome::Complete;
-                                    for (field, value) in writes {
-                                        match crate::dbus_session::note_result(
-                                            &client,
-                                            client.write_setting(field, &value).await,
-                                        ) {
-                                            Ok(res) => {
-                                                match solstone_linux::window_control::decode_control_str(&res) {
-                                                    Ok(model) if model.saved_available && model.view != solstone_linux::window_control::SessionView::Unknown => {
-                                                        if matches!(model.fault.as_deref(), Some("invalid-setting" | "invalid-config"))
-                                                            || !SettingsDraft::matches_writes(&model.settings, &[(field, value)]) {
-                                                            write_res = SettingsWriteOutcome::Rejected;
-                                                            break;
-                                                        }
-                                                    }
-                                                    _ => {
-                                                        write_res = SettingsWriteOutcome::Unknown;
-                                                        break;
-                                                    }
-                                                }
-                                            }
-                                            Err(_) => {
-                                                write_res = SettingsWriteOutcome::Unknown;
-                                                break;
-                                            }
-                                        }
-                                    }
-                                    c_inner
-                                        .borrow_mut()
-                                        .apply_settings_write_reply(id, &owner, write_res);
-                                    upd();
-                                }
-                                Err(_) => {
-                                    c_inner.borrow_mut().apply_settings_write_reply(
-                                        id,
-                                        &owner,
-                                        SettingsWriteOutcome::Unknown,
-                                    );
-                                    upd();
-                                }
-                            }
-                        });
-                    }
-                }
-                Err(err_key) => {
-                    error_label.set_text(err_key.as_str());
-                    error_label.set_visible(true);
-                }
-            }
-        });
-    }
-
-    (scrolled, update)
-}
-
 /// Ask the running app to change the Obsidian source, and take its answer.
 #[derive(Clone)]
 enum ObsidianOp {
@@ -3671,65 +2853,6 @@ fn create_help_page(
     (scrolled, quit_row)
 }
 
-/// A solstone tmux app on this computer moves in only with the owner's agreement,
-/// so the switch goes back until the app has finished moving it.
-fn offer_tmux_move(switch: gtk::Switch, ctrl: Rc<RefCell<Controller>>, rendering: Rc<Cell<bool>>) {
-    glib::spawn_future_local(async move {
-        let needed = gio::spawn_blocking(solstone_linux::terminal::control::window_move_needed)
-            .await
-            .unwrap_or(false);
-        if !needed {
-            return;
-        }
-        {
-            let mut c = ctrl.borrow_mut();
-            c.settings_draft.terminal = None;
-            c.settings_draft.terminal_dirty = false;
-        }
-        rendering.set(true);
-        switch.set_active(false);
-        rendering.set(false);
-        let parent = switch.root().and_downcast::<gtk::Window>();
-        let dialog = gtk::MessageDialog::builder()
-            .modal(true)
-            .message_type(gtk::MessageType::Question)
-            .text(CopyKey::SettingsMoveTmuxTitle.as_str())
-            .secondary_text(CopyKey::SettingsMoveTmuxBody.as_str())
-            .build();
-        dialog.set_transient_for(parent.as_ref());
-        dialog.add_button(
-            CopyKey::SettingsMoveTmuxCancel.as_str(),
-            gtk::ResponseType::Cancel,
-        );
-        dialog.add_button(
-            CopyKey::SettingsMoveTmuxConfirm.as_str(),
-            gtk::ResponseType::Accept,
-        );
-        dialog.connect_response(move |dialog, response| {
-            dialog.close();
-            if response == gtk::ResponseType::Accept {
-                glib::spawn_future_local(async {
-                    let refused =
-                        gio::spawn_blocking(solstone_linux::terminal::control::window_request_move)
-                            .await
-                            .unwrap_or(None);
-                    if let Some(line) = refused {
-                        let notice = gtk::MessageDialog::builder()
-                            .modal(true)
-                            .message_type(gtk::MessageType::Warning)
-                            .buttons(gtk::ButtonsType::Close)
-                            .text(line)
-                            .build();
-                        notice.connect_response(|notice, _| notice.close());
-                        notice.present();
-                    }
-                });
-            }
-        });
-        dialog.present();
-    });
-}
-
 /// Today's notice for a link the app doesn't take.
 fn show_invalid_link(window: &gtk::ApplicationWindow) {
     let notice = gtk::MessageDialog::builder()
@@ -3748,46 +2871,14 @@ fn show_invalid_link(window: &gtk::ApplicationWindow) {
 mod tests {
     use super::{
         JournalBannerState, JournalStartBoxMode, ObsidianVaultAction, apply_absent_owner_state,
-        connect_left_visible, join_exclusion_list, journal_banner_state, should_abort_daemon_rpc,
-        should_query_service_pid, should_scan_obsidian_vaults, split_exclusion_list,
+        connect_left_visible, journal_banner_state, should_abort_daemon_rpc,
+        should_query_service_pid, should_scan_obsidian_vaults,
     };
     use crate::controller::{Controller, ServicePidCache};
     use crate::deck::ServiceStartPhase;
     use solstone_linux::copy::CopyKey;
     use solstone_linux::dbus_client::ControlClientError;
     use std::time::{Duration, Instant};
-
-    #[test]
-    fn activity_route_uses_localized_availability_and_keeps_route_and_unknown_values() {
-        use solstone_i18n::{message, text};
-        use solstone_linux::window_control::RouteStatusModel;
-
-        let missing = text!("linux.copy.unavailable");
-        let present = text!("linux.window.available");
-        let status = RouteStatusModel {
-            route: Some("X11".into()),
-            foreground: "available".into(),
-            title: "unavailable".into(),
-            url: "other".into(),
-            idle: "available".into(),
-        };
-        assert_eq!(
-            super::activity_route_line(Some(&status)),
-            message!(
-                "linux.window.foregroundtitleurlidle",
-                "route" => "X11", "foreground" => present, "title" => missing,
-                "url" => "other", "idle" => present,
-            )
-        );
-        assert_eq!(
-            super::activity_route_line(None),
-            message!(
-                "linux.window.foregroundtitleurlidle",
-                "route" => missing, "foreground" => missing, "title" => missing,
-                "url" => missing, "idle" => missing,
-            )
-        );
-    }
 
     #[test]
     fn journal_banner_keeps_unavailable_honest_and_handles_idle_stopped() {
@@ -3851,16 +2942,6 @@ mod tests {
         assert!(connect_left_visible(true, false, false));
         assert!(connect_left_visible(false, true, false));
         assert!(!connect_left_visible(true, true, true));
-    }
-
-    #[test]
-    fn exclusion_list_keeps_a_comma_inside_one_title() {
-        let items = split_exclusion_list("Budget, confidential\nOther");
-        assert_eq!(
-            items,
-            vec!["Budget, confidential".to_string(), "Other".to_string()]
-        );
-        assert_eq!(join_exclusion_list(&items), "Budget, confidential\nOther");
     }
 
     #[test]
