@@ -2522,7 +2522,7 @@ m6c696e75782e736572766963652e686f6d6569736e6f7473657463616e6e6f746c6f63617465757
 
 m6c696e75782e736572766963652e696e76616c696473657276696365706964 = PID ของบริการไม่ถูกต้อง
 
-m6c696e75782e736572766963652e6b6565707372756e6e696e6761667465726c6f676f7574 = the solstone app keeps running after you log out, and starts when this computer does. for that, it turned on lingering for your account, so your other background services keep running too. to turn lingering off: { "loginctl disable-linger" }
+m6c696e75782e736572766963652e6b6565707372756e6e696e6761667465726c6f676f7574 = แอป solstone จะยังทำงานต่อหลังคุณลงชื่อออก และจะเริ่มทำงานเมื่อเปิดคอมพิวเตอร์เครื่องนี้ เพื่อการนั้น แอปจึงเปิด lingering สำหรับบัญชีของคุณ บริการเบื้องหลังอื่น ๆ จึงทำงานต่อด้วย หากต้องการปิด lingering ให้รัน { "loginctl disable-linger" }
 
 m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564 = เปลี่ยนการเริ่มเมื่อลงชื่อเข้าใช้ไม่ได้ ลองอีกครั้ง
 
@@ -2532,7 +2532,7 @@ m6c696e75782e736572766963652e73657276696365706964756e617661696c61626c65 = ไม
 
 m6c696e75782e736572766963652e73657276696365726573746172746661696c656478 = เริ่มบริการใหม่ไม่สำเร็จ: { $error }
 
-m6c696e75782e736572766963652e73746f707361667465726c6f676f7574 = the solstone app stops when you log out of this computer, and after a restart it stays off until you log in. to keep it running: { "sudo loginctl enable-linger $USER" }
+m6c696e75782e736572766963652e73746f707361667465726c6f676f7574 = แอป solstone จะหยุดทำงานเมื่อคุณลงชื่อออกจากคอมพิวเตอร์เครื่องนี้ และหลังรีสตาร์ตจะยังไม่ทำงานจนกว่าคุณจะลงชื่อเข้าใช้ หากต้องการให้ทำงานต่อ ให้รัน { "sudo loginctl enable-linger $USER" }
 
 m6c696e75782e736572766963652e73797374656d63746c636f756c646e6f7472657374617274736f6c73746f6e656c696e75787365727669636578 = systemctl เริ่ม { "solstone-linux" }.service ใหม่ไม่ได้:{ "\u000a" }{ $value1 }
 
@@ -3130,7 +3130,7 @@ m6c696e75782e77696e646f772e636f6e6e656374696f6e = การเชื่อมต
 
 m6c696e75782e77696e646f772e65766572797468696e67696e796f75726a6f75726e616c = ทุกอย่างอยู่ใน journal ของคุณ
 
-m6c696e75782e77696e646f772e6578697466756c6c73637265656e = exit full screen
+m6c696e75782e77696e646f772e6578697466756c6c73637265656e = ออกจากโหมดเต็มหน้าจอ
 
 m6c696e75782e77696e646f772e66696c6573 = ไฟล์
 

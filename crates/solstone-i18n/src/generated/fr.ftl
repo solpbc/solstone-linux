@@ -2664,7 +2664,7 @@ m6c696e75782e736572766963652e686f6d6569736e6f7473657463616e6e6f746c6f63617465757
 
 m6c696e75782e736572766963652e696e76616c696473657276696365706964 = PID du service invalide
 
-m6c696e75782e736572766963652e6b6565707372756e6e696e6761667465726c6f676f7574 = the solstone app keeps running after you log out, and starts when this computer does. for that, it turned on lingering for your account, so your other background services keep running too. to turn lingering off: { "loginctl disable-linger" }
+m6c696e75782e736572766963652e6b6565707372756e6e696e6761667465726c6f676f7574 = l’app solstone continue de fonctionner après la fermeture de ta session et démarre avec cet ordinateur. pour cela, elle a activé lingering pour ton compte, donc tes autres services en arrière-plan continuent aussi de fonctionner. pour désactiver lingering : { "loginctl disable-linger" }
 
 m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564 = impossible de modifier le démarrage à l’ouverture de session. réessaie.
 
@@ -2674,7 +2674,7 @@ m6c696e75782e736572766963652e73657276696365706964756e617661696c61626c65 = PID du
 
 m6c696e75782e736572766963652e73657276696365726573746172746661696c656478 = Échec du redémarrage du service : { $error }
 
-m6c696e75782e736572766963652e73746f707361667465726c6f676f7574 = the solstone app stops when you log out of this computer, and after a restart it stays off until you log in. to keep it running: { "sudo loginctl enable-linger $USER" }
+m6c696e75782e736572766963652e73746f707361667465726c6f676f7574 = l’app solstone s’arrête quand tu fermes ta session sur cet ordinateur, et après un redémarrage elle reste arrêtée jusqu’à ce que tu ouvres une session. pour qu’elle continue de fonctionner : { "sudo loginctl enable-linger $USER" }
 
 m6c696e75782e736572766963652e73797374656d63746c636f756c646e6f7472657374617274736f6c73746f6e656c696e75787365727669636578 = systemctl n’a pas pu redémarrer { "solstone-linux" }.service :{ "\u000a" }{ $value1 }
 
@@ -3316,7 +3316,7 @@ m6c696e75782e77696e646f772e636f6e6e656374696f6e = connexion
 
 m6c696e75782e77696e646f772e65766572797468696e67696e796f75726a6f75726e616c = tout est dans ton journal
 
-m6c696e75782e77696e646f772e6578697466756c6c73637265656e = exit full screen
+m6c696e75782e77696e646f772e6578697466756c6c73637265656e = quitter le mode plein écran
 
 m6c696e75782e77696e646f772e66696c6573 = fichiers
 
