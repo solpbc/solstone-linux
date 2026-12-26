@@ -572,10 +572,12 @@ fn needs_its_file(ev: &PendingEvent) -> bool {
 fn drop_stale_documents(folder: &mut FolderRecord) {
     let files = &mut folder.files;
     for file in files.values_mut() {
-        if file.kind == FileKind::Note {
+        if file.kind == FileKind::Note || file.delivery != DeliveryMode::Content {
             file.pending_revision_save_ms = None;
             file.pending_revision_hash = None;
-        } else if let Some(text) = &file.last_note_text
+        }
+        if file.kind != FileKind::Note
+            && let Some(text) = &file.last_note_text
             && file.last_sent_hash != Some(sha256_hex(text.as_bytes()))
         {
             // The journal has had the document since, so it no longer holds this text.
@@ -6157,6 +6159,11 @@ fn drop_unreadable(folder: &mut FolderRecord, rel_path: &str) -> bool {
     if folder.pending.len() == before {
         return false;
     }
+    // If it gets those bytes back, they are still to go.
+    if let Some(tracked) = folder.files.get_mut(rel_path) {
+        tracked.content_hash = None;
+        tracked.mtime_ns = 0;
+    }
     maybe_clear_backfill(folder);
     true
 }
@@ -8210,6 +8217,36 @@ mod tests {
             expected.push(sent("added", "beside.md", Some("beside\n")));
             assert_eq!(f.take(), expected);
             assert!(f.engine.folders()[0].pending.is_empty());
+        }
+    }
+
+    #[test]
+    fn a_long_note_cut_short_and_undone_still_goes_when_notes_are_off() {
+        for was_sent in [false, true] {
+            let mut f = NoteFolder::new("one\n");
+            let kinds = &mut f.engine.ledger.folders[0].kinds;
+            (kinds.notes, kinds.other) = (false, false);
+            let essay = long_note(2);
+            let saved = f.clock.now_ms();
+            f.save("essay.md", &essay);
+            let (essay, saved) = if was_sent {
+                f.take();
+                let saved = f.clock.now_ms();
+                f.save("essay.md", &(essay.clone() + "more\n"));
+                f.clock.advance_ms(3_700_000);
+                f.look();
+                (essay + "more\n", saved)
+            } else {
+                (essay, saved)
+            };
+            f.save("essay.md", "short\n");
+            assert_eq!(f.engine.folders()[0].pending, []);
+            // The undo gives it its old time back too.
+            f.save_at("essay.md", &essay, saved);
+            f.clock.advance_ms(3_700_000);
+            f.look();
+            let verb = if was_sent { "revised" } else { "added" };
+            assert_eq!(f.take(), [sent(verb, "essay.md", None)]);
         }
     }
 
