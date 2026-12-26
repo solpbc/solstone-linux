@@ -3015,6 +3015,7 @@ mod tests {
                             resident: false,
                             rel_path: "doc.pdf".into(),
                             inode: Some((125, 1)),
+                            lasting_id: None,
                             size_bytes: 16,
                             mtime_ns: i128::from(self.now_ms - 600_000) * 1_000_000,
                             exact_mtime_ns: i128::from(self.now_ms - 600_000) * 1_000_000,
@@ -3034,6 +3035,7 @@ mod tests {
                             resident: false,
                             rel_path: "data.bin".into(),
                             inode: Some((125, 2)),
+                            lasting_id: None,
                             size_bytes: 32,
                             mtime_ns: i128::from(self.now_ms - 600_000) * 1_000_000,
                             exact_mtime_ns: i128::from(self.now_ms - 600_000) * 1_000_000,
@@ -4727,6 +4729,7 @@ mod tests {
                         resident: false,
                         rel_path: "cloud_still.jpg".to_owned(),
                         inode: Some((777, 1)),
+                        lasting_id: None,
                         size_bytes: 50_000,
                         mtime_ns: i128::from(self.now_ms - 600_000) * 1_000_000,
                         exact_mtime_ns: i128::from(self.now_ms - 600_000) * 1_000_000,
@@ -8159,9 +8162,10 @@ mod tests {
         )
         .unwrap();
         let saved: solstone_folder_sync::photo_sync::PhotoFolderState =
-            solstone_folder_sync::photo_sync::PhotoFolderState::from_json_bytes(
+            solstone_folder_sync::photo_sync::PhotoFolderState::parse_json_bytes(
                 photo_json.as_bytes(),
-            );
+            )
+            .unwrap();
         assert!(saved.pending_wanted.is_empty());
 
         h.handle.shutdown(h.task).await;

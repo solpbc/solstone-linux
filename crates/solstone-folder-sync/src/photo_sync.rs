@@ -22,9 +22,9 @@ use crate::photo_contract::{
     original_submitted_filename,
 };
 use crate::photo_metadata::{
-    ExtractedPhotoMetadata, SidecarMatch, detect_recognized_export, format_epoch_ms_rfc3339,
-    is_photo_library_package_path, jpeg_has_metadata_segments, merge_sidecar_xmp,
-    pair_xmp_sidecars,
+    ExtractedPhotoMetadata, SUPPORTED_STILL_EXTENSIONS, SidecarMatch, detect_recognized_export,
+    format_epoch_ms_rfc3339, is_photo_library_package_path, jpeg_has_metadata_segments,
+    merge_sidecar_xmp, pair_xmp_sidecars,
 };
 
 const PHOTO_STATE_SCHEMA: u32 = 1;
@@ -205,6 +205,9 @@ pub trait PhotoEdge: Send + Sync {
 pub struct WalkedPhotoFile {
     pub rel_path: String,
     pub inode: Option<(u64, u64)>,
+    /// One that no other file ever gets, even after this one is deleted. `None` where
+    /// the file system has no such thing.
+    pub lasting_id: Option<(u64, u64)>,
     pub size_bytes: u64,
     pub mtime_ms: i64,
     pub resident: bool,
@@ -233,13 +236,46 @@ pub struct PhotoMetadataProbeResult {
     pub outcome: PhotoEdgeMetadataResult,
 }
 
+fn is_still_photo(file: &WalkedPhotoFile) -> bool {
+    file.extension
+        .as_deref()
+        .is_some_and(|ext| SUPPORTED_STILL_EXTENSIONS.contains(&ext.to_ascii_lowercase().as_str()))
+}
+
 /// Pre-opt-in excluded file tracked by both path and optional inode so renames
 /// never leak pre-existing files into `scan/changes`.
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
 pub struct PreOptInEntry {
     pub rel_path: String,
+    /// All that earlier versions saved. Another file can get it later.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub inode: Option<(u64, u64)>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lasting_id: Option<(u64, u64)>,
+    /// It wasn't there at the last look.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub missing: bool,
+}
+
+impl PreOptInEntry {
+    #[must_use]
+    pub fn of(file: &WalkedPhotoFile) -> Self {
+        Self {
+            rel_path: file.rel_path.clone(),
+            inode: file.inode,
+            lasting_id: file.lasting_id,
+            missing: false,
+        }
+    }
+
+    fn is_file(&self, file: &WalkedPhotoFile) -> bool {
+        file.lasting_id.is_some()
+            && if self.lasting_id.is_some() {
+                self.lasting_id == file.lasting_id
+            } else {
+                self.inode.is_some() && self.inode == file.inode
+            }
+    }
 }
 
 /// Durable per-photo record held in `state/folders/photos/<folder_id>.json`.
@@ -526,20 +562,18 @@ impl PhotoFolderState {
     /// held out isn't known any more, so everything there is until the owner asks
     /// for older photos. The journal keeps the choices it already has.
     #[must_use]
-    pub fn lost() -> Self {
-        let mut state = Self::default();
+    ///
+    /// `first_id` starts the photo ids past any the journal may know from before.
+    pub fn lost(first_id: u64) -> Self {
+        let mut state = Self {
+            next_seq: first_id.max(1),
+            ..Self::default()
+        };
         state.opt_in_existing_folder([], false);
         state.initial_seed_pending = false;
         state.needs_initial_seed_reconcile = true;
         state.activate_on_full_scan = false;
         state
-    }
-
-    /// Load persisted state from JSON bytes, falling back to [`Self::lost`] when they
-    /// can't be read.
-    #[must_use]
-    pub fn from_json_bytes(bytes: &[u8]) -> Self {
-        Self::parse_json_bytes(bytes).unwrap_or_else(Self::lost)
     }
 
     /// Load persisted state from JSON bytes, or `None` on corruption or schema
@@ -624,16 +658,15 @@ impl PhotoFolderState {
     /// Without a `complete` listing the rest are held out as they are seen.
     pub fn opt_in_existing_folder(
         &mut self,
-        existing: impl IntoIterator<Item = (String, Option<(u64, u64)>)>,
+        existing: impl IntoIterator<Item = PreOptInEntry>,
         complete: bool,
     ) {
         let mut seen = BTreeSet::new();
         self.inventory_owed = !complete;
         self.pre_opt_in_excluded.clear();
-        for (rel_path, inode) in existing {
-            if seen.insert(rel_path.clone()) {
-                self.pre_opt_in_excluded
-                    .push(PreOptInEntry { rel_path, inode });
+        for entry in existing {
+            if seen.insert(entry.rel_path.clone()) {
+                self.pre_opt_in_excluded.push(entry);
             }
         }
         self.items.clear();
@@ -848,64 +881,106 @@ impl PhotoFolderState {
     /// Follow the held-out files through a listing, before anything new is looked
     /// for in it. Returns `true` if persisted state changed.
     ///
-    /// A held-out file keeps its place through renames, and a new file under its
-    /// old name is free only when the listing shows the old one somewhere else.
-    /// `complete` says nothing in the folder was missed or offline: then a
-    /// held-out file that is gone stops holding its name.
-    pub fn follow_held_out(&mut self, walked: &[WalkedPhotoFile], complete: bool) -> bool {
+    /// A held-out file keeps its place through renames, and a new file under its old
+    /// name is free only when the listing shows the old one as another photo.
+    /// `whole` is every folder the listing went through, when nothing was missed or
+    /// offline: then a held-out file that is gone from one of them frees its name.
+    pub fn follow_held_out(
+        &mut self,
+        walked: &[WalkedPhotoFile],
+        whole: Option<&BTreeSet<String>>,
+    ) -> bool {
         if self.pre_opt_in_excluded.is_empty() && !self.inventory_owed {
             return false;
         }
         let tracked: BTreeSet<&str> = self.items.values().map(|i| i.rel_path.as_str()).collect();
-        let mut inode_at: HashMap<&str, Option<(u64, u64)>> = HashMap::new();
-        let mut paths_of: HashMap<(u64, u64), Vec<&str>> = HashMap::new();
+        let is_tracked = |file: &WalkedPhotoFile| tracked.contains(file.rel_path.as_str());
+        let mut at: HashMap<&str, &WalkedPhotoFile> = HashMap::new();
+        let mut by_id: HashMap<(u64, u64), Vec<&WalkedPhotoFile>> = HashMap::new();
         for file in walked {
-            inode_at.insert(&file.rel_path, file.inode);
-            if let Some(inode) = file.inode
-                && !tracked.contains(file.rel_path.as_str())
-            {
-                paths_of.entry(inode).or_default().push(&file.rel_path);
-            }
-        }
-        let mut held: BTreeMap<String, Option<(u64, u64)>> = BTreeMap::new();
-        for entry in &self.pre_opt_in_excluded {
-            let here = inode_at.get(entry.rel_path.as_str()).copied();
-            let same = |path: &&&str| **path == entry.rel_path;
-            let found = entry
-                .inode
-                .and_then(|inode| paths_of.get(&inode))
-                .map(Vec::as_slice)
-                .unwrap_or_default();
-            // More than one name can be the same file. Any of them may be the old one.
-            for path in found {
-                held.insert((*path).to_owned(), entry.inode);
-            }
-            let is_elsewhere = !found.is_empty() && !found.iter().any(|path| same(&path));
-            let keeps_name = match here {
-                Some(inode) => inode.is_none() || !is_elsewhere,
-                None => !is_elsewhere && !complete,
-            };
-            if keeps_name {
-                // Saved in place under a new identity: follow that one from here.
-                let inode = here.flatten().or(entry.inode);
-                held.insert(entry.rel_path.clone(), inode);
-            }
-        }
-        if self.inventory_owed {
-            for file in walked {
-                if !tracked.contains(file.rel_path.as_str()) {
-                    held.insert(file.rel_path.clone(), file.inode);
+            at.insert(&file.rel_path, file);
+            if !is_tracked(file) {
+                for id in file.lasting_id.into_iter().chain(file.inode) {
+                    by_id.entry(id).or_default().push(file);
                 }
             }
         }
-        let held: Vec<PreOptInEntry> = held
-            .into_iter()
-            .map(|(rel_path, inode)| PreOptInEntry { rel_path, inode })
-            .collect();
-        let settled = self.inventory_owed && complete;
+        let mut held: BTreeMap<String, PreOptInEntry> = BTreeMap::new();
+        // One went missing, and may be back under another name that can't be told.
+        let mut lost_one = false;
+        let mut lost_any = false;
+        for entry in &self.pre_opt_in_excluded {
+            let here = at.get(entry.rel_path.as_str()).copied();
+            let found: Vec<&WalkedPhotoFile> = entry
+                .lasting_id
+                .or(entry.inode)
+                .and_then(|id| by_id.get(&id))
+                .into_iter()
+                .flatten()
+                .copied()
+                .filter(|file| entry.is_file(file))
+                .collect();
+            // More than one name can be the same file. Any of them may be the old one.
+            for file in &found {
+                held.insert(file.rel_path.clone(), PreOptInEntry::of(file));
+            }
+            // An original kept beside an edited photo, under a name that isn't a
+            // photo's, leaves the name to the edit of the same photo.
+            let is_elsewhere = !found.iter().any(|file| file.rel_path == entry.rel_path)
+                && found.iter().any(|file| is_still_photo(file));
+            let was_folder_seen = whole.is_some_and(|dirs| {
+                entry
+                    .rel_path
+                    .rsplit_once('/')
+                    .is_none_or(|(dir, _)| dirs.contains(dir))
+            });
+            let has_no_id = entry.lasting_id.is_none() && entry.inode.is_none();
+            // Its name may be there with another file under it.
+            let is_missing =
+                found.is_empty() && here.is_none_or(|file| file.lasting_id.is_some() && !has_no_id);
+            lost_one |= is_missing && !entry.missing;
+            lost_any |= has_no_id
+                && here.map_or(
+                    !entry.missing && (whole.is_none() || was_folder_seen),
+                    |file| file.lasting_id.is_some(),
+                );
+            let kept = match here {
+                Some(file)
+                    if is_elsewhere && entry.lasting_id.is_some() && file.lasting_id.is_some() =>
+                {
+                    None
+                }
+                // Saved in place as a new file: follow that one from here, once it is
+                // sure that the old one isn't somewhere this listing missed.
+                Some(file)
+                    if whole.is_some() || entry.is_file(file) || entry.lasting_id.is_none() =>
+                {
+                    Some(PreOptInEntry::of(file))
+                }
+                None if is_elsewhere || (is_missing && was_folder_seen) => None,
+                _ => Some(PreOptInEntry {
+                    missing: is_missing,
+                    ..entry.clone()
+                }),
+            };
+            if let Some(kept) = kept {
+                held.entry(kept.rel_path.clone()).or_insert(kept);
+            }
+        }
+        for file in walked {
+            let may_be_lost_one = lost_any || (lost_one && file.lasting_id.is_none());
+            if !is_tracked(file)
+                && (self.inventory_owed || (may_be_lost_one && is_still_photo(file)))
+            {
+                held.entry(file.rel_path.clone())
+                    .or_insert_with(|| PreOptInEntry::of(file));
+            }
+        }
+        let held: Vec<PreOptInEntry> = held.into_values().collect();
+        let settled = self.inventory_owed && whole.is_some();
         let changed = settled || held != self.pre_opt_in_excluded;
         self.pre_opt_in_excluded = held;
-        self.inventory_owed &= !complete;
+        self.inventory_owed &= whole.is_none();
         changed
     }
 
@@ -917,7 +992,7 @@ impl PhotoFolderState {
         photo_files: &[WalkedPhotoFile],
         allow_remote: bool,
     ) -> Vec<PhotoMetadataProbeRequest> {
-        self.held_out_moved |= self.follow_held_out(all_walked_files, false);
+        self.held_out_moved |= self.follow_held_out(all_walked_files, None);
         let excluded_paths: BTreeSet<String> = self
             .pre_opt_in_excluded
             .iter()
@@ -1018,11 +1093,12 @@ impl PhotoFolderState {
         photo_files: &[WalkedPhotoFile],
         probes: Vec<PhotoMetadataProbeResult>,
         complete_listing: bool,
+        seen_dirs: &BTreeSet<String>,
         downed_submounts: &BTreeSet<String>,
         allow_remote: bool,
     ) -> bool {
-        let is_whole = complete_listing && downed_submounts.is_empty();
-        let mut changed = self.follow_held_out(all_walked_files, is_whole);
+        let whole = (complete_listing && downed_submounts.is_empty()).then_some(seen_dirs);
+        let mut changed = self.follow_held_out(all_walked_files, whole);
         changed |= std::mem::take(&mut self.held_out_moved);
 
         let all_paths: Vec<&str> = all_walked_files
@@ -2663,6 +2739,7 @@ mod tests {
         let walked = vec![WalkedPhotoFile {
             rel_path: "a.jpg".to_owned(),
             inode: Some((1, 10)),
+            lasting_id: Some((1, 10)),
             size_bytes: 1000,
             mtime_ms: 1_700_000_000_000,
             resident: true,
@@ -2686,7 +2763,15 @@ mod tests {
                 request: r,
             })
             .collect();
-        st.apply_walk_and_probes(&walked, &walked, probes, true, &BTreeSet::new(), false);
+        st.apply_walk_and_probes(
+            &walked,
+            &walked,
+            probes,
+            true,
+            &BTreeSet::new(),
+            &BTreeSet::new(),
+            false,
+        );
 
         // Zero full reads / hashes on unselected scan!
         assert_eq!(edge.counters.snapshot().full_reads, 0);
@@ -2748,7 +2833,7 @@ mod tests {
         // Persist and reload across simulated restart: ZERO device_cid on disk!
         let persisted = st.to_json_bytes().unwrap();
         assert!(!String::from_utf8_lossy(&persisted).contains("device-secret-cid"));
-        let mut reloaded = PhotoFolderState::from_json_bytes(&persisted);
+        let mut reloaded = read_state(&persisted);
         assert!(reloaded.runtime_collection.is_none());
 
         // Before hydrating collection, prepare_wanted_upload refuses cleanly (never sends empty cid).
@@ -2900,78 +2985,145 @@ mod tests {
         assert!(!reloaded.pending_wanted.contains_key(&cid));
     }
 
+    fn read_state(bytes: &[u8]) -> PhotoFolderState {
+        PhotoFolderState::parse_json_bytes(bytes).unwrap()
+    }
+
+    /// What a look finds: names, and the lasting ids behind them. 0 is a file whose
+    /// file system has none.
+    fn look(files: &[(&str, u64)]) -> Vec<WalkedPhotoFile> {
+        files
+            .iter()
+            .map(|(name, id)| WalkedPhotoFile {
+                rel_path: (*name).to_owned(),
+                inode: Some((1, 7)),
+                lasting_id: (*id != 0).then_some((7, *id)),
+                size_bytes: 10,
+                mtime_ms: 1_700_000_000_000,
+                resident: true,
+                is_placeholder: false,
+                is_screenshot: false,
+                extension: name.rsplit_once('.').map(|(_, ext)| ext.to_owned()),
+            })
+            .collect()
+    }
+
+    fn held(state: &PhotoFolderState) -> Vec<&str> {
+        let entries = state.pre_opt_in_excluded.iter();
+        entries.map(|entry| entry.rel_path.as_str()).collect()
+    }
+
+    fn opted_in(files: &[(&str, u64)]) -> PhotoFolderState {
+        let mut state = PhotoFolderState::default();
+        state.opt_in_existing_folder(look(files).iter().map(PreOptInEntry::of), true);
+        state
+    }
+
     #[test]
     fn a_held_out_photo_is_followed_and_its_name_freed_only_when_that_is_certain() {
-        let look = |files: &[(&str, u64)]| -> Vec<WalkedPhotoFile> {
-            files
-                .iter()
-                .map(|(name, ino)| WalkedPhotoFile {
-                    rel_path: (*name).to_owned(),
-                    // 0 stands for a file whose identity can't be read.
-                    inode: (*ino != 0).then_some((1, *ino)),
-                    size_bytes: 10,
-                    mtime_ms: 1_700_000_000_000,
-                    resident: true,
-                    is_placeholder: false,
-                    is_screenshot: false,
-                    extension: Some("jpg".to_owned()),
-                })
-                .collect()
-        };
-        // (what a look finds, whether it saw everything, what is held out after it)
+        let dirs = BTreeSet::from(["in".to_owned()]);
+        // (what a look finds, whether it saw everything, what is held out after it).
+        // Every file here has the same number, as a file system that gives them out
+        // again could do.
         type Case<'a> = (&'a [(&'a str, u64)], bool, &'a [&'a str]);
-        let cases: [Case<'_>; 9] = [
-            (&[("a", 1)], true, &["a"]),
-            (&[("b", 1)], true, &["b"]),
-            (&[("b", 1), ("a", 2)], true, &["b"]),
-            (&[("b", 1), ("a", 0)], true, &["a", "b"]),
-            (&[("b", 0), ("a", 2)], true, &["a"]),
-            (&[("a", 2)], true, &["a"]),
-            (&[], false, &["a"]),
+        let cases: [Case<'_>; 13] = [
+            (&[("a.jpg", 1)], true, &["a.jpg"]),
+            (&[("b.jpg", 1)], true, &["b.jpg"]),
+            (&[("b.jpg", 1), ("a.jpg", 2)], true, &["b.jpg"]),
+            // Edited, and saved as a new file beside a really new one.
+            (&[("a.jpg", 2), ("b.jpg", 3)], true, &["a.jpg"]),
+            // The original kept beside its edit, under a name that isn't a photo's.
+            (
+                &[("a.jpg_original", 1), ("a.jpg", 2)],
+                true,
+                &["a.jpg", "a.jpg_original"],
+            ),
+            (&[("a.jpg", 1), ("b.jpg", 1)], true, &["a.jpg", "b.jpg"]),
+            // Nothing says which is which.
+            (&[("b.jpg", 1), ("a.jpg", 0)], true, &["a.jpg", "b.jpg"]),
+            (&[("b.jpg", 0), ("a.jpg", 2)], true, &["a.jpg", "b.jpg"]),
+            (&[("b.jpg", 0)], true, &["b.jpg"]),
+            (&[("b.jpg", 0)], false, &["a.jpg", "b.jpg"]),
+            (&[], false, &["a.jpg"]),
             (&[], true, &[]),
-            (&[("a", 1), ("b", 1)], true, &["a", "b"]),
+            (&[("b.jpg", 2)], true, &[]),
         ];
-        for (files, complete, held) in cases {
-            let mut state = PhotoFolderState::default();
-            state.opt_in_existing_folder([("a".to_owned(), Some((1, 1)))], true);
+        for (files, complete, expected) in cases {
+            let mut state = opted_in(&[("a.jpg", 1)]);
             let walked = look(files);
-            state.follow_held_out(&walked, false);
-            state.follow_held_out(&walked, complete);
-            let after: Vec<&str> = state
-                .pre_opt_in_excluded
-                .iter()
-                .map(|entry| entry.rel_path.as_str())
-                .collect();
-            assert_eq!(after, held, "{files:?} complete={complete}");
+            state.follow_held_out(&walked, None);
+            state.follow_held_out(&walked, complete.then_some(&dirs));
+            assert_eq!(held(&state), expected, "{files:?} complete={complete}");
         }
 
-        // An exclusion with no known identity never frees its name for another file.
-        let mut state = PhotoFolderState::default();
-        state.opt_in_existing_folder([("a".to_owned(), None)], true);
-        state.follow_held_out(&look(&[("b", 1), ("a", 2)]), true);
-        assert!(state.is_pre_opt_in_excluded("a"));
+        // Where files have no lasting id, a renamed photo is held out with its old name's
+        // new file, and what comes later is new.
+        let mut state = opted_in(&[("a.jpg", 0)]);
+        state.follow_held_out(&look(&[("a.jpg", 0), ("b.jpg", 0)]), Some(&dirs));
+        assert_eq!(held(&state), ["a.jpg"]);
+        state.follow_held_out(&look(&[("c.jpg", 0), ("b.jpg", 0)]), None);
+        assert!(state.is_pre_opt_in_excluded("c.jpg"));
+        let later = look(&[("c.jpg", 0), ("b.jpg", 0), ("d.jpg", 0)]);
+        state.follow_held_out(&later, None);
+        assert!(!state.is_pre_opt_in_excluded("d.jpg"));
 
-        // Saved in place under a new identity, then renamed: still the same photo.
+        // One known only by name never frees that name for another file.
         let mut state = PhotoFolderState::default();
-        state.opt_in_existing_folder([("a".to_owned(), Some((1, 1)))], true);
-        assert!(state.follow_held_out(&look(&[("a", 2)]), true));
-        state.follow_held_out(&look(&[("c", 2)]), true);
-        assert!(state.is_pre_opt_in_excluded("c"));
+        let unknown = PreOptInEntry {
+            inode: None,
+            ..PreOptInEntry::of(&look(&[("a.jpg", 0)])[0])
+        };
+        state.opt_in_existing_folder([unknown], true);
+        state.follow_held_out(&look(&[("b.jpg", 1), ("a.jpg", 2)]), Some(&dirs));
+        assert_eq!(held(&state), ["a.jpg", "b.jpg"]);
 
-        // Owed: whatever is seen is held out until one look sees everything.
-        let mut state = PhotoFolderState::lost();
+        // Saved in place as a new file, then renamed: still the same photo. A look that
+        // missed something doesn't settle which file it is.
+        let mut state = opted_in(&[("a.jpg", 1)]);
+        assert!(state.follow_held_out(&look(&[("a.jpg", 2)]), Some(&dirs)));
+        state.follow_held_out(&look(&[("c.jpg", 2)]), Some(&dirs));
+        assert_eq!(held(&state), ["c.jpg"]);
+        state.follow_held_out(&look(&[("c.jpg", 3)]), None);
+        state.follow_held_out(&look(&[("c.jpg", 3), ("e.jpg", 2)]), Some(&dirs));
+        assert_eq!(held(&state), ["e.jpg"]);
+
+        // Gone with its whole folder, as when a card is taken out: held out until then.
+        for (name, expected) in [("card/a.jpg", vec!["card/a.jpg"]), ("in/a.jpg", vec![])] {
+            let mut state = opted_in(&[(name, 1)]);
+            state.follow_held_out(&[], Some(&dirs));
+            state.follow_held_out(&[], Some(&dirs));
+            assert_eq!(held(&state), expected);
+        }
+
+        // One an earlier version saved has only the number.
+        let mut state = opted_in(&[("a.jpg", 1)]);
+        state.pre_opt_in_excluded[0].lasting_id = None;
+        let mut both = look(&[("a.jpg", 2), ("b.jpg", 1)]);
+        both[0].inode = Some((1, 8));
+        state.follow_held_out(&both, Some(&dirs));
+        assert_eq!(held(&state), ["a.jpg", "b.jpg"]);
+        state.follow_held_out(&look(&[("c.jpg", 2), ("d.jpg", 3)]), Some(&dirs));
+        assert_eq!(held(&state), ["c.jpg"]);
+    }
+
+    #[test]
+    fn everything_seen_is_held_out_until_one_look_sees_it_all() {
+        let dirs = BTreeSet::new();
+        let mut state = PhotoFolderState::lost(1_700_000_000_000);
         assert!(state.has_held_out_photo_history());
-        state.follow_held_out(&look(&[("a", 1)]), false);
-        let mut state = PhotoFolderState::from_json_bytes(&state.to_json_bytes().unwrap());
+        assert_eq!(state.next_seq, 1_700_000_000_000);
+        state.follow_held_out(&look(&[("a.jpg", 1)]), None);
+        let mut state = read_state(&state.to_json_bytes().unwrap());
         assert!(state.inventory_owed);
-        state.follow_held_out(&look(&[("a", 1), ("b", 2)]), true);
+        state.follow_held_out(&look(&[("a.jpg", 1), ("b.jpg", 2)]), Some(&dirs));
         assert!(!state.inventory_owed);
-        state.follow_held_out(&look(&[("a", 1), ("b", 2), ("c", 3)]), true);
-        assert!(state.is_pre_opt_in_excluded("b") && !state.is_pre_opt_in_excluded("c"));
+        let all = look(&[("a.jpg", 1), ("b.jpg", 2), ("c.jpg", 3)]);
+        state.follow_held_out(&all, Some(&dirs));
+        assert_eq!(held(&state), ["a.jpg", "b.jpg"]);
         // One saved by an earlier version has no such field, and owes nothing.
         let settled = state.to_json_bytes().unwrap();
         assert!(!String::from_utf8_lossy(&settled).contains("inventory_owed"));
-        assert!(!PhotoFolderState::from_json_bytes(&settled).inventory_owed);
+        assert!(!read_state(&settled).inventory_owed);
     }
 
     #[test]
@@ -3003,13 +3155,20 @@ mod tests {
         );
 
         let mut st = PhotoFolderState::default();
-        st.opt_in_existing_folder([("old.jpg".to_owned(), Some((1, 100)))], true);
+        let old = PreOptInEntry {
+            rel_path: "old.jpg".to_owned(),
+            inode: Some((1, 100)),
+            lasting_id: Some((1, 100)),
+            missing: false,
+        };
+        st.opt_in_existing_folder([old], true);
 
         // Rename old.jpg -> old-renamed.jpg AND drop new.jpg BEFORE bootstrap 0-item scan finishes.
         let walked = vec![
             WalkedPhotoFile {
                 rel_path: "old-renamed.jpg".to_owned(),
                 inode: Some((1, 100)),
+                lasting_id: Some((1, 100)),
                 size_bytes: 500,
                 mtime_ms: 1_700_000_000_000,
                 resident: true,
@@ -3020,6 +3179,7 @@ mod tests {
             WalkedPhotoFile {
                 rel_path: "new.jpg".to_owned(),
                 inode: Some((1, 200)),
+                lasting_id: Some((1, 200)),
                 size_bytes: 600,
                 mtime_ms: 1_795_000_000_000,
                 resident: true,
@@ -3046,7 +3206,15 @@ mod tests {
                 request: r,
             })
             .collect();
-        st.apply_walk_and_probes(&walked, &walked, probes, true, &BTreeSet::new(), false);
+        st.apply_walk_and_probes(
+            &walked,
+            &walked,
+            probes,
+            true,
+            &BTreeSet::new(),
+            &BTreeSet::new(),
+            false,
+        );
 
         // Bootstrap full scan MUST emit 0 items so new.jpg travels via scan/changes after range=none!
         let (start, batches, finish) = st.build_full_scan(
@@ -3154,6 +3322,7 @@ mod tests {
             let walked_a = vec![WalkedPhotoFile {
                 rel_path: "shot.jpg".to_owned(),
                 inode: Some((1, 42)),
+                lasting_id: Some((1, 42)),
                 size_bytes: 1000,
                 mtime_ms: t1,
                 resident: true,
@@ -3181,6 +3350,7 @@ mod tests {
                 &walked_a,
                 probes_a,
                 true,
+                &BTreeSet::new(),
                 &BTreeSet::new(),
                 false,
             );
@@ -3255,6 +3425,7 @@ mod tests {
             let walked_b = vec![WalkedPhotoFile {
                 rel_path: "shot.jpg".to_owned(),
                 inode: Some((1, 42)),
+                lasting_id: Some((1, 42)),
                 size_bytes: 1000,
                 mtime_ms: t2,
                 resident: true,
@@ -3282,6 +3453,7 @@ mod tests {
                 &walked_b,
                 probes_b,
                 true,
+                &BTreeSet::new(),
                 &BTreeSet::new(),
                 false,
             );
@@ -3435,6 +3607,7 @@ mod tests {
             let walked = vec![WalkedPhotoFile {
                 rel_path: "shot.jpg".to_owned(),
                 inode: Some((1, 42)),
+                lasting_id: Some((1, 42)),
                 size_bytes: 1000,
                 mtime_ms,
                 resident: true,
@@ -3457,7 +3630,15 @@ mod tests {
                     request: r,
                 })
                 .collect();
-            st.apply_walk_and_probes(&walked, &walked, probes, true, &BTreeSet::new(), false);
+            st.apply_walk_and_probes(
+                &walked,
+                &walked,
+                probes,
+                true,
+                &BTreeSet::new(),
+                &BTreeSet::new(),
+                false,
+            );
             st.mark_full_scan_completed(make_status());
             let cid = st.items.keys().next().unwrap().clone();
             let cur_rev = build_revision(1000, mtime_ms, None);
@@ -3487,7 +3668,7 @@ mod tests {
                 .unwrap()
                 .remove("bound_revision");
             let bytes_json = serde_json::to_vec(&raw).unwrap();
-            let mut reloaded = PhotoFolderState::from_json_bytes(&bytes_json);
+            let mut reloaded = read_state(&bytes_json);
             reloaded.hydrate_collection(col.clone());
 
             // Must NEVER backfill bound_revision from synced_revision on load!
@@ -3564,8 +3745,7 @@ mod tests {
                 .as_object_mut()
                 .unwrap()
                 .insert("synced_revision".to_owned(), serde_json::Value::Null);
-            let mut sanitized =
-                PhotoFolderState::from_json_bytes(&serde_json::to_vec(&stale_raw).unwrap());
+            let mut sanitized = read_state(&serde_json::to_vec(&stale_raw).unwrap());
             sanitized.hydrate_collection(col.clone());
             assert_eq!(sanitized.pending_wanted[&cid].bound_revision, None);
             let reads_before = edge.counters.snapshot().full_reads;
@@ -3697,6 +3877,7 @@ mod tests {
             let photo = WalkedPhotoFile {
                 rel_path: "shot.jpg".to_owned(),
                 inode: Some((1, 42)),
+                lasting_id: Some((1, 42)),
                 size_bytes: 1000,
                 mtime_ms: t1,
                 resident: true,
@@ -3707,6 +3888,7 @@ mod tests {
             let xmp = WalkedPhotoFile {
                 rel_path: "shot.xmp".to_owned(),
                 inode: Some((1, 43)),
+                lasting_id: Some((1, 43)),
                 size_bytes: 200,
                 mtime_ms: t1,
                 resident: true,
@@ -3731,7 +3913,15 @@ mod tests {
                     request: r,
                 })
                 .collect();
-            st.apply_walk_and_probes(&all, &photos, probes, true, &BTreeSet::new(), false);
+            st.apply_walk_and_probes(
+                &all,
+                &photos,
+                probes,
+                true,
+                &BTreeSet::new(),
+                &BTreeSet::new(),
+                false,
+            );
             st.mark_full_scan_completed(PhotoCollectionStatus {
                 contract_version: 1,
                 collection: col.clone(),
@@ -3904,6 +4094,7 @@ mod tests {
             let photo = WalkedPhotoFile {
                 rel_path: "shot.jpg".to_owned(),
                 inode: Some((1, 42)),
+                lasting_id: Some((1, 42)),
                 size_bytes: 1000,
                 mtime_ms: t1,
                 resident: true,
@@ -3914,6 +4105,7 @@ mod tests {
             let xmp1 = WalkedPhotoFile {
                 rel_path: "shot.xmp".to_owned(),
                 inode: Some((1, 43)),
+                lasting_id: Some((1, 43)),
                 size_bytes: 200,
                 mtime_ms: t1,
                 resident: true,
@@ -3938,7 +4130,15 @@ mod tests {
                     request: r,
                 })
                 .collect();
-            st.apply_walk_and_probes(&all1, &photos, probes, true, &BTreeSet::new(), false);
+            st.apply_walk_and_probes(
+                &all1,
+                &photos,
+                probes,
+                true,
+                &BTreeSet::new(),
+                &BTreeSet::new(),
+                false,
+            );
             st.mark_full_scan_completed(make_status());
             let cid = st.items.keys().next().unwrap().clone();
             let lease_a = CollectionWantedItem {
@@ -3974,6 +4174,7 @@ mod tests {
             let xmp2 = WalkedPhotoFile {
                 rel_path: "shot.xmp".to_owned(),
                 inode: Some((1, 43)),
+                lasting_id: Some((1, 43)),
                 size_bytes: 240,
                 mtime_ms: t2,
                 resident: true,
@@ -4015,7 +4216,15 @@ mod tests {
                     request: r,
                 })
                 .collect();
-            st.apply_walk_and_probes(&all2, &photos, probes2, true, &BTreeSet::new(), false);
+            st.apply_walk_and_probes(
+                &all2,
+                &photos,
+                probes2,
+                true,
+                &BTreeSet::new(),
+                &BTreeSet::new(),
+                false,
+            );
             assert!(
                 !st.items[&cid].edited,
                 "prepare_first={prepare_first}: sidecar-only edit must keep edited=false"
@@ -4098,6 +4307,7 @@ mod tests {
             WalkedPhotoFile {
                 rel_path: "a.jpg".to_owned(),
                 inode: Some((1, 10)),
+                lasting_id: Some((1, 10)),
                 size_bytes: 1000,
                 mtime_ms: t1,
                 resident: true,
@@ -4108,6 +4318,7 @@ mod tests {
             WalkedPhotoFile {
                 rel_path: "sub/b.jpg".to_owned(),
                 inode: Some((1, 20)),
+                lasting_id: Some((1, 20)),
                 size_bytes: 1000,
                 mtime_ms: t1,
                 resident: true,
@@ -4131,7 +4342,15 @@ mod tests {
                 request: r,
             })
             .collect();
-        st.apply_walk_and_probes(&walked1, &walked1, probes, true, &BTreeSet::new(), false);
+        st.apply_walk_and_probes(
+            &walked1,
+            &walked1,
+            probes,
+            true,
+            &BTreeSet::new(),
+            &BTreeSet::new(),
+            false,
+        );
         st.mark_full_scan_completed(make_status());
 
         let cid_a = st
@@ -4200,6 +4419,7 @@ mod tests {
             WalkedPhotoFile {
                 rel_path: "a.jpg".to_owned(),
                 inode: Some((1, 10)),
+                lasting_id: Some((1, 10)),
                 size_bytes: 1000,
                 mtime_ms: t2,
                 resident: true,
@@ -4230,6 +4450,7 @@ mod tests {
             &walked_corrupt,
             probes_c,
             true,
+            &BTreeSet::new(),
             &BTreeSet::new(),
             false,
         );
@@ -4262,6 +4483,7 @@ mod tests {
         let walked_submount_down = vec![WalkedPhotoFile {
             rel_path: "c.jpg".to_owned(),
             inode: Some((1, 30)),
+            lasting_id: Some((1, 30)),
             size_bytes: 1000,
             mtime_ms: t1,
             resident: true,
@@ -4291,6 +4513,7 @@ mod tests {
             &walked_submount_down,
             probes_d,
             true,
+            &BTreeSet::new(),
             &downed,
             false,
         );
@@ -4394,7 +4617,7 @@ mod tests {
             "pending_range": null,
             "pending_widen_range": null
         });
-        let st_a = PhotoFolderState::from_json_bytes(&serde_json::to_vec(&case_a_json).unwrap());
+        let st_a = read_state(&serde_json::to_vec(&case_a_json).unwrap());
         assert!(st_a.pending_initial_range.is_none());
         assert!(!st_a.has_pending_configure());
         assert!(!st_a.needs_walk_before_full_scan);
@@ -4410,8 +4633,7 @@ mod tests {
             "pending_range": null,
             "pending_widen_range": "all"
         });
-        let mut st_b =
-            PhotoFolderState::from_json_bytes(&serde_json::to_vec(&case_b_json).unwrap());
+        let mut st_b = read_state(&serde_json::to_vec(&case_b_json).unwrap());
         assert_eq!(st_b.pending_initial_range, Some(RangeSpec::none()));
         assert!(st_b.needs_walk_before_full_scan);
         assert!(!st_b.interpretation_dirty);
@@ -4436,6 +4658,7 @@ mod tests {
         let walked = vec![WalkedPhotoFile {
             rel_path: "corrupt.jpg".to_owned(),
             inode: Some((1, 55)),
+            lasting_id: Some((1, 55)),
             size_bytes: 128,
             mtime_ms: 1_700_000_000_000,
             resident: true,
@@ -4450,6 +4673,7 @@ mod tests {
             &walked,
             Vec::new(),
             true,
+            &BTreeSet::new(),
             &BTreeSet::new(),
             false,
         );
@@ -4523,8 +4747,7 @@ mod tests {
             "config_dirty": true,
             "pending_range": "all"
         });
-        let st_inc =
-            PhotoFolderState::from_json_bytes(&serde_json::to_vec(&legacy_incomplete).unwrap());
+        let st_inc = read_state(&serde_json::to_vec(&legacy_incomplete).unwrap());
         assert!(!st_inc.activate_on_full_scan);
         assert!(!st_rej.activate_on_full_scan);
         let mut st_rst = PhotoFolderState {
@@ -4537,7 +4760,7 @@ mod tests {
         // Ambiguous legacy `activate_on_full_scan: true` from pre-hardening builds is
         // ignored on load, while the distinct `owner_reactivate_on_full_scan: true` key
         // deserializes as explicit owner reactivation intent.
-        let legacy_ambiguous = PhotoFolderState::from_json_bytes(
+        let legacy_ambiguous = read_state(
             br#"{"schema":1,"next_seq":7,"activate_on_full_scan":true,"needs_full_scan":true}"#,
         );
         assert_eq!(legacy_ambiguous.next_seq, 7);
@@ -4545,7 +4768,7 @@ mod tests {
             !legacy_ambiguous.activate_on_full_scan,
             "legacy ambiguous activate_on_full_scan key must be ignored on load"
         );
-        let explicit_reactivate = PhotoFolderState::from_json_bytes(
+        let explicit_reactivate = read_state(
             br#"{"schema":1,"next_seq":7,"owner_reactivate_on_full_scan":true,"needs_full_scan":true}"#,
         );
         assert_eq!(explicit_reactivate.next_seq, 7);
@@ -4586,8 +4809,7 @@ mod tests {
         // Pre-send atomic spend clears initial_seed_pending and sets needs_initial_seed_reconcile.
         st_default_false.initial_seed_pending = false;
         st_default_false.needs_initial_seed_reconcile = true;
-        let mut st_reconcile_never =
-            PhotoFolderState::from_json_bytes(&st_default_false.to_json_bytes().unwrap());
+        let mut st_reconcile_never = read_state(&st_default_false.to_json_bytes().unwrap());
         assert!(!st_reconcile_never.initial_seed_pending);
         assert!(st_reconcile_never.needs_initial_seed_reconcile);
         // Subcase A: first scan/start NEVER arrived -> status reports ReadyToSetUp / never_set_up
@@ -4618,8 +4840,7 @@ mod tests {
         // Subcase B: first scan/start DID arrive (e.g. non-default keep_originals=true + facet),
         // reply dropped, and H edited keep_originals=false on 15.9 -> status reports existing
         // collection -> hydrate_status keeps initial_seed_pending=false so retry omits all seeds!
-        let mut st_reconcile_existing =
-            PhotoFolderState::from_json_bytes(&st_default_false.to_json_bytes().unwrap());
+        let mut st_reconcile_existing = read_state(&st_default_false.to_json_bytes().unwrap());
         let existing_status = PhotoCollectionStatus {
             contract_version: 1,
             collection: col.clone(),
@@ -4679,8 +4900,7 @@ mod tests {
         assert_eq!(init_start.keep_originals, Some(true));
         assert_eq!(init_start.facet.as_deref(), Some("work"));
         st_initial.mark_scan_started(col.clone());
-        let st_initial_reloaded =
-            PhotoFolderState::from_json_bytes(&st_initial.to_json_bytes().unwrap());
+        let st_initial_reloaded = read_state(&st_initial.to_json_bytes().unwrap());
         assert!(!st_initial_reloaded.initial_seed_pending);
         assert!(!st_initial_reloaded.needs_initial_seed_reconcile);
         let (init_retry, _, _) = st_initial_reloaded.build_full_scan(
@@ -4858,6 +5078,7 @@ mod tests {
         let mk_file = |rel_path: &str, ino: u64, mtime_ms: i64| WalkedPhotoFile {
             rel_path: rel_path.to_owned(),
             inode: Some((1, ino)),
+            lasting_id: Some((1, ino)),
             size_bytes: 1024,
             mtime_ms,
             resident: true,
@@ -4885,6 +5106,8 @@ mod tests {
         st.pre_opt_in_excluded.push(PreOptInEntry {
             rel_path: "old_excl.jpg".to_owned(),
             inode: Some((1, 99)),
+            lasting_id: None,
+            missing: false,
         });
 
         let a = mk_file("a.jpg", 1, 1_000);
@@ -4903,7 +5126,15 @@ mod tests {
                 PhotoEdgeMetadataResult::Extracted(Box::new(sample_meta("2026-07-01T10:05:00Z"))),
             ),
         ];
-        assert!(st.apply_walk_and_probes(&walk1, &walk1, probes1, true, &BTreeSet::new(), false));
+        assert!(st.apply_walk_and_probes(
+            &walk1,
+            &walk1,
+            probes1,
+            true,
+            &BTreeSet::new(),
+            &BTreeSet::new(),
+            false
+        ));
         let cid_a = st
             .items
             .values()
@@ -4931,7 +5162,15 @@ mod tests {
             "renamed tracked items with matching revisions and renamed excluded item need 0 probes: {reqs2:?}"
         );
         assert!(st.is_pre_opt_in_excluded("renamed_excl.jpg"));
-        assert!(st.apply_walk_and_probes(&walk2, &walk2, vec![], true, &BTreeSet::new(), false));
+        assert!(st.apply_walk_and_probes(
+            &walk2,
+            &walk2,
+            vec![],
+            true,
+            &BTreeSet::new(),
+            &BTreeSet::new(),
+            false
+        ));
         assert_eq!(st.items.len(), 2);
         assert_eq!(st.items[&cid_a].rel_path, "c.jpg");
         assert_eq!(st.items[&cid_a].inode, Some((1, 1)));
@@ -4956,7 +5195,15 @@ mod tests {
                 PhotoEdgeMetadataResult::Extracted(Box::new(sample_meta("2026-07-02T10:00:00Z"))),
             ),
         ];
-        assert!(st.apply_walk_and_probes(&walk3, &walk3, probes3, true, &BTreeSet::new(), false));
+        assert!(st.apply_walk_and_probes(
+            &walk3,
+            &walk3,
+            probes3,
+            true,
+            &BTreeSet::new(),
+            &BTreeSet::new(),
+            false
+        ));
         assert!(!st.items.contains_key(&cid_a));
         assert!(st.items.contains_key(&cid_b));
         let cid_d = st
