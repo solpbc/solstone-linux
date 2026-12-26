@@ -16,6 +16,10 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 - when you turn on audio, it now starts right away instead of up to five seconds later, and the audio tile says "checking…" until it's ready. before, the tile said "unavailable" at first, as if something was wrong with your sound.
 - if you turned on audio during a pause that kept desktop activity on, the audio after you resumed could start with a few seconds of silence, which put it out of step with your screen. now it starts in step.
+- in a narrow window, buttons on the help and import pages now move to a new line instead of pushing the page past the edge.
+- counts and file sizes now use your language's separators, such as 86,9 MB in German.
+- the columns in `solstone-linux doctor` now line up in Spanish, Italian and Brazilian Portuguese.
+- when your journal can't take a file you import, the reason now shows in your language. before, it showed in English.
 
 ## [2.0.81] - 2026-12-25
 
