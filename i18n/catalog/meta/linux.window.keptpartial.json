@@ -1,0 +1,22 @@
+{
+  "description": "Incomplete local storage measurement.",
+  "context": "Beside kept on this computer. The size includes its unit and covers only the files counted.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "size",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 40,
+  "source_revision": "9753a378376bb4677e8b814ab26cca707238f2f7cbd0be82519073bb3592decc",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

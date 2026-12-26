@@ -585,8 +585,7 @@ struct View {
     config_path: Option<String>,
     connection: Option<String>,
     last_reached: Option<String>,
-    kept_bytes: u64,
-    kept: String,
+    kept: KeptSize,
     activity_source: bool,
     activity_titles: bool,
     activity_urls: bool,
@@ -669,8 +668,7 @@ struct ServiceSnap {
     imports: Option<solstone_linux::import::ImportDocument>,
     import_discovery: Option<shell_model::discovery_model::ImportDiscoveryState>,
     takeout_photos_raw: Option<String>,
-    kept_bytes: u64,
-    kept: String,
+    kept: KeptSize,
     /// The running app's own pause: `Some(bounded)` while it is paused.
     pause_bounded: Option<bool>,
     mark: Option<MarkRenderDocument>,
@@ -719,11 +717,16 @@ impl ServiceSnap {
             imports: None,
             import_discovery: None,
             takeout_photos_raw: None,
-            kept_bytes: 0,
-            kept: text!("linux.window.nothingyet").to_owned(),
+            kept: KeptSize::default(),
             pause_bounded: None,
             mark: None,
             journal_notice_alerts: None,
+        }
+    }
+
+    fn confirm_alerts(&mut self, owner: &str, confirmed: bool) {
+        if self.bus_owner.as_deref() == Some(owner) && self.journal_notice_alerts.is_some() {
+            self.journal_notice_alerts = Some(confirmed);
         }
     }
 
@@ -2961,17 +2964,8 @@ fn make_pane() -> BuiltPane {
     let journal_head = section_label(text!("linux.window.yourjournal"));
     journal_head.add_css_class("sol-rule");
     status.append(&journal_head);
-    let kept_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    kept_row.add_css_class("sol-row");
-    let kept_name = gtk::Label::new(Some(text!("linux.window.keptonthiscomputer")));
-    kept_name.add_css_class("sol-ink");
-    kept_name.set_halign(gtk::Align::Start);
-    kept_name.set_hexpand(true);
-    let kept = gtk::Label::new(Some(text!("linux.window.nothingyet")));
-    kept.add_css_class("sol-faint");
-    kept.set_halign(gtk::Align::End);
-    kept_row.append(&kept_name);
-    kept_row.append(&kept);
+    let (kept_row, kept) = fact_row(text!("linux.window.keptonthiscomputer"));
+    kept_row.set_visible(false);
     status.append(&kept_row);
     let (connection_row, connection) = fact_row(text!("linux.window.connection"));
     connection_row.set_visible(false);
@@ -4318,23 +4312,24 @@ fn wire_computer(state: &Rc<DeckState>) {
                 {
                     return glib::Propagation::Proceed;
                 }
-                let saved = state_cb
-                    .view
-                    .borrow()
-                    .journal_notice_alerts
-                    .unwrap_or(false);
+                let Some(saved) = state_cb.view.borrow().journal_notice_alerts else {
+                    return glib::Propagation::Stop;
+                };
+                let Some(owner) = current_snap().bus_owner else {
+                    return glib::Propagation::Stop;
+                };
                 state_cb.ui.notices.saving.set(true);
                 state_cb.ui.notices.save_note.set_visible(false);
                 switch.set_sensitive(false);
                 let state = Rc::clone(&state_cb);
                 glib::MainContext::default().spawn_local(async move {
-                    let result = write_notice_alerts(on).await;
+                    let result = write_notice_alerts(owner.clone(), on).await;
                     let wrote = result == Some(on);
                     let shown = solstone_linux::notices::alert_switch_after_write(saved, on, wrote);
                     if let Some(confirmed) = result {
                         SERVICE.with(|slot| {
                             if let Some(snap) = slot.borrow().as_ref() {
-                                snap.borrow_mut().journal_notice_alerts = Some(confirmed);
+                                snap.borrow_mut().confirm_alerts(&owner, confirmed);
                             }
                         });
                     }
@@ -4356,9 +4351,8 @@ fn wire_computer(state: &Rc<DeckState>) {
     }
 }
 
-async fn write_notice_alerts(on: bool) -> Option<bool> {
+async fn write_notice_alerts(owner: String, on: bool) -> Option<bool> {
     let reply = crate::dbus_session::run_with_client(|client| async move {
-        let owner = client.get_owner().await?;
         client
             .expect_owner(owner)
             .write_setting("journal_notice_alerts", &on.to_string())
@@ -4366,11 +4360,20 @@ async fn write_notice_alerts(on: bool) -> Option<bool> {
     })
     .await
     .ok()?;
-    if !setting_taken(&reply) {
+    confirmed_notice_save(&reply)
+}
+
+fn confirmed_notice_save(reply: &str) -> Option<bool> {
+    if !setting_taken(reply) {
         return None;
     }
-    let model = solstone_linux::window_control::decode_control_str(&reply).ok()?;
-    Some(model.settings.journal_notice_alerts)
+    explicit_notice_setting(reply)
+}
+
+// Older replies omit this setting. The shared decoder supplies false for them.
+fn explicit_notice_setting(reply: &str) -> Option<bool> {
+    let raw: serde_json::Value = serde_json::from_str(reply).ok()?;
+    raw["settings"]["journal_notice_alerts"].as_bool()
 }
 
 fn saved_value(view: &View, field: &str) -> bool {
@@ -4464,6 +4467,7 @@ async fn notification_service_responded() -> bool {
 struct NoticeCardUi {
     connection_note: gtk::Label,
     alerts_switch: gtk::Switch,
+    unknown: gtk::Label,
     alerts_off: gtk::Label,
     alerts_on: gtk::Label,
     portal: gtk::Label,
@@ -4479,10 +4483,7 @@ struct NoticeCardUi {
 /// through the running app so it honors resolved config paths and wakes live
 /// alert delivery immediately.
 fn notice_card() -> (gtk::Box, NoticeCardUi) {
-    use solstone_linux::notices::{
-        NOTICE_ALERTS_ROW, NOTICE_HISTORY_ROW, NOTICE_HISTORY_STATUS, notice_card_lines,
-        notice_desk,
-    };
+    use solstone_linux::notices::{NOTICE_ALERTS_ROW, NOTICE_HISTORY_ROW, NOTICE_HISTORY_STATUS};
     let card = gtk::Box::new(gtk::Orientation::Vertical, 8);
     card.add_css_class("sol-remote-card");
     card.set_widget_name("notice-card");
@@ -4513,14 +4514,13 @@ fn notice_card() -> (gtk::Box, NoticeCardUi) {
     let display = desktop_display_present();
     let service = Rc::new(Cell::new((!display).then_some(false)));
     let saving = Rc::new(Cell::new(false));
-    let lines = notice_card_lines(false, notice_desk(display, service.get().unwrap_or(true)));
-    alerts_switch.set_active(false);
+    let unknown = note_label(Some(text!("linux.copy.unavailable")));
+    toggle_row.append(&unknown);
     alerts_switch.set_sensitive(false);
-    alerts_off.set_visible(lines.show_off);
-    alerts_on.set_visible(lines.show_on);
-    portal.set_visible(lines.show_portal);
-    unavailable.set_visible(lines.show_unavailable);
-    headless.set_visible(lines.show_headless);
+    alerts_switch.set_visible(false);
+    for line in [&alerts_off, &alerts_on, &portal, &unavailable, &headless] {
+        line.set_visible(false);
+    }
     card.append(&section);
     card.append(&history_title);
     card.append(&history_body);
@@ -4528,6 +4528,7 @@ fn notice_card() -> (gtk::Box, NoticeCardUi) {
     card.append(&history_status);
     card.append(&toggle_row);
     let connection_note = note_label(Some(text!("linux.welcome.alert")));
+    connection_note.set_visible(false);
     card.append(&connection_note);
     card.append(&alerts_off);
     card.append(&alerts_on);
@@ -4580,6 +4581,7 @@ fn notice_card() -> (gtk::Box, NoticeCardUi) {
         NoticeCardUi {
             connection_note,
             alerts_switch,
+            unknown,
             alerts_off,
             alerts_on,
             portal,
@@ -5537,7 +5539,7 @@ fn has_waiting_or_intake(view: &View, snap: &ServiceSnap) -> bool {
             .imports
             .as_ref()
             .is_some_and(|d| d.waiting > 0 || d.sending)
-        || view.kept_bytes > 0
+        || view.kept.bytes > 0
         || intake_has_any_rows(&view.intake)
 }
 
@@ -5735,7 +5737,6 @@ fn apply_view(state: &DeckState, view: &View) {
         }
     }
     ui.sources_head.set_visible(any_fact_visible);
-    ui.kept.set_text(&view.kept);
     // A switch waiting on its save keeps the owner's flip until the app answers.
     ui.computer_painting.set(true);
     if ui.cursor.is_sensitive() {
@@ -5745,27 +5746,41 @@ fn apply_view(state: &DeckState, view: &View) {
         paint_switch(&ui.start_paused, view.start_paused);
     }
     {
-        let service_state = ui.notices.service.get();
-        let desk =
-            solstone_linux::notices::notice_desk(ui.notices.display, service_state.unwrap_or(true));
-        let active = view.journal_notice_alerts.unwrap_or(false);
-        let lines = solstone_linux::notices::notice_card_lines(active, desk);
-        let sensitive = lines.switch_sensitive
-            && service_state == Some(true)
-            && !ui.notices.saving.get()
-            && view.journal_notice_alerts.is_some();
-        ui.notices
+        let notices = &ui.notices;
+        let choice = view.journal_notice_alerts;
+        let service = notices.service.get();
+        let lines = choice.zip(service).map(|(active, present)| {
+            let desk = solstone_linux::notices::notice_desk(notices.display, present);
+            solstone_linux::notices::notice_card_lines(active, desk)
+        });
+        notices
             .connection_note
             .set_visible(view.service == ServiceReading::Answering && snap.durable == "unpaired");
-        ui.notices.alerts_switch.set_sensitive(sensitive);
-        if !ui.notices.saving.get() {
-            paint_switch(&ui.notices.alerts_switch, active);
+        notices.alerts_switch.set_sensitive(
+            !notices.saving.get() && lines.is_some_and(|line| line.switch_sensitive),
+        );
+        if !notices.saving.get()
+            && let Some(active) = choice
+        {
+            paint_switch(&notices.alerts_switch, active);
         }
-        ui.notices.alerts_off.set_visible(lines.show_off);
-        ui.notices.alerts_on.set_visible(lines.show_on);
-        ui.notices.portal.set_visible(lines.show_portal);
-        ui.notices.unavailable.set_visible(lines.show_unavailable);
-        ui.notices.headless.set_visible(lines.show_headless);
+        notices.alerts_switch.set_visible(choice.is_some());
+        notices.unknown.set_visible(choice.is_none());
+        notices
+            .alerts_off
+            .set_visible(lines.is_some_and(|line| line.show_off));
+        notices
+            .alerts_on
+            .set_visible(lines.is_some_and(|line| line.show_on));
+        notices
+            .portal
+            .set_visible(lines.is_some_and(|line| line.show_portal));
+        notices
+            .unavailable
+            .set_visible(lines.is_some_and(|line| line.show_unavailable));
+        notices
+            .headless
+            .set_visible(lines.is_some_and(|line| line.show_headless));
     }
     ui.computer_painting.set(false);
     ui.segment.set_text(&format!(
@@ -6941,7 +6956,6 @@ fn read_view(
         config_path: snap.config_path.clone(),
         connection,
         last_reached,
-        kept_bytes: snap.kept_bytes,
         kept: snap.kept,
         activity_source: config.activity_source,
         activity_titles: config.activity_titles,
@@ -9481,7 +9495,10 @@ fn place_fact_value(row: &gtk::Box, value: &gtk::Label, text: &str) {
 
 fn paint_journal_facts(ui: &Ui, view: &View) {
     if !view.paired {
-        let show_kept = view.service == ServiceReading::Answering && view.kept_bytes > 0;
+        let show_kept = view.service == ServiceReading::Answering && view.kept.visible();
+        if show_kept {
+            place_fact_value(&ui.kept_row, &ui.kept, &view.kept.label());
+        }
         ui.kept_row.set_visible(show_kept);
         ui.connection_row.set_visible(false);
         ui.reached_row.set_visible(false);
@@ -9798,7 +9815,7 @@ fn paint_technical_details(state: &DeckState, view: &View) {
             || !next_key.items.is_empty()
             || next_key.error.is_some();
         let show_tech =
-            has_tech && (view.paired || view.kept_bytes > 0 || !next_key.items.is_empty());
+            has_tech && (view.paired || view.kept.bytes > 0 || !next_key.items.is_empty());
         state.ui.technical_expander.set_visible(show_tech);
         if rt.technical_render_key.as_ref() == Some(&next_key) {
             return;
@@ -10095,13 +10112,13 @@ async fn resolve_kept_for_snap(next: &mut ServiceSnap, prev: &ServiceSnap) {
         last_measured,
         now,
     ) {
-        let (bytes, label) = kept_label().await;
-        next.kept_bytes = bytes;
-        next.kept = label;
+        next.kept = gio::spawn_blocking(measure_kept).await.unwrap_or(KeptSize {
+            bytes: 0,
+            partial: true,
+        });
         KEPT_LAST_MEASURED.with(|cell| cell.set(Some(Instant::now())));
     } else {
-        next.kept_bytes = prev.kept_bytes;
-        next.kept.clone_from(&prev.kept);
+        next.kept = prev.kept;
     }
 }
 
@@ -10942,11 +10959,14 @@ fn apply_document(
             .and_then(|document| document.has_chosen_vault),
         screenshots: screenshots_text.and_then(solstone_linux::screenshots::decode_document),
         folders: folders_text.and_then(solstone_linux::folders::decode_document),
-        kept_bytes: 0,
-        kept: text!("linux.window.nothingyet").to_owned(),
+        kept: KeptSize::default(),
         pause_bounded: doc.pause_bounded,
         mark: doc.confirmed_mark,
-        journal_notice_alerts: Some(doc.settings.journal_notice_alerts),
+        journal_notice_alerts: if doc.v == 1 && doc.saved_available {
+            explicit_notice_setting(text)
+        } else {
+            None
+        },
     })
 }
 
@@ -11066,37 +11086,66 @@ async fn watcher_present() -> Option<bool> {
     reply.child_value(0).get::<bool>()
 }
 
-async fn kept_label() -> (u64, String) {
-    gio::spawn_blocking(measure_kept)
-        .await
-        .unwrap_or_else(|_| (0, text!("linux.window.nothingyet").to_owned()))
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct KeptSize {
+    bytes: u64,
+    partial: bool,
 }
 
-fn measure_kept() -> (u64, String) {
+impl KeptSize {
+    fn visible(self) -> bool {
+        self.bytes > 0 || self.partial
+    }
+
+    fn label(self) -> String {
+        if self.partial {
+            if self.bytes == 0 {
+                return text!("linux.copy.unavailable").to_owned();
+            }
+            return message!("linux.window.keptpartial", "size" => format_kept(self.bytes));
+        }
+        format_kept(self.bytes)
+    }
+}
+
+fn measure_kept() -> KeptSize {
     let config = config::load_config(config::ConfigPaths::default()).config;
     measure_kept_for_config(&config)
 }
 
 /// Count ONLY owner captures under `config.captures_dir()` — never internal state files
 /// in `config.state_dir()`.
-fn measure_kept_for_config(config: &config::Config) -> (u64, String) {
+fn measure_kept_for_config(config: &config::Config) -> KeptSize {
     measure_kept_in(&config.captures_dir())
 }
 
-fn measure_kept_in(captures_dir: &std::path::Path) -> (u64, String) {
-    let mut bytes = 0u64;
-    let mut seen = 0u32;
+fn measure_kept_in(captures_dir: &std::path::Path) -> KeptSize {
+    let mut size = KeptSize::default();
+    let mut seen = 0;
     let mut stack = vec![captures_dir.to_path_buf()];
     while let Some(dir) = stack.pop() {
-        let Ok(entries) = std::fs::read_dir(&dir) else {
-            continue;
-        };
-        for entry in entries.flatten() {
-            seen = seen.saturating_add(1);
-            if seen > KEPT_WALK_CAP {
-                return (bytes, format_kept(bytes));
+        let entries = match std::fs::read_dir(&dir) {
+            Ok(entries) => entries,
+            Err(e) if dir == captures_dir && e.kind() == std::io::ErrorKind::NotFound => {
+                return size;
             }
+            Err(_) => {
+                size.partial = true;
+                continue;
+            }
+        };
+        for entry in entries {
+            if seen == KEPT_WALK_CAP {
+                size.partial = true;
+                return size;
+            }
+            seen += 1;
+            let Ok(entry) = entry else {
+                size.partial = true;
+                continue;
+            };
             let Ok(kind) = entry.file_type() else {
+                size.partial = true;
                 continue;
             };
             if kind.is_symlink() {
@@ -11104,16 +11153,15 @@ fn measure_kept_in(captures_dir: &std::path::Path) -> (u64, String) {
             }
             if kind.is_dir() {
                 stack.push(entry.path());
-                continue;
-            }
-            if kind.is_file()
-                && let Ok(meta) = entry.metadata()
-            {
-                bytes = bytes.saturating_add(meta.len());
+            } else if kind.is_file() {
+                match entry.metadata() {
+                    Ok(meta) => size.bytes = size.bytes.saturating_add(meta.len()),
+                    Err(_) => size.partial = true,
+                }
             }
         }
     }
-    (bytes, format_kept(bytes))
+    size
 }
 
 fn format_kept(bytes: u64) -> String {
@@ -11889,8 +11937,7 @@ mod tests {
             config_path: None,
             connection: None,
             last_reached: None,
-            kept_bytes: 0,
-            kept: String::new(),
+            kept: KeptSize::default(),
             activity_source: true,
             activity_titles: true,
             activity_urls: true,
@@ -12666,6 +12713,145 @@ mod tests {
     }
 
     #[test]
+    fn only_an_explicit_saved_alert_choice_confirms_a_read_or_write() {
+        let mut raw = serde_json::json!({
+            "v": 1, "durable": "unpaired", "owner": "live", "health": "connected",
+            "capture": "idle", "saved_available": true,
+            "settings": {"draw_cursor": true, "start_paused": false, "segment_interval": 300}
+        });
+        let check = |raw: &serde_json::Value, expected| {
+            let reply = raw.to_string();
+            let snap = apply_document(&reply, None, None, None).unwrap();
+            assert_eq!(snap.reading, ServiceReading::Answering);
+            assert_eq!(snap.journal_notice_alerts, expected);
+            assert_eq!(confirmed_notice_save(&reply), expected);
+        };
+        // An older service has no alert field, even when the other settings are available.
+        check(&raw, None);
+        for enabled in [true, false] {
+            raw["settings"]["journal_notice_alerts"] = enabled.into();
+            check(&raw, Some(enabled));
+            raw["saved_available"] = false.into();
+            check(&raw, None);
+            raw["saved_available"] = true.into();
+        }
+        raw["v"] = 2.into();
+        check(&raw, None);
+        raw["v"] = 1.into();
+        raw["fault"] = "invalid-setting".into();
+        assert_eq!(confirmed_notice_save(&raw.to_string()), None);
+        assert_eq!(confirmed_notice_save("{}"), None);
+    }
+
+    #[test]
+    fn late_alert_saves_cannot_replace_another_or_withdrawn_reading() {
+        let mut snap = ServiceSnap::unread();
+        snap.reading = ServiceReading::Answering;
+        snap.bus_owner = Some(":1.2".into());
+        snap.journal_notice_alerts = Some(true);
+        snap.confirm_alerts(":1.1", false);
+        assert_eq!(snap.journal_notice_alerts, Some(true));
+        snap.confirm_alerts(":1.2", false);
+        assert_eq!(snap.journal_notice_alerts, Some(false));
+        snap.journal_notice_alerts = None;
+        snap.confirm_alerts(":1.2", true);
+        assert_eq!(snap.journal_notice_alerts, None);
+        snap.withdraw(None);
+        snap.confirm_alerts(":1.2", true);
+        assert_eq!(snap.journal_notice_alerts, None);
+    }
+
+    #[test]
+    fn throttled_kept_measurements_retain_partial_sizes_even_with_no_bytes() {
+        let mut prev = ServiceSnap::unread();
+        prev.reading = ServiceReading::Answering;
+        prev.durable = "unpaired".into();
+        for bytes in [0, 1, 4096] {
+            prev.kept = KeptSize {
+                bytes,
+                partial: true,
+            };
+            let mut next = prev.clone();
+            next.kept = KeptSize::default();
+            KEPT_LAST_MEASURED.with(|cell| cell.set(Some(Instant::now())));
+            run(resolve_kept_for_snap(&mut next, &prev));
+            KEPT_LAST_MEASURED.with(|cell| cell.set(None));
+            assert_eq!(next.kept, prev.kept);
+            assert!(next.kept.visible());
+            assert_ne!(next.kept.label(), format_kept(bytes));
+        }
+        assert!(!KeptSize::default().visible());
+    }
+
+    #[test]
+    #[ignore = "needs an unprivileged filesystem and 10,001 directory entries"]
+    fn kept_walk_distinguishes_missing_denied_and_capped_directories() {
+        use std::fs;
+        use std::os::unix::fs::{PermissionsExt, symlink};
+        let base = std::env::temp_dir().join(format!("kept-walk-{}", std::process::id()));
+        fs::create_dir(&base).unwrap();
+        let root = base.join("captures");
+        assert_eq!(measure_kept_in(&root), KeptSize::default());
+        fs::create_dir(&root).unwrap();
+        let locked = root.join("locked");
+        fs::create_dir(&locked).unwrap();
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).unwrap();
+        assert_eq!(
+            fs::read_dir(&locked).unwrap_err().kind(),
+            std::io::ErrorKind::PermissionDenied
+        );
+        assert_eq!(
+            measure_kept_in(&locked),
+            KeptSize {
+                bytes: 0,
+                partial: true
+            }
+        );
+        assert_eq!(
+            measure_kept_in(&root),
+            KeptSize {
+                bytes: 0,
+                partial: true
+            }
+        );
+        let byte = root.join("byte");
+        fs::write(&byte, b"x").unwrap();
+        assert_eq!(
+            measure_kept_in(&root),
+            KeptSize {
+                bytes: 1,
+                partial: true
+            }
+        );
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o700)).unwrap();
+        symlink(&byte, root.join("link")).unwrap();
+        symlink(&root, root.join("loop")).unwrap();
+        assert_eq!(
+            measure_kept_in(&root),
+            KeptSize {
+                bytes: 1,
+                partial: false
+            }
+        );
+        for i in 4..KEPT_WALK_CAP {
+            fs::hard_link(&byte, root.join(i.to_string())).unwrap();
+        }
+        let bytes = u64::from(KEPT_WALK_CAP) - 3;
+        assert_eq!(
+            measure_kept_in(&root),
+            KeptSize {
+                bytes,
+                partial: false
+            }
+        );
+        fs::hard_link(&byte, root.join("extra")).unwrap();
+        let capped = measure_kept_in(&root);
+        assert!(capped.partial);
+        assert!((bytes..=bytes + 1).contains(&capped.bytes));
+        fs::remove_dir_all(&base).unwrap();
+    }
+
+    #[test]
     fn measure_kept_counts_only_captures_dir_not_state_dir() {
         let base = std::env::temp_dir().join(format!(
             "solstone-kept-only-captures-{}",
@@ -12685,15 +12871,16 @@ mod tests {
             vec![b'x'; 2048],
         )
         .unwrap();
-        let (bytes, label) = measure_kept_for_config(&config);
-        assert_eq!(bytes, 0);
-        assert_eq!(label, text!("linux.window.nothingyet"));
+        assert_eq!(measure_kept_for_config(&config), KeptSize::default());
 
-        // Actual capture file inside captures_dir IS counted.
         std::fs::write(config.captures_dir().join("seg.bin"), vec![b'a'; 4096]).unwrap();
-        let (bytes2, label2) = measure_kept_for_config(&config);
-        assert_eq!(bytes2, 4096);
-        assert_ne!(label2, text!("linux.window.nothingyet"));
+        assert_eq!(
+            measure_kept_for_config(&config),
+            KeptSize {
+                bytes: 4096,
+                partial: false
+            }
+        );
         let _ = std::fs::remove_dir_all(&base);
     }
 
@@ -12816,8 +13003,7 @@ mod tests {
             config_path: None,
             connection: None,
             last_reached: None,
-            kept_bytes: 0,
-            kept: String::new(),
+            kept: KeptSize::default(),
             activity_source: true,
             activity_titles: true,
             activity_urls: true,

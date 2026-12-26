@@ -12,6 +12,8 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ### Fixed
 
+- when the solstone app was stopped, notifications could look off even if you had turned them on. the setting now reads "unavailable" until the app can check it.
+- before you pair your journal, "kept on this computer" could show a partial size as the total. it now marks a partial size or says "unavailable" if it couldn't count anything.
 - on some fedora computers, tiles and glow wouldn't open. now they do.
 - if the app couldn't reach your journal right away when you chose "import once" for Claude Code or Codex, the last reply in a session could be missing.
 - when you turn screen, audio or terminal off while the solstone app is starting, the app no longer repeats an earlier request to turn it on.

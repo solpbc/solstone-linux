@@ -1514,6 +1514,7 @@ pub enum MessageId {
     m6c696e75782e77696e646f772e686f6d652e766362313736343837,
     m6c696e75782e77696e646f772e696d706f7274,
     m6c696e75782e77696e646f772e6b6570746f6e74686973636f6d7075746572,
+    m6c696e75782e77696e646f772e6b6570747061727469616c,
     m6c696e75782e77696e646f772e6b696c6f6279746573,
     m6c696e75782e77696e646f772e6c61737472656163686564,
     m6c696e75782e77696e646f772e6c61737474616b656e696e,
@@ -3269,6 +3270,7 @@ pub fn render_dotted_with_options(locale: &str, dotted_id: &str, args: &[(&str, 
         ("linux.window.home.vcb176487", MessageId::m6c696e75782e77696e646f772e686f6d652e766362313736343837),
         ("linux.window.import", MessageId::m6c696e75782e77696e646f772e696d706f7274),
         ("linux.window.keptonthiscomputer", MessageId::m6c696e75782e77696e646f772e6b6570746f6e74686973636f6d7075746572),
+        ("linux.window.keptpartial", MessageId::m6c696e75782e77696e646f772e6b6570747061727469616c),
         ("linux.window.kilobytes", MessageId::m6c696e75782e77696e646f772e6b696c6f6279746573),
         ("linux.window.lastreached", MessageId::m6c696e75782e77696e646f772e6c61737472656163686564),
         ("linux.window.lasttakenin", MessageId::m6c696e75782e77696e646f772e6c61737474616b656e696e),
@@ -5152,6 +5154,7 @@ static MESSAGES: &[(&str, Prepare)] = &[
     ("m6c696e75782e77696e646f772e686f6d652e766362313736343837", no_arguments),
     ("m6c696e75782e77696e646f772e696d706f7274", no_arguments),
     ("m6c696e75782e77696e646f772e6b6570746f6e74686973636f6d7075746572", no_arguments),
+    ("m6c696e75782e77696e646f772e6b6570747061727469616c", prepare_m6c696e75782e77696e646f772e6b6570747061727469616c),
     ("m6c696e75782e77696e646f772e6b696c6f6279746573", prepare_m6c696e75782e77696e646f772e6b696c6f6279746573),
     ("m6c696e75782e77696e646f772e6c61737472656163686564", no_arguments),
     ("m6c696e75782e77696e646f772e6c61737474616b656e696e", no_arguments),
@@ -13023,6 +13026,24 @@ fn prepare_m6c696e75782e77696e646f772e666f726567726f756e647469746c6575726c69646c
         _ => return Err(RenderError::InvalidArgumentType("idle".to_string())),
     };
     f_args.set("idle", FluentValue::from(v4.clone()));
+    Ok((_resource_key, f_args))
+}
+
+fn prepare_m6c696e75782e77696e646f772e6b6570747061727469616c(_resource_key: &'static str, args: &[(&str, Value)], _cardinal_rule: Option<&str>) -> Prepared {
+    const DECLARED: &[&str] = &["size"];
+    for (name, _) in args {
+        if !DECLARED.contains(name) {
+            return Err(RenderError::UnknownArgument((*name).to_string()));
+        }
+    }
+    #[allow(unused_mut)]
+    let mut f_args = FluentArgs::new();
+    let val_v0 = args.iter().find(|(n, _)| *n == "size").ok_or_else(|| RenderError::MissingArgument("size".to_string()))?.1.clone();
+    let v0 = match val_v0 {
+        Value::String(s) => s.to_string(),
+        _ => return Err(RenderError::InvalidArgumentType("size".to_string())),
+    };
+    f_args.set("size", FluentValue::from(v0.clone()));
     Ok((_resource_key, f_args))
 }
 

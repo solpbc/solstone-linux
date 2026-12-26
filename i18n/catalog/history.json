@@ -24907,6 +24907,26 @@
       "selector": null
     },
     {
+      "id": "linux.window.keptpartial",
+      "resource": "m6c696e75782e77696e646f772e6b6570747061727469616c",
+      "namespace": "linux.window",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "size",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.window.kilobytes",
       "resource": "m6c696e75782e77696e646f772e6b696c6f6279746573",
       "namespace": "linux.window",
