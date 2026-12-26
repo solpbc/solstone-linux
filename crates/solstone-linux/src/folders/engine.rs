@@ -3430,10 +3430,12 @@ impl Engine {
                         true
                     }
                 });
+                // The journal may still hold its text as a note after it became a document.
+                let is_note = old.kind == FileKind::Note || old.last_note_text.is_some();
                 // Another file has the name now. A note's removal still goes first, unless
                 // the new one was already sent ahead of it, as earlier versions could.
                 let folder = &self.ledger.folders[idx];
-                let has_other = if old.kind == FileKind::Note {
+                let has_other = if is_note {
                     folder
                         .files
                         .get(&known_as)
@@ -3448,11 +3450,7 @@ impl Engine {
                     // Already received by the journal: emit one `removed` activity line
                     // for the name it knows. A note's goes at the time it left that name,
                     // before anything new there.
-                    let ev_ms = if old.kind == FileKind::Note {
-                        left_ms
-                    } else {
-                        now_ms
-                    };
+                    let ev_ms = if is_note { left_ms } else { now_ms };
                     let ev_stamp = self.clock.stamp_at(ev_ms);
                     let event_id =
                         event_id_for(&folder_id, &known_as, ActivityVerb::Removed, ev_ms);
@@ -8094,6 +8092,20 @@ mod tests {
         assert_eq!(f.take(), [sent("revised", "a.md", None)]);
         f.save("a.md", &short);
         assert_eq!(f.take(), [sent("added", "a.md", Some(&short))]);
+    }
+
+    #[test]
+    fn a_note_deleted_once_it_is_a_document_leaves_the_journal() {
+        let mut f = NoteFolder::new("one\n");
+        f.rename("a.md", "b.md");
+        f.look();
+        f.save("b.md", &long_note(2));
+        // Something new has its old name, and is gone too before it's sent.
+        fs::remove_file(f.folder.join("b.md")).unwrap();
+        f.save("a.md", "new\n");
+        fs::remove_file(f.folder.join("a.md")).unwrap();
+        f.look();
+        assert_eq!(f.take(), [sent("removed", "a.md", None)]);
     }
 
     #[test]
