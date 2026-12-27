@@ -851,6 +851,7 @@ linux.doctor.label.synchealth = 同期の状態
 linux.doctor.label.systemduser = systemd --user
 
 linux.doctor.label.warn = 警告
+linux.doctor.label.windows = アプリのウィンドウ
 
 linux.doctor.label.x11capture = x11の画面受け取り
 
@@ -923,6 +924,10 @@ linux.doctor.warningcount = { $count ->
 linux.doctor.warnxcantreachthesolstoneappfrominsideafl = 警告  { $ws1 }{ $id }{ $ws1 }flatpakの中からはsolstoneアプリに接続できません。flatpakの外にインストールしたchrome、edge、firefoxのいずれかを使ってください
 
 linux.doctor.wayland = wayland
+linux.doctor.windows.ok = glow、タイル、ジャーナルウィンドウのチェックに合格しました
+linux.doctor.windows.other = doctorは、glow、タイル、ジャーナルウィンドウを開けるかどうかを判別できませんでした。ヘルプが必要な場合は、{ $url }にアクセスしてください
+linux.doctor.windows.otherjournal = doctorは、ジャーナルウィンドウを開けるかどうかを判別できませんでした。ヘルプが必要な場合は、{ $url }にアクセスしてください
+linux.doctor.windows.othertiles = doctorは、glowとタイルを開けるかどうかを判別できませんでした。ヘルプが必要な場合は、{ $url }にアクセスしてください
 
 linux.doctor.x11randrandximagesrcavailable = { $literal1 } RandRと{ $literal2 }を利用できます
 
@@ -1340,6 +1345,7 @@ linux.glow.settings.sensitivity.help = 静かな声に、シーンがどのく�
 
 linux.glow.settings.sensitivity.reset = 3xにリセット
 
+linux.glow.state.cantopenhere = このコンピューターではまだglowを開けません。直し方を見る
 linux.glow.state.miclost = マイクの接続が切れました · 文字入力に切り替えました
 
 linux.glow.state.micmissing = マイクが見つかりません · 文字入力のみ
@@ -2168,6 +2174,9 @@ linux.panel.thisdesktopdoesnotallowextensionstobeinstall = このデスクトッ
 
 linux.panelicon.resumed = 再開しました。
 
+linux.pill.refusedwaitingcount = { $count ->
+       *[other] もう一度ペアリング · { $count }件待機中
+    }
 linux.pill.syncingcount = { $count ->
        *[other] { $count }件を同期中
     }
@@ -2214,7 +2223,8 @@ linux.service.invalidservicepid = サービスのPIDが無効です
 
 linux.service.keepsrunningafterlogout = solstoneアプリは、ログアウトしたあとも動作を続け、このコンピューターの起動時に起動します。そのために、solstoneアプリはアカウントのlingeringをオンにしました。これにより、ほかのバックグラウンドサービスも動作を続けます。lingeringをオフにするには: { $literal1 }
 
-linux.service.loginstartunchanged = 「ログイン時に開く」を変更できませんでした。もう一度お試しください。
+linux.service.loginstartunchanged = 「ログイン時に開く」を変更できませんでした。
+linux.service.loginstartunchangeddetail = 「ログイン時に開く」を変更できませんでした: { $error }。{ $literal1 }で確認するか、{ $literal2 }にアクセスしてください。
 
 linux.service.removed = { $value1 }を削除しました
 
@@ -2481,6 +2491,7 @@ linux.terminal.control.couldnotrecordmoveyet = 移行記録をまだ保存でき
 linux.terminal.control.couldnotsavethaterror = 保存できませんでした: { $error }
 
 linux.terminal.control.couldntusefolder = { $ws1 }{ $folder }を使えませんでした: 中に読み取れないものがありました
+linux.terminal.control.couldntusefoldererror = { $ws1 }{ $folder }を使えませんでした: { $error } (詳細: { $record }、ヘルプ: { $literal1 })
 
 linux.terminal.control.finishing = 最終処理中
 
@@ -2569,6 +2580,7 @@ linux.terminal.reason.differentjournal = 以前のアプリは別のジャーナ
 linux.terminal.reason.forbidden = ジャーナルが許可しませんでした
 
 linux.terminal.reason.httpstatus = ジャーナルがエラーを返しました
+linux.terminal.reason.httpstatuscode = ジャーナルがエラー{ $code }を返しました
 
 linux.terminal.reason.journaltooold = ジャーナルのバージョンが古すぎます
 
@@ -2593,6 +2605,7 @@ linux.terminal.reason.selfreplacement = 以前のアプリも同じペアリン�
 linux.terminal.reason.targetconflict = 以前のペアリングは、すでに置き換えられていました
 
 linux.terminal.reason.twooldpairings = 以前のペアリングが複数見つかりました
+linux.terminal.reason.unknowncode = 不明な理由 ({ $code })
 
 linux.terminal.state.stoppedbyerrorrestartingerror = エラーで停止、再起動中: { $error }
 
@@ -2679,6 +2692,7 @@ linux.welcome.mac = mac
 linux.welcome.range = 先にジャーナルを接続すると、どこまでさかのぼるかを選ぶのは1回だけで済みます。
 
 linux.welcome.save = このデバイスは選択を保存できませんでした。もう一度お試しください。
+linux.welcome.saveretrying = このデバイスは、まだ選択を保存できていません。選択はsolstoneアプリが動いている間は有効で、solstoneアプリが保存を引き続き試みます。
 
 linux.welcome.service = ペアリングリンクを使うには、ホームからsolstoneアプリを起動してください。
 
@@ -3357,6 +3371,14 @@ linux.window.wontstartatlogin = このコンピューターにログインして
 linux.window.yourjournal = ジャーナル
 
 linux.window.yourjournal.vc43fd4d5 = 自分の · ジャーナル
+linux.windows.blocked = アプリは、ウェブの内容をアプリのほかの部分から切り離しておくサンドボックスを開始できませんでした。現在インストールされているものは、そのまま残してください。ヘルプが必要な場合は、support.solstone.appにアクセスしてください。
+linux.windows.cantopen = glowとタイルはまだ開けません。ジャーナルは専用のウィンドウではなく、ブラウザで開きます。
+linux.windows.fix = 直すには、ターミナルで次を実行してください:
+linux.windows.glowandtiles = glowとタイルはまだ開けません。
+linux.windows.journalonly = ジャーナルは専用のウィンドウではなく、ブラウザで開きます。
+linux.windows.missing = このコンピューターにないもの: { $names }
+linux.windows.notice = 現在、glowとタイルを開けません。詳細を見るには、ターミナルで{ $command }を実行してください。
+linux.windows.unknownpackage = 直すには、パッケージマネージャーで、足りないものを含むパッケージをインストールしてください。
 
 linux.technical.delete = 削除
 
