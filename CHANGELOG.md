@@ -12,6 +12,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ### Fixed
 
+- on X11, if you closed your journal in full screen, it could reopen with the bottom of the window off the screen.
 - with "choose photos with your journal" on, a photo the app couldn't open when you set up a folder could later go into your journal as a new photo. now your journal can only choose that photo if you scan older photos and the app can open it.
 - while the app checks your Obsidian vault, it no longer counts notes as waiting to sync if the vault needs attention or your journal needs an update to receive them.
 - if the app couldn't save your choice when you turned off a folder, your screenshots or Obsidian, it could come back on the next time the app started. now the app tells you it couldn't save, and keeps trying while it's open.

@@ -286,6 +286,7 @@ static gboolean closed(GtkWindow *window, gpointer data)
     // A number still waiting goes with the window.
     journal->asked = 0;
     if (keep) {
+        gboolean reset_surface = gtk_window_is_fullscreen(window) && on_x11(journal);
         journal->hidden = TRUE;
         cover(journal, TRUE);
         tell_page(journal, FALSE);
@@ -294,6 +295,10 @@ static gboolean closed(GtkWindow *window, gpointer data)
         // It opens next as a window. A hidden one forgets full screen at once,
         // a shown one only when the desktop has answered.
         gtk_window_unfullscreen(window);
+        // On X11 the unmapped surface can keep the monitor's dimensions.
+        // Recreate just that surface on the next presentation, keeping the page.
+        if (reset_surface)
+            gtk_widget_unrealize(GTK_WIDGET(window));
     }
     cancel_auth_session(journal);
     reconcile_imports(journal);
