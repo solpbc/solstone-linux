@@ -2770,6 +2770,8 @@ linux.window.keptonthiscomputer = このコンピューターに残している�
 
 linux.window.kilobytes = { $size } KB
 
+linux.window.keptpartial = { $size }（一部のみ計測）
+
 linux.window.lastreached = 最終接続
 
 linux.window.lasttakenin = 最終受け取り

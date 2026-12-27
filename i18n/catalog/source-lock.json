@@ -127974,7 +127974,14 @@
       "source": "9753a378376bb4677e8b814ab26cca707238f2f7cbd0be82519073bb3592decc",
       "contract": "68fb0a44f8054f4a4d3821122aeac00f447eaee6a65b20851adc59131f0ac506",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
-      "locales": []
+      "locales": [
+        {
+          "locale": "ja",
+          "source": "9753a378376bb4677e8b814ab26cca707238f2f7cbd0be82519073bb3592decc",
+          "contract": "68fb0a44f8054f4a4d3821122aeac00f447eaee6a65b20851adc59131f0ac506",
+          "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
+        }
+      ]
     },
     {
       "id": "linux.window.kilobytes",

@@ -447446,13 +447446,13 @@
       },
       "cardinal": "other",
       "expectation_kind": "resource-golden",
-      "expected": "⁨sample⁩ (partial)",
+      "expected": "⁨sample⁩（一部のみ計測）",
       "folder": null,
       "inputs": {
         "size": "sample"
       },
       "locale": "ja",
-      "logical_expected": "⁨sample⁩ (partial)",
+      "logical_expected": "⁨sample⁩（一部のみ計測）",
       "message_id": "linux.window.keptpartial",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"ja\", \"linux.window.keptpartial\", &[(\"size\", Value::String(\"sample\"))])",
