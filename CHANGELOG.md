@@ -11,6 +11,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ### Fixed
 
+- security fix. on linux, other apps could read text you selected in glow, even if you never copied it.
 - in a folder you've added, a file your journal couldn't read could get stuck waiting. now just the file's details go into your journal, like its name and when it changed.
 - security fix. if you turned off screen, audio or terminal while the solstone app was starting and closed the window, material from that source could still go into your journal.
 - if the solstone app stopped unexpectedly and restarted right away, part of your screen or audio could be missing from your journal. the app now checks for unfinished screen and audio files on your computer, even after a quick restart.

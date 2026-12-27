@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
+#include "glow_editor.h"
 #include "glow_guide.h"
 #include "glow_notice.h"
 
@@ -252,7 +253,7 @@ static void glow_window(void) {
     gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(sheet), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
     gtk_scrolled_window_set_min_content_width(GTK_SCROLLED_WINDOW(sheet), 300);
     gtk_scrolled_window_set_min_content_height(GTK_SCROLLED_WINDOW(sheet), 220);
-    editor = gtk_text_view_new();
+    editor = glow_editor_new();
     gtk_text_view_set_left_margin(GTK_TEXT_VIEW(editor), 8);
     gtk_text_view_set_right_margin(GTK_TEXT_VIEW(editor), 8);
     gtk_text_view_set_top_margin(GTK_TEXT_VIEW(editor), 8);

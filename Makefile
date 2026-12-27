@@ -196,6 +196,8 @@ test-tile-x11: build-tile-viewer
 	cc -Wall -Wextra -Werror tile-viewer/test_x11.c -lxcb -o tile-viewer/out/test_x11
 	tile-viewer/out/test_x11
 	LD_PRELOAD=$(CURDIR)/tile-viewer/out/libsol_block_primary.so tile-viewer/out/test_x11 --preloaded
+	cc -Wall -Wextra -Werror tile-viewer/test_glow_editor.c $$(pkg-config --cflags --libs gtk4 x11) -o tile-viewer/out/test_glow_editor
+	xvfb-run -a env GDK_BACKEND=x11 G_DEBUG=fatal-criticals LD_PRELOAD=$(CURDIR)/tile-viewer/out/libsol_block_primary.so tile-viewer/out/test_glow_editor
 
 .PHONY: check-i18n i18n-dev pseudo-locale
 check-i18n:
