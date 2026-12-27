@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
+mod folder;
+
 use crate::{
     config::Config,
     observer::Clock,
@@ -59,7 +61,6 @@ pub struct UploadResult {
     pub file_descriptors: Option<Vec<FileDescriptor>>,
     pub metadata_ack: Option<solstone_folder_sync::photo_contract::MetadataAck>,
     pub reason_code: Option<String>,
-    pub refused_paths: Vec<String>,
     pub is_local_failure: bool,
     pub captured_identity_key: Option<String>,
     pub captured_pairing_id: Option<String>,
@@ -81,7 +82,6 @@ impl UploadResult {
             file_descriptors: None,
             metadata_ack: None,
             reason_code,
-            refused_paths: Vec::new(),
             is_local_failure: false,
             captured_identity_key: None,
             captured_pairing_id: None,
@@ -99,7 +99,6 @@ impl UploadResult {
             file_descriptors: None,
             metadata_ack: None,
             reason_code: None,
-            refused_paths: Vec::new(),
             is_local_failure: true,
             captured_identity_key: None,
             captured_pairing_id: None,
@@ -529,79 +528,6 @@ impl UploadClient {
         .await
     }
 
-    /// Upload one five-minute folder segment (activity JSONL plus any staged
-    /// companion content parts) conforming to protocol v3 (`source = "folder"`).
-    pub async fn upload_folder_segment(
-        &self,
-        delivery: &crate::folders::SegmentDelivery,
-    ) -> UploadResult {
-        use std::os::unix::fs::PermissionsExt;
-        let delivery_pre = delivery.clone();
-        let pre_ok = self
-            .inner
-            .folder_io
-            .run(
-                delivery.folder_root.clone(),
-                std::time::Duration::from_secs(15),
-                move |_cancel| verify_delivery_paths(&delivery_pre),
-            )
-            .await;
-        if !matches!(pre_ok, Ok(true)) {
-            return UploadResult::failure(Some(ErrorType::Transient), None, None);
-        }
-
-        let Ok(stage) = tempfile::Builder::new()
-            .prefix("solstone-folder-")
-            .permissions(std::fs::Permissions::from_mode(0o700))
-            .tempdir()
-            .map(Arc::new)
-        else {
-            return UploadResult::failure(Some(ErrorType::Transient), None, None);
-        };
-        let stage_for_io = Arc::clone(&stage);
-        let delivery_stage = delivery.clone();
-        let staged = tokio::task::spawn_blocking(move || {
-            stage_folder_segment(&delivery_stage, stage_for_io.path())
-        })
-        .await;
-        let Ok(Ok(files)) = staged else {
-            return UploadResult::failure(Some(ErrorType::Transient), None, None);
-        };
-
-        let delivery_post = delivery.clone();
-        let post_ok = self
-            .inner
-            .folder_io
-            .run(
-                delivery.folder_root.clone(),
-                std::time::Duration::from_secs(15),
-                move |_cancel| verify_delivery_paths(&delivery_post),
-            )
-            .await;
-        if !matches!(post_ok, Ok(true)) {
-            return UploadResult::failure(Some(ErrorType::Transient), None, None);
-        }
-
-        let meta = FolderEnvelopeMeta {
-            v: 1,
-            id: delivery.folder_id.clone(),
-            name: delivery.folder_name.clone(),
-            facet: delivery.facet.clone(),
-            kinds: delivery.kinds.enabled_names(),
-        };
-        let result = self
-            .upload_described(
-                &delivery.window.day,
-                &delivery.window.segment,
-                &files,
-                Some(EnvelopeMeta::Folder { folder: &meta }),
-                Some(crate::folders::SOURCE),
-            )
-            .await;
-        drop(stage);
-        result
-    }
-
     /// Upload one selected collection photo (`library_photo.jpg` or
     /// `photo_original.<ext>`) under `POST /app/devices/ingest` with
     /// `source = "photos"` and additive `meta.photo`.
@@ -683,7 +609,7 @@ impl UploadClient {
                 };
             }
         };
-        let outcome = capability.ingest_photo(form, framed_length).await;
+        let outcome = capability.ingest_structured(form, framed_length).await;
         drop(stage);
         if !self
             .inner
@@ -806,10 +732,6 @@ impl UploadClient {
                                 .and_then(Value::as_str)
                                 .map(str::to_owned)
                         });
-                        let refused_paths = parsed
-                            .as_ref()
-                            .map(extract_refused_paths)
-                            .unwrap_or_default();
                         let mut error_type = Self::classify_error(Some(status.as_u16()), false);
                         if status == StatusCode::CONFLICT
                             && let Some(ref code) = reason_code
@@ -822,13 +744,11 @@ impl UploadClient {
                         last_status = Some(status.as_u16());
                         last_reason_code = reason_code.clone();
                         if error_type != ErrorType::Transient || reason_code.is_some() {
-                            let mut failure = UploadResult::failure(
+                            return UploadResult::failure(
                                 Some(error_type),
                                 Some(status.as_u16()),
                                 reason_code,
                             );
-                            failure.refused_paths = refused_paths;
-                            return failure;
                         }
                     }
                     LinkOutcome::LocalRejected { status } => {
@@ -1045,18 +965,6 @@ impl Inner {
     }
 }
 
-fn extract_refused_paths(body: &Value) -> Vec<String> {
-    body.get("refused_files")
-        .and_then(Value::as_array)
-        .map(|items| {
-            items
-                .iter()
-                .filter_map(|item| item.get("path").and_then(Value::as_str).map(str::to_owned))
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
 fn parse_optional_metadata_ack(
     body: &Value,
 ) -> Option<solstone_folder_sync::photo_contract::MetadataAck> {
@@ -1227,7 +1135,6 @@ fn parse_upload_body(body: Value) -> UploadResult {
         .get("file_descriptors")
         .and_then(|v| serde_json::from_value(v.clone()).ok());
     let metadata_ack = parse_optional_metadata_ack(&body);
-    let refused_paths = extract_refused_paths(&body);
 
     match status {
         Some("ok" | "collision") => {
@@ -1243,7 +1150,6 @@ fn parse_upload_body(body: Value) -> UploadResult {
                 file_descriptors,
                 metadata_ack,
                 reason_code: None,
-                refused_paths,
                 is_local_failure: false,
                 captured_identity_key: None,
                 captured_pairing_id: None,
@@ -1264,7 +1170,6 @@ fn parse_upload_body(body: Value) -> UploadResult {
                 file_descriptors,
                 metadata_ack,
                 reason_code: None,
-                refused_paths,
                 is_local_failure: false,
                 captured_identity_key: None,
                 captured_pairing_id: None,
@@ -1405,13 +1310,13 @@ enum EnvelopeMeta<'a> {
 }
 
 /// `meta.folder` attached to a five-minute folder segment upload (protocol v3).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FolderEnvelopeMeta {
     pub v: u32,
     pub id: String,
     pub name: String,
     pub facet: Option<String>,
-    pub kinds: Vec<&'static str>,
+    pub kinds: Vec<String>,
 }
 
 fn convert_folder_image(source: &Path, target: &Path, kind: crate::folders::FileKind) -> bool {
@@ -1451,7 +1356,15 @@ fn verify_delivery_paths(delivery: &crate::folders::SegmentDelivery) -> bool {
 pub(crate) fn stage_folder_segment(
     delivery: &crate::folders::SegmentDelivery,
     stage_dir: &Path,
-) -> std::io::Result<Vec<PathBuf>> {
+) -> std::io::Result<folder::Staged> {
+    stage_with_converter(delivery, stage_dir, convert_folder_image)
+}
+
+pub(crate) fn stage_with_converter(
+    delivery: &crate::folders::SegmentDelivery,
+    stage_dir: &Path,
+    convert: fn(&Path, &Path, crate::folders::FileKind) -> bool,
+) -> std::io::Result<folder::Staged> {
     use std::collections::{BTreeMap, HashMap};
 
     let mut staged_parts: HashMap<&str, (String, String)> = HashMap::new();
@@ -1510,7 +1423,7 @@ pub(crate) fn stage_folder_segment(
                 };
                 part_name = format!("c_{next_index:02}.{out_ext}");
                 let converted = stage_dir.join(&part_name);
-                let ok = convert_folder_image(&dest, &converted, content.kind);
+                let ok = convert(&dest, &converted, content.kind);
                 std::fs::remove_file(&dest)?;
                 if !ok {
                     continue;
@@ -1524,6 +1437,7 @@ pub(crate) fn stage_folder_segment(
         next_index += 1;
     }
 
+    let mut staged = folder::Staged::default();
     let mut activity_bytes = Vec::new();
     for ev in &delivery.events {
         let observed_ms = if ev.observed_ms != 0 {
@@ -1553,6 +1467,13 @@ pub(crate) fn stage_folder_segment(
         } else {
             (None, None)
         };
+        if let Some(name) = &part {
+            staged
+                .parts
+                .insert(name.clone(), (ev.rel_path.clone(), ev.id.clone()));
+        } else if ev.delivery == crate::folders::DeliveryMode::Content {
+            staged.skipped.insert(ev.id.clone());
+        }
         let kind_hint = part.as_ref().and_then(|_| ev.kind.kind_hint());
 
         let clean_plat = |raw: Option<&str>| -> Option<String> {
@@ -1641,7 +1562,8 @@ pub(crate) fn stage_folder_segment(
     let mut files = Vec::with_capacity(1 + companion_paths.len());
     files.push(activity_path);
     files.extend(companion_paths);
-    Ok(files)
+    staged.files = files;
+    Ok(staged)
 }
 
 /// `meta.screenshot`, as the client ingest contract defines it.
@@ -3248,6 +3170,7 @@ mod tests {
         let t_ms: i64 = 1_795_727_170_000;
         let offset_s: i32 = -7 * 3600;
         let delivery = SegmentDelivery {
+            projected: Default::default(),
             folder_id: "desktop-b2c3d4e5".into(),
             folder_name: "Desktop".into(),
             folder_root: tmp.path().to_path_buf(),
@@ -3378,7 +3301,7 @@ mod tests {
             ],
         };
 
-        let files = stage_folder_segment(&delivery, &stage).unwrap();
+        let files = stage_folder_segment(&delivery, &stage).unwrap().files;
         assert_eq!(files.len(), 3);
         let jsonl_name = files[0].file_name().unwrap().to_str().unwrap();
         assert!(jsonl_name.starts_with("folder_"));
@@ -3434,13 +3357,7 @@ mod tests {
         assert!(lines[2].get("content_hash").is_none());
 
         // Meta envelope serialization matches protocol v3 schema.
-        let meta = FolderEnvelopeMeta {
-            v: 1,
-            id: delivery.folder_id.clone(),
-            name: delivery.folder_name.clone(),
-            facet: delivery.facet.clone(),
-            kinds: delivery.kinds.enabled_names(),
-        };
+        let meta = FolderEnvelopeMeta::from(&delivery);
         let env_meta = serde_json::to_value(EnvelopeMeta::Folder { folder: &meta }).unwrap();
         assert_eq!(env_meta["folder"]["v"], 1);
         assert_eq!(env_meta["folder"]["id"], "desktop-b2c3d4e5");
@@ -3480,6 +3397,7 @@ mod tests {
         let t_ms = 1_795_689_670_000i64;
         let window = solstone_vault::Stamp::new(t_ms, 0).window();
         let delivery = SegmentDelivery {
+            projected: Default::default(),
             folder_id: "cloud-12345678".into(),
             folder_name: "Cloud".into(),
             folder_root: mount_root,
@@ -3531,7 +3449,7 @@ mod tests {
             }],
         };
 
-        let files = stage_folder_segment(&delivery, &stage).unwrap();
+        let files = stage_folder_segment(&delivery, &stage).unwrap().files;
         assert_eq!(files.len(), 2);
         assert_eq!(std::fs::read(&files[1]).unwrap(), payload);
         let jsonl: Value = serde_json::from_str(

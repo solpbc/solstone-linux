@@ -5129,9 +5129,9 @@ impl PrivateLinkCapability {
         outcome
     }
 
-    /// Upload a selected photo copy through `POST /app/devices/ingest` while
+    /// Upload a folder or selected photo through `POST /app/devices/ingest` while
     /// preserving structured JSON bodies on `400`, `409`, and `503` responses.
-    pub(crate) async fn ingest_photo(
+    pub(crate) async fn ingest_structured(
         &self,
         form: multipart::Form,
         payload_bytes: u64,

@@ -20,9 +20,9 @@ use solstone_folder_sync::photo_contract::{
 use solstone_folder_sync::worker::{BoxFuture, Capability, Journal as FolderJournal};
 
 use crate::private_link::LinkOutcome;
-use crate::upload::{CapturedAssociation, PhotoUploadOutcome, UploadClient, UploadResult};
+use crate::upload::{CapturedAssociation, PhotoUploadOutcome, UploadClient};
 
-use super::engine::{DeliveryOutcome, SegmentDelivery};
+use super::engine::{DeliveryOutcome, Engine, SegmentDelivery};
 use super::types::{
     BackfillEstimate, EstimateItem, FacetOption, FacetsAvailability, SupportedList,
 };
@@ -59,6 +59,15 @@ pub enum PhotoRouteOutcome<T> {
 pub trait FolderTransport:
     FolderJournal<Upload = SegmentDelivery, Reply = Option<DeliveryOutcome>>
 {
+    fn commit_delivery(
+        &self,
+        engine: &mut Engine,
+        delivery: &SegmentDelivery,
+        outcome: DeliveryOutcome,
+    ) -> bool {
+        engine.record_outcome(delivery, outcome)
+    }
+
     fn is_paired(&self) -> bool;
     fn is_offline(&self) -> bool;
     fn fetch_facets(&self) -> BoxFuture<'_, (FacetsAvailability, Vec<FacetOption>)>;
@@ -217,30 +226,6 @@ impl LinkTransport {
     }
 }
 
-/// Map an `UploadResult` from `POST /app/devices/ingest` (`source = "folder"`)
-/// onto a `DeliveryOutcome` per the protocol-v3 folder answers table.
-#[must_use]
-pub(crate) fn outcome_for(result: &UploadResult) -> DeliveryOutcome {
-    if result.stale_capability {
-        return DeliveryOutcome::Hold;
-    }
-    if result.success {
-        if !result.refused_paths.is_empty() {
-            return DeliveryOutcome::DeliveredWithRefusedContent(result.refused_paths.clone());
-        }
-        return DeliveryOutcome::Delivered;
-    }
-    match result.reason_code.as_deref() {
-        Some("segment_removed" | "duplicate" | "collision") => DeliveryOutcome::Delivered,
-        Some("folder_file_invalid") => {
-            DeliveryOutcome::AllFilesRefused(result.refused_paths.clone())
-        }
-        Some("folder_invalid") => DeliveryOutcome::InvalidPermanent,
-        Some("folder_ahead" | "journal_read_failed") => DeliveryOutcome::Hold,
-        _ => DeliveryOutcome::Hold,
-    }
-}
-
 impl FolderJournal for LinkTransport {
     type Upload = SegmentDelivery;
     type Reply = Option<DeliveryOutcome>;
@@ -296,13 +281,31 @@ impl FolderJournal for LinkTransport {
             if !self.client.has_capability() || self.client.is_revoked() {
                 return None;
             }
-            let result = self.client.upload_folder_segment(upload).await;
-            Some(outcome_for(&result))
+            let asked = self
+                .asked
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .clone()?;
+            Some(self.client.upload_folder_segment(upload, &asked).await)
         })
     }
 }
 
 impl FolderTransport for LinkTransport {
+    fn commit_delivery(
+        &self,
+        engine: &mut Engine,
+        delivery: &SegmentDelivery,
+        outcome: DeliveryOutcome,
+    ) -> bool {
+        let asked = self.asked.lock().unwrap_or_else(|p| p.into_inner());
+        asked.as_ref().is_some_and(|captured| {
+            self.client
+                .with_sources_current(captured, || engine.record_outcome(delivery, outcome))
+                .unwrap_or(false)
+        })
+    }
+
     fn is_paired(&self) -> bool {
         self.client.has_capability() && !self.client.is_revoked()
     }

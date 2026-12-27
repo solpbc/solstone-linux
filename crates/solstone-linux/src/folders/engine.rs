@@ -386,6 +386,8 @@ pub struct SegmentDelivery {
     pub window: Window,
     pub events: Vec<PendingEvent>,
     pub content_files: Vec<StagedContentFile>,
+    // Original queue entries for files sent as details because they weren't resident.
+    pub(crate) projected: HashMap<String, PendingEvent>,
 }
 
 /// One content file included in a `SegmentDelivery`.
@@ -408,14 +410,13 @@ pub struct StagedContentFile {
 pub enum DeliveryOutcome {
     /// Segment accepted (`ok`, `duplicate`, `collision`, or `segment_removed`).
     Delivered,
-    /// Segment accepted (`200 ok`), but the journal refused content for specific
-    /// relative paths. Re-queues those paths as details-only (`part: null`) and
-    /// increments `fallback_to_details`.
-    DeliveredWithRefusedContent(Vec<String>),
-    /// Every item in the upload failed per-file validation (`400 folder_file_invalid`).
-    /// Re-queues refused paths as details-only (`part: null`) and increments
-    /// `fallback_to_details`.
-    AllFilesRefused(Vec<String>),
+    /// Acknowledged activity, with event IDs for refused bytes and local conversion skips.
+    DeliveredWithDetails {
+        refused: BTreeSet<String>,
+        skipped: BTreeSet<String>,
+    },
+    /// Only these event IDs were refused. Other events may have been seen before.
+    Refused(BTreeSet<String>),
     /// Permanent contract rejection (`400 folder_invalid`): drop malformed batch.
     InvalidPermanent,
     /// Transient failure, offline, `503 journal_read_failed`, or `400 folder_ahead`:
@@ -4929,6 +4930,7 @@ impl Engine {
         let mut dropped_paths: BTreeSet<String> = BTreeSet::new();
         let mut selected_events: Vec<PendingEvent> = Vec::with_capacity(events.len());
         let mut staged_files = Vec::new();
+        let mut projected = HashMap::new();
         let mut dirty = false;
         // Paths of notes with a change left out here: their newer ones wait too.
         let mut waiting: BTreeSet<String> = BTreeSet::new();
@@ -4950,7 +4952,9 @@ impl Engine {
                     .unwrap_or(FileCheck::Unavailable)
                 {
                     FileCheck::File { resident } => {
-                        if !resident && !ev.from_mount_read {
+                        if !resident && !ev.from_mount_read && ev.delivery == DeliveryMode::Content
+                        {
+                            projected.insert(ev.id.clone(), ev.clone());
                             ev.delivery = DeliveryMode::MetadataOnly;
                             ev.content_hash = None;
                             ev.note_payload = None;
@@ -5120,6 +5124,7 @@ impl Engine {
             window,
             events: selected_events,
             content_files: staged_files,
+            projected,
         })
     }
 
@@ -5142,8 +5147,8 @@ impl Engine {
         self.build_delivery_with_checks(computer_paused, &plan.folder_id, plan.window, &checks)
     }
 
-    /// Record the journal's reply for a delivered segment.
-    pub fn record_outcome(&mut self, delivery: &SegmentDelivery, outcome: DeliveryOutcome) {
+    /// Returns whether this drain can continue. A stale answer changes nothing.
+    pub fn record_outcome(&mut self, delivery: &SegmentDelivery, outcome: DeliveryOutcome) -> bool {
         let now_ms = self.clock.now_ms();
         let Some(folder) = self
             .ledger
@@ -5151,139 +5156,131 @@ impl Engine {
             .iter_mut()
             .find(|f| f.id == delivery.folder_id)
         else {
-            return;
+            return false;
         };
-        let folder_id = folder.id.clone();
-        let ids: BTreeSet<&str> = delivery.events.iter().map(|e| e.id.as_str()).collect();
-
-        match outcome {
-            DeliveryOutcome::Delivered | DeliveryOutcome::DeliveredWithRefusedContent(_) => {
-                let refused_set: BTreeSet<&str> = match &outcome {
-                    DeliveryOutcome::DeliveredWithRefusedContent(paths) => {
-                        folder.fallback_to_details = folder
-                            .fallback_to_details
-                            .saturating_add(paths.len() as u64);
-                        paths.iter().map(String::as_str).collect()
-                    }
-                    _ => BTreeSet::new(),
+        let events: HashMap<_, _> = delivery
+            .events
+            .iter()
+            .map(|ev| (ev.id.as_str(), ev))
+            .collect();
+        if events.is_empty()
+            || events.len() != delivery.events.len()
+            || !folder.can_deliver_changes()
+            || folder.path != delivery.folder_root
+            || folder.kinds != delivery.kinds
+            || folder.name != delivery.folder_name
+            || folder.facet.as_ref().map(|f| &f.name) != delivery.facet.as_ref()
+        {
+            return false;
+        }
+        let mut unmatched = events.clone();
+        for pending in &folder.pending {
+            if events.contains_key(pending.id.as_str()) {
+                let Some(sent) = unmatched.remove(pending.id.as_str()) else {
+                    return false;
                 };
-                let mut completed_backfill = 0u64;
-                let mut fallback_events: Vec<PendingEvent> = Vec::new();
-                for ev in &delivery.events {
-                    cleanup_stage_file(&self.state_dir, &folder_id, ev.staged_file.as_deref());
-                    if refused_set.contains(ev.rel_path.as_str())
-                        && ev.delivery == DeliveryMode::Content
-                    {
-                        // Do not resend refused bytes; re-queue one details-only line (part: null).
-                        let mut meta_only = ev.clone();
-                        meta_only.delivery = DeliveryMode::MetadataOnly;
-                        meta_only.content_hash = None;
-                        meta_only.note_payload = None;
-                        meta_only.staged_file = None;
-                        meta_only.from_mount_read = false;
-                        meta_only.retry_at_ms = None;
-                        fallback_events.push(meta_only);
-                        continue;
-                    }
-                    if ev.backfill {
-                        completed_backfill += 1;
-                    }
-                    folder.items_taken_in = folder.items_taken_in.saturating_add(1);
-                    folder.last_taken_in_ms = Some(now_ms);
-                    if let Some(ref hook) = self.intake_hook {
-                        hook(&ev.id);
-                    }
-                    remember_left_name(&mut folder.left_names, ev, &self.supported.note_extensions);
-                    if let Some(tracked) = folder.files.get_mut(&ev.rel_path) {
-                        // A rename or a removal alone doesn't give the journal the file
-                        // that has this name now.
-                        tracked.delivered_to_journal |= ev.delivery == DeliveryMode::Content
-                            || !matches!(ev.verb, ActivityVerb::Renamed | ActivityVerb::Removed);
-                        if ev.kind == FileKind::Note {
-                            tracked.last_note_ms = Some(ev.event_ms);
-                        }
-                        if ev.delivery == DeliveryMode::Content && ev.content_hash.is_some() {
-                            tracked.last_sent_hash = ev.content_hash.clone();
-                        }
-                        // The journal lets go of a note's text once it has the file as
-                        // a document.
-                        if ev.delivery == DeliveryMode::Content
-                            && (ev.note_payload.is_some() || ev.kind != FileKind::Note)
-                        {
-                            let is_note = ev.kind == FileKind::Note;
-                            tracked.last_note_text = ev.note_payload.clone().filter(|_| is_note);
-                        }
-                    }
+                if pending.window != delivery.window
+                    || delivery.projected.get(&pending.id).unwrap_or(sent) != pending
+                {
+                    return false;
                 }
-                folder.pending.retain(|ev| !ids.contains(ev.id.as_str()));
-                folder.pending.extend(fallback_events);
-                if completed_backfill > 0 {
-                    folder.backfill_done = folder.backfill_done.saturating_add(completed_backfill);
-                }
-                maybe_clear_backfill(folder);
             }
-            DeliveryOutcome::AllFilesRefused(refused) => {
-                let refused_set: BTreeSet<&str> = refused.iter().map(String::as_str).collect();
-                let mut converted = 0u64;
-                for ev in &mut folder.pending {
-                    if !ids.contains(ev.id.as_str()) {
-                        continue;
-                    }
-                    if ev.delivery == DeliveryMode::Content
-                        && (refused_set.is_empty() || refused_set.contains(ev.rel_path.as_str()))
-                    {
-                        cleanup_stage_file(&self.state_dir, &folder_id, ev.staged_file.as_deref());
-                        ev.delivery = DeliveryMode::MetadataOnly;
-                        ev.content_hash = None;
-                        ev.note_payload = None;
-                        ev.staged_file = None;
-                        ev.from_mount_read = false;
-                        ev.retry_at_ms = None;
-                        converted += 1;
-                    }
-                }
-                if converted > 0 {
-                    folder.fallback_to_details =
-                        folder.fallback_to_details.saturating_add(converted);
-                } else {
-                    // Already metadata-only and still refused: drop to avoid looping.
-                    folder.pending.retain(|ev| {
-                        if ids.contains(ev.id.as_str()) {
-                            cleanup_stage_file(
-                                &self.state_dir,
-                                &folder_id,
-                                ev.staged_file.as_deref(),
-                            );
-                            false
-                        } else {
-                            true
-                        }
-                    });
-                }
-                maybe_clear_backfill(folder);
-            }
-            DeliveryOutcome::InvalidPermanent => {
-                folder.pending.retain(|ev| {
-                    if ids.contains(ev.id.as_str()) {
-                        cleanup_stage_file(&self.state_dir, &folder_id, ev.staged_file.as_deref());
-                        false
-                    } else {
-                        true
-                    }
-                });
-                maybe_clear_backfill(folder);
-            }
+        }
+        if !unmatched.is_empty() {
+            return false;
+        }
+        let retire_batch = matches!(outcome, DeliveryOutcome::InvalidPermanent);
+        let (accepted, refused, skipped) = match outcome {
             DeliveryOutcome::Hold => {
                 for ev in &mut folder.pending {
-                    if ids.contains(ev.id.as_str()) {
+                    if events.contains_key(ev.id.as_str()) {
                         let step = (ev.tries as usize).min(RETRY_MS.len() - 1);
                         ev.tries = ev.tries.saturating_add(1);
                         ev.retry_at_ms = Some(now_ms.saturating_add(RETRY_MS[step]));
                     }
                 }
+                let _ = self.save();
+                return false;
+            }
+            DeliveryOutcome::Delivered => (true, BTreeSet::new(), BTreeSet::new()),
+            DeliveryOutcome::DeliveredWithDetails { refused, skipped } => (true, refused, skipped),
+            DeliveryOutcome::Refused(ids) => (false, ids, BTreeSet::new()),
+            DeliveryOutcome::InvalidPermanent => (false, BTreeSet::new(), BTreeSet::new()),
+        };
+        if refused.iter().any(|id| {
+            !events
+                .get(id.as_str())
+                .is_some_and(|ev| ev.delivery == DeliveryMode::Content)
+        }) || (!accepted && !retire_batch && refused.is_empty())
+        {
+            return false;
+        }
+        let mut completed_backfill = 0u64;
+        if accepted {
+            for ev in &delivery.events {
+                if refused.contains(&ev.id) {
+                    continue;
+                }
+                let sent_content =
+                    ev.delivery == DeliveryMode::Content && !skipped.contains(&ev.id);
+                if ev.backfill {
+                    completed_backfill += 1;
+                }
+                folder.items_taken_in = folder.items_taken_in.saturating_add(1);
+                folder.last_taken_in_ms = Some(now_ms);
+                if let Some(ref hook) = self.intake_hook {
+                    hook(&ev.id);
+                }
+                remember_left_name(&mut folder.left_names, ev, &self.supported.note_extensions);
+                if let Some(tracked) = folder.files.get_mut(&ev.rel_path) {
+                    // A rename or a removal alone doesn't give the journal the file
+                    // that has this name now.
+                    tracked.delivered_to_journal |= sent_content
+                        || !matches!(ev.verb, ActivityVerb::Renamed | ActivityVerb::Removed);
+                    if ev.kind == FileKind::Note {
+                        tracked.last_note_ms = Some(
+                            tracked
+                                .last_note_ms
+                                .map_or(ev.event_ms, |last| last.max(ev.event_ms)),
+                        );
+                    }
+                    if sent_content && ev.content_hash.is_some() {
+                        tracked.last_sent_hash = ev.content_hash.clone();
+                    }
+                    // The journal lets go of a note's text once it has the file as
+                    // a document.
+                    if sent_content && (ev.note_payload.is_some() || ev.kind != FileKind::Note) {
+                        let is_note = ev.kind == FileKind::Note;
+                        tracked.last_note_text = ev.note_payload.clone().filter(|_| is_note);
+                    }
+                }
             }
         }
-        let _ = self.save();
+
+        folder.pending.retain_mut(|ev| {
+            if !events.contains_key(ev.id.as_str()) {
+                return true;
+            }
+            if refused.contains(&ev.id) {
+                ev.delivery = DeliveryMode::MetadataOnly;
+                ev.content_hash = None;
+                ev.note_payload = None;
+                ev.staged_file = None;
+                ev.from_mount_read = false;
+                ev.retry_at_ms = None;
+                return true;
+            }
+            !accepted && !retire_batch
+        });
+        folder.fallback_to_details = folder
+            .fallback_to_details
+            .saturating_add(refused.len() as u64);
+        folder.backfill_done = folder.backfill_done.saturating_add(completed_backfill);
+        maybe_clear_backfill(folder);
+        if delivery.events.iter().any(|ev| ev.staged_file.is_some()) {
+            self.let_go.borrow_mut().insert(folder.id.clone());
+        }
+        self.save().is_ok()
     }
 
     /// Snapshot of pending folder window-end timestamps and eligible folder photo
@@ -6800,6 +6797,10 @@ pub(crate) fn walk_folder_system_with_cache(
 }
 
 #[cfg(test)]
+#[cfg(feature = "full-tests")]
+mod delivery_answers;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use std::sync::atomic::{AtomicI64, Ordering};
@@ -6853,7 +6854,9 @@ mod tests {
         assert_eq!(delivery.content_files.len(), 1);
         assert_eq!(delivery.content_files[0].rel_path, "table.tsv");
         let stage = tempfile::tempdir().unwrap();
-        let parts = crate::upload::stage_folder_segment(&delivery, stage.path()).unwrap();
+        let parts = crate::upload::stage_folder_segment(&delivery, stage.path())
+            .unwrap()
+            .files;
         assert_eq!(parts.len(), 2);
         assert_eq!(fs::read(&parts[1]).unwrap(), table);
         engine.record_outcome(&delivery, DeliveryOutcome::Delivered);
@@ -6977,20 +6980,20 @@ mod tests {
         }
     }
 
-    struct TestClock {
+    pub(super) struct TestClock {
         ms: AtomicI64,
         offset_s: i32,
     }
 
     impl TestClock {
-        fn new(ms: i64, offset_s: i32) -> Arc<Self> {
+        pub(super) fn new(ms: i64, offset_s: i32) -> Arc<Self> {
             Arc::new(Self {
                 ms: AtomicI64::new(ms),
                 offset_s,
             })
         }
 
-        fn advance_ms(&self, delta: i64) {
+        pub(super) fn advance_ms(&self, delta: i64) {
             self.ms.fetch_add(delta, Ordering::SeqCst);
         }
     }
@@ -7004,7 +7007,7 @@ mod tests {
         }
     }
 
-    fn set_mtime_ms(path: &Path, ms: i64) {
+    pub(super) fn set_mtime_ms(path: &Path, ms: i64) {
         let secs = ms.div_euclid(1000);
         let nanos = (ms.rem_euclid(1000) * 1_000_000) as u32;
         let ts = rustix::fs::Timestamps {
@@ -7292,15 +7295,15 @@ mod tests {
     }
 
     /// A folder that is on, with `text` in `a.md` already in the journal.
-    struct NoteFolder {
+    pub(super) struct NoteFolder {
         tmp: tempfile::TempDir,
         folder: PathBuf,
         clock: Arc<TestClock>,
-        engine: Engine,
+        pub(super) engine: Engine,
     }
 
     impl NoteFolder {
-        fn new(text: &str) -> Self {
+        pub(super) fn new(text: &str) -> Self {
             let tmp = tempfile::tempdir().unwrap();
             let folder = tmp.path().join("Notes");
             fs::create_dir_all(&folder).unwrap();
@@ -7324,11 +7327,11 @@ mod tests {
         }
 
         /// Save a file now, then look once it has settled.
-        fn save(&mut self, name: &str, text: &str) {
+        pub(super) fn save(&mut self, name: &str, text: &str) {
             self.save_at(name, text, self.clock.now_ms());
         }
 
-        fn save_at(&mut self, name: &str, text: &str, ms: i64) {
+        pub(super) fn save_at(&mut self, name: &str, text: &str, ms: i64) {
             fs::write(self.folder.join(name), text).unwrap();
             set_mtime_ms(&self.folder.join(name), ms);
             self.look();
@@ -7350,11 +7353,11 @@ mod tests {
             self.engine.scan_all();
         }
 
-        fn next_window(&self) {
+        pub(super) fn next_window(&self) {
             self.clock.advance_ms(310_000);
         }
 
-        fn reopen(&mut self) {
+        pub(super) fn reopen(&mut self) {
             self.engine = Engine::open(
                 self.tmp.path().join("state"),
                 self.tmp.path().to_path_buf(),
@@ -7422,7 +7425,9 @@ mod tests {
             let (mut went, mut renames) = (Vec::new(), Vec::new());
             while let Some(segment) = f.engine.next_delivery(false) {
                 let stage = tempfile::tempdir().unwrap();
-                let parts = crate::upload::stage_folder_segment(&segment, stage.path()).unwrap();
+                let parts = crate::upload::stage_folder_segment(&segment, stage.path())
+                    .unwrap()
+                    .files;
                 for (file, part) in segment.content_files.iter().zip(&parts[1..]) {
                     let text = fs::read_to_string(part).unwrap();
                     went.push((file.rel_path.clone(), file.kind, text));
@@ -7642,7 +7647,9 @@ mod tests {
         f.next_window();
         let segment = f.engine.next_delivery(false).unwrap();
         let stage = tempfile::tempdir().unwrap();
-        let parts = crate::upload::stage_folder_segment(&segment, stage.path()).unwrap();
+        let parts = crate::upload::stage_folder_segment(&segment, stage.path())
+            .unwrap()
+            .files;
         let lines: Vec<serde_json::Value> = fs::read_to_string(&parts[0])
             .unwrap()
             .lines()
@@ -8709,7 +8716,9 @@ mod tests {
             f.next_window();
             let segment = f.engine.next_delivery(false).unwrap();
             let stage = tempfile::tempdir().unwrap();
-            let parts = crate::upload::stage_folder_segment(&segment, stage.path()).unwrap();
+            let parts = crate::upload::stage_folder_segment(&segment, stage.path())
+                .unwrap()
+                .files;
             assert!(
                 parts
                     .iter()
@@ -9073,7 +9082,7 @@ mod tests {
         assert_eq!(seg.content_files.len(), 1);
         engine.record_outcome(
             &seg,
-            DeliveryOutcome::AllFilesRefused(vec!["corrupt.pdf".into()]),
+            DeliveryOutcome::Refused(BTreeSet::from([seg.events[0].id.clone()])),
         );
         assert_eq!(engine.folders()[0].fallback_to_details, 1);
 

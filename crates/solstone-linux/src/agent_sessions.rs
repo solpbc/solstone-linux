@@ -743,7 +743,6 @@ mod tests {
             file_descriptors: None,
             metadata_ack: None,
             reason_code: None,
-            refused_paths: Vec::new(),
             is_local_failure: false,
             captured_identity_key: None,
             captured_pairing_id: None,

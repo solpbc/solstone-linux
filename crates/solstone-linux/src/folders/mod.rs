@@ -2096,12 +2096,15 @@ async fn run_worker(
                         break;
                     }
                     let outcome = reply.unwrap_or(DeliveryOutcome::Hold);
-                    let held = matches!(outcome, DeliveryOutcome::Hold);
-                    let _ = folder_worker::with_state(&mut state, move |eng| {
-                        eng.record_outcome(&delivery, outcome);
+                    let sender = Arc::clone(&transport);
+                    let committed = folder_worker::with_state(&mut state, move |eng| {
+                        sender.commit_delivery(eng, &delivery, outcome)
                     })
                     .await;
-                    if held || !commands.is_empty() || commands.is_closed() {
+                    if !matches!(committed, Ok(Some(true)))
+                        || !commands.is_empty()
+                        || commands.is_closed()
+                    {
                         break;
                     }
                     let cond_snap = *conditions_rx.borrow();
