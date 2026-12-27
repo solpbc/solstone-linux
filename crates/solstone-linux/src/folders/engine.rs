@@ -2427,6 +2427,9 @@ impl Engine {
             .iter()
             .position(|f| f.id == folder_id)
             .ok_or_else(|| "not_found".to_owned())?;
+        if self.ledger.folders[idx].mode == FolderMode::Off {
+            return Err("off".into());
+        }
         if !self.ledger.folders[idx].kinds.any_selected() {
             return Err("no_kinds_selected".into());
         }
@@ -2460,7 +2463,7 @@ impl Engine {
 
         let folder = &mut self.ledger.folders[idx];
         let before = folder.clone();
-        folder.mode = if folder.pause_during_setup {
+        folder.mode = if folder.pause_during_setup || folder.mode == FolderMode::Paused {
             FolderMode::Paused
         } else {
             FolderMode::On
