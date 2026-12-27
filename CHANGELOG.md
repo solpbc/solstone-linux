@@ -5,6 +5,8 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [2.0.83] - 2026-12-27
+
 ### Added
 
 - if your system language is Japanese or Korean, the solstone app and its terminal commands now show in Japanese or Korean.
@@ -15,10 +17,10 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 - on some ubuntu desktops, glow and tiles could open in a blank window or show what was behind it. now the window shows its contents.
 - on X11, if you closed your journal in full screen, it could reopen with the bottom of the window off the screen.
 - with "choose photos with your journal" on, a photo the app couldn't open when you set up a folder could later go into your journal as a new photo. now your journal can only choose that photo if you scan older photos and the app can open it.
-- while the app checks your Obsidian vault, it no longer counts notes as waiting to sync if the vault needs attention or your journal needs an update to receive them.
+- while the app checked your Obsidian vault, the overall waiting to sync count could include notes even if the vault needed attention or your journal needed an update to receive them. now the count leaves them out.
 - if the app couldn't save your choice when you turned off a folder, your screenshots or Obsidian, it could come back on the next time the app started. now the app tells you it couldn't save, and keeps trying while it's open.
 - with "choose photos with your journal" on for a folder, a photo that was already waiting when you turned that on could still go into your journal whole. now only its details go, unless your journal asks for the photo.
-- if part of a folder couldn't be reached when you turned on "choose photos with your journal", such as a drive that wasn't connected, older photos there could later come into your journal as if they were new. if you turn it on now, your journal doesn't choose from them until you scan older photos.
+- if part of a folder, such as a drive that was connected there on an earlier check, couldn't be reached when you turned on "choose photos with your journal", older photos there could later come into your journal as if they were new. if you turn it on now, your journal doesn't choose from them until you scan older photos.
 - if the app couldn't read its list of your folders when it started, it could start with an empty list, and you'd have to add your folders again. now your folders come back once the app can read the list. if the list is damaged, you still have to add them again.
 - when the solstone app was stopped, notifications could look off even if you had turned them on. the setting now reads "unavailable" until the app can check it.
 - before you pair your journal, "kept on this computer" could show a partial size as the total. it now marks a partial size or says "unavailable" if it couldn't count anything.
