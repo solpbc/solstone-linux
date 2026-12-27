@@ -36,6 +36,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 - if you paused a folder after choosing to bring in its older files, confirming turned the folder back on. now it stays paused, and the older files come in when you resume.
 - `solstone-linux pause --minutes 0` no longer says "paused for 0 minutes". the pause lasts until you resume.
 - some invalid sign-in links could leave you waiting for the browser to open. the solstone app now rejects those links.
+- after you paired again, the waiting count could leave out files that were already waiting to sync. the count now includes them while you finish setting up the folder.
 
 ## [2.0.82] - 2026-12-26
 
