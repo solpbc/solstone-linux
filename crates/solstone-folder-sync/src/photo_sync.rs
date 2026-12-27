@@ -1562,7 +1562,19 @@ impl PhotoFolderState {
                         .insert(file.rel_path.clone(), (file.size_bytes, file.mtime_ms));
                     changed = true;
                 }
-                PhotoEdgeMetadataResult::Unavailable => {}
+                PhotoEdgeMetadataResult::Unavailable => {
+                    // A photo missed in the initial inventory or a requested history
+                    // scan must not turn into a new arrival when it becomes readable.
+                    if self.needs_walk_before_full_scan
+                        && (self.older_photo_history_scan_requested
+                            || (!self.scan_completed
+                                && !self.activate_on_full_scan
+                                && !self.bootstrap_zero_scan_pending))
+                    {
+                        self.pre_opt_in_excluded.push(PreOptInEntry::of(file));
+                        changed = true;
+                    }
+                }
             }
         }
 
@@ -3233,6 +3245,131 @@ mod tests {
         assert!(!read_state(&settled).inventory_owed);
     }
 
+    fn folder_status() -> PhotoCollectionStatus {
+        PhotoCollectionStatus {
+            contract_version: 1,
+            collection: PhotoCollectionRef::Folder {
+                device_cid: "cid-1".to_owned(),
+                folder_id: "photos-1".to_owned(),
+            },
+            display_name: "Photos".to_owned(),
+            state: crate::photo_contract::PhotoCollectionState::On,
+            substate: "ready".to_owned(),
+            interpretation: Some(FolderInterpretation::PersonalPhotoCollection),
+            keep_originals: false,
+            selection_revision: Some("srev-1".to_owned()),
+            attention: None,
+            device_attention: Vec::new(),
+            counts: Default::default(),
+            history_estimates: BTreeMap::new(),
+            upgrade_state: crate::photo_contract::FolderPhotoUpgradeState::SharedPhotoPathActive,
+            recognized_export: None,
+        }
+    }
+
+    #[test]
+    fn unavailable_at_setup_stays_out_but_a_later_arrival_retries() {
+        fn walk(
+            st: &mut PhotoFolderState,
+            files: &[(&str, u64)],
+            busy: &str,
+            complete: bool,
+        ) -> bool {
+            let mut files = look(files);
+            for file in &mut files {
+                file.inode = file.lasting_id;
+            }
+            let probes = st
+                .plan_metadata_probes(&files, &files, false)
+                .into_iter()
+                .map(|request| PhotoMetadataProbeResult {
+                    outcome: match request.rel_path.as_str() {
+                        name if name == busy => PhotoEdgeMetadataResult::Unavailable,
+                        "cloud.jpg" => PhotoEdgeMetadataResult::CloudOnly,
+                        _ => PhotoEdgeMetadataResult::Extracted(Box::new(sample_meta(
+                            "2026-07-01T10:00:00Z",
+                        ))),
+                    },
+                    request,
+                })
+                .collect();
+            let dirs = BTreeSet::new();
+            st.apply_walk_and_probes(&files, &files, probes, complete, &dirs, &dirs, false)
+        }
+
+        let mut st = PhotoFolderState::default();
+        st.prepare_new_folder_setup();
+        assert!(walk(&mut st, &[("old.jpg", 1)], "old.jpg", false));
+        let mut st = read_state(&st.to_json_bytes().unwrap());
+        let first = [("old.jpg", 1), ("cloud.jpg", 2)];
+        walk(&mut st, &first, "old.jpg", true);
+        assert!(!st.needs_walk_before_full_scan);
+        assert_eq!(st.items.len(), 1);
+        st.mark_full_scan_completed(folder_status());
+        st.mark_configure_applied(
+            &FolderPhotoConfigureRequest {
+                initial_range: Some(RangeSpec::none()),
+                ..FolderPhotoConfigureRequest::default()
+            },
+            FolderInterpretation::PersonalPhotoCollection,
+            false,
+            None,
+            false,
+            folder_status(),
+        );
+        let mut st = read_state(&st.to_json_bytes().unwrap());
+        let later = [("moved.jpg", 1), ("cloud.jpg", 2), ("new.jpg", 3)];
+        walk(&mut st, &later, "new.jpg", true);
+        assert!(st.build_pending_changes("photos-1", true).is_empty());
+        assert_eq!(held(&st), ["moved.jpg"]);
+        walk(&mut st, &later, "", true);
+        let changes = st.build_pending_changes("photos-1", true);
+        assert_eq!(changes.len(), 1);
+        assert_eq!(changes[0].added_or_updated.len(), 1);
+        assert_eq!(changes[0].added_or_updated[0].relative_path, "new.jpg");
+
+        st.reenable(true);
+        let mut more = later.to_vec();
+        more.push(("recent.jpg", 4));
+        walk(&mut st, &more, "recent.jpg", true);
+        assert_eq!(held(&st), ["moved.jpg"]);
+        st.mark_full_scan_completed(folder_status());
+        st.scan_older_photo_history();
+        walk(&mut st, &more, "moved.jpg", true);
+        st.mark_full_scan_completed(folder_status());
+        more.push(("later.jpg", 5));
+        walk(&mut st, &more, "later.jpg", true);
+        assert_eq!(held(&st), ["moved.jpg"]);
+        st.scan_older_photo_history();
+        walk(&mut st, &more, "", true);
+        assert!(held(&st).is_empty());
+        let (_, batches, _) = st.build_full_scan(
+            "photos-1",
+            "scan-2".to_owned(),
+            "Photos",
+            "Desk",
+            "linux",
+            FolderInterpretation::PersonalPhotoCollection,
+            false,
+            None,
+        );
+        assert!(
+            batches[0]
+                .candidates
+                .iter()
+                .any(|item| item.relative_path == "moved.jpg")
+        );
+
+        st.restart_setup();
+        more.push(("at-pairing.jpg", 6));
+        walk(&mut st, &more, "at-pairing.jpg", true);
+        assert_eq!(held(&st), ["at-pairing.jpg"]);
+
+        let mut existing = opted_in(&[]);
+        walk(&mut existing, &first, "old.jpg", true);
+        assert!(held(&existing).is_empty());
+    }
+
     #[test]
     fn pre_opt_in_rename_stays_excluded_and_mid_bootstrap_arrival_waits_for_scan_changes() {
         let edge = MockEdge::new();
@@ -3341,25 +3478,7 @@ mod tests {
         assert!(batches.is_empty());
         assert_eq!(finish.items_checked, 0);
 
-        let dummy_status = PhotoCollectionStatus {
-            contract_version: 1,
-            collection: PhotoCollectionRef::Folder {
-                device_cid: "cid-1".to_owned(),
-                folder_id: "photos-1".to_owned(),
-            },
-            display_name: "Photos".to_owned(),
-            state: crate::photo_contract::PhotoCollectionState::On,
-            substate: "ready".to_owned(),
-            interpretation: Some(FolderInterpretation::PersonalPhotoCollection),
-            keep_originals: false,
-            selection_revision: Some("srev-1".to_owned()),
-            attention: None,
-            device_attention: Vec::new(),
-            counts: Default::default(),
-            history_estimates: BTreeMap::new(),
-            upgrade_state: crate::photo_contract::FolderPhotoUpgradeState::SharedPhotoPathActive,
-            recognized_export: None,
-        };
+        let dummy_status = folder_status();
         st.mark_full_scan_completed(dummy_status.clone());
 
         // Before conditional initial_range:"none" applies, build_pending_changes MUST wait!
