@@ -209,6 +209,7 @@ pseudo-locale: rust-preflight
 
 ci: rust-preflight check-cargo-deny check-observer-contract check-rust-release-manifest check-audit-signed-packet check-i18n
 	sha256sum -c vendor/solstone-core-structured-exports.sha256
+	sha256sum -c vendor/updater.sha256
 	@echo "Evidence class: host evidence (format, lint, tests, and offline dependency policy)."
 	@echo "This gate does not run target-package validation or the release FLAC soak."
 	$(CARGO) fmt --check
@@ -223,6 +224,7 @@ ci: rust-preflight check-cargo-deny check-observer-contract check-rust-release-m
 # verified by workspace clippy and check-observer-contract above.
 ci-full: rust-preflight check-cargo-deny check-observer-contract check-rust-release-manifest check-audit-signed-packet check-i18n
 	sha256sum -c vendor/solstone-core-structured-exports.sha256
+	sha256sum -c vendor/updater.sha256
 	@echo "Evidence class: host evidence (format, lint, full tests, and offline dependency policy)."
 	@echo "This gate does not run target-package validation or the release FLAC soak."
 	$(CARGO) fmt --check

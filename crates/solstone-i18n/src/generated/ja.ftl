@@ -206,6 +206,20 @@ m6c696e75782e636c692e6167726565776974686f75746265696e6761736b6564 = 確認を求
 
 m6c696e75782e636c692e616e6f74686572636f70796f66746865736f6c73746f6e656170706973616c726561647972756e6e696e67 = このアカウントでsolstoneアプリの別のコピーがすでに実行中のため、このコピーは起動しませんでした。もう一方のコピーを停止して、もう一度お試しください。
 
+m6c696e75782e636c692e6175746f6661696c6564 = the app couldn't confirm your automatic update settings. sign in to your desktop and run solstone-linux update --automatic status. for help, visit support.solstone.app.
+
+m6c696e75782e636c692e6175746f696e616374697665 = automatic updates are on, but the daily check isn't scheduled. to set it up again, run solstone-linux update --automatic on in a terminal.
+
+m6c696e75782e636c692e6175746f6d61746963 = check or change automatic updates for the app installed on its own
+
+m6c696e75782e636c692e6175746f6f6666 = automatic updates are off. to turn them on, run solstone-linux update --automatic on in a terminal.
+
+m6c696e75782e636c692e6175746f6f6e = automatic updates are on. the app checks once a day. to turn them off, run solstone-linux update --automatic off in a terminal.
+
+m6c696e75782e636c692e6175746f706175736564 = automatic updates paused after two failed attempts. to resume daily checks, run solstone-linux update --automatic on in a terminal.
+
+m6c696e75782e636c692e6175746f756e617661696c61626c65 = this command works when the solstone installer set up just the app in your home folder. if it also set up your journal, run solstone update --automatic status.
+
 m6c696e75782e636c692e62726f77736572656e64706f696e7469736e6f7474727573746564 = ブラウザのエンドポイントは信頼されていません
 
 m6c696e75782e636c692e636163686564617973 = { $i18nCategory ->

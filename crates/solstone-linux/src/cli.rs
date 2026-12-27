@@ -76,6 +76,13 @@ enum Commands {
         #[arg(long, hide = true)]
         windows: bool,
     },
+    #[command(about = text!("linux.cli.automatic"))]
+    Update {
+        #[arg(long, value_enum)]
+        automatic: crate::automatic::Action,
+        #[arg(long)]
+        json: bool,
+    },
     #[command(about = text!("linux.cli.editsettings"))]
     Settings,
     #[command(name = "install-service", about = text!("linux.cli.installsystemduserservice"))]
@@ -735,9 +742,22 @@ pub fn run() -> i32 {
             Recognition::NotHost => {}
         }
     }
+    if arguments.first().is_some_and(|arg| arg == "update")
+        && let Some(code) = crate::automatic::internal(&arguments[1..])
+    {
+        return code;
+    }
     let args = Args::parse();
+    if let Some(Commands::Update { automatic, json }) = args.command {
+        return crate::automatic::command(
+            automatic,
+            json,
+            solstone_core_update::automatic::DesktopActivation::Manual,
+        );
+    }
     setup_logging(args.verbose);
     match effective_command(args.command) {
+        Commands::Update { .. } => unreachable!(),
         Commands::Run { interval } => cmd_run(interval),
         Commands::Setup { mark, stream_name } => cmd_setup(
             SetupOptions { mark, stream_name },
@@ -2230,6 +2250,7 @@ mod tests {
             "setup",
             "confirm",
             "doctor",
+            "update",
             "settings",
             "install-service",
             "uninstall-service",

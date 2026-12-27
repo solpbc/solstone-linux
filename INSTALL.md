@@ -197,6 +197,12 @@ runtime dependency list, and `RUST_DEPENDENCY_NOTICES.txt`, reproducing third-pa
 
 ### Update a release
 
+from installer revision 37, a new copy of the solstone app installed on its own in your home folder checks once a day and installs available updates automatically. you can use a journal on another computer. to leave updates off, add `--no-auto-update` or `--no-start` when you install.
+
+run `solstone-linux update --automatic status` to see whether automatic updates are on. use `on` or `off` in place of `status` to change it. if you installed just the app in your home folder with an earlier installer revision, run the installer once with `--components desktop --upgrade` before turning updates on.
+
+if you installed with `--no-path`, use `~/.local/bin/solstone-linux` in place of `solstone-linux`. with a custom `--prefix`, use `bin/solstone-linux` under that folder. if the installer couldn't turn on updates or the app paused them after two failed attempts, run `solstone-linux update --automatic on` to resume daily checks. the app checks the signature before installing an update.
+
 With automatic updates on, the app updates along with your journal when the
 solstone installer set up both for your account on this computer, in either
 order, and neither with `--route package`. From journal 2.0.82, your journal
@@ -204,10 +210,7 @@ checks once a day: a running app that changed restarts on the new version, and a
 app you quit stays quit.
 `solstone update --automatic status` shows whether it's on.
 
-Otherwise, update with the same command and `--upgrade`. That covers an install
-the installer set up with automatic updates off, and an app the installer set up
-on its own, such as one from the quick way above on a computer where it didn't
-set up your journal. If the app is running, it restarts on the new version. From
+to update by hand, run the installer again with `--upgrade`. If the app is running, it restarts on the new version. From
 version 2.0.45, an app you quit stays quit:
 
 ```bash

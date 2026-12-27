@@ -8602,6 +8602,55 @@
       ]
     },
     {
+      "id": "linux.cli.autofailed",
+      "source": "66166ddfc133396ef2f72c5a4f82041e1a6879a912e0ef4bba053a11d25b0b4a",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.cli.autoinactive",
+      "source": "6e12dc6defa7784b976b500694e6c99954cffb5d62497de0e19d5ceec836083c",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.cli.automatic",
+      "source": "9c3e3506d3fed653d2d1eaac37c7db33270777b7b25f2bea4b6087ec51f740ac",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.cli.autooff",
+      "source": "4d391031119481b1c32878bebe92d1ecda4e1f7bbce3cc101ec31d5c8c0d913a",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.cli.autoon",
+      "source": "c77e33835f9f3a99f4805c8c171201564b80bcaaeeb9e6a4e21946573eb6c1d5",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.cli.autopaused",
+      "source": "940498b37c7d645c40ff73e223d3fbe46dbb79819077c283d93da6987eb66891",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.cli.autounavailable",
+      "source": "cee7b01379bea093b44b043fbe1a2ad65a2047ba1a2439f1453f85713dbc6792",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "linux.cli.browserendpointisnottrusted",
       "source": "f3e408911a1bff61feadc9abb397d8b5a9cc52aef7a23b2ea72da85c0d1c9769",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",

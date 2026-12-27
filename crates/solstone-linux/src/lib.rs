@@ -13,6 +13,7 @@ pub mod activity_writer;
 mod agent_sessions;
 pub mod audio;
 pub mod auth_broker;
+pub mod automatic;
 pub mod bounded_process;
 pub mod browser;
 pub mod browser_launch;

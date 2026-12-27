@@ -1,0 +1,17 @@
+{
+  "description": "Help for the app-only update command.",
+  "context": "Help for the app-only update command.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 260,
+  "source_revision": "9c3e3506d3fed653d2d1eaac37c7db33270777b7b25f2bea4b6087ec51f740ac",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -4724,9 +4724,7 @@ fn computer_page() -> (
 }
 
 /// The app's version, the paired journal's version when it is known, and how to
-/// update. There is no updater here: the installer updates the app, by itself
-/// when the app is on the same install as a journal with automatic updates on,
-/// or when run again with `--upgrade`.
+/// update. Read this computer’s update status when the pane opens.
 fn updates_page() -> (gtk::Box, gtk::Box, gtk::Label) {
     let page = gtk::Box::new(gtk::Orientation::Vertical, 8);
     page.add_css_class("sol-pane");
@@ -4747,7 +4745,18 @@ fn updates_page() -> (gtk::Box, gtk::Box, gtk::Label) {
     let (journal_row, journal_version) = fact_row(solstone_linux::copy::updates_journal_version());
     journal_row.set_visible(false);
     page.append(&journal_row);
-    page.append(&note_label(Some(solstone_linux::copy::updates_how())));
+    let how = note_label(Some(solstone_linux::copy::updates_how()));
+    page.append(&how);
+    page.connect_map(move |_| {
+        let how = how.clone();
+        glib::MainContext::default().spawn_local(async move {
+            let status = gio::spawn_blocking(solstone_linux::automatic::desktop_status)
+                .await
+                .ok()
+                .flatten();
+            how.set_text(status.unwrap_or_else(solstone_linux::copy::updates_how));
+        });
+    });
     (page, journal_row, journal_version)
 }
 

@@ -1,0 +1,17 @@
+{
+  "description": "Status shown in the Updates pane and terminal for the app installed on its own. Preserve terminal commands literally.",
+  "context": "Status shown in the Updates pane and terminal for the app installed on its own. Preserve terminal commands literally.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 260,
+  "source_revision": "4d391031119481b1c32878bebe92d1ecda4e1f7bbce3cc101ec31d5c8c0d913a",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

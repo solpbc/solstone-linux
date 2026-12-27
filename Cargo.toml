@@ -13,7 +13,7 @@ members = [
     "crates/solstone-import-transfer",
 ]
 # Vendored from solstone-browser with the browser contract; see vendor/contracts/native-browser/adoption.json.
-exclude = ["vendor/crates/native-browser-frame", "vendor/solstone-core-structured-exports"]
+exclude = ["vendor/updater", "vendor/crates/native-browser-frame", "vendor/solstone-core-structured-exports"]
 resolver = "3"
 
 [workspace.package]

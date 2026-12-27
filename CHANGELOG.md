@@ -5,6 +5,10 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- the solstone app can now update itself on linux even when your journal runs on another computer. if you already installed just the app in your home folder, run the installer with `--components desktop --upgrade`, then run `solstone-linux update --automatic on`.
+
 ### Fixed
 
 - security fix. if you turned off screen, audio or terminal while the solstone app was starting and closed the window, material from that source could still go into your journal.
