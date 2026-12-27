@@ -852,6 +852,8 @@ linux.doctor.label.systemduser = systemd --user
 
 linux.doctor.label.warn = 경고
 
+linux.doctor.label.windows = 앱 창
+
 linux.doctor.label.x11capture = x11 화면 소스
 
 linux.doctor.nodesktopsessionofyoursonthis = 이 컴퓨터에 내 데스크톱 세션이 없습니다. 화면과 오디오에는 데스크톱 세션이 필요합니다
@@ -923,6 +925,14 @@ linux.doctor.warningcount = { $count ->
 linux.doctor.warnxcantreachthesolstoneappfrominsideafl = 경고{ $ws1 }  { $id }{ $ws1 }flatpak 안에서는 solstone 앱에 연결할 수 없습니다. flatpak 밖에 설치한 chrome, edge 또는 firefox를 사용하세요
 
 linux.doctor.wayland = wayland
+
+linux.doctor.windows.ok = glow, 타일, 저널 창 검사를 통과했습니다
+
+linux.doctor.windows.other = glow, 타일, 저널 창을 열 수 있는지 doctor가 알아내지 못했습니다. 도움을 받으려면 { $url } 사이트를 방문하세요
+
+linux.doctor.windows.otherjournal = 저널 창을 열 수 있는지 doctor가 알아내지 못했습니다. 도움을 받으려면 { $url } 사이트를 방문하세요
+
+linux.doctor.windows.othertiles = glow와 타일을 열 수 있는지 doctor가 알아내지 못했습니다. 도움을 받으려면 { $url } 사이트를 방문하세요
 
 linux.doctor.x11randrandximagesrcavailable = { $literal1 } RandR 및 { $literal2 } 사용 가능
 
@@ -1339,6 +1349,8 @@ linux.glow.settings.sensitivity.heading = 음성 감도
 linux.glow.settings.sensitivity.help = 작은 목소리에 배경이 얼마나 강하게 반응하는지 정합니다.
 
 linux.glow.settings.sensitivity.reset = 3x로 초기화
+
+linux.glow.state.cantopenhere = 아직 이 컴퓨터에서 glow를 열 수 없습니다. 해결 방법 보기
 
 linux.glow.state.miclost = 마이크 연결 끊김 · 입력으로 전환됨
 
@@ -2168,6 +2180,10 @@ linux.panel.thisdesktopdoesnotallowextensionstobeinstall = 이 데스크톱에�
 
 linux.panelicon.resumed = 재개되었습니다.
 
+linux.pill.refusedwaitingcount = { $count ->
+   *[other] 다시 페어링 · { $count }개 대기 중
+}
+
 linux.pill.syncingcount = { $count ->
    *[other] { $count }개 동기화 중
 }
@@ -2214,7 +2230,9 @@ linux.service.invalidservicepid = 잘못된 서비스 PID
 
 linux.service.keepsrunningafterlogout = 로그아웃한 뒤에도 solstone 앱은 계속 실행되며, 이 컴퓨터가 시작될 때 함께 시작됩니다. 이를 위해 앱이 이 컴퓨터 계정의 lingering 설정을 켰으므로, 다른 백그라운드 서비스도 계속 실행됩니다. lingering 설정을 끄려면: { $literal1 }
 
-linux.service.loginstartunchanged = 로그인 시 시작 설정을 변경하지 못했습니다. 다시 시도하세요.
+linux.service.loginstartunchanged = 로그인 시 시작 설정을 변경하지 못했습니다.
+
+linux.service.loginstartunchangeddetail = 로그인 시 시작 설정을 변경하지 못했습니다: { $error }. { $literal1 } 명령으로 확인하거나 { $literal2 } 사이트를 방문하세요.
 
 linux.service.removed = { $value1 } 파일을 제거했습니다
 
@@ -2482,6 +2500,8 @@ linux.terminal.control.couldnotsavethaterror = 저장하지 못했습니다: { $
 
 linux.terminal.control.couldntusefolder = { $ws1 }{ $folder } 폴더를 사용하지 못했습니다: 폴더 안에 읽을 수 없는 것이 있습니다
 
+linux.terminal.control.couldntusefoldererror = { $ws1 }{ $folder } 폴더를 사용하지 못했습니다: { $error }(세부 정보: { $record }, 도움말: { $literal1 })
+
 linux.terminal.control.finishing = 마무리하는 중
 
 linux.terminal.control.ignoredsettingkey = { $ws1 }무시된 설정: { $key }
@@ -2570,6 +2590,8 @@ linux.terminal.reason.forbidden = 저널이 허용하지 않음
 
 linux.terminal.reason.httpstatus = 저널에서 오류를 반환함
 
+linux.terminal.reason.httpstatuscode = 저널에서 { $code } 오류를 반환함
+
 linux.terminal.reason.journaltooold = 저널 버전이 너무 오래됨
 
 linux.terminal.reason.journalunreachable = 저널에 연결할 수 없음
@@ -2593,6 +2615,8 @@ linux.terminal.reason.selfreplacement = 기존 앱의 페어링이 이 앱과 �
 linux.terminal.reason.targetconflict = 이전 페어링이 이미 교체됨
 
 linux.terminal.reason.twooldpairings = 이전 페어링이 둘 이상 있음
+
+linux.terminal.reason.unknowncode = 알 수 없는 이유({ $code })
 
 linux.terminal.state.stoppedbyerrorrestartingerror = 오류로 중지됨, 다시 시작하는 중: { $error }
 
@@ -2679,6 +2703,8 @@ linux.welcome.mac = mac
 linux.welcome.range = 얼마나 이전까지 가져올지 한 번만 선택하면 되도록 먼저 내 저널을 연결하세요.
 
 linux.welcome.save = 이 기기에 선택한 내용을 저장하지 못했습니다. 다시 시도하세요.
+
+linux.welcome.saveretrying = 이 기기에 선택한 내용을 아직 저장하지 못했습니다. 선택한 내용은 solstone 앱이 실행되는 동안 계속 적용되며, solstone 앱이 저장을 계속 시도합니다.
 
 linux.welcome.service = 페어링 링크를 사용하려면 홈에서 solstone 앱을 시작하세요.
 
@@ -3357,6 +3383,22 @@ linux.window.wontstartatlogin = 이 컴퓨터에 로그인해도 solstone 앱이
 linux.window.yourjournal = 내 저널
 
 linux.window.yourjournal.vc43fd4d5 = 내 · 저널
+
+linux.windows.blocked = 앱이 웹 콘텐츠를 앱의 나머지 부분과 분리해 두는 샌드박스를 시작하지 못했습니다. 현재 설치를 그대로 유지하세요. 도움을 받으려면 support.solstone.app 사이트를 방문하세요.
+
+linux.windows.cantopen = 아직 glow와 타일을 열 수 없으며, 내 저널은 자체 창 대신 브라우저에서 열립니다.
+
+linux.windows.fix = 해결하려면 터미널에서 다음 명령을 실행하세요:
+
+linux.windows.glowandtiles = 아직 glow와 타일을 열 수 없습니다.
+
+linux.windows.journalonly = 내 저널은 자체 창 대신 브라우저에서 열립니다.
+
+linux.windows.missing = 이 컴퓨터에 없는 항목: { $names }
+
+linux.windows.notice = 지금은 glow와 타일을 열 수 없습니다. 자세한 내용을 보려면 터미널에서 { $command } 명령을 실행하세요.
+
+linux.windows.unknownpackage = 해결하려면 패키지 관리자로 없는 항목이 들어 있는 패키지를 설치하세요.
 
 linux.technical.delete = 삭제
 

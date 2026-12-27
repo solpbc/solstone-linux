@@ -994,7 +994,7 @@ m6c696e75782e646f63746f722e6c6162656c2e73797374656d6475736572 = systemd --user
 
 m6c696e75782e646f63746f722e6c6162656c2e7761726e = 경고
 
-m6c696e75782e646f63746f722e6c6162656c2e77696e646f7773 = app windows
+m6c696e75782e646f63746f722e6c6162656c2e77696e646f7773 = 앱 창
 
 m6c696e75782e646f63746f722e6c6162656c2e78313163617074757265 = x11 화면 소스
 
@@ -1068,13 +1068,13 @@ m6c696e75782e646f63746f722e7761726e7863616e747265616368746865736f6c73746f6e65617
 
 m6c696e75782e646f63746f722e7761796c616e64 = wayland
 
-m6c696e75782e646f63746f722e77696e646f77732e6f6b = the checks for glow, tiles and the journal window passed
+m6c696e75782e646f63746f722e77696e646f77732e6f6b = glow, 타일, 저널 창 검사를 통과했습니다
 
-m6c696e75782e646f63746f722e77696e646f77732e6f74686572 = doctor couldn't tell whether glow, tiles and the journal window can open. for help, visit { $url }
+m6c696e75782e646f63746f722e77696e646f77732e6f74686572 = glow, 타일, 저널 창을 열 수 있는지 doctor가 알아내지 못했습니다. 도움을 받으려면 { $url } 사이트를 방문하세요
 
-m6c696e75782e646f63746f722e77696e646f77732e6f746865726a6f75726e616c = doctor couldn't tell whether the journal window can open. for help, visit { $url }
+m6c696e75782e646f63746f722e77696e646f77732e6f746865726a6f75726e616c = 저널 창을 열 수 있는지 doctor가 알아내지 못했습니다. 도움을 받으려면 { $url } 사이트를 방문하세요
 
-m6c696e75782e646f63746f722e77696e646f77732e6f7468657274696c6573 = doctor couldn't tell whether glow and tiles can open. for help, visit { $url }
+m6c696e75782e646f63746f722e77696e646f77732e6f7468657274696c6573 = glow와 타일을 열 수 있는지 doctor가 알아내지 못했습니다. 도움을 받으려면 { $url } 사이트를 방문하세요
 
 m6c696e75782e646f63746f722e78313172616e6472616e6478696d616765737263617661696c61626c65 = { "X11" } RandR 및 { "ximagesrc" } 사용 가능
 
@@ -1492,7 +1492,7 @@ m6c696e75782e676c6f772e73657474696e67732e73656e73697469766974792e68656c70 = 작�
 
 m6c696e75782e676c6f772e73657474696e67732e73656e73697469766974792e7265736574 = 3x로 초기화
 
-m6c696e75782e676c6f772e73746174652e63616e746f70656e68657265 = glow can't open on this computer yet. see how to fix it
+m6c696e75782e676c6f772e73746174652e63616e746f70656e68657265 = 아직 이 컴퓨터에서 glow를 열 수 없습니다. 해결 방법 보기
 
 m6c696e75782e676c6f772e73746174652e6d69636c6f7374 = 마이크 연결 끊김 · 입력으로 전환됨
 
@@ -2491,8 +2491,7 @@ m6c696e75782e70616e656c2e746869736465736b746f70646f65736e6f74616c6c6f77657874656
 m6c696e75782e70616e656c69636f6e2e726573756d6564 = 재개되었습니다.
 
 m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74 = { $i18nCategory ->
-    [one] pair again · { NUMBER($count, useGrouping: 0) } waiting
-   *[other] pair again · { NUMBER($count, useGrouping: 0) } waiting
+   *[other] 다시 페어링 · { NUMBER($count, useGrouping: 0) }개 대기 중
 }
 
 m6c696e75782e70696c6c2e73796e63696e67636f756e74 = { $i18nCategory ->
@@ -2541,9 +2540,9 @@ m6c696e75782e736572766963652e696e76616c696473657276696365706964 = 잘못된 서�
 
 m6c696e75782e736572766963652e6b6565707372756e6e696e6761667465726c6f676f7574 = 로그아웃한 뒤에도 solstone 앱은 계속 실행되며, 이 컴퓨터가 시작될 때 함께 시작됩니다. 이를 위해 앱이 이 컴퓨터 계정의 lingering 설정을 켰으므로, 다른 백그라운드 서비스도 계속 실행됩니다. lingering 설정을 끄려면: { "loginctl disable-linger" }
 
-m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564 = couldn't change start at login.
+m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564 = 로그인 시 시작 설정을 변경하지 못했습니다.
 
-m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c = couldn't change start at login: { $error }. check with { "solstone-linux start-at-login" } or visit { "https://support.solstone.app/" }.
+m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c = 로그인 시 시작 설정을 변경하지 못했습니다: { $error }. { "solstone-linux start-at-login" } 명령으로 확인하거나 { "https://support.solstone.app/" } 사이트를 방문하세요.
 
 m6c696e75782e736572766963652e72656d6f766564 = { $value1 } 파일을 제거했습니다
 
@@ -2815,7 +2814,7 @@ m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e6f7473617665746861746
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c646572 = { "  " }{ $folder } 폴더를 사용하지 못했습니다: 폴더 안에 읽을 수 없는 것이 있습니다
 
-m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72 = { "  " }couldn't use { $folder }: { $error } (details in { $record }; help: { "https://support.solstone.app/" })
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72 = { "  " }{ $folder } 폴더를 사용하지 못했습니다: { $error }(세부 정보: { $record }, 도움말: { "https://support.solstone.app/" })
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e66696e697368696e67 = 마무리하는 중
 
@@ -2905,7 +2904,7 @@ m6c696e75782e7465726d696e616c2e726561736f6e2e666f7262696464656e = 저널이 허�
 
 m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573 = 저널에서 오류를 반환함
 
-m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465 = journal returned error { $code }
+m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465 = 저널에서 { $code } 오류를 반환함
 
 m6c696e75782e7465726d696e616c2e726561736f6e2e6a6f75726e616c746f6f6f6c64 = 저널 버전이 너무 오래됨
 
@@ -2931,7 +2930,7 @@ m6c696e75782e7465726d696e616c2e726561736f6e2e746172676574636f6e666c696374 = 이�
 
 m6c696e75782e7465726d696e616c2e726561736f6e2e74776f6f6c6470616972696e6773 = 이전 페어링이 둘 이상 있음
 
-m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465 = unknown reason ({ $code })
+m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465 = 알 수 없는 이유({ $code })
 
 m6c696e75782e7465726d696e616c2e73746174652e73746f7070656462796572726f7272657374617274696e676572726f72 = 오류로 중지됨, 다시 시작하는 중: { $error }
 
@@ -3089,7 +3088,7 @@ m6c696e75782e77656c636f6d652e72616e6765 = 얼마나 이전까지 가져올지 �
 
 m6c696e75782e77656c636f6d652e73617665 = 이 기기에 선택한 내용을 저장하지 못했습니다. 다시 시도하세요.
 
-m6c696e75782e77656c636f6d652e736176657265747279696e67 = this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.
+m6c696e75782e77656c636f6d652e736176657265747279696e67 = 이 기기에 선택한 내용을 아직 저장하지 못했습니다. 선택한 내용은 solstone 앱이 실행되는 동안 계속 적용되며, solstone 앱이 저장을 계속 시도합니다.
 
 m6c696e75782e77656c636f6d652e73657276696365 = 페어링 링크를 사용하려면 홈에서 solstone 앱을 시작하세요.
 
@@ -3769,19 +3768,19 @@ m6c696e75782e77696e646f772e796f75726a6f75726e616c = 내 저널
 
 m6c696e75782e77696e646f772e796f75726a6f75726e616c2e766334336664346435 = 내 · 저널
 
-m6c696e75782e77696e646f77732e626c6f636b6564 = the app couldn't start the sandbox that keeps web content separate from the rest of the app. keep your current installation. for help, visit support.solstone.app.
+m6c696e75782e77696e646f77732e626c6f636b6564 = 앱이 웹 콘텐츠를 앱의 나머지 부분과 분리해 두는 샌드박스를 시작하지 못했습니다. 현재 설치를 그대로 유지하세요. 도움을 받으려면 support.solstone.app 사이트를 방문하세요.
 
-m6c696e75782e77696e646f77732e63616e746f70656e = glow and tiles can't open yet, and your journal opens in the browser instead of its own window.
+m6c696e75782e77696e646f77732e63616e746f70656e = 아직 glow와 타일을 열 수 없으며, 내 저널은 자체 창 대신 브라우저에서 열립니다.
 
-m6c696e75782e77696e646f77732e666978 = to fix it, run this in a terminal:
+m6c696e75782e77696e646f77732e666978 = 해결하려면 터미널에서 다음 명령을 실행하세요:
 
-m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = glow and tiles can't open yet.
+m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = 아직 glow와 타일을 열 수 없습니다.
 
-m6c696e75782e77696e646f77732e6a6f75726e616c6f6e6c79 = your journal opens in the browser instead of its own window.
+m6c696e75782e77696e646f77732e6a6f75726e616c6f6e6c79 = 내 저널은 자체 창 대신 브라우저에서 열립니다.
 
-m6c696e75782e77696e646f77732e6d697373696e67 = missing from this computer: { $names }
+m6c696e75782e77696e646f77732e6d697373696e67 = 이 컴퓨터에 없는 항목: { $names }
 
-m6c696e75782e77696e646f77732e6e6f74696365 = glow and tiles can't open right now. run { $command } in a terminal for details.
+m6c696e75782e77696e646f77732e6e6f74696365 = 지금은 glow와 타일을 열 수 없습니다. 자세한 내용을 보려면 터미널에서 { $command } 명령을 실행하세요.
 
-m6c696e75782e77696e646f77732e756e6b6e6f776e7061636b616765 = to fix it, use your package manager to install the packages that include what's missing.
+m6c696e75782e77696e646f77732e756e6b6e6f776e7061636b616765 = 해결하려면 패키지 관리자로 없는 항목이 들어 있는 패키지를 설치하세요.
 
