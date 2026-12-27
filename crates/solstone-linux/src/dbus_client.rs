@@ -342,7 +342,16 @@ where
     let reply = tokio::time::timeout(timeout, call_future)
         .await
         .map_err(|_| ControlClientError::Timeout)?
-        .map_err(ControlClientError::from)?;
+        .map_err(|error| match &error {
+            // The name can be owned before the control object is exported.
+            zbus::Error::MethodError(name, _, _)
+                if method == "WriteSetting"
+                    && name.as_str() == "org.freedesktop.DBus.Error.UnknownObject" =>
+            {
+                ControlClientError::UnknownMethod
+            }
+            _ => ControlClientError::from(error),
+        })?;
 
     let result: T = reply
         .body()

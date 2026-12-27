@@ -211,11 +211,25 @@ fn build_observer_runtime_with(
         .build()
 }
 
+fn take_starting_switches(config: &mut Config, force_off: bool) -> io::Result<std::fs::File> {
+    let ownership = crate::terminal::control::own_switches(config)?;
+    let saved = crate::config::load_config(crate::config::ConfigPaths {
+        base_dir: Some(config.base_dir.clone()),
+        config_dir: Some(config.config_dir.clone()),
+    })
+    .config;
+    config.desktop_capture = !force_off && saved.desktop_capture;
+    config.audio_capture = !force_off && saved.audio_capture;
+    config.terminal = saved.terminal;
+    Ok(ownership)
+}
+
 pub(crate) fn run_observer(
     config: Config,
     state_lock: PrivateStateLock,
     transport_enabled: bool,
     process_epoch: Option<ProcessEpoch>,
+    force_off: bool,
 ) -> i32 {
     let parallelism = std::thread::available_parallelism()
         .ok()
@@ -234,7 +248,7 @@ pub(crate) fn run_observer(
         connection: Arc::clone(&singleton),
     };
     let desktop = crate::desktop_component::DesktopComponent::new(config.clone());
-    let run_config = config.clone();
+    let mut run_config = config.clone();
     let run_end = Arc::new(RunEnd::default());
     let capture_end = Arc::clone(&run_end);
 
@@ -257,6 +271,8 @@ pub(crate) fn run_observer(
             }
         },
         || {
+            let _switches = take_starting_switches(&mut run_config, force_off)
+                .map_err(|error| ObserverError::Io(error.to_string()))?;
             let connection = stashed(&singleton);
             run_capture(
                 &runtime,
@@ -3057,6 +3073,73 @@ mod tests {
         entries
     }
 
+    #[cfg(feature = "full-tests")]
+    #[test]
+    fn startup_waits_for_the_last_offline_owner_write_before_opening_inputs() {
+        use crate::config::{ConfigPaths, OwnerSwitch, set_owner_switch};
+        for (old, new, forced) in [
+            (true, false, false),
+            (false, true, false),
+            (false, true, true),
+        ] {
+            let t = tempfile::tempdir().unwrap();
+            let paths = ConfigPaths {
+                base_dir: Some(t.path().join("data")),
+                config_dir: Some(t.path().join("settings")),
+            };
+            let prepared = crate::config::resolve_config_paths(&paths);
+            std::fs::create_dir_all(&prepared.config_dir).unwrap();
+            std::fs::write(
+                prepared.config_path(),
+                serde_json::json!({
+                    "desktop_capture": old, "terminal": old,
+                    "activity_exclude_apps": ["private"], "config_version": 2
+                })
+                .to_string(),
+            )
+            .unwrap();
+            let (_root, mut config, ..) = crate::cli::prepare_run_config(paths.clone()).unwrap();
+            assert_eq!(
+                (
+                    config.desktop_capture,
+                    config.audio_capture,
+                    config.terminal
+                ),
+                (old, old, old)
+            );
+            config.stream = "override".into();
+            config.segment_interval = 17;
+            let writer = crate::terminal::control::own_switches(&config).unwrap();
+            let (tx, rx) = std::sync::mpsc::channel();
+            let joining = thread::spawn(move || {
+                tx.send(()).unwrap();
+                let owner = take_starting_switches(&mut config, forced).unwrap();
+                (owner, config)
+            });
+            rx.recv().unwrap();
+            for which in [
+                OwnerSwitch::Screen,
+                OwnerSwitch::Audio,
+                OwnerSwitch::Terminal,
+            ] {
+                set_owner_switch(&paths, which, new).unwrap();
+            }
+            drop(writer);
+            let (_owner, config) = joining.join().unwrap();
+            assert_eq!(
+                (
+                    config.desktop_capture,
+                    config.audio_capture,
+                    config.terminal
+                ),
+                (new && !forced, new && !forced, new)
+            );
+            assert_eq!(config.activity_exclude_apps, ["private"]);
+            assert_eq!(config.stream, "override");
+            assert_eq!(config.segment_interval, 17);
+        }
+    }
+
     #[tokio::test]
     async fn second_instance_on_one_capture_root_refuses_and_leaves_the_first_intact() {
         let temp = tempfile::tempdir().unwrap();
@@ -3065,7 +3148,7 @@ mod tests {
             base_dir: Some(base_dir.clone()),
             config_dir: Some(temp.path().join(config)),
         };
-        let (first, first_config, _, _) =
+        let (first, first_config, ..) =
             crate::cli::prepare_run_config(paths_for("config-a")).unwrap();
         let live_segment = first_config
             .captures_dir()
@@ -3082,7 +3165,7 @@ mod tests {
         assert!(live_segment.join("audio.flac").exists());
 
         drop(first);
-        let (second, _, _, _) = crate::cli::prepare_run_config(paths_for("config-b")).unwrap();
+        let (second, ..) = crate::cli::prepare_run_config(paths_for("config-b")).unwrap();
         drop(second);
     }
 
@@ -3493,7 +3576,7 @@ mod tests {
             };
             write_old_config(&paths);
             let peer = PrivateLinkPeer::start().await;
-            let (lock, config, transport_enabled, _process_epoch) =
+            let (lock, config, transport_enabled, _process_epoch, _) =
                 crate::cli::prepare_run_config(paths.clone()).unwrap();
             assert!(transport_enabled);
             let persisted: serde_json::Value =
@@ -3674,7 +3757,7 @@ mod tests {
             drop(released);
 
             let requests_before_final_restart = peer.requests().len();
-            let (final_lock, final_config, final_transport, _process_epoch) =
+            let (final_lock, final_config, final_transport, _process_epoch, _) =
                 crate::cli::prepare_run_config(paths).unwrap();
             assert!(final_transport);
             let (final_owner, final_upload) = start_owner(&final_config, final_lock).await;

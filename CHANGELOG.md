@@ -7,6 +7,9 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ### Fixed
 
+- security fix. if you turned off screen, audio or terminal while the solstone app was starting and closed the window, material from that source could still go into your journal.
+- if the solstone app stopped unexpectedly and restarted right away, part of your screen or audio could be missing from your journal. the app now checks for unfinished screen and audio files on your computer, even after a quick restart.
+
 - after a lot of browsing, new pages could stop reaching your journal even when no pages were waiting to sync.
 
 - security fix. sound from a pause could turn up in your journal after you resumed. if you resumed quickly, part of your screen could too. pause now stops both before the app says it's paused.

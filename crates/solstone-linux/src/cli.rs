@@ -1996,14 +1996,14 @@ fn cmd_status(paths: ConfigPaths, runner: &dyn Runner, output: &mut dyn Write) -
 
 fn cmd_run(interval: Option<i64>) -> i32 {
     let paths = ConfigPaths::default();
-    let (state_lock, mut config, transport_enabled, process_epoch) = match prepare_run_config(paths)
-    {
-        Ok(prepared) => prepared,
-        Err(error) => {
-            tracing::error!(%error, "{}", run_preparation_error_guidance(&error));
-            return 1;
-        }
-    };
+    let (state_lock, mut config, transport_enabled, process_epoch, force_off) =
+        match prepare_run_config(paths) {
+            Ok(prepared) => prepared,
+            Err(error) => {
+                tracing::error!(%error, "{}", run_preparation_error_guidance(&error));
+                return 1;
+            }
+        };
     if let Err(error) = config.ensure_dirs() {
         tracing::error!("Failed to create observer directories: {error}");
         return exit_code(Err(RunFailure::Other));
@@ -2053,7 +2053,13 @@ fn cmd_run(interval: Option<i64>) -> i32 {
     {
         tracing::info!("No desktop session yet: {reason}");
     }
-    crate::run::run_observer(config, state_lock, transport_enabled, process_epoch)
+    crate::run::run_observer(
+        config,
+        state_lock,
+        transport_enabled,
+        process_epoch,
+        force_off,
+    )
 }
 
 fn run_preparation_error_guidance(error: &PrivateStateError) -> &'static str {
@@ -2082,7 +2088,7 @@ const CAPTURE_ROOT_EXTEND_USEC: u32 = 30_000_000;
 pub(crate) fn prepare_run_config(
     paths: ConfigPaths,
 ) -> Result<
-    (PrivateStateLock, Config, bool, Option<ProcessEpoch>),
+    (PrivateStateLock, Config, bool, Option<ProcessEpoch>, bool),
     crate::private_link::PrivateStateError,
 > {
     prepare_run_config_waiting(paths, CAPTURE_ROOT_WAIT)
@@ -2096,7 +2102,7 @@ pub(crate) fn prepare_run_config_waiting(
     paths: ConfigPaths,
     wait: Duration,
 ) -> Result<
-    (PrivateStateLock, Config, bool, Option<ProcessEpoch>),
+    (PrivateStateLock, Config, bool, Option<ProcessEpoch>, bool),
     crate::private_link::PrivateStateError,
 > {
     let resolved = crate::config::resolve_config_paths(&paths);
@@ -2121,6 +2127,12 @@ pub(crate) fn prepare_run_config_waiting(
         .unwrap_or_else(|| Config::default().config_dir);
     let mut state_lock = PrivateStateLock::acquire(&config_root)?;
     state_lock.adopt_capture_root(capture_lock);
+    let _switches = crate::terminal::control::own_switches(&resolved).map_err(|source| {
+        PrivateStateError::Io {
+            operation: crate::private_link::PrivateIoOperation::Lock,
+            source,
+        }
+    })?;
     let loaded = load_config(paths.clone());
     for warning in &loaded.warnings {
         tracing::warn!("{warning}");
@@ -2161,6 +2173,7 @@ pub(crate) fn prepare_run_config_waiting(
         config,
         transport_enabled && process_epoch.is_some(),
         process_epoch,
+        marker.forces_desktop_capture_off(),
     ))
 }
 
@@ -2539,7 +2552,7 @@ mod tests {
         let resolved = crate::config::resolve_config_paths(&paths);
         std::fs::create_dir_all(&resolved.base_dir).unwrap();
         std::fs::write(resolved.desktop_capture_marker_path(), b"").unwrap();
-        let (_lock, config, _, _) =
+        let (_lock, config, ..) =
             prepare_run_config_waiting(paths.clone(), Duration::ZERO).unwrap();
         assert!(!config.desktop_capture);
         assert!(!resolved.desktop_capture_marker_path().exists());
@@ -2562,7 +2575,7 @@ mod tests {
         set_guided_field(&paths, "desktop_capture", serde_json::json!(true)).unwrap();
         std::fs::create_dir_all(&resolved.base_dir).unwrap();
         std::fs::write(resolved.desktop_capture_marker_path(), b"").unwrap();
-        let (_lock, config, _, _) = prepare_run_config_waiting(paths, Duration::ZERO).unwrap();
+        let (_lock, config, ..) = prepare_run_config_waiting(paths, Duration::ZERO).unwrap();
         assert!(config.desktop_capture);
         assert!(!resolved.desktop_capture_marker_path().exists());
     }
@@ -2596,7 +2609,7 @@ mod tests {
                 .unwrap();
             drop(lock);
         });
-        let (_lock, config, _, _) =
+        let (_lock, config, ..) =
             prepare_run_config_waiting(paths, Duration::from_secs(20)).unwrap();
         cli.join().unwrap();
         assert!(config.terminal);
@@ -2622,7 +2635,7 @@ mod tests {
         };
         save_facts(&config.state_dir(), &prior).unwrap();
 
-        let (_lock, config, _, process_epoch) = prepare_run_config(paths).unwrap();
+        let (_lock, config, _, process_epoch, _) = prepare_run_config(paths).unwrap();
         let liveness = PrivateStateLock::try_probe(&config.config_dir).unwrap();
         assert_eq!(liveness, PrivateStateLockLiveness::LiveOwner);
         let current = load_facts_with_liveness(&config.state_dir(), liveness);

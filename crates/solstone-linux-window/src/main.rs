@@ -27,6 +27,19 @@ mod window_keys;
 
 use gtk::gio::prelude::*;
 
+use solstone_linux::config::ConfigPaths;
+
+// A desktop launch can inherit a different XDG_CONFIG_HOME from the
+// service. Use the service's settings for both initial paint and refresh.
+static WINDOW_PATHS: std::sync::RwLock<ConfigPaths> = std::sync::RwLock::new(ConfigPaths {
+    base_dir: None,
+    config_dir: None,
+});
+
+fn window_paths() -> ConfigPaths {
+    WINDOW_PATHS.read().unwrap().clone()
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     // The running app converts a screenshot or HEIC/HEIF photo the journal
@@ -67,6 +80,9 @@ fn main() {
         }
     }
 
+    if let Ok(paths) = solstone_linux::terminal::control::window_paths() {
+        *WINDOW_PATHS.write().unwrap() = paths;
+    }
     let runtime = build_window_runtime().unwrap_or_else(|error| {
         eprintln!("{error}");
         std::process::exit(70);

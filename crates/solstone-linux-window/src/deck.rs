@@ -655,6 +655,7 @@ struct ServiceSnap {
     screen_retry_seq: u64,
     audio_available: bool,
     effective_activity_only: Option<bool>,
+    saved_switches: Option<(bool, bool, bool)>,
     activity_fault: bool,
     activity_source: bool,
     activity_through_pause: bool,
@@ -686,6 +687,22 @@ struct ServiceSnap {
 }
 
 impl ServiceSnap {
+    // A manual launch can override the manager's config path. Use the
+    // answering app's settings without opening a path received over D-Bus.
+    fn apply_remote_switches(&self, config: &mut config::Config) {
+        if self.reading == ServiceReading::Answering
+            && let Some(path) = &self.config_path
+            && config.config_path() != std::path::Path::new(path)
+            && let Some(values) = self.saved_switches
+        {
+            (
+                config.desktop_capture,
+                config.audio_capture,
+                config.terminal,
+            ) = values;
+        }
+    }
+
     fn activity_only(&self, saved: bool) -> bool {
         if self.reading == ServiceReading::Answering {
             self.effective_activity_only.unwrap_or(saved)
@@ -704,6 +721,7 @@ impl ServiceSnap {
             screen_retry_seq: 0,
             audio_available: false,
             effective_activity_only: None,
+            saved_switches: None,
             activity_fault: false,
             activity_source: true,
             activity_through_pause: false,
@@ -818,7 +836,7 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
             ))
         })
         .unwrap_or_default();
-    let config_now = config::load_config(config::ConfigPaths::default()).config;
+    let config_now = config::load_config(crate::window_paths()).config;
     let initial_dismissed = if deck_fixture
         .as_ref()
         .is_some_and(|fx| fx.discovery_vaults.is_some())
@@ -4687,7 +4705,7 @@ fn computer_page() -> (
     content.append(&note);
     content.append(&segment_row);
     let (file_row, file_value) = fact_row(solstone_linux::copy::settings_file());
-    let loaded = config::load_config(config::ConfigPaths::default());
+    let loaded = config::load_config(crate::window_paths());
     file_value.set_text(&loaded.config.config_path().display().to_string());
     file_value.set_visible(true);
     content.append(&file_row);
@@ -4863,9 +4881,7 @@ fn wire_browsers_discard(state: &Rc<DeckState>) {
                 cancel_btn.set_sensitive(false);
                 let state = Rc::clone(&state_commit);
                 glib::MainContext::default().spawn_local(async move {
-                    let base_dir = config::load_config(config::ConfigPaths::default())
-                        .config
-                        .base_dir;
+                    let base_dir = config::load_config(crate::window_paths()).config.base_dir;
                     let result = gio::spawn_blocking(move || {
                         solstone_linux::browser::discard_waiting(&base_dir)
                     })
@@ -4966,30 +4982,43 @@ fn owner_switch_field(which: OwnerSwitch) -> &'static str {
 /// saved for its next start, the way the command line does it.
 async fn save_owner_switch(which: OwnerSwitch, on: bool) -> SwitchSaveOutcome {
     let field = owner_switch_field(which);
-    let save_for_start =
-        || config::set_owner_switch(&config::ConfigPaths::default(), which, on).is_ok();
+    use solstone_linux::dbus_client::ControlClientError;
     let Ok(client) = crate::dbus_session::session_client().await else {
         return SwitchSaveOutcome::Failed;
     };
-    match crate::dbus_session::note_result(
-        &client,
-        client.write_setting(field, &on.to_string()).await,
-    ) {
-        Ok(reply) => {
-            if setting_taken(&reply) {
-                SwitchSaveOutcome::AppliedViaDbus
-            } else {
-                SwitchSaveOutcome::Failed
+    let deadline = Instant::now() + START_TIMEOUT;
+    loop {
+        // NoOwner after a write could be a lost reply. Only an owner
+        // lookup before dispatch can admit a local save.
+        match crate::dbus_session::note_result(&client, client.get_owner().await) {
+            Err(ControlClientError::NoOwner) => {
+                match gio::spawn_blocking(move || {
+                    solstone_linux::terminal::control::save_window_switch(which, on)
+                })
+                .await
+                {
+                    Ok(Ok(Some(paths))) => {
+                        *crate::WINDOW_PATHS.write().unwrap() = paths;
+                        return SwitchSaveOutcome::SavedForStart;
+                    }
+                    Ok(Ok(None)) => {}
+                    _ => return SwitchSaveOutcome::Failed,
+                }
             }
+            Ok(_) => match crate::dbus_session::note_result(
+                &client,
+                client.write_setting(field, &on.to_string()).await,
+            ) {
+                Ok(reply) if setting_taken(&reply) => return SwitchSaveOutcome::AppliedViaDbus,
+                Err(ControlClientError::UnknownMethod) => {}
+                _ => return SwitchSaveOutcome::Failed,
+            },
+            Err(_) => return SwitchSaveOutcome::Failed,
         }
-        Err(solstone_linux::dbus_client::ControlClientError::NoOwner) => {
-            if save_for_start() {
-                SwitchSaveOutcome::SavedForStart
-            } else {
-                SwitchSaveOutcome::Failed
-            }
+        if Instant::now() >= deadline {
+            return SwitchSaveOutcome::Failed;
         }
-        Err(_) => SwitchSaveOutcome::Failed,
+        glib::timeout_future(Duration::from_millis(100)).await;
     }
 }
 
@@ -5004,11 +5033,10 @@ fn leave_welcome_connect(state: &DeckState) {
 async fn toggle_owner_switch(state: &Rc<DeckState>, which: OwnerSwitch, on: bool) -> bool {
     // A write can wait its turn, so closing the window doesn't end the process before it lands.
     let _hold = state.ui.window.application().map(|app| app.hold());
-    let (outcome, should_start) =
-        save_switch_in_turn(&state.ui.start, &state.ui.switch_turns, which, on, || {
-            save_owner_switch(which, on)
-        })
-        .await;
+    let (outcome, should_start) = save_switch_in_turn(&state.ui.switch_turns, which, on, || {
+        save_owner_switch(which, on)
+    })
+    .await;
     if should_start {
         ensure_service_started_for_state(state);
     }
@@ -5098,7 +5126,7 @@ fn open_add_more(state: &Rc<DeckState>) {
     state.page_open.set(true);
     state.ui.unpaired_setup_pane.set_visible(false);
     state.ui.page.add_more.clear_open_error();
-    let config = config::load_config(config::ConfigPaths::default()).config;
+    let config = config::load_config(crate::window_paths()).config;
     *state.cached_config.borrow_mut() = config.clone();
     let snap = effective_snap(state.runtime.borrow().deck_fixture.as_ref());
     refresh_offline_disk_facts(&mut state.offline_disk_facts.borrow_mut(), &snap, &config);
@@ -5362,9 +5390,7 @@ fn maybe_scan_browser_custody(state: &Rc<DeckState>) {
         }
         rt.browsers_custody_scan_inflight = true;
     }
-    let base_dir = config::load_config(config::ConfigPaths::default())
-        .config
-        .base_dir;
+    let base_dir = config::load_config(crate::window_paths()).config.base_dir;
     let state = Rc::clone(state);
     glib::MainContext::default().spawn_local(async move {
         let has_held = gio::spawn_blocking(move || {
@@ -5436,7 +5462,12 @@ fn current_extra_staged(
 }
 
 fn refresh(state: &Rc<DeckState>) {
-    let config = config::load_config(config::ConfigPaths::default()).config;
+    let mut config = config::load_config(crate::window_paths()).config;
+    SERVICE.with(|slot| {
+        if let Some(snap) = slot.borrow().as_ref() {
+            snap.borrow().apply_remote_switches(&mut config);
+        }
+    });
     *state.cached_config.borrow_mut() = config.clone();
     let (fixture, held_custody, was_active_browsers) = {
         let rt = state.runtime.borrow();
@@ -6779,7 +6810,7 @@ fn apply_shot_hooks(state: &Rc<DeckState>) {
     if which == "add_more" {
         state.selected.set(Some(SelectedPane::AddMore));
         state.page_open.set(true);
-        let config = config::load_config(config::ConfigPaths::default()).config;
+        let config = config::load_config(crate::window_paths()).config;
         let snap = effective_snap(state.runtime.borrow().deck_fixture.as_ref());
         let view = state.view.borrow();
         let input = build_add_more_input(state, &view, &snap, &config);
@@ -8315,7 +8346,7 @@ fn pause_left(config: &solstone_linux::config::Config, snap: &ServiceSnap) -> Op
 }
 
 fn state_dir() -> std::path::PathBuf {
-    config::load_config(config::ConfigPaths::default())
+    config::load_config(crate::window_paths())
         .config
         .state_dir()
 }
@@ -10254,31 +10285,6 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
                         ServiceReading::Answering,
                         Some(solstone_linux::service::ServicePresence::Active),
                     );
-                    if replay_pending_switches(
-                        &state.ui.start,
-                        &state.ui.switch_turns,
-                        replay_switch_to_app,
-                    )
-                    .await
-                    {
-                        if driver.is_destroyed() {
-                            return;
-                        }
-                        if let Ok(refreshed) = fetch_service().await {
-                            if driver.is_destroyed() {
-                                return;
-                            }
-                            next = refreshed;
-                            if !has_deck_fixture {
-                                state
-                                    .persisted_pairing_present
-                                    .set(next.durable != "unpaired");
-                            }
-                        }
-                    }
-                    if driver.is_destroyed() {
-                        return;
-                    }
                     paint_start(&state.ui, true);
                     let prev = snap.borrow().clone();
                     resolve_kept_for_snap(&mut next, &prev).await;
@@ -10399,7 +10405,6 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
 }
 
 const START_TIMEOUT: Duration = Duration::from_secs(35);
-const MAX_SWITCH_REPLAY_RETRIES: u8 = 3;
 
 /// One write at a time for each switch, so the last one sent is the last one the owner made.
 /// Writes for different switches don't wait for each other.
@@ -10448,10 +10453,6 @@ struct StartUi {
     generation: u64,
     auto_start_armed: bool,
     timeout_source: Option<glib::SourceId>,
-    /// Switches saved while nothing answered, which an app already starting may have read its
-    /// settings too early to see. Sent once it answers, if this window is still open.
-    pending_switches: Vec<(OwnerSwitch, bool)>,
-    replay_failures: [u8; 3],
 }
 
 impl StartUi {
@@ -10465,8 +10466,6 @@ impl StartUi {
             generation: 0,
             auto_start_armed: false,
             timeout_source: None,
-            pending_switches: Vec::new(),
-            replay_failures: [0; 3],
         }
     }
 
@@ -10474,26 +10473,6 @@ impl StartUi {
         if let Some(id) = self.timeout_source.take() {
             id.remove();
         }
-    }
-
-    fn pending_switch(&self, which: OwnerSwitch) -> Option<bool> {
-        self.pending_switches
-            .iter()
-            .find(|(existing, _)| *existing == which)
-            .map(|(_, on)| *on)
-    }
-
-    fn clear_pending_switch(&mut self, which: OwnerSwitch) {
-        self.replay_failures[owner_switch_index(which)] = 0;
-        self.pending_switches
-            .retain(|(existing, _)| *existing != which);
-    }
-
-    /// Forget each pending On, since the app may never answer. An Off stays: an app that read
-    /// its settings before the Off was saved would otherwise keep taking in what is off.
-    fn drop_pending_ons(&mut self) {
-        self.pending_switches.retain(|(_, on)| !on);
-        self.replay_failures = [0; 3];
     }
 
     fn begin_attempt(&mut self) -> StartTrigger {
@@ -10560,40 +10539,6 @@ impl StartUi {
         }
     }
 
-    fn record_pending_switch(&mut self, which: OwnerSwitch, on: bool) {
-        self.replay_failures[owner_switch_index(which)] = 0;
-        if let Some(entry) = self
-            .pending_switches
-            .iter_mut()
-            .find(|(existing, _)| *existing == which)
-        {
-            entry.1 = on;
-        } else {
-            self.pending_switches.push((which, on));
-        }
-    }
-
-    /// Reconcile a finished owner-switch save with the pending replay queue, returning
-    /// `true` when the stopped local service should be auto-started.
-    fn apply_switch_save_outcome(
-        &mut self,
-        which: OwnerSwitch,
-        on: bool,
-        outcome: SwitchSaveOutcome,
-    ) -> bool {
-        match outcome {
-            SwitchSaveOutcome::AppliedViaDbus => {
-                self.clear_pending_switch(which);
-                false
-            }
-            SwitchSaveOutcome::SavedForStart => {
-                self.record_pending_switch(which, on);
-                on
-            }
-            SwitchSaveOutcome::Failed => false,
-        }
-    }
-
     fn on_reading(
         &mut self,
         reading: ServiceReading,
@@ -10614,42 +10559,15 @@ impl StartUi {
                     self.auto_start_armed = false;
                     self.begin_attempt()
                 } else {
-                    if self.flight != StartFlight::Starting {
-                        // The next start reads what is saved.
-                        self.pending_switches.clear();
-                    }
                     StartTrigger::None
                 }
             }
             ServiceReading::Unavailable => {
                 self.auto_start_armed = false;
-                if self.flight != StartFlight::Starting {
-                    self.drop_pending_ons();
-                }
                 StartTrigger::None
             }
             ServiceReading::Checking => StartTrigger::None,
         }
-    }
-
-    /// Settle one replayed write. An On the owner turned off while it was in flight has been
-    /// withdrawn, so its failure queues nothing.
-    fn finish_replay(&mut self, which: OwnerSwitch, taken: bool) {
-        let Some(on) = self.pending_switch(which) else {
-            return;
-        };
-        if !taken {
-            let failures = &mut self.replay_failures[owner_switch_index(which)];
-            *failures = failures.saturating_add(1);
-            if !on || *failures < MAX_SWITCH_REPLAY_RETRIES {
-                return;
-            }
-            eprintln!(
-                "solstone-linux-window: could not replay pending switch {}={on} after {failures} attempts",
-                owner_switch_field(which),
-            );
-        }
-        self.clear_pending_switch(which);
     }
 
     fn on_start_command_finished(
@@ -10674,7 +10592,6 @@ impl StartUi {
                 self.flight = StartFlight::Failed;
                 self.detail = trimmed;
                 self.pending_detail.clear();
-                self.drop_pending_ons();
                 true
             }
         }
@@ -10686,7 +10603,6 @@ impl StartUi {
             return false;
         }
         self.flight = StartFlight::Failed;
-        self.drop_pending_ons();
         if self.detail.is_empty() && !self.pending_detail.is_empty() {
             self.detail = std::mem::take(&mut self.pending_detail);
         }
@@ -10796,7 +10712,6 @@ fn paint_start(ui: &Ui, answering: bool) {
 /// Save one switch the owner just changed, after any write already in flight for it.
 /// Returns the outcome, and whether the stopped app should be started.
 async fn save_switch_in_turn<F, Fut>(
-    start: &RefCell<StartUi>,
     turns: &SwitchTurns,
     which: OwnerSwitch,
     on: bool,
@@ -10806,75 +10721,9 @@ where
     F: FnOnce() -> Fut,
     Fut: Future<Output = SwitchSaveOutcome>,
 {
-    // A failed Off doesn't bring the older On back: the failure can be a lost reply to a
-    // write that landed.
-    let withdraw_on = || {
-        if !on && start.borrow().pending_switch(which) == Some(true) {
-            start.borrow_mut().clear_pending_switch(which);
-        }
-    };
-    withdraw_on();
     let _turn = turns.take(which).await;
-    // An On that held the turn can have been recorded meanwhile.
-    withdraw_on();
     let outcome = save().await;
-    let should_start = start
-        .borrow_mut()
-        .apply_switch_save_outcome(which, on, outcome);
-    (outcome, should_start)
-}
-
-/// Send the app each pending switch. What is pending is read when its turn comes, because
-/// the owner can change a switch while an earlier write waits for its reply. Returns
-/// whether anything was pending, so the caller reads the app again.
-async fn replay_pending_switches<F, Fut>(
-    start: &RefCell<StartUi>,
-    turns: &SwitchTurns,
-    send: F,
-) -> bool
-where
-    F: Fn(OwnerSwitch, bool) -> Fut,
-    Fut: Future<Output = bool>,
-{
-    let mut owed = start.borrow().pending_switches.clone();
-    // Each Off first, so none waits for an On's reply.
-    owed.sort_by_key(|(_, on)| *on);
-    for (which, _) in &owed {
-        if start.borrow().pending_switch(*which).is_none() {
-            continue;
-        }
-        let _turn = turns.take(*which).await;
-        let Some(on) = start.borrow().pending_switch(*which) else {
-            continue;
-        };
-        let taken = send(*which, on).await;
-        start.borrow_mut().finish_replay(*which, taken);
-    }
-    !owed.is_empty()
-}
-
-/// Whether the running app took one switch saved before it answered.
-async fn replay_switch_to_app(which: OwnerSwitch, on: bool) -> bool {
-    let field = owner_switch_field(which);
-    let reply = crate::dbus_session::run_with_client(|client| async move {
-        client.write_setting(field, &on.to_string()).await
-    })
-    .await;
-    match reply {
-        Ok(reply) if setting_taken(&reply) => true,
-        Ok(reply) => {
-            eprintln!(
-                "solstone-linux-window: daemon rejected pending switch {field}={on}: {reply}"
-            );
-            false
-        }
-        Err(error) => {
-            eprintln!(
-                "solstone-linux-window: failed to replay pending switch {field}={on}: {error}"
-            );
-            false
-        }
-    }
+    (outcome, on && outcome == SwitchSaveOutcome::SavedForStart)
 }
 
 fn ensure_service_started_for_state(state: &Rc<DeckState>) {
@@ -10982,6 +10831,11 @@ fn apply_document(
         screen_start: doc.screen_start,
         screen_retry_seq: doc.screen_retry_seq,
         audio_available: doc.audio_available.unwrap_or(false),
+        saved_switches: Some((
+            doc.settings.desktop_capture,
+            doc.settings.audio_capture,
+            doc.settings.terminal,
+        )),
         effective_activity_only: doc
             .effective
             .as_ref()
@@ -11169,7 +11023,7 @@ impl KeptSize {
 }
 
 fn measure_kept() -> KeptSize {
-    let config = config::load_config(config::ConfigPaths::default()).config;
+    let config = config::load_config(crate::window_paths()).config;
     measure_kept_for_config(&config)
 }
 
@@ -11285,6 +11139,27 @@ mod tests {
         // The words are the same as the undrawn line.
         assert_eq!(also.replace('\u{a0}', " "), device.line(false));
         assert_eq!(card.replace('\u{a0}', " "), device.detail_line(true));
+    }
+
+    #[test]
+    fn a_different_service_config_takes_precedence_only_while_answering() {
+        let mut config = config::Config::default();
+        let mut snap = ServiceSnap {
+            reading: ServiceReading::Answering,
+            config_path: Some("/other/config.json".into()),
+            saved_switches: Some((true, true, true)),
+            ..ServiceSnap::unread()
+        };
+        snap.apply_remote_switches(&mut config);
+        assert!(config.desktop_capture && config.audio_capture && config.terminal);
+        snap.saved_switches = Some((false, false, false));
+        snap.config_path = Some(config.config_path().display().to_string());
+        snap.apply_remote_switches(&mut config);
+        assert!(config.audio_capture);
+        snap.config_path = Some("/other/config.json".into());
+        snap.reading = ServiceReading::Checking;
+        snap.apply_remote_switches(&mut config);
+        assert!(config.audio_capture);
     }
 
     #[test]
@@ -12456,7 +12331,7 @@ mod tests {
     }
 
     #[test]
-    fn start_controller_handles_autostart_timeout_reentry_unavailable_and_boot_switch_race() {
+    fn start_controller_handles_autostart_timeout_reentry_and_unavailable() {
         use solstone_linux::service::WindowStart;
 
         let mut ctl = StartUi::new();
@@ -12533,115 +12408,9 @@ mod tests {
         assert!(!ctl.on_timeout(gen1));
         assert_eq!(ctl.flight, StartFlight::Starting);
 
-        // Switch flipped on during boot, then Audio toggled off -> latest value wins on Answering.
-        ctl.record_pending_switch(OwnerSwitch::Audio, true);
-        ctl.record_pending_switch(OwnerSwitch::Screen, true);
-        ctl.record_pending_switch(OwnerSwitch::Audio, false);
         let post = ctl.on_reading(ServiceReading::Answering, Some(ServicePresence::Active));
         assert_eq!(post, StartTrigger::None);
         assert_eq!(ctl.flight, StartFlight::Idle);
-        assert_eq!(ctl.pending_switch(OwnerSwitch::Audio), Some(false));
-        assert_eq!(ctl.pending_switch(OwnerSwitch::Screen), Some(true));
-        // Taken by the app, so later polls send neither again.
-        ctl.finish_replay(OwnerSwitch::Audio, true);
-        ctl.finish_replay(OwnerSwitch::Screen, true);
-        assert!(ctl.pending_switches.is_empty());
-    }
-
-    #[test]
-    fn pending_switches_close_consent_races_and_retain_failed_replays() {
-        use solstone_linux::service::WindowStart;
-
-        // Race (a): SavedForStart(true) while starting, then AppliedViaDbus(false) once
-        // the daemon comes up before watch_service polls -> queue MUST be empty so a stale
-        // `true` never replays over D-Bus and re-enables capture.
-        let mut ctl = StartUi::new();
-        assert!(ctl.apply_switch_save_outcome(
-            OwnerSwitch::Audio,
-            true,
-            SwitchSaveOutcome::SavedForStart,
-        ));
-        assert_eq!(ctl.pending_switches, vec![(OwnerSwitch::Audio, true)]);
-        assert!(!ctl.apply_switch_save_outcome(
-            OwnerSwitch::Audio,
-            false,
-            SwitchSaveOutcome::AppliedViaDbus,
-        ));
-        assert!(ctl.pending_switches.is_empty());
-
-        // Race (b): SavedForStart(true) -> start fails -> SavedForStart(false) while stopped
-        // -> subsequent restart must NOT replay stale `true`.
-        let mut ctl2 = StartUi::new();
-        assert!(ctl2.apply_switch_save_outcome(
-            OwnerSwitch::Screen,
-            true,
-            SwitchSaveOutcome::SavedForStart,
-        ));
-        let StartTrigger::SpawnStart { generation: gen1 } =
-            ctl2.request_auto_start(ServiceReading::Stopped)
-        else {
-            panic!("expected SpawnStart");
-        };
-        assert!(ctl2.on_start_command_finished(gen1, WindowStart::Failed, "boom"));
-        assert!(ctl2.pending_switches.is_empty());
-        assert!(!ctl2.apply_switch_save_outcome(
-            OwnerSwitch::Screen,
-            false,
-            SwitchSaveOutcome::SavedForStart,
-        ));
-        let StartTrigger::SpawnStart { .. } = ctl2.request_retry(ServiceReading::Stopped) else {
-            panic!("expected retry SpawnStart");
-        };
-        let _ = ctl2.on_reading(ServiceReading::Answering, Some(ServicePresence::Active));
-        assert_eq!(ctl2.pending_switches, vec![(OwnerSwitch::Screen, false)]);
-
-        // SavedForStart(false) replaces an older entry, and a stopped app with no start in
-        // flight is owed nothing: the next one reads what is saved.
-        ctl2.record_pending_switch(OwnerSwitch::Terminal, true);
-        assert!(!ctl2.apply_switch_save_outcome(
-            OwnerSwitch::Terminal,
-            false,
-            SwitchSaveOutcome::SavedForStart,
-        ));
-        assert_eq!(ctl2.pending_switch(OwnerSwitch::Terminal), Some(false));
-        let _ = ctl2.on_reading(ServiceReading::Stopped, Some(ServicePresence::Inactive));
-        assert!(ctl2.pending_switches.is_empty());
-
-        // Unavailable when NOT starting clears pending switches (config.json already holds the persisted value).
-        ctl2.record_pending_switch(OwnerSwitch::Audio, true);
-        let _ = ctl2.on_reading(ServiceReading::Unavailable, None);
-        assert!(ctl2.pending_switches.is_empty());
-
-        // Intermediate systemd `activating` poll during an in-flight start reports
-        // ServiceReading::Unavailable + ServicePresence::Active; it MUST NOT wipe
-        // pending_switches before the service finishes booting and answers on D-Bus.
-        let mut ctl_boot = StartUi::new();
-        assert!(ctl_boot.apply_switch_save_outcome(
-            OwnerSwitch::Audio,
-            true,
-            SwitchSaveOutcome::SavedForStart,
-        ));
-        let StartTrigger::SpawnStart { .. } = ctl_boot.request_auto_start(ServiceReading::Stopped)
-        else {
-            panic!("expected SpawnStart");
-        };
-        assert_eq!(ctl_boot.flight, StartFlight::Starting);
-        let mid_trigger =
-            ctl_boot.on_reading(ServiceReading::Unavailable, Some(ServicePresence::Active));
-        assert_eq!(mid_trigger, StartTrigger::None);
-        assert_eq!(ctl_boot.pending_switches, vec![(OwnerSwitch::Audio, true)]);
-        let _ = ctl_boot.on_reading(ServiceReading::Answering, Some(ServicePresence::Active));
-        assert_eq!(ctl_boot.pending_switches, vec![(OwnerSwitch::Audio, true)]);
-    }
-
-    /// Screen and Audio turned on while the app was stopped, and the app now answering.
-    fn two_switches_owed() -> RefCell<StartUi> {
-        let mut start = StartUi::new();
-        for which in [OwnerSwitch::Screen, OwnerSwitch::Audio] {
-            start.apply_switch_save_outcome(which, true, SwitchSaveOutcome::SavedForStart);
-        }
-        let _ = start.on_reading(ServiceReading::Answering, Some(ServicePresence::Active));
-        RefCell::new(start)
     }
 
     fn run<T>(future: impl Future<Output = T>) -> T {
@@ -12653,98 +12422,22 @@ mod tests {
             .expect("a switch write never got its turn")
     }
 
-    /// The app holds its reply to the replayed Screen until the owner has turned audio
-    /// off. `off_waits` keeps that Off unanswered until the held reply is in.
-    /// Returns every write in the order the app received them.
-    fn audio_off_during_replay(
-        start: &RefCell<StartUi>,
-        off: SwitchSaveOutcome,
-        off_waits: bool,
-    ) -> Vec<(OwnerSwitch, bool)> {
-        let turns = SwitchTurns::default();
-        let writes = RefCell::new(Vec::new());
-        let (held_sent, release, replayed) = (
-            tokio::sync::Notify::new(),
-            tokio::sync::Notify::new(),
-            tokio::sync::Notify::new(),
-        );
-        run(async {
-            tokio::join!(
-                async {
-                    replay_pending_switches(start, &turns, |which, on| {
-                        let (writes, held_sent, release) = (&writes, &held_sent, &release);
-                        async move {
-                            writes.borrow_mut().push((which, on));
-                            if which == OwnerSwitch::Screen {
-                                held_sent.notify_one();
-                                release.notified().await;
-                            }
-                            true
-                        }
-                    })
-                    .await;
-                    replayed.notify_one();
-                },
-                async {
-                    held_sent.notified().await;
-                    if off_waits {
-                        // The reply arrives with the Off made and not yet answered.
-                        release.notify_one();
-                    }
-                    save_switch_in_turn(start, &turns, OwnerSwitch::Audio, false, || async {
-                        writes.borrow_mut().push((OwnerSwitch::Audio, false));
-                        if off_waits {
-                            replayed.notified().await;
-                        }
-                        off
-                    })
-                    .await;
-                    release.notify_one();
-                }
-            );
-        });
-        writes.into_inner()
-    }
-
-    #[test]
-    fn a_switch_turned_off_during_replay_is_never_sent_on_again() {
-        use SwitchSaveOutcome::{AppliedViaDbus, Failed};
-        for (off, off_waits) in [
-            (Failed, false),
-            (AppliedViaDbus, false),
-            (Failed, true),
-            (AppliedViaDbus, true),
-        ] {
-            let start = two_switches_owed();
-            assert_eq!(
-                audio_off_during_replay(&start, off, off_waits),
-                vec![(OwnerSwitch::Screen, true), (OwnerSwitch::Audio, false)],
-                "{off:?}, still in flight: {off_waits}"
-            );
-            assert!(start.borrow().pending_switches.is_empty());
-        }
-    }
-
     #[test]
     fn an_off_waits_for_an_on_already_sent_for_the_same_switch() {
-        let start = RefCell::new(StartUi::new());
-        start
-            .borrow_mut()
-            .record_pending_switch(OwnerSwitch::Audio, true);
         let turns = SwitchTurns::default();
         let (events, sent) = (RefCell::new(Vec::new()), tokio::sync::Notify::new());
         run(async {
             tokio::join!(
-                replay_pending_switches(&start, &turns, |_, _| async {
+                save_switch_in_turn(&turns, OwnerSwitch::Audio, true, || async {
                     events.borrow_mut().push("on sent");
                     sent.notify_one();
                     tokio::task::yield_now().await;
                     events.borrow_mut().push("on answered");
-                    true
+                    SwitchSaveOutcome::SavedForStart
                 }),
                 async {
                     sent.notified().await;
-                    save_switch_in_turn(&start, &turns, OwnerSwitch::Audio, false, || async {
+                    save_switch_in_turn(&turns, OwnerSwitch::Audio, false, || async {
                         events.borrow_mut().push("off sent");
                         SwitchSaveOutcome::AppliedViaDbus
                     })
@@ -12756,69 +12449,23 @@ mod tests {
     }
 
     #[test]
-    fn an_owed_switch_is_kept_until_the_app_takes_it_or_it_fails_too_often() {
+    fn only_a_saved_on_starts_the_app() {
         let turns = SwitchTurns::default();
-        let sent = RefCell::new(Vec::new());
-        let replay = |start: &RefCell<StartUi>, taken: bool| {
-            run(replay_pending_switches(start, &turns, |which, on| {
-                sent.borrow_mut().push((which, on));
-                async move { taken }
-            }))
-        };
-
-        // Saved while the app was stopped, each On is sent once and never again.
-        let start = two_switches_owed();
-        assert!(replay(&start, true));
-        assert!(!replay(&start, true));
-        assert_eq!(
-            sent.take(),
-            vec![(OwnerSwitch::Screen, true), (OwnerSwitch::Audio, true)]
-        );
-
-        // An Off made while the app was starting outlives a newer On that failed.
-        let start = RefCell::new(StartUi::new());
-        start
-            .borrow_mut()
-            .record_pending_switch(OwnerSwitch::Audio, false);
-        let (outcome, _) = run(save_switch_in_turn(
-            &start,
-            &turns,
-            OwnerSwitch::Audio,
-            true,
-            || async { SwitchSaveOutcome::Failed },
-        ));
-        assert_eq!(outcome, SwitchSaveOutcome::Failed);
-        assert!(replay(&start, false));
-        assert!(replay(&start, true));
-        assert!(!replay(&start, true));
-        assert_eq!(
-            sent.take(),
-            vec![(OwnerSwitch::Audio, false), (OwnerSwitch::Audio, false)]
-        );
-
-        let start = RefCell::new(StartUi::new());
-        start
-            .borrow_mut()
-            .record_pending_switch(OwnerSwitch::Screen, true);
-        for _ in 0..5 {
-            replay(&start, false);
+        for on in [true, false] {
+            for outcome in [
+                SwitchSaveOutcome::SavedForStart,
+                SwitchSaveOutcome::AppliedViaDbus,
+                SwitchSaveOutcome::Failed,
+            ] {
+                let (_, start) = run(save_switch_in_turn(
+                    &turns,
+                    OwnerSwitch::Screen,
+                    on,
+                    || async { outcome },
+                ));
+                assert_eq!(start, on && outcome == SwitchSaveOutcome::SavedForStart);
+            }
         }
-        assert_eq!(sent.take().len(), usize::from(MAX_SWITCH_REPLAY_RETRIES));
-
-        // An On is dropped when the app stops answering. An Off is sent until it lands.
-        let start = RefCell::new(StartUi::new());
-        for (which, on) in [(OwnerSwitch::Screen, true), (OwnerSwitch::Audio, false)] {
-            start.borrow_mut().record_pending_switch(which, on);
-        }
-        let _ = start
-            .borrow_mut()
-            .on_reading(ServiceReading::Unavailable, None);
-        for _ in 0..5 {
-            replay(&start, false);
-        }
-        assert!(replay(&start, true));
-        assert!(!replay(&start, true));
-        assert_eq!(sent.take(), vec![(OwnerSwitch::Audio, false); 6]);
     }
 
     #[test]
@@ -13384,17 +13031,15 @@ mod tests {
         );
 
         // systemd `activating` (ServicePresence::Active -> ServiceReading::Unavailable) during
-        // StartFlight::Starting still preserves pending switches and unpaired gate.
+        // StartFlight::Starting still preserves the unpaired gate.
         let mut ctl = StartUi::new();
         let _ = ctl.request_auto_start(ServiceReading::Stopped);
         assert_eq!(ctl.flight, StartFlight::Starting);
-        ctl.record_pending_switch(OwnerSwitch::Screen, true);
         let activating = ServiceReading::unanswered(Some(ServicePresence::Active));
         assert_eq!(activating, ServiceReading::Unavailable);
         let trigger = ctl.on_reading(activating, Some(ServicePresence::Active));
         assert_eq!(trigger, StartTrigger::None);
         assert_eq!(ctl.flight, StartFlight::Starting);
-        assert_eq!(ctl.pending_switches, vec![(OwnerSwitch::Screen, true)]);
         let mut snap = ServiceSnap::unread();
         snap.withdraw(Some(ServicePresence::Active));
         assert!(is_authoritatively_unpaired(

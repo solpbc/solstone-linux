@@ -2607,9 +2607,7 @@ fn create_help_page(
             button.set_sensitive(false);
             glib::MainContext::default().spawn_local(async move {
                 let url = gio::spawn_blocking(move || {
-                    let loaded = solstone_linux::config::load_config(
-                        solstone_linux::config::ConfigPaths::default(),
-                    );
+                    let loaded = solstone_linux::config::load_config(crate::window_paths());
                     let about = solstone_linux::about::AboutBlock::snapshot(
                         &loaded.config,
                         &solstone_linux::about::host_facts(),

@@ -67,21 +67,21 @@ pub fn recover_session_env(
 /// The user manager's environment, as `systemctl --user show-environment`
 /// reports it. Empty when the manager cannot be asked.
 pub fn manager_environment(runner: &dyn Runner) -> HashMap<String, String> {
-    let Some(systemctl) = runner.which("systemctl") else {
-        return HashMap::new();
-    };
-    let Ok(output) = runner.run(
+    try_manager_environment(runner).unwrap_or_default()
+}
+
+pub(crate) fn try_manager_environment(runner: &dyn Runner) -> io::Result<HashMap<String, String>> {
+    let systemctl = runner.which("systemctl").ok_or(io::ErrorKind::NotFound)?;
+    let output = runner.run(
         &systemctl,
         &["--user", "show-environment"],
         SESSION_TIMEOUT,
         &HashMap::new(),
-    ) else {
-        return HashMap::new();
-    };
+    )?;
     if !output.success {
-        return HashMap::new();
+        return Err(io::Error::other("systemctl --user show-environment failed"));
     }
-    parse_environment(&output.stdout)
+    Ok(parse_environment(&output.stdout))
 }
 
 /// `KEY=VALUE` lines; a line without `=` is skipped.

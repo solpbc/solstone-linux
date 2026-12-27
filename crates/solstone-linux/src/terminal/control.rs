@@ -48,11 +48,17 @@ fn running(config: &Config) -> bool {
 
 /// The config directory the daemon reads: the user manager's absolute
 /// `XDG_CONFIG_HOME`, else `~/.config`. An explicit path always wins.
-fn daemon_paths(paths: &ConfigPaths, runner: &dyn Runner) -> ConfigPaths {
+fn daemon_paths(paths: &ConfigPaths, runner: &dyn Runner) -> std::io::Result<ConfigPaths> {
     if paths.config_dir.is_some() {
-        return paths.clone();
+        return Ok(paths.clone());
     }
-    let manager = crate::session_env::manager_environment(runner);
+    let manager = crate::session_env::try_manager_environment(runner)?;
+    if manager
+        .get("XDG_CONFIG_HOME")
+        .is_some_and(|value| value.starts_with(['\'', '"', '$']))
+    {
+        return Err(std::io::ErrorKind::InvalidData.into());
+    }
     let home = std::env::var_os("HOME")
         .map(PathBuf::from)
         .unwrap_or_default();
@@ -62,9 +68,97 @@ fn daemon_paths(paths: &ConfigPaths, runner: &dyn Runner) -> ConfigPaths {
         .filter(|path| path.is_absolute())
         .unwrap_or_else(|| home.join(".config"))
         .join("solstone-linux");
-    ConfigPaths {
+    Ok(ConfigPaths {
         base_dir: paths.base_dir.clone(),
         config_dir: Some(config_dir),
+    })
+}
+
+// Without systemctl, a standalone command has only its own environment.
+fn cli_paths(paths: &ConfigPaths, runner: &dyn Runner) -> std::io::Result<ConfigPaths> {
+    if runner.which("systemctl").is_none() {
+        return Ok(paths.clone());
+    }
+    daemon_paths(paths, runner)
+}
+
+pub fn window_paths() -> std::io::Result<ConfigPaths> {
+    daemon_paths(&ConfigPaths::default(), &crate::cli::SystemRunner)
+}
+
+// The app can own the capture root well before it owns the bus. During
+// that gap the window may still save switches. Take this lock briefly
+// for offline edits and initial setup, then for the rest of the run
+// before opening any input. Never wait for the capture root under it.
+fn switch_lock(config: &Config) -> std::io::Result<std::fs::File> {
+    // The config and capture roots can be the same directory. Keep the
+    // handoff independent of the short config-directory merge lock.
+    CaptureRootLock::open_switch_lock(&config.base_dir).map_err(std::io::Error::other)
+}
+
+pub(crate) fn own_switches(config: &Config) -> std::io::Result<std::fs::File> {
+    wait_for_switches(config, control_request::SETTING_BOUND)
+}
+
+fn wait_for_switches(config: &Config, bound: Duration) -> std::io::Result<std::fs::File> {
+    let lock = switch_lock(config)?;
+    let deadline = std::time::Instant::now() + bound;
+    loop {
+        match lock.try_lock() {
+            Ok(()) => return Ok(lock),
+            Err(std::fs::TryLockError::WouldBlock) if std::time::Instant::now() < deadline => {
+                std::thread::sleep(WAIT_POLL)
+            }
+            Err(std::fs::TryLockError::WouldBlock) => {
+                return Err(std::io::ErrorKind::TimedOut.into());
+            }
+            Err(std::fs::TryLockError::Error(error)) => return Err(error),
+        }
+    }
+}
+
+/// None means the choice must go to the running app or be tried again.
+pub fn save_window_switch(
+    which: crate::config::OwnerSwitch,
+    on: bool,
+) -> std::io::Result<Option<ConfigPaths>> {
+    save_offline_switch(
+        &ConfigPaths::default(),
+        &crate::cli::SystemRunner,
+        which,
+        on,
+    )
+}
+
+fn save_offline_switch(
+    paths: &ConfigPaths,
+    runner: &dyn Runner,
+    which: crate::config::OwnerSwitch,
+    on: bool,
+) -> std::io::Result<Option<ConfigPaths>> {
+    use crate::private_link::PrivateStateLockLiveness;
+    let config = resolve_config_paths(paths);
+    // Pin a stopped app until the save finishes. If it is already starting,
+    // a foreground run may have chosen a different settings directory.
+    let idle = CaptureRootLock::try_acquire(&config.base_dir).map_err(std::io::Error::other)?;
+    let lock = switch_lock(&config)?;
+    match lock.try_lock() {
+        Ok(()) => {
+            let target = daemon_paths(paths, runner)?;
+            if idle.is_none()
+                && !matches!(
+                    PrivateStateLock::try_probe(&resolve_config_paths(&target).config_dir),
+                    Ok(PrivateStateLockLiveness::LiveOwner
+                        | PrivateStateLockLiveness::LiveOwnerNotReady)
+                )
+            {
+                return Ok(None);
+            }
+            crate::config::set_owner_switch(&target, which, on)?;
+            Ok(Some(target))
+        }
+        Err(std::fs::TryLockError::WouldBlock) => Ok(None),
+        Err(std::fs::TryLockError::Error(error)) => Err(error),
     }
 }
 
@@ -76,6 +170,7 @@ fn write_without_daemon(paths: &ConfigPaths, field: &str, value: bool) -> Result
     let mut state =
         PrivateStateLock::acquire(&config.config_dir).map_err(|error| error.to_string())?;
     state.adopt_capture_root(capture);
+    let _switches = own_switches(&config).map_err(|error| error.to_string())?;
     if field == "terminal" {
         return write_terminal(paths, &config.state_dir(), value, None)
             .map(|_| ())
@@ -138,8 +233,10 @@ fn set_owner_switch(
     if running(&config) {
         return send(&config.state_dir(), &switch.command, output, errors);
     }
-    let target = daemon_paths(&paths, runner);
-    match write_without_daemon(&target, switch.field, switch.value) {
+    match cli_paths(&paths, runner)
+        .map_err(|error| error.to_string())
+        .and_then(|target| write_without_daemon(&target, switch.field, switch.value))
+    {
         Ok(()) => {
             let confirmation = switch.confirmation;
             let _ = writeln!(
@@ -376,8 +473,6 @@ fn adopt_with_no_daemon(
     output: &mut dyn Write,
     errors: &mut dyn Write,
 ) -> i32 {
-    let target = daemon_paths(paths, runner);
-    let config = resolve_config_paths(&target);
     let failed = |errors: &mut dyn Write, error: String| {
         let _ = writeln!(
             errors,
@@ -386,6 +481,11 @@ fn adopt_with_no_daemon(
         );
         1
     };
+    let target = match cli_paths(paths, runner) {
+        Ok(paths) => paths,
+        Err(error) => return failed(errors, error.to_string()),
+    };
+    let config = resolve_config_paths(&target);
     let capture = match CaptureRootLock::try_acquire(&config.base_dir) {
         Ok(Some(lock)) => lock,
         Ok(None) => {
@@ -403,6 +503,10 @@ fn adopt_with_no_daemon(
         Err(error) => return failed(errors, error.to_string()),
     };
     lock.adopt_capture_root(capture);
+    let _switches = match own_switches(&config) {
+        Ok(lock) => lock,
+        Err(error) => return failed(errors, error.to_string()),
+    };
     let state_dir = config.state_dir();
     let host = TakeoverHost::new(runner, sources.clone());
     let step = |result: Result<(), StepError>, errors: &mut dyn Write| match result {
@@ -890,7 +994,7 @@ pub fn config_for_status(paths: &ConfigPaths, config: &Config, runner: &dyn Runn
     if running(config) {
         return config.clone();
     }
-    load_config(daemon_paths(paths, runner)).config
+    daemon_paths(paths, runner).map_or_else(|_| config.clone(), |target| load_config(target).config)
 }
 
 /// Whether screen and audio can run, for `status`.
@@ -2049,6 +2153,138 @@ mod tests {
             }
             Err(io::Error::other("unexpected systemctl invocation"))
         }
+    }
+
+    #[test]
+    fn window_saves_in_the_manager_directory_and_cannot_bypass_live_control() {
+        use crate::config::OwnerSwitch;
+        let t = tempfile::tempdir().unwrap();
+        let runner = ManagerEnvRunner::new(t.path().join("manager"));
+        let mut p = paths(t.path());
+        p.config_dir = None;
+        let config = resolve_config_paths(&p);
+        let path = runner.xdg_config_home.join("solstone-linux/config.json");
+        assert!(
+            save_offline_switch(&p, &runner, OwnerSwitch::Audio, true)
+                .unwrap()
+                .is_some()
+        );
+        let saved: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        assert_eq!(saved["audio_capture"], true);
+        assert_eq!(saved["screen_capture"], false);
+        assert!(save_offline_switch(&p, &NoSystemctl, OwnerSwitch::Audio, false).is_err());
+        let guard = own_switches(&config).unwrap();
+        assert_eq!(
+            wait_for_switches(&config, Duration::ZERO)
+                .unwrap_err()
+                .kind(),
+            io::ErrorKind::TimedOut
+        );
+        assert!(
+            save_offline_switch(&p, &runner, OwnerSwitch::Audio, false)
+                .unwrap()
+                .is_none()
+        );
+        assert_eq!(
+            serde_json::from_slice::<Value>(&fs::read(&path).unwrap()).unwrap(),
+            saved
+        );
+        drop(guard);
+        fs::write(&path, b"{").unwrap();
+        assert!(save_offline_switch(&p, &runner, OwnerSwitch::Audio, false).is_err());
+        assert_eq!(fs::read(&path).unwrap(), b"{");
+    }
+
+    #[test]
+    fn shared_config_and_capture_directory_allows_offline_and_live_off() {
+        use crate::config::OwnerSwitch;
+        let t = tempfile::tempdir().unwrap();
+        let mut p = paths(t.path());
+        p.config_dir = p.base_dir.clone();
+        crate::config::set_owner_switch(&p, OwnerSwitch::Screen, true).unwrap();
+        assert!(
+            save_offline_switch(&p, &NoSystemctl, OwnerSwitch::Screen, false)
+                .unwrap()
+                .is_some()
+        );
+        assert!(!load_config(p.clone()).config.desktop_capture);
+        let (_root, config, ..) = crate::cli::prepare_run_config(p.clone()).unwrap();
+        let _switches = own_switches(&config).unwrap();
+        crate::config::set_owner_switch(&p, OwnerSwitch::Audio, true).unwrap();
+        crate::config::set_owner_switch(&p, OwnerSwitch::Audio, false).unwrap();
+        assert!(!load_config(p).config.audio_capture);
+    }
+
+    #[test]
+    fn window_waits_for_a_foreground_run_using_another_settings_directory() {
+        use crate::config::OwnerSwitch;
+        let t = tempfile::tempdir().unwrap();
+        let foreground = paths(t.path());
+        let manager = ManagerEnvRunner::new(t.path().join("manager"));
+        let mut window = foreground.clone();
+        window.config_dir = None;
+        let target = daemon_paths(&window, &manager).unwrap();
+        for paths in [&target, &foreground] {
+            crate::config::set_owner_switch(paths, OwnerSwitch::Screen, true).unwrap();
+        }
+        let (run, ..) = crate::cli::prepare_run_config(foreground.clone()).unwrap();
+        assert!(
+            save_offline_switch(&window, &manager, OwnerSwitch::Screen, false)
+                .unwrap()
+                .is_none()
+        );
+        for paths in [&target, &foreground] {
+            assert!(load_config(paths.clone()).config.desktop_capture);
+        }
+        drop(run);
+        let (_run, ..) = crate::cli::prepare_run_config(target.clone()).unwrap();
+        assert!(
+            save_offline_switch(&window, &manager, OwnerSwitch::Screen, false)
+                .unwrap()
+                .is_some()
+        );
+        assert!(!load_config(target).config.desktop_capture);
+    }
+
+    #[test]
+    fn window_off_revokes_a_move_and_retains_an_unwritable_moves_veto() {
+        use crate::config::OwnerSwitch;
+        let t = tempfile::tempdir().unwrap();
+        let p = paths(t.path());
+        let dir = resolve_config_paths(&p).state_dir();
+        takeover_state::save(
+            &dir,
+            &TakeoverState {
+                service_was_on: true,
+                owner_turned_on: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert!(
+            save_offline_switch(&p, &NoSystemctl, OwnerSwitch::Terminal, false)
+                .unwrap()
+                .is_some()
+        );
+        let Stored::Present(state) = takeover_state::load(&dir) else {
+            panic!()
+        };
+        assert!(!state.service_was_on && !state.owner_turned_on);
+        fs::write(takeover_state::state_path(&dir), b"{").unwrap();
+        assert!(save_offline_switch(&p, &NoSystemctl, OwnerSwitch::Terminal, false).is_err());
+        assert!(crate::config::terminal_off_pending(&p).unwrap());
+        assert!(
+            save_offline_switch(&p, &NoSystemctl, OwnerSwitch::Screen, true)
+                .unwrap()
+                .is_some()
+        );
+        assert!(crate::config::terminal_off_pending(&p).unwrap());
+        assert!(
+            save_offline_switch(&p, &NoSystemctl, OwnerSwitch::Terminal, true)
+                .unwrap()
+                .is_some()
+        );
+        assert!(!crate::config::terminal_off_pending(&p).unwrap());
     }
 
     fn write_terminal_config(config_dir: &Path, terminal: bool) {

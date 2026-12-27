@@ -290,14 +290,18 @@ pub(crate) struct CaptureRootLock {
 }
 
 impl CaptureRootLock {
-    fn open(capture_root: &Path) -> Result<File, PrivateStateError> {
+    pub(crate) fn open_switch_lock(capture_root: &Path) -> Result<File, PrivateStateError> {
+        Self::open(capture_root, ".solstone-linux.switches.lock")
+    }
+
+    fn open(capture_root: &Path, filename: &str) -> Result<File, PrivateStateError> {
         fs::create_dir_all(capture_root).map_err(|source| PrivateStateError::Io {
             operation: PrivateIoOperation::EnsureDirectory,
             source,
         })?;
         let descriptor = rustix::fs::openat(
             rustix::fs::CWD,
-            capture_root.join(CAPTURE_ROOT_LOCK_FILENAME),
+            capture_root.join(filename),
             rustix::fs::OFlags::RDWR
                 | rustix::fs::OFlags::CLOEXEC
                 | rustix::fs::OFlags::NOFOLLOW
@@ -313,7 +317,7 @@ impl CaptureRootLock {
 
     /// `None` when another process holds it.
     pub(crate) fn try_acquire(capture_root: &Path) -> Result<Option<Self>, PrivateStateError> {
-        let file = Self::open(capture_root)?;
+        let file = Self::open(capture_root, CAPTURE_ROOT_LOCK_FILENAME)?;
         match rustix::fs::flock(&file, rustix::fs::FlockOperation::NonBlockingLockExclusive) {
             Ok(()) => Ok(Some(Self { file })),
             Err(rustix::io::Errno::WOULDBLOCK) => Ok(None),

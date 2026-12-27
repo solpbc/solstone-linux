@@ -14,7 +14,6 @@ use std::{
 
 pub(crate) const METADATA_FILENAME: &str = ".metadata";
 pub(crate) const CAPTURE_ZONE_FILENAME: &str = ".capture_zone";
-const MINIMUM_AGE_SECONDS: f64 = 120.0;
 
 pub(crate) fn is_segment_sidecar(name: &OsStr) -> bool {
     name == METADATA_FILENAME || name == CAPTURE_ZONE_FILENAME
@@ -142,11 +141,6 @@ fn filesystem_duration(mtime: f64, ctime: f64, ceiling: u64) -> u64 {
     clamp_duration(mtime - ctime, ceiling)
 }
 
-fn candidate_is_old_enough(mtime: Result<f64, ()>, now: f64) -> bool {
-    // A stat failure cannot be renamed safely either; skip it so the next startup retries.
-    mtime.is_ok_and(|mtime| now - mtime >= MINIMUM_AGE_SECONDS)
-}
-
 fn readable_media_duration(paths: &[PathBuf], probe: &dyn MediaDurationProbe) -> Option<f64> {
     paths
         .iter()
@@ -154,13 +148,15 @@ fn readable_media_duration(paths: &[PathBuf], probe: &dyn MediaDurationProbe) ->
         .reduce(f64::max)
 }
 
-pub fn recover_incomplete_segments(
+// Only startup calls this, with the exclusive capture-root lock still
+// held and before any local writers or delivery workers start.
+pub(crate) fn recover_incomplete_segments(
     root: &Path,
     ceiling: u64,
     now: f64,
     probe: &dyn MediaDurationProbe,
 ) -> u64 {
-    if !root.exists() {
+    if !root.symlink_metadata().is_ok_and(|meta| meta.is_dir()) {
         return 0;
     }
     let Some(days) = read_sorted_entries(root, "captures root") else {
@@ -168,14 +164,14 @@ pub fn recover_incomplete_segments(
     };
     let mut recovered = 0;
     for day in days {
-        if !day.path().is_dir() {
+        if !day.metadata().is_ok_and(|meta| meta.is_dir()) {
             continue;
         }
         let Some(streams) = read_sorted_entries(&day.path(), "day directory") else {
             continue;
         };
         for stream in streams {
-            if !stream.path().is_dir() {
+            if !stream.metadata().is_ok_and(|meta| meta.is_dir()) {
                 continue;
             }
             // The terminal engine's own recovery repairs its segments.
@@ -186,19 +182,12 @@ pub fn recover_incomplete_segments(
                 continue;
             };
             for segment in segments {
-                if !segment.path().is_dir()
+                if !segment.metadata().is_ok_and(|meta| meta.is_dir())
                     || !segment
                         .file_name()
                         .to_string_lossy()
                         .ends_with(".incomplete")
                 {
-                    continue;
-                }
-                let mtime = segment
-                    .metadata()
-                    .map(|metadata| metadata_mtime(&metadata))
-                    .map_err(|_| ());
-                if !candidate_is_old_enough(mtime, now) {
                     continue;
                 }
                 tracing::info!(
@@ -239,6 +228,11 @@ fn read_sorted_entries(path: &Path, label: &str) -> Option<Vec<fs::DirEntry>> {
     Some(collected)
 }
 
+fn rename_unoccupied(from: &Path, to: &Path) -> std::io::Result<()> {
+    use rustix::fs::{CWD, RenameFlags, renameat_with};
+    Ok(renameat_with(CWD, from, CWD, to, RenameFlags::NOREPLACE)?)
+}
+
 fn mark_failed(segment_dir: &Path, now: f64) -> bool {
     let Some(prefix) = segment_dir
         .file_name()
@@ -248,7 +242,7 @@ fn mark_failed(segment_dir: &Path, now: f64) -> bool {
         return false;
     };
     let failed = segment_dir.with_file_name(format!("{prefix}.failed"));
-    match fs::rename(segment_dir, &failed) {
+    match rename_unoccupied(segment_dir, &failed) {
         Ok(()) => {
             let stamp = SystemTime::UNIX_EPOCH + Duration::from_secs_f64(now.max(0.0));
             match File::open(&failed)
@@ -282,43 +276,43 @@ fn recover_segment(
 ) -> bool {
     let name = segment_dir.file_name().unwrap().to_string_lossy();
     let prefix = name.strip_suffix(".incomplete").unwrap();
-    let mut duration = if let Some(start) = read_segment_start(segment_dir) {
-        clamp_duration(now - start, ceiling)
-    } else {
-        let Ok(metadata) = fs::metadata(segment_dir) else {
-            return mark_failed(segment_dir, now);
-        };
-        filesystem_duration(
-            metadata_mtime(&metadata),
-            metadata_ctime(&metadata),
-            ceiling,
-        )
-    };
     let Ok(entries) = fs::read_dir(segment_dir) else {
         return mark_failed(segment_dir, now);
     };
-    // Unlike observer._finalize_segment, every non-sidecar entry counts, including subdirectories,
-    // except zero-byte files and zero-sample FLAC headers left by an interrupted write.
-    let mut contents = Vec::new();
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if !path
-            .file_name()
-            .is_some_and(|name| !is_segment_sidecar(name))
-        {
-            continue;
+    // Establish ownership of the entire candidate before even removing
+    // empty files. Delivery would follow a linked sibling.
+    let mut payloads = Vec::new();
+    for entry in entries {
+        let Ok(entry) = entry else { return false };
+        let Ok(meta) = entry.metadata() else {
+            return false;
+        };
+        if meta.is_symlink() || !(meta.is_file() || meta.is_dir()) {
+            tracing::warn!(path = %entry.path().display(), "Leaving interrupted segment with an unexpected entry");
+            return false;
         }
-        if path.is_file() {
-            let empty_file = fs::metadata(&path).is_ok_and(|meta| meta.len() == 0);
-            let empty_flac = is_zero_sample_flac(&path)
+        if !is_segment_sidecar(&entry.file_name()) {
+            payloads.push((entry.path(), meta));
+        }
+    }
+    let mut contents = Vec::new();
+    let mut last_write: Option<f64> = None;
+    for (path, meta) in payloads {
+        if meta.is_file() {
+            let empty = meta.len() == 0
+                || is_zero_sample_flac(&path)
                 || (path
                     .extension()
                     .is_some_and(|suffix| suffix.eq_ignore_ascii_case("flac"))
                     && probe.duration(&path) == Some(0.0));
-            if empty_file || empty_flac {
-                let _ = fs::remove_file(&path);
+            if empty {
+                if fs::remove_file(&path).is_err() {
+                    return mark_failed(segment_dir, now);
+                }
                 continue;
             }
+            let stamp = metadata_mtime(&meta);
+            last_write = Some(last_write.map_or(stamp, |prev| prev.max(stamp)));
         }
         contents.push(path);
     }
@@ -327,13 +321,27 @@ fn recover_segment(
         let _ = fs::remove_file(segment_dir.join(CAPTURE_ZONE_FILENAME));
         return mark_failed(segment_dir, now);
     }
+    // A restart (and even a directory change) can be hours after
+    // the last frame. Only surviving payloads provide an end time.
+    let mut duration = if let Some(start) = read_segment_start(segment_dir) {
+        clamp_duration(last_write.unwrap_or(start) - start, ceiling)
+    } else {
+        let Ok(metadata) = fs::metadata(segment_dir) else {
+            return false;
+        };
+        filesystem_duration(
+            metadata_mtime(&metadata),
+            metadata_ctime(&metadata),
+            ceiling,
+        )
+    };
     if let Some(readable) = readable_media_duration(&contents, probe) {
         duration = duration.min((readable as u64).max(1));
     }
-    let _ = fs::remove_file(segment_dir.join(METADATA_FILENAME));
     let final_dir = segment_dir.with_file_name(format!("{prefix}_{duration}"));
-    match fs::rename(segment_dir, &final_dir) {
+    match rename_unoccupied(segment_dir, &final_dir) {
         Ok(()) => {
+            let _ = fs::remove_file(final_dir.join(METADATA_FILENAME));
             tracing::info!("Recovered: {name} -> {}", final_dir.display());
             true
         }
@@ -367,6 +375,13 @@ mod tests {
             .join(format!("{name}.incomplete"));
         fs::create_dir_all(&path).unwrap();
         fs::write(path.join("screen.webm"), b"x").unwrap();
+        File::open(path.join("screen.webm"))
+            .unwrap()
+            .set_times(
+                FileTimes::new()
+                    .set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs_f64(now)),
+            )
+            .unwrap();
         let directory = File::open(&path).unwrap();
         directory
             .set_times(
@@ -461,23 +476,51 @@ mod tests {
         recover_incomplete_segments(t.path(), 60, 1000.0, &NoMedia);
         assert!(path.with_file_name("140000_60").exists());
     }
-    // tests/test_sync.py::TestRecovery::test_skips_recent_incomplete
     #[test]
-    fn skips_recent() {
+    fn restart_time_and_directory_age_do_not_change_the_last_screen_write() {
+        for now in [800.0, 1002.0, 5000.0] {
+            let t = tempfile::tempdir().unwrap();
+            let path = incomplete(t.path(), "140000", 1000.0);
+            write_segment_metadata(&path, 984.5);
+            let final_dir = path.with_file_name("140000_15");
+            assert_eq!(recover_incomplete_segments(t.path(), 300, now, &NoMedia), 1);
+            assert_eq!(fs::read(final_dir.join("screen.webm")).unwrap(), b"x");
+            assert_eq!(recover_incomplete_segments(t.path(), 300, now, &NoMedia), 0);
+        }
+    }
+
+    #[test]
+    fn malformed_start_preserves_filesystem_fallback_even_on_immediate_restart() {
         let t = tempfile::tempdir().unwrap();
         let path = incomplete(t.path(), "140000", 1000.0);
-        File::open(&path)
-            .unwrap()
-            .set_times(
-                FileTimes::new().set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(950)),
-            )
-            .unwrap();
+        fs::write(path.join(METADATA_FILENAME), b"{").unwrap();
         assert_eq!(
-            recover_incomplete_segments(t.path(), 300, 1000.0, &NoMedia),
-            0
+            recover_incomplete_segments(t.path(), 60, 1000.0, &NoMedia),
+            1
         );
-        assert!(path.exists());
+        assert!(path.with_file_name("140000_1").join("screen.webm").exists());
     }
+
+    #[test]
+    fn a_double_collision_leaves_the_start_and_both_destinations_intact() {
+        let t = tempfile::tempdir().unwrap();
+        let path = incomplete(t.path(), "140000", 1000.0);
+        write_segment_metadata(&path, 984.0);
+        let occupied = path.with_file_name("140000_16");
+        let failed = path.with_file_name("140000.failed");
+        fs::create_dir(&occupied).unwrap();
+        fs::create_dir(&failed).unwrap();
+        fs::write(path.join(CAPTURE_ZONE_FILENAME), b"zone").unwrap();
+        for now in [1001.0, 6000.0] {
+            assert_eq!(recover_incomplete_segments(t.path(), 300, now, &NoMedia), 0);
+            assert_eq!(read_segment_start(&path), Some(984.0));
+            assert_eq!(fs::read(path.join("screen.webm")).unwrap(), b"x");
+            assert_eq!(fs::read(path.join(CAPTURE_ZONE_FILENAME)).unwrap(), b"zone");
+            assert_eq!(fs::read_dir(&occupied).unwrap().count(), 0);
+            assert_eq!(fs::read_dir(&failed).unwrap().count(), 0);
+        }
+    }
+
     // tests/test_sync.py::TestRecovery::test_marks_empty_as_failed
     #[test]
     fn empty_is_failed() {
@@ -599,11 +642,6 @@ mod tests {
         assert!(first.with_file_name("120000.failed").exists());
         assert!(second.with_file_name("130000_60").exists());
     }
-    // stat errors skip rather than quarantine.
-    #[test]
-    fn stat_error_skips() {
-        assert!(!candidate_is_old_enough(Err(()), 1000.0));
-    }
     // subdirectories count as content.
     #[test]
     fn subdirectory_is_content() {
@@ -658,27 +696,30 @@ mod tests {
         assert_eq!(stream_duration(None, 16_000), None);
     }
 
-    // Python Path.is_dir follows symlinked capture hierarchy directories.
     #[test]
-    fn follows_symlinked_directories() {
+    fn linked_tree_and_mixed_files_stay_untouched_beside_a_recoverable_neighbor() {
         use std::os::unix::fs::symlink;
-
         let t = tempfile::tempdir().unwrap();
         let captures = t.path().join("captures");
-        let actual_day = t.path().join("actual-day");
-        let segment = actual_day.join("archon/140000.incomplete");
-        fs::create_dir_all(&segment).unwrap();
-        fs::write(segment.join("screen.webm"), b"x").unwrap();
-        write_segment_metadata(&segment, 940.0);
-        age(&segment, 1000.0);
-        fs::create_dir(&captures).unwrap();
-        symlink(&actual_day, captures.join("20260403")).unwrap();
-
+        let foreign = incomplete(&t.path().join("other"), "140000", 1000.0);
+        let mixed = incomplete(&captures, "130000", 1000.0);
+        let good = incomplete(&captures, "150000", 1000.0);
+        symlink(t.path().join("other/20260403"), captures.join("20260404")).unwrap();
+        symlink(foreign.join("screen.webm"), mixed.join("sibling.webm")).unwrap();
+        fs::write(mixed.join("empty"), b"").unwrap();
+        write_segment_metadata(&good, 990.0);
         assert_eq!(
             recover_incomplete_segments(&captures, 300, 1000.0, &NoMedia),
             1
         );
-        assert!(actual_day.join("archon/140000_60").exists());
+        assert_eq!(fs::read(foreign.join("screen.webm")).unwrap(), b"x");
+        assert!(mixed.join("empty").is_file());
+        assert!(mixed.join("sibling.webm").is_symlink());
+        assert!(
+            good.with_file_name("150000_10")
+                .join("screen.webm")
+                .is_file()
+        );
     }
 
     // in-flight legacy sidecars from the previous writer still recover.

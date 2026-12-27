@@ -4,11 +4,9 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::{
-    collections::HashMap,
     env, fs, io,
     os::unix::fs::PermissionsExt,
-    path::{Component, PathBuf},
-    sync::{Arc, Mutex, MutexGuard, OnceLock, Weak},
+    path::PathBuf,
     thread,
     time::{Duration, Instant},
 };
@@ -22,7 +20,6 @@ pub const DEFAULT_SYNC_STALE_THRESHOLD: i64 = 600;
 const DEFAULT_RETRY_DELAYS: [i64; 4] = [5, 30, 120, 300];
 const CONFIG_WRITE_LOCK_TIMEOUT: Duration = Duration::from_millis(100);
 const CONFIG_WRITE_LOCK_POLL: Duration = Duration::from_micros(100);
-static CONFIG_WRITE_LOCKS: OnceLock<Mutex<HashMap<PathBuf, Weak<Mutex<()>>>>> = OnceLock::new();
 /// Desktop activity runs whenever screen intake runs, unless the owner turns it off.
 pub const DEFAULT_ACTIVITY_SOURCE: bool = true;
 pub const DEFAULT_ACTIVITY_TITLES: bool = true;
@@ -647,52 +644,25 @@ fn load_resolved_config(mut config: Config) -> LoadedConfig {
     LoadedConfig { config, warnings }
 }
 
-fn config_write_lock_key(config: &Config) -> PathBuf {
-    let mut normalized = PathBuf::new();
-    for component in config.config_path().components() {
-        if component != Component::CurDir {
-            normalized.push(component.as_os_str());
-        }
-    }
-    normalized
-}
-
-fn config_write_lock(config: &Config) -> io::Result<Arc<Mutex<()>>> {
-    let locks = CONFIG_WRITE_LOCKS.get_or_init(|| Mutex::new(HashMap::new()));
-    let mut locks = locks
-        .lock()
-        .map_err(|_| io::Error::other("config write lock registry is poisoned"))?;
-    locks.retain(|_, lock| lock.strong_count() > 0);
-    let key = config_write_lock_key(config);
-    if let Some(lock) = locks.get(&key).and_then(Weak::upgrade) {
-        return Ok(lock);
-    }
-    let lock = Arc::new(Mutex::new(()));
-    locks.insert(key, Arc::downgrade(&lock));
-    Ok(lock)
-}
-
-fn acquire_config_write_lock(lock: &Mutex<()>) -> io::Result<MutexGuard<'_, ()>> {
-    // The per-destination guard protects filesystem syscalls only (read, write, chmod, and
-    // rename), never an await or interactive prompt. Independent destinations do not contend;
-    // normal same-destination contention is therefore sub-millisecond, and the bounded deadline
-    // remains a backstop for a stalled writer rather than an expected wait.
+// The directory survives config.json replacement. Coordinate migration and
+// each read/merge/rename across the window, CLI and service, never a prompt.
+fn config_write_lock(config: &Config) -> io::Result<fs::File> {
+    ensure_private_directory(&config.config_dir).map_err(io::Error::other)?;
+    let directory = fs::File::open(&config.config_dir)?;
     let deadline = Instant::now() + CONFIG_WRITE_LOCK_TIMEOUT;
     loop {
-        match lock.try_lock() {
-            Ok(guard) => return Ok(guard),
-            Err(std::sync::TryLockError::WouldBlock) if Instant::now() < deadline => {
-                thread::sleep(CONFIG_WRITE_LOCK_POLL);
+        match directory.try_lock() {
+            Ok(()) => return Ok(directory),
+            Err(fs::TryLockError::WouldBlock) if Instant::now() < deadline => {
+                thread::sleep(CONFIG_WRITE_LOCK_POLL)
             }
-            Err(std::sync::TryLockError::WouldBlock) => {
+            Err(fs::TryLockError::WouldBlock) => {
                 return Err(io::Error::new(
                     io::ErrorKind::TimedOut,
                     "timed out waiting to write config",
                 ));
             }
-            Err(std::sync::TryLockError::Poisoned(_)) => {
-                return Err(io::Error::other("config write lock is poisoned"));
-            }
+            Err(fs::TryLockError::Error(error)) => return Err(error),
         }
     }
 }
@@ -738,8 +708,7 @@ fn write_config_merge(
     fault: &dyn DurableWriteFault,
 ) -> io::Result<Config> {
     let resolved = resolve_config_paths(paths);
-    let lock = config_write_lock(&resolved)?;
-    let _guard = acquire_config_write_lock(&lock)?;
+    let _guard = config_write_lock(&resolved)?;
     let path = resolved.config_path();
     migrate_locked(&resolved)?;
     if matches!(
@@ -747,8 +716,6 @@ fn write_config_merge(
         ConfigOverlay::Settings(..) | ConfigOverlay::Setup(..)
     ) {
         resolved.ensure_dirs()?;
-    } else {
-        ensure_private_directory(&resolved.config_dir).map_err(io::Error::other)?;
     }
 
     let (merge_basis, mut map) = match open_regular_readonly(&path) {
@@ -1381,11 +1348,22 @@ pub enum OwnerSwitch {
     Terminal,
 }
 
-pub fn set_owner_switch(paths: &ConfigPaths, switch: OwnerSwitch, on: bool) -> io::Result<Config> {
+pub(crate) fn set_owner_switch(
+    paths: &ConfigPaths,
+    switch: OwnerSwitch,
+    on: bool,
+) -> io::Result<Config> {
     let key = match switch {
         OwnerSwitch::Screen => "screen_capture",
         OwnerSwitch::Audio => "audio_capture",
-        OwnerSwitch::Terminal => "terminal",
+        OwnerSwitch::Terminal => {
+            return crate::terminal::control::write_terminal(
+                paths,
+                &resolve_config_paths(paths).state_dir(),
+                on,
+                None,
+            );
+        }
     };
     set_guided_field(paths, key, Value::Bool(on))
 }
@@ -1485,8 +1463,10 @@ pub(crate) fn settle_desktop_capture_marker_with_fault(
 }
 
 fn migrate(config: &Config) -> io::Result<()> {
-    let lock = config_write_lock(config)?;
-    let _guard = acquire_config_write_lock(&lock)?;
+    if !config.base_dir.join("config/config.json").exists() || config.config_path().exists() {
+        return Ok(());
+    }
+    let _guard = config_write_lock(config)?;
     migrate_locked(config)
 }
 
@@ -1520,8 +1500,10 @@ fn migrate_locked_with_hook(config: &Config, before_copy: impl FnOnce()) -> io::
 
 #[cfg(test)]
 fn migrate_with_hook(config: &Config, before_copy: impl FnOnce()) -> io::Result<()> {
-    let lock = config_write_lock(config)?;
-    let _guard = acquire_config_write_lock(&lock)?;
+    if !config.base_dir.join("config/config.json").exists() || config.config_path().exists() {
+        return Ok(());
+    }
+    let _guard = config_write_lock(config)?;
     migrate_locked_with_hook(config, before_copy)
 }
 
@@ -1883,8 +1865,7 @@ mod tests {
         }
 
         let resolved = resolve_config_paths(&first_paths);
-        let lock = config_write_lock(&resolved).unwrap();
-        let guard = acquire_config_write_lock(&lock).unwrap();
+        let guard = config_write_lock(&resolved).unwrap();
         let blocked = run(second, &second_paths, SECOND_WRITE);
         match relation {
             DestinationRelation::Distinct => {
@@ -2907,32 +2888,6 @@ mod tests {
         let saved_val: Value =
             serde_json::from_slice(&fs::read(saved.config_path()).unwrap()).unwrap();
         assert_eq!(saved_val["sync_max_retries"], 25);
-    }
-
-    #[test]
-    fn config_write_key_is_destination_scoped_and_lexically_normalized() {
-        let first = Config {
-            base_dir: PathBuf::from("first-data"),
-            config_dir: PathBuf::from("./config-root//cfg/."),
-            ..Config::default()
-        };
-        let second = Config {
-            base_dir: PathBuf::from("second-data"),
-            config_dir: PathBuf::from("config-root/cfg"),
-            ..Config::default()
-        };
-        let parent = Config {
-            config_dir: PathBuf::from("config-root/cfg/.."),
-            ..Config::default()
-        };
-        assert_eq!(
-            config_write_lock_key(&first),
-            config_write_lock_key(&second)
-        );
-        assert_ne!(
-            config_write_lock_key(&first),
-            config_write_lock_key(&parent)
-        );
     }
 
     #[test]

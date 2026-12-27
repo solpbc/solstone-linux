@@ -3,7 +3,7 @@
 
 //! The durable record of moving an existing solstone-tmux install into this app.
 //!
-//! Only the process holding this app's capture-root lock writes it. Writes are
+//! The switch lock serializes offline choices with the running app. Writes are
 //! atomic and durable, so a reader sees the old record or the new one. A record
 //! that cannot be read is therefore not a torn write: it is a hard stop, shown to
 //! the owner, and nothing is re-run or re-minted behind it.
