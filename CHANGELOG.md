@@ -12,6 +12,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ### Fixed
 
+- on some ubuntu desktops, glow and tiles could open in a blank window or show what was behind it. now the window shows its contents.
 - on X11, if you closed your journal in full screen, it could reopen with the bottom of the window off the screen.
 - with "choose photos with your journal" on, a photo the app couldn't open when you set up a folder could later go into your journal as a new photo. now your journal can only choose that photo if you scan older photos and the app can open it.
 - while the app checks your Obsidian vault, it no longer counts notes as waiting to sync if the vault needs attention or your journal needs an update to receive them.
