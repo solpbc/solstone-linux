@@ -1179,7 +1179,7 @@ impl ImportHandle {
             return Err(ioe("invalid retired import directory"));
         }
         // Only our fixed files are removed. An unexpected entry is retained for recovery.
-        for name in ["payload", "payload.part", "item.json"] {
+        for name in ["payload", "payload.part", "source.part", "item.json"] {
             match fs::remove_file(dir.join(name)) {
                 Ok(()) => {}
                 Err(e) if e.kind() == io::ErrorKind::NotFound => {}
@@ -1628,7 +1628,7 @@ impl ImportHandle {
                     _ if error.raw_os_error() == Some(28) => {
                         text!("linux.import.noroom")
                     }
-                    _ => "this couldn't be read. add it again",
+                    _ => text!("linux.import.filenotread"),
                 };
                 if guard.is_some() {
                     self.cleanup_retired(&dir)?;
@@ -3010,37 +3010,18 @@ impl ImportHandle {
                 && advertises_resumable
                 && (current_upload.is_some() || item.size >= config.threshold_bytes)
             {
-                match self
-                    .send_item_resumable(
-                        item.clone(),
-                        client,
-                        &association,
-                        &capability,
-                        &binding,
-                        version.as_deref(),
-                        running,
-                        config,
-                        advertises_resumable,
-                        &cancel_token,
-                    )
-                    .await
-                {
-                    Ok(ResumableStep::Done) => Ok(()),
-                    Ok(ResumableStep::FallbackToSave(item)) => {
-                        self.send_item_single_post(
-                            *item,
-                            client,
-                            &association,
-                            &capability,
-                            &binding,
-                            version.as_deref(),
-                            running,
-                            &cancel_token,
-                        )
-                        .await
-                    }
-                    Err(error) => Err(error),
-                }
+                self.send_item_resumable(
+                    item,
+                    client,
+                    &association,
+                    &capability,
+                    &binding,
+                    version.as_deref(),
+                    running,
+                    config,
+                    &cancel_token,
+                )
+                .await
             } else {
                 self.send_item_single_post(
                     item,
@@ -3125,9 +3106,8 @@ impl ImportHandle {
         version: Option<&str>,
         running: &AtomicBool,
         config: ResumableConfig,
-        advertises_resumable: bool,
         cancel_token: &CancellationToken,
-    ) -> io::Result<ResumableStep> {
+    ) -> io::Result<()> {
         let root = self
             .root
             .as_ref()
@@ -3148,7 +3128,7 @@ impl ImportHandle {
                 .transfers
                 .remove(&item.id);
             self.publish(item)?;
-            return Ok(ResumableStep::Done);
+            return Ok(());
         }
         let instance_id = capability.writer().identity_key().to_owned();
         let reuse = self
@@ -3159,19 +3139,19 @@ impl ImportHandle {
             .get(&item.id)
             .is_some_and(|a| client.association_is_current(a));
         if reuse && item.saved.as_ref().is_some_and(|s| s.binding == binding) {
-            self.finish_start(
-                item,
-                client,
-                association,
-                capability,
-                binding,
-                version,
-                &instance_id,
-                running,
-                cancel_token,
-            )
-            .await?;
-            return Ok(ResumableStep::Done);
+            return self
+                .finish_start(
+                    item,
+                    client,
+                    association,
+                    capability,
+                    binding,
+                    version,
+                    &instance_id,
+                    running,
+                    cancel_token,
+                )
+                .await;
         }
 
         if item.size > config.max_file_bytes {
@@ -3193,7 +3173,7 @@ impl ImportHandle {
                 .transfers
                 .remove(&item.id);
             self.publish(item)?;
-            return Ok(ResumableStep::Done);
+            return Ok(());
         }
 
         // Pairing-switch rule: discard any remote session bound to a different journal
@@ -3246,7 +3226,7 @@ impl ImportHandle {
                     if self.sleep.is_sleeping() {
                         self.pause_resumable_for_sleep(&item.id);
                     }
-                    return Ok(ResumableStep::Done);
+                    return Ok(());
                 };
                 match hash_result? {
                     PayloadHash::Digest(hex) => {
@@ -3258,7 +3238,7 @@ impl ImportHandle {
                         if self.sleep.is_sleeping() {
                             self.pause_resumable_for_sleep(&item.id);
                         }
-                        return Ok(ResumableStep::Done);
+                        return Ok(());
                     }
                     PayloadHash::Missing => {
                         item.phase = Phase::Refused;
@@ -3271,7 +3251,7 @@ impl ImportHandle {
                             .transfers
                             .remove(&item.id);
                         self.publish(item)?;
-                        return Ok(ResumableStep::Done);
+                        return Ok(());
                     }
                 }
             }
@@ -3302,7 +3282,7 @@ impl ImportHandle {
                     if self.sleep.is_sleeping() {
                         self.pause_resumable_for_sleep(&item.id);
                     }
-                    return Ok(ResumableStep::Done);
+                    return Ok(());
                 };
                 self.auth_answer(client, association, &outcome);
                 if outcome
@@ -3310,7 +3290,7 @@ impl ImportHandle {
                     .is_some_and(|code| matches!(code, 401 | 403))
                     || matches!(outcome, LinkOutcome::Forbidden)
                 {
-                    return Ok(ResumableStep::Done);
+                    return Ok(());
                 }
                 match classify_upload_status_reply(outcome, &item.id, &existing_upload) {
                     UploadStatusReply::Open {
@@ -3324,7 +3304,7 @@ impl ImportHandle {
                             .is_some_and(|upload| upload.reconcile(next_offset, chunk_bytes))
                         {
                             self.schedule_resumable_backoff(&item.id, true);
-                            return Ok(ResumableStep::Done);
+                            return Ok(());
                         }
                         self.publish(item.clone())?;
                         if advanced {
@@ -3353,7 +3333,7 @@ impl ImportHandle {
                     }
                     UploadStatusReply::Transient => {
                         self.schedule_resumable_backoff(&item.id, true);
-                        return Ok(ResumableStep::Done);
+                        return Ok(());
                     }
                     UploadStatusReply::Refused(refusal) => {
                         self.state
@@ -3368,7 +3348,7 @@ impl ImportHandle {
                             version,
                             &instance_id,
                         )?;
-                        return Ok(ResumableStep::Done);
+                        return Ok(());
                     }
                 }
             }
@@ -3404,7 +3384,7 @@ impl ImportHandle {
                 if self.sleep.is_sleeping() {
                     self.pause_resumable_for_sleep(&item.id);
                 }
-                return Ok(ResumableStep::Done);
+                return Ok(());
             };
             self.auth_answer(client, association, &outcome);
             if outcome
@@ -3412,23 +3392,9 @@ impl ImportHandle {
                 .is_some_and(|code| matches!(code, 401 | 403))
                 || matches!(outcome, LinkOutcome::Forbidden)
             {
-                return Ok(ResumableStep::Done);
+                return Ok(());
             }
-            match classify_upload_create_reply(
-                outcome,
-                advertises_resumable,
-                &item.id,
-                item.size,
-                config,
-            ) {
-                UploadCreateReply::FallbackToSave => {
-                    self.state
-                        .lock()
-                        .unwrap_or_else(|p| p.into_inner())
-                        .transfers
-                        .remove(&item.id);
-                    return Ok(ResumableStep::FallbackToSave(Box::new(item)));
-                }
+            match classify_upload_create_reply(outcome, &item.id, item.size, config) {
                 UploadCreateReply::Open {
                     upload_id,
                     next_offset,
@@ -3471,19 +3437,19 @@ impl ImportHandle {
                         .unwrap_or_else(|p| p.into_inner())
                         .saved_current
                         .insert(item.id.clone(), association.clone());
-                    self.finish_start(
-                        item,
-                        client,
-                        association,
-                        capability,
-                        binding,
-                        version,
-                        &instance_id,
-                        running,
-                        cancel_token,
-                    )
-                    .await?;
-                    return Ok(ResumableStep::Done);
+                    return self
+                        .finish_start(
+                            item,
+                            client,
+                            association,
+                            capability,
+                            binding,
+                            version,
+                            &instance_id,
+                            running,
+                            cancel_token,
+                        )
+                        .await;
                 }
                 UploadCreateReply::AlreadyImported(import_id) => {
                     item.upload = None;
@@ -3493,11 +3459,11 @@ impl ImportHandle {
                         .transfers
                         .remove(&item.id);
                     self.delivered(item, &instance_id, import_id)?;
-                    return Ok(ResumableStep::Done);
+                    return Ok(());
                 }
                 UploadCreateReply::Transient => {
                     self.schedule_resumable_backoff(&item.id, false);
-                    return Ok(ResumableStep::Done);
+                    return Ok(());
                 }
                 UploadCreateReply::Refused(refusal) => {
                     self.state
@@ -3512,7 +3478,7 @@ impl ImportHandle {
                         version,
                         &instance_id,
                     )?;
-                    return Ok(ResumableStep::Done);
+                    return Ok(());
                 }
             }
         }
@@ -3522,7 +3488,7 @@ impl ImportHandle {
         let mut offset_resyncs = 0u32;
         loop {
             let Some(upload) = item.upload.clone() else {
-                return Ok(ResumableStep::Done);
+                return Ok(());
             };
             if upload.remote_offset < item.size {
                 if !running.load(Ordering::Acquire)
@@ -3533,17 +3499,17 @@ impl ImportHandle {
                     if self.sleep.is_sleeping() {
                         self.pause_resumable_for_sleep(&item.id);
                     }
-                    return Ok(ResumableStep::Done);
+                    return Ok(());
                 }
                 if self.sleep.is_sleeping() {
                     self.pause_resumable_for_sleep(&item.id);
-                    return Ok(ResumableStep::Done);
+                    return Ok(());
                 }
                 let offset = upload.remote_offset;
                 let chunk_len = upload.next_chunk_len();
                 if chunk_len == 0 {
                     self.schedule_resumable_backoff(&item.id, true);
-                    return Ok(ResumableStep::Done);
+                    return Ok(());
                 }
                 let read_path = payload_path.clone();
                 let expected_size = item.size;
@@ -3565,7 +3531,7 @@ impl ImportHandle {
                             .transfers
                             .remove(&item.id);
                         self.publish(item)?;
-                        return Ok(ResumableStep::Done);
+                        return Ok(());
                     }
                 };
                 let chunk_sha256 = format!("{:x}", Sha256::digest(&chunk_bytes));
@@ -3594,7 +3560,7 @@ impl ImportHandle {
                         entry.resumable = true;
                         entry.needs_resync = true;
                     }
-                    return Ok(ResumableStep::Done);
+                    return Ok(());
                 };
                 let outcome = match outcome {
                     Ok(outcome) => outcome,
@@ -3604,7 +3570,7 @@ impl ImportHandle {
                         }
                         self.schedule_resumable_backoff(&item.id, true);
                         self.publish(item)?;
-                        return Ok(ResumableStep::Done);
+                        return Ok(());
                     }
                     Err(_) => LinkOutcome::TransportUnavailable,
                 };
@@ -3614,7 +3580,7 @@ impl ImportHandle {
                     .is_some_and(|code| matches!(code, 401 | 403))
                     || matches!(outcome, LinkOutcome::Forbidden)
                 {
-                    return Ok(ResumableStep::Done);
+                    return Ok(());
                 }
                 match classify_upload_chunk_reply(
                     outcome,
@@ -3637,7 +3603,7 @@ impl ImportHandle {
                         offset_resyncs += 1;
                         if offset_resyncs > MAX_OFFSET_RESYNC_STEPS {
                             self.schedule_resumable_backoff(&item.id, true);
-                            return Ok(ResumableStep::Done);
+                            return Ok(());
                         }
                         let synced = if let Some(next_offset) = next_offset {
                             Some(next_offset)
@@ -3655,7 +3621,7 @@ impl ImportHandle {
                                 if self.sleep.is_sleeping() {
                                     self.pause_resumable_for_sleep(&item.id);
                                 }
-                                return Ok(ResumableStep::Done);
+                                return Ok(());
                             };
                             self.auth_answer(client, association, &status_outcome);
                             if status_outcome
@@ -3663,7 +3629,7 @@ impl ImportHandle {
                                 .is_some_and(|code| matches!(code, 401 | 403))
                                 || matches!(status_outcome, LinkOutcome::Forbidden)
                             {
-                                return Ok(ResumableStep::Done);
+                                return Ok(());
                             }
                             match classify_upload_status_reply(status_outcome, &item.id, &upload) {
                                 UploadStatusReply::Open {
@@ -3686,7 +3652,7 @@ impl ImportHandle {
                                 }
                                 UploadStatusReply::Transient => {
                                     self.schedule_resumable_backoff(&item.id, true);
-                                    return Ok(ResumableStep::Done);
+                                    return Ok(());
                                 }
                                 UploadStatusReply::Refused(refusal) => {
                                     self.state
@@ -3701,7 +3667,7 @@ impl ImportHandle {
                                         version,
                                         &instance_id,
                                     )?;
-                                    return Ok(ResumableStep::Done);
+                                    return Ok(());
                                 }
                             }
                         };
@@ -3737,7 +3703,7 @@ impl ImportHandle {
                             version,
                             &instance_id,
                         )?;
-                        return Ok(ResumableStep::Done);
+                        return Ok(());
                     }
                     UploadChunkReply::NotFound(reason) => {
                         return self.handle_upload_not_found(
@@ -3769,11 +3735,11 @@ impl ImportHandle {
                             version,
                             &instance_id,
                         )?;
-                        return Ok(ResumableStep::Done);
+                        return Ok(());
                     }
                     UploadChunkReply::Transient => {
                         self.schedule_resumable_backoff(&item.id, true);
-                        return Ok(ResumableStep::Done);
+                        return Ok(());
                     }
                     UploadChunkReply::Refused(refusal) => {
                         self.state
@@ -3788,7 +3754,7 @@ impl ImportHandle {
                             version,
                             &instance_id,
                         )?;
-                        return Ok(ResumableStep::Done);
+                        return Ok(());
                     }
                 }
             }
@@ -3796,14 +3762,14 @@ impl ImportHandle {
             // All chunks are confirmed on the journal: verify whole-file hash and commit.
             if self.sleep.is_sleeping() {
                 self.pause_resumable_for_sleep(&item.id);
-                return Ok(ResumableStep::Done);
+                return Ok(());
             }
             if !running.load(Ordering::Acquire)
                 || cancel_token.is_cancelled()
                 || client.is_revoked()
                 || !client.association_is_current(association)
             {
-                return Ok(ResumableStep::Done);
+                return Ok(());
             }
             item.may_have_saved = true;
             self.set_transfer_phase(&item.id, TransferPhase::Checking, true);
@@ -3826,7 +3792,7 @@ impl ImportHandle {
                     entry.resumable = true;
                     entry.needs_resync = true;
                 }
-                return Ok(ResumableStep::Done);
+                return Ok(());
             };
             self.auth_answer(client, association, &outcome);
             if outcome
@@ -3834,7 +3800,7 @@ impl ImportHandle {
                 .is_some_and(|code| matches!(code, 401 | 403))
                 || matches!(outcome, LinkOutcome::Forbidden)
             {
-                return Ok(ResumableStep::Done);
+                return Ok(());
             }
             match classify_upload_commit_reply(outcome, item.size) {
                 UploadCommitReply::Staged { path, timestamp } => {
@@ -3856,25 +3822,25 @@ impl ImportHandle {
                         .unwrap_or_else(|p| p.into_inner())
                         .saved_current
                         .insert(item.id.clone(), association.clone());
-                    self.finish_start(
-                        item,
-                        client,
-                        association,
-                        capability,
-                        binding,
-                        version,
-                        &instance_id,
-                        running,
-                        cancel_token,
-                    )
-                    .await?;
-                    return Ok(ResumableStep::Done);
+                    return self
+                        .finish_start(
+                            item,
+                            client,
+                            association,
+                            capability,
+                            binding,
+                            version,
+                            &instance_id,
+                            running,
+                            cancel_token,
+                        )
+                        .await;
                 }
                 UploadCommitReply::Incomplete { next_offset } => {
                     offset_resyncs += 1;
                     if offset_resyncs > MAX_OFFSET_RESYNC_STEPS {
                         self.schedule_resumable_backoff(&item.id, true);
-                        return Ok(ResumableStep::Done);
+                        return Ok(());
                     }
                     if let (Some(next_offset), Some(active)) = (next_offset, &mut item.upload) {
                         active.remote_offset = next_offset;
@@ -3882,7 +3848,7 @@ impl ImportHandle {
                         continue;
                     }
                     self.schedule_resumable_backoff(&item.id, true);
-                    return Ok(ResumableStep::Done);
+                    return Ok(());
                 }
                 UploadCommitReply::WholeFileMismatch(reason) => {
                     item.upload = None;
@@ -3893,7 +3859,7 @@ impl ImportHandle {
                         let id = item.id.clone();
                         self.publish(item)?;
                         self.schedule_resumable_backoff(&id, true);
-                        return Ok(ResumableStep::Done);
+                        return Ok(());
                     }
                     self.state
                         .lock()
@@ -3915,7 +3881,7 @@ impl ImportHandle {
                         version,
                         &instance_id,
                     )?;
-                    return Ok(ResumableStep::Done);
+                    return Ok(());
                 }
                 UploadCommitReply::NotFound(reason) => {
                     return self.handle_upload_not_found(
@@ -3947,11 +3913,11 @@ impl ImportHandle {
                         version,
                         &instance_id,
                     )?;
-                    return Ok(ResumableStep::Done);
+                    return Ok(());
                 }
                 UploadCommitReply::Transient => {
                     self.schedule_resumable_backoff(&item.id, true);
-                    return Ok(ResumableStep::Done);
+                    return Ok(());
                 }
                 UploadCommitReply::Refused(refusal) => {
                     self.state
@@ -3966,7 +3932,7 @@ impl ImportHandle {
                         version,
                         &instance_id,
                     )?;
-                    return Ok(ResumableStep::Done);
+                    return Ok(());
                 }
             }
         }
@@ -4255,14 +4221,14 @@ impl ImportHandle {
         binding: &str,
         version: Option<&str>,
         instance_id: &str,
-    ) -> io::Result<ResumableStep> {
+    ) -> io::Result<()> {
         item.upload = None;
         if item.expired_upload_resets < MAX_EXPIRED_UPLOAD_RESETS {
             item.expired_upload_resets = item.expired_upload_resets.saturating_add(1);
             let id = item.id.clone();
             self.publish(item)?;
             self.schedule_resumable_backoff(&id, true);
-            return Ok(ResumableStep::Done);
+            return Ok(());
         }
         self.state
             .lock()
@@ -4283,8 +4249,7 @@ impl ImportHandle {
             binding,
             version,
             instance_id,
-        )?;
-        Ok(ResumableStep::Done)
+        )
     }
 }
 
@@ -4420,11 +4385,6 @@ impl Drop for AbortOnDrop {
     fn drop(&mut self) {
         self.0.store(true, Ordering::Release);
     }
-}
-
-enum ResumableStep {
-    Done,
-    FallbackToSave(Box<Item>),
 }
 
 enum PayloadHash {
@@ -4582,7 +4542,6 @@ fn upload_refusal_from_json(root: &Value, default_retryable: bool) -> Refusal {
 
 #[derive(Debug)]
 enum UploadCreateReply {
-    FallbackToSave,
     Open {
         upload_id: String,
         next_offset: u64,
@@ -4599,7 +4558,6 @@ enum UploadCreateReply {
 
 fn classify_upload_create_reply(
     outcome: LinkOutcome,
-    advertises_resumable: bool,
     expected_item: &str,
     expected_total: u64,
     config: ResumableConfig,
@@ -4620,9 +4578,6 @@ fn classify_upload_create_reply(
     }
     if code >= 500 {
         return UploadCreateReply::Transient;
-    }
-    if matches!(code, 404 | 405) && !advertises_resumable {
-        return UploadCreateReply::FallbackToSave;
     }
     if code == 409
         && (matches!(
@@ -5850,6 +5805,67 @@ mod tests {
 
     #[cfg(feature = "full-tests")]
     #[tokio::test]
+    async fn interrupted_heic_waits_for_removal_and_old_staging_is_cleaned_on_restore() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("import");
+        let open = || ImportHandle {
+            root: Some(root.clone()),
+            ..ImportHandle::default()
+        };
+        let handle = open();
+        let original = temp.path().join("photo.heic");
+        fs::write(&original, b"original").unwrap();
+        let note = temp.path().join("note.txt");
+        fs::write(&note, b"keep").unwrap();
+        assert!(handle.add_files(vec![note.display().to_string()]).await);
+        let live = handle.document().rows[0].id.clone();
+        let id = new_id().unwrap();
+        let copying = root.join(&id);
+        fs::create_dir(&copying).unwrap();
+        let record = json!({
+            "id": id, "name": "photo.heic", "mime": "image/jpeg", "size": 0,
+            "phase": "copying", "may_have_saved": false
+        });
+        fs::write(copying.join("item.json"), record.to_string()).unwrap();
+        fs::write(copying.join("source.part"), b"orig").unwrap();
+
+        let restored = open();
+        restored.restore().unwrap();
+        let item: Item =
+            serde_json::from_slice(&fs::read(copying.join("item.json")).unwrap()).unwrap();
+        assert_eq!(item.phase, Phase::Refused);
+        assert_eq!(fs::read(copying.join("source.part")).unwrap(), b"orig");
+        let confirmation = restored.begin_remove(&id, ":1.4").unwrap().unwrap();
+        assert_eq!(
+            restored
+                .remove_confirmed(id.clone(), confirmation.token, ":1.4".to_owned(), false)
+                .await,
+            "removed"
+        );
+        assert!(!copying.exists());
+        assert!(!root.join(format!(".removed-{id}")).exists());
+
+        // Residue from an older version can consist of just the partial source.
+        let removed = root.join(format!(".removed-{}", new_id().unwrap()));
+        let discovery = root.join(format!(".discovery-{}", new_id().unwrap()));
+        for dir in [&removed, &discovery] {
+            fs::create_dir(dir).unwrap();
+            fs::write(dir.join("source.part"), b"partial").unwrap();
+        }
+        fs::write(discovery.join("other.part"), b"unknown").unwrap();
+        let reopened = open();
+        reopened.restore().unwrap();
+        assert!(!removed.exists());
+        assert!(!discovery.join("source.part").exists());
+        assert_eq!(fs::read(discovery.join("other.part")).unwrap(), b"unknown");
+        assert_eq!(fs::read(&original).unwrap(), b"original");
+        assert_eq!(fs::read(root.join(&live).join("payload")).unwrap(), b"keep");
+        assert_eq!(reopened.document().rows.len(), 1);
+        assert_eq!(reopened.document().rows[0].id, live);
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[tokio::test]
     async fn heic_photo_converts_to_jpeg_in_custody_and_refuses_when_undecodable() {
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path().join("import");
@@ -6095,7 +6111,6 @@ mod tests {
         let create = |body| {
             classify_upload_create_reply(
                 answer(body),
-                true,
                 "item",
                 16,
                 ResumableConfig::default_limits(),
@@ -6149,34 +6164,15 @@ mod tests {
     }
 
     #[test]
-    fn resumable_classifiers_cover_fallback_507_404_409_422_and_dedup() {
+    fn resumable_classifiers_cover_507_404_409_422_and_dedup() {
         let cfg = ResumableConfig::default_limits();
 
-        // Unprobed older journal: 404 and 405 both fall back identically to /save.
-        for status in [StatusCode::NOT_FOUND, StatusCode::METHOD_NOT_ALLOWED] {
-            assert!(matches!(
-                classify_upload_create_reply(
-                    LinkOutcome::Success {
-                        status,
-                        body: Vec::new(),
-                    },
-                    false,
-                    "item",
-                    32 * 1024 * 1024,
-                    cfg,
-                ),
-                UploadCreateReply::FallbackToSave
-            ));
-        }
-
-        // Once resumable_import_uploads is advertised, 404 never falls back to /save.
         assert!(matches!(
             classify_upload_create_reply(
                 LinkOutcome::Success {
                     status: StatusCode::NOT_FOUND,
                     body: br#"{"reason_code":"upload_not_found","error":"expired"}"#.to_vec(),
                 },
-                true,
                 "item",
                 32 * 1024 * 1024,
                 cfg,
@@ -6208,7 +6204,6 @@ mod tests {
                     body: br#"{"reason_code":"insufficient_journal_space","error":"no room"}"#
                         .to_vec(),
                 },
-                true,
                 "item",
                 32 * 1024 * 1024,
                 cfg,
@@ -6323,7 +6318,6 @@ mod tests {
                     body: br#"{"status":"already_staged","replay":true,"save_response":{"status":"staged","path":"/imports/20261125_120000/a.zip","timestamp":"20261125_120000"}}"#
                         .to_vec(),
                 },
-                true,
                 "item",
                 32 * 1024 * 1024,
                 cfg,
@@ -6338,7 +6332,6 @@ mod tests {
                     body: br#"{"status":"already_imported","import_id":"20261125_120000","reason_code":"invalid_operation_for_state","kind":"already_imported"}"#
                         .to_vec(),
                 },
-                true,
                 "item",
                 32 * 1024 * 1024,
                 cfg,
@@ -6444,6 +6437,14 @@ mod tests {
                     .unwrap()
                     .id
             }
+            fn restart(&mut self) {
+                self.handle = ImportHandle::new(
+                    self.handle.root.clone().unwrap(),
+                    &self.client,
+                    SyncTrigger::default(),
+                );
+                self.handle.restore().unwrap();
+            }
             async fn pass(&self) {
                 self.handle.deliver(&self.client, &self.running).await;
             }
@@ -6460,6 +6461,15 @@ mod tests {
                 })
                 .await
                 .unwrap();
+            }
+            fn assert_single_create(&self, id: &str) {
+                let requests = self.peer.requests();
+                let mut creates = requests
+                    .iter()
+                    .filter(|r| r.method == "POST" && r.path == "/app/import/api/uploads");
+                let body: Value = serde_json::from_slice(&creates.next().unwrap().body).unwrap();
+                assert_eq!(body["client_item_id"], id);
+                assert!(creates.next().is_none());
             }
             fn saves(&self) -> usize {
                 self.peer
@@ -6479,6 +6489,46 @@ mod tests {
                 let _ = self.session.shutdown().await;
                 self.peer.shutdown().await;
             }
+        }
+
+        #[tokio::test]
+        async fn failed_heic_and_discovery_reads_leave_only_the_original() {
+            let h = Harness::new().await;
+            let root = h.handle.root.as_ref().unwrap();
+            for name in ["photo.heif", "export.zip"] {
+                let path = h.temp.path().join(name);
+                fs::write(&path, b"original").unwrap();
+                // Metadata succeeds, then read fails after the partial file is created.
+                let file = File::options().write(true).open(&path).unwrap();
+                let selected = if name.ends_with(".zip") {
+                    PickedFile::Discovered(
+                        name.to_owned(),
+                        file,
+                        Arc::new(|_| Ok(())),
+                        Box::new(h.client.capture_association()),
+                    )
+                } else {
+                    PickedFile::Open(name.to_owned(), file)
+                };
+                let result = h.handle.add_selected(vec![selected], None).await;
+                assert_eq!(result["store_error"], false);
+                assert_eq!(result["outcome"], "refused");
+                assert_eq!(result["items"], json!([]));
+                let doc = h.handle.document();
+                assert_eq!(doc.intake_refused.len(), 1);
+                assert_eq!(doc.intake_refused[0].name, name);
+                assert_eq!(
+                    doc.intake_refused[0].reason,
+                    text!("linux.import.filenotread")
+                );
+                assert!(store_entries(root).is_empty());
+                let reopened = ImportHandle::new(root.clone(), &h.client, SyncTrigger::default());
+                reopened.restore().unwrap();
+                assert!(reopened.document().rows.is_empty());
+                assert!(store_entries(root).is_empty());
+                assert_eq!(fs::read(path).unwrap(), b"original");
+            }
+            h.close().await;
         }
 
         #[tokio::test]
@@ -6841,12 +6891,7 @@ mod tests {
                 .set_route("/app/import/api/start", 500, b"{}".to_vec());
             h.pass().await;
             assert!(h.handle.state.lock().unwrap().items[&id].saved.is_some());
-            h.handle = ImportHandle::new(
-                h.handle.root.clone().unwrap(),
-                &h.client,
-                SyncTrigger::default(),
-            );
-            h.handle.restore().unwrap();
+            h.restart();
             assert!(h.handle.document().rows[0].may_have_saved);
             h.peer.set_route(
                 "/app/import/api/start",
@@ -8096,13 +8141,7 @@ mod tests {
             }
         }
 
-        fn install_mock_resumable_journal(
-            peer: &PrivateLinkPeer,
-            threshold_bytes: u64,
-            chunk_bytes: u64,
-        ) -> Arc<Mutex<MockJournalState>> {
-            use crate::private_link_test_peer::{PeerRequest, PeerResponse};
-            let state = Arc::new(Mutex::new(MockJournalState::new(chunk_bytes)));
+        fn advertise_resumable(peer: &PrivateLinkPeer, threshold_bytes: u64, chunk_bytes: u64) {
             peer.set_route(
                 "/api/system/status",
                 200,
@@ -8127,6 +8166,16 @@ mod tests {
                 .to_string()
                 .into_bytes(),
             );
+        }
+
+        fn install_mock_resumable_journal(
+            peer: &PrivateLinkPeer,
+            threshold_bytes: u64,
+            chunk_bytes: u64,
+        ) -> Arc<Mutex<MockJournalState>> {
+            use crate::private_link_test_peer::{PeerRequest, PeerResponse};
+            let state = Arc::new(Mutex::new(MockJournalState::new(chunk_bytes)));
+            advertise_resumable(peer, threshold_bytes, chunk_bytes);
             let handler_state = Arc::clone(&state);
             peer.set_handler(move |req: &PeerRequest| {
                 if req.path == "/app/import/api/start" && req.method == "POST" {
@@ -8574,24 +8623,75 @@ mod tests {
                 format!("{:x}", Sha256::digest(&large))
             );
 
-            // A same-journal rollback keeps the existing single-POST fallback for an upload
-            // whose last PUT returned a transient HTTP status rather than timing out.
-            let _legacy_id = h.add(&large).await;
-            mock.lock().unwrap().fail_put_at_offset = Some((0, 503, b"{}".to_vec()));
-            h.pass().await;
-            assert!(h.handle.next_retry_delay().is_some());
-            h.handle.on_network_or_wake();
-            h.peer.set_route(
-                "/api/system/status",
-                200,
-                json!({"version": {"current": "2.0.55"}, "capabilities": []})
-                    .to_string()
-                    .into_bytes(),
-            );
-            h.pass().await;
-            assert!(h.handle.document().rows.is_empty());
-            assert_eq!(h.saves(), 2);
             h.close().await;
+        }
+
+        #[tokio::test]
+        async fn answered_put_then_capability_withdrawal_saves_once() {
+            for restart in [false, true] {
+                let mut h = Harness::new().await;
+                let mock = install_mock_resumable_journal(&h.peer, 32 * 1024, 8 * 1024);
+                let payload = "x".repeat(40_000);
+                let id = h.add(payload.as_bytes()).await;
+                mock.lock().unwrap().fail_put_at_offset = Some((0, 503, b"{}".to_vec()));
+                h.pass().await;
+                assert!(h.handle.next_retry_delay().is_some());
+                assert_eq!(h.saves(), 0);
+                if restart {
+                    h.restart();
+                }
+                h.handle.on_network_or_wake();
+                h.peer.set_route(
+                    "/api/system/status",
+                    200,
+                    json!({"version": {"current": "2.0.55"}, "capabilities": []})
+                        .to_string()
+                        .into_bytes(),
+                );
+                h.pass().await;
+                h.restart();
+                h.pass().await;
+                let doc = h.handle.document();
+                assert!(doc.rows.is_empty());
+                assert_eq!(doc.recent_receipts.len(), 1);
+                assert_eq!(doc.recent_receipts[0].filename, "note.txt");
+                assert_eq!(h.saves(), 1);
+                assert_eq!(h.starts(), 1);
+                h.assert_single_create(&id);
+                assert_eq!(mock.lock().unwrap().put_offsets, [0]);
+                let requests = h.peer.requests();
+                let save = requests
+                    .iter()
+                    .find(|r| r.path == "/app/import/api/save")
+                    .unwrap();
+                let body = String::from_utf8_lossy(&save.body);
+                assert!(body.contains(&id) && body.contains(&payload));
+                h.close().await;
+            }
+        }
+
+        #[tokio::test]
+        async fn advertised_create_refusal_keeps_bytes_without_a_second_post() {
+            for status in [404, 405] {
+                let mut h = Harness::new().await;
+                advertise_resumable(&h.peer, 32 * 1024, 8 * 1024);
+                h.peer
+                    .set_route("/app/import/api/uploads", status, b"{}".to_vec());
+                let payload = vec![b'f'; 40_000];
+                let id = h.add(&payload).await;
+                h.pass().await;
+                assert_eq!(h.handle.document().needs_attention, 1);
+                h.restart();
+                h.pass().await;
+                assert_eq!(h.handle.document().needs_attention, 1);
+                assert_eq!(
+                    fs::read(h.handle.root.as_ref().unwrap().join(&id).join("payload")).unwrap(),
+                    payload
+                );
+                h.assert_single_create(&id);
+                assert_eq!((h.saves(), h.starts()), (0, 0));
+                h.close().await;
+            }
         }
 
         #[tokio::test]
@@ -9218,66 +9318,6 @@ mod tests {
                 );
                 assert_eq!(st.committed_bytes.as_deref(), Some(payload.as_slice()));
             }
-            h.close().await;
-        }
-
-        #[tokio::test]
-        async fn resumable_unprobed_404_and_405_fall_back_identically_to_save() {
-            let h = Harness::new().await;
-            let payload = vec![b'f'; 40_000];
-            for status in [404u16, 405u16] {
-                h.peer
-                    .set_route("/app/import/api/uploads", status, b"{}".to_vec());
-                let id = h.add(&payload).await;
-                let item = h.handle.state.lock().unwrap().items[&id].clone();
-                let assoc = h.client.capture_association();
-                let cap = assoc.capability.clone().unwrap();
-                let bind = binding(&cap);
-                let cancel = CancellationToken::new();
-                let cfg = ResumableConfig {
-                    threshold_bytes: 32 * 1024,
-                    chunk_bytes: 8 * 1024,
-                    max_file_bytes: FILE_LIMIT,
-                };
-                let step = h
-                    .handle
-                    .send_item_resumable(
-                        item,
-                        &h.client,
-                        &assoc,
-                        &cap,
-                        &bind,
-                        Some("2.0.55"),
-                        &h.running,
-                        cfg,
-                        false,
-                        &cancel,
-                    )
-                    .await
-                    .unwrap();
-                assert!(
-                    matches!(step, ResumableStep::FallbackToSave(_)),
-                    "expected FallbackToSave on unprobed {status}"
-                );
-                let ResumableStep::FallbackToSave(fallback_item) = step else {
-                    unreachable!();
-                };
-                h.handle
-                    .send_item_single_post(
-                        *fallback_item,
-                        &h.client,
-                        &assoc,
-                        &cap,
-                        &bind,
-                        Some("2.0.55"),
-                        &h.running,
-                        &cancel,
-                    )
-                    .await
-                    .unwrap();
-            }
-            assert!(h.handle.document().rows.is_empty());
-            assert_eq!(h.saves(), 2);
             h.close().await;
         }
     }

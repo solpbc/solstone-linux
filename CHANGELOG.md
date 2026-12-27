@@ -7,6 +7,8 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ### Fixed
 
+- if an import stopped while copying a HEIC or HEIF photo, you could get an error when you tried to remove it. you can now remove the unfinished import.
+
 - `solstone-linux doctor` now tells you when the journal window and glow or tiles fail for different reasons. if the sandbox can't start, it no longer tells you to uninstall the app and switch to a system package.
 
 ## [2.0.83] - 2026-12-27
