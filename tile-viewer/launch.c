@@ -130,6 +130,55 @@ static int is_digits(const char *s, size_t min, size_t max) {
     return 1;
 }
 
+// Share the journal launcher's lock and floor, even for an account that
+// only opens tiles. Check mode may inspect state but never creates it.
+static int admit_generation(const char *state, long generation, int record) {
+    if (state[0] != '/') return 0;
+    char *dir = join(state, "/solstone-linux/journal-window");
+    int lock = -1;
+    if (record) {
+        for (char *p = dir + 1; ; p++) {
+            if (*p && *p != '/') continue;
+            char c = *p;
+            *p = 0;
+            if (mkdir(dir, 0700) != 0 && errno != EEXIST) return 0;
+            *p = c;
+            if (!c) break;
+        }
+        lock = open(join(dir, "/lock"), O_WRONLY | O_CREAT | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC, 0600);
+        struct stat st;
+        if (lock < 0 || fstat(lock, &st) || !S_ISREG(st.st_mode) || flock(lock, LOCK_EX)) return 0;
+    }
+    char *path = join(dir, "/minimum-generation");
+    long previous = 0;
+    int fd = open(path, O_RDONLY | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC);
+    if (fd < 0) {
+        if (errno != ENOENT) return 0;
+    } else {
+        struct stat st;
+        char line[32];
+        if (fstat(fd, &st) || !S_ISREG(st.st_mode) || st.st_size < 2 || st.st_size > 19 ||
+            read(fd, line, sizeof line) != st.st_size || line[st.st_size - 1] != '\n') return 0;
+        close(fd);
+        line[st.st_size - 1] = 0;
+        if (!is_digits(line, st.st_size - 1, 18)) return 0;
+        previous = atol(line);
+        if (previous > generation) return 0;
+    }
+    if (record && previous < generation) {
+        char *temp = join(dir, "/generation.XXXXXX");
+        fd = mkstemp(temp);
+        if (fd < 0) return 0;
+        int wrote = dprintf(fd, "%ld\n", generation);
+        if (close(fd) || wrote <= 0 || rename(temp, path)) {
+            unlink(temp);
+            return 0;
+        }
+    }
+    if (lock >= 0) close(lock);
+    return 1;
+}
+
 // Run a fixed tool with no environment. Its stdin gets `input` (or /dev/null),
 // its stdout is captured into `out` when given. Returns the exit status, or -1.
 static int run_env(const char *const argv[], const char *dir, const char *input, char **out,
@@ -364,19 +413,8 @@ int main(int argc, char **argv) {
     // The engine's security generation is shared with the journal window: a
     // withdrawn engine opens neither.
     char *state = var[V_STATE] ? var[V_STATE] : join(home, "/.local/state");
-    char *minimum = join(state, "/solstone-linux/journal-window/minimum-generation");
     struct stat st;
-    int min_fd = open(minimum, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
-    if (min_fd >= 0 && fstat(min_fd, &st) == 0 && S_ISREG(st.st_mode)) {
-        FILE *f = fdopen(min_fd, "r");
-        char line[32];
-        if (!f || !fgets(line, sizeof line, f)) return 1;
-        fclose(f);
-        line[strcspn(line, "\n")] = '\0';
-        if (!is_digits(line, 1, 18) || atol(line) > generation) return 1;
-    } else if (min_fd >= 0) {
-        close(min_fd);
-    }
+    if (!admit_generation(state, generation, 0)) return 1;
 
     int bwrap = access("/usr/bin/bwrap", X_OK) == 0;
     if (!bwrap && mode != CHECK) return 3;
@@ -549,6 +587,7 @@ int main(int argc, char **argv) {
     if (lock < 0) return 1;
     while (flock(lock, LOCK_SH) != 0)
         if (errno != EINTR) return 1;
+    if (!admit_generation(state, generation, 1)) return 1;
     execve(argv_buf[0], (char *const *)argv_buf, no_env);
     return 3;
 }

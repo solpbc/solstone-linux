@@ -11,6 +11,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ### Fixed
 
+- security fix. on linux, clicking a button in a tile could cut text or put it on your clipboard even if you didn't choose cut or copy.
 - security fix. on linux, other apps could read text you selected in glow, even if you never copied it.
 - on linux, if the solstone app stopped unexpectedly, you could lose several minutes of audio. audio is now saved on your computer every few seconds.
 - in a folder you've added, a file your journal couldn't read could get stuck waiting. now just the file's details go into your journal, like its name and when it changed.

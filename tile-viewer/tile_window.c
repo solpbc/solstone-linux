@@ -266,8 +266,8 @@ static void reload_tile(void) {
     send_line("reload");
     clear_frame();
     if (!build_host()) {
-        send_line("failed host");
-        finish(4);
+        app.ended = TRUE;
+        send_line("failed host"); /* the app sends a notice back */
     }
 }
 
@@ -559,8 +559,8 @@ static gboolean handle(char **f, guint n) {
     if (strcmp(verb, "show") == 0 && n == 1 && app.window) {
         app.shown = TRUE;
         if (!show_tile()) {
-            send_line("failed package");
-            finish(4);
+            app.ended = TRUE;
+            send_line(app.pkg ? "failed host" : "failed package");
             return TRUE;
         }
         send_line("opened");

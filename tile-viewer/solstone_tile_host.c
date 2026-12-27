@@ -1043,6 +1043,7 @@ SolTileHost *sol_tile_host_new(
     webkit_settings_set_allow_top_navigation_to_data_urls(s, FALSE);
     webkit_settings_set_media_playback_requires_user_gesture(s, TRUE);
 
+    gboolean clipboard_disabled = FALSE;
     WebKitFeatureList *fl = webkit_settings_get_all_features();
     gsize nfeat = webkit_feature_list_get_length(fl);
     for (gsize i = 0; i < nfeat; i++) {
@@ -1056,11 +1057,20 @@ SolTileHost *sol_tile_host_new(
         for (int j = 0; DISABLED_FEATURES[j]; j++) {
             if (strcmp(fid, DISABLED_FEATURES[j]) == 0) {
                 webkit_settings_set_feature_enabled(s, f, FALSE);
+                if (strcmp(fid, "AsyncClipboardAPI") == 0)
+                    clipboard_disabled = !webkit_settings_get_feature_enabled(s, f);
                 break;
             }
         }
     }
     webkit_feature_list_unref(fl);
+    // The bundled engine enforces this setting for DOM copy and cut too.
+    if (!clipboard_disabled) {
+        if (err_out) *err_out = g_strdup("clipboard setting unavailable");
+        g_object_unref(s);
+        sol_tile_host_free(h);
+        return NULL;
+    }
 
     h->view = g_object_new(
         WEBKIT_TYPE_WEB_VIEW,

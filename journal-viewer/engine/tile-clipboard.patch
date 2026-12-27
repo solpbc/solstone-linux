@@ -1,0 +1,10 @@
+--- a/Source/WebCore/editing/EditorCommand.cpp
++++ b/Source/WebCore/editing/EditorCommand.cpp
+@@ -1266,3 +1266,6 @@ static bool supportedCopyCut(LocalFrame* frame)
+ {
+-    if (!frame)
++    // The tile host disables the clipboard API. Apply that choice to
++    // legacy DOM commands too, even during an unrelated user gesture.
++    // Menu and key bindings do not consult this DOM support predicate.
++    if (!frame || !frame->settings().asyncClipboardAPIEnabled())
+         return false;

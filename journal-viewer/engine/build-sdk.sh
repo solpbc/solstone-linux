@@ -18,6 +18,7 @@ gpgv --keyring "$here/upstream.gpg" "$archive.asc" "$archive"
 tar -xf "$archive"
 cd "webkitgtk-$version"
 patch --fuzz=0 -p1 -i "$here/gcc12-discarded-assert.patch"
+patch --fuzz=0 -p1 -i "$here/tile-clipboard.patch"
 export CC=gcc-12 CXX=g++-12
 cmake -S . -B ../out -GNinja -DPORT=GTK -DUSE_GTK4=ON -DCMAKE_BUILD_TYPE=Release \
     '-DCMAKE_CXX_FLAGS_RELEASE=-O2 -DNDEBUG' -DCMAKE_INSTALL_PREFIX=/opt/solstone-webkit \

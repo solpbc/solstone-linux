@@ -25,27 +25,37 @@ SOLSTONE_DIGESTS
 ) || exit 1
 [ "$mode" != verify ] || exit 0
 state=${XDG_STATE_HOME:-"$HOME/.local/state"}/solstone-linux/journal-window
-if [ "$mode" = open ] || [ -e "$state/minimum-generation" ]; then
+case "$state" in /*) ;; *) exit 1 ;; esac
+floor=$state/minimum-generation
+if [ "$mode" = open ] || [ -e "$floor" ] || [ -L "$floor" ]; then
     # Routine engine updates can roll back. A security withdrawal raises this
     # generation; remember it across a package downgrade for this account.
     (
         umask 077
         if [ "$mode" = open ]; then
             mkdir -p -- "$state" || exit 1
-            exec 9>"$state/lock"
+            [ ! -L "$state/lock" ] || exit 1
+            [ ! -e "$state/lock" ] || [ -f "$state/lock" ] || exit 1
+            exec 9>>"$state/lock"
             flock -x 9 || exit 1
         fi
         previous=0
-        if [ -f "$state/minimum-generation" ]; then
-            IFS= read -r previous < "$state/minimum-generation" || exit 1
+        [ ! -L "$floor" ] || exit 1
+        if [ -e "$floor" ]; then
+            [ -f "$floor" ] || exit 1
+            {
+                IFS= read -r previous || exit 1
+                if IFS= read -r extra || [ -n "$extra" ]; then exit 1; fi
+            } < "$floor" || exit 1
             case $previous in ''|*[!0-9]*) exit 1 ;; esac
+            [ "${#previous}" -le 18 ] || exit 1
         fi
         generation=@SECURITY_GENERATION@
         [ "$previous" -le "$generation" ] || exit 1
         if [ "$mode" = open ] && [ "$previous" -lt "$generation" ]; then
             temporary=$(mktemp "$state/generation.XXXXXX") || exit 1
             printf '%s\n' "$generation" > "$temporary" || exit 1
-            mv -f -- "$temporary" "$state/minimum-generation"
+            mv -fT -- "$temporary" "$floor" || exit 1
         fi
     ) || exit 1
 fi
