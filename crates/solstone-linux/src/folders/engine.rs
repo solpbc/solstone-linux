@@ -7446,6 +7446,52 @@ mod tests {
     }
 
     #[test]
+    fn bringing_in_older_files_leaves_a_paused_folder_paused_and_an_off_one_off() {
+        let tmp = tempfile::tempdir().unwrap();
+        let folder = tmp.path().join("Notes");
+        fs::create_dir_all(&folder).unwrap();
+        let clock = TestClock::new(1_795_689_610_000, 0);
+        fs::write(folder.join("old.md"), "old\n").unwrap();
+        set_mtime_ms(&folder.join("old.md"), clock.now_ms() - 7 * 86_400_000);
+        let mut engine = Engine::open(
+            tmp.path().join("state"),
+            tmp.path().to_path_buf(),
+            clock.clone(),
+        );
+        let id = engine.begin_setup(&folder, None).unwrap();
+        engine.confirm_folder(&id, Span::Today).unwrap();
+        let mut f = NoteFolder {
+            tmp,
+            folder,
+            clock,
+            engine,
+        };
+        assert!(f.take().is_empty());
+
+        assert!(f.engine.pause_folder(&id));
+        f.engine.confirm_folder(&id, Span::All).unwrap();
+        assert_eq!(f.engine.folders()[0].mode, FolderMode::Paused);
+        f.save("new.md", "new\n");
+        assert!(f.take().is_empty(), "nothing goes while it's paused");
+        f.reopen();
+        assert!(f.engine.resume_folder(&id));
+        let mut went = f.take();
+        went.sort();
+        assert_eq!(
+            went,
+            [
+                sent("added", "new.md", Some("new\n")),
+                sent("added", "old.md", Some("old\n")),
+            ]
+        );
+
+        assert!(f.engine.turn_off_folder(&id));
+        assert!(f.engine.confirm_folder(&id, Span::All).is_err());
+        assert_eq!(f.engine.folders()[0].mode, FolderMode::Off);
+        assert!(f.take().is_empty());
+    }
+
+    #[test]
     fn a_note_renamed_and_edited_before_the_next_look_sends_its_new_text() {
         let mut f = NoteFolder::new("one\n");
         f.save("plain.md", "same\n");
