@@ -4,7 +4,6 @@
 use solstone_i18n::{message, text};
 use std::{
     env, io,
-    path::PathBuf,
     sync::{
         Arc, Condvar, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -26,10 +25,7 @@ use crate::{
         MuteProbe, Observer, ObserverError, SegmentCompletedEvent, StateSnapshot, StoppedStream,
         VideoCapture, VideoStream, WatchStateSink, lifecycle,
     },
-    private_link::{
-        PrivateLinkCapability, PrivateStateLock, load_credential,
-        start_private_link_owner_with_lock,
-    },
+    private_link::{PrivateLinkCapability, PrivateStateLock},
     recovery::{ClaxonMediaDurationProbe, recover_incomplete_segments},
     shell::{CommandSender, ConnectionRequester, ShellInputs, stashed},
     sync::{SyncService, SyncTrigger},
@@ -1334,100 +1330,6 @@ fn start_browser(
     }
 }
 
-#[allow(dead_code)]
-#[allow(clippy::too_many_arguments)]
-pub(crate) async fn start_linked_owner(
-    upload: Arc<UploadClient>,
-    config_root: PathBuf,
-    stream: String,
-    state_lock: PrivateStateLock,
-    transport_enabled: bool,
-    open_journal: crate::private_link::OpenJournalAccess,
-    shutdown: Arc<tokio::sync::Notify>,
-    on_confirmed: Option<crate::sync::SyncTrigger>,
-) -> Result<crate::private_link::PrivateLinkOwner, crate::private_link::PrivateStateError> {
-    upload.prepare_new_owner();
-    if !transport_enabled {
-        upload.publish_link_fact(crate::private_link::LinkFact::ConfigSanitationFailed);
-        return Err(crate::private_link::PrivateStateError::BridgeUnavailable);
-    }
-
-    if let Ok(_lock) = crate::journal_mark::AnswerLock::acquire(&config_root).await {
-        let _ = crate::journal_mark::grandfather_answer_file(&config_root);
-    }
-
-    let initial_cred = match load_credential(&config_root) {
-        Ok(Some(credential)) => credential,
-        Ok(None) => {
-            upload.link_facts().set_journal_mark_held(false);
-            upload.publish_link_fact(crate::private_link::LinkFact::PairingRequired);
-            return Err(crate::private_link::PrivateStateError::MalformedCredential);
-        }
-        Err(error) => {
-            upload.publish_link_fact(crate::private_link::LinkFact::PrivateStateInvalid);
-            return Err(error);
-        }
-    };
-
-    let mut armed = true;
-    let mut current_cred = Some(initial_cred);
-    let confirmed_cred = loop {
-        if let Some(cred) = &current_cred {
-            let pairing_id = crate::private_link::compute_pairing_id(&cred.client_cert_pem);
-            if crate::journal_mark::is_pairing_confirmed(&config_root, &pairing_id) {
-                upload.link_facts().set_journal_mark_held(false);
-                break cred.clone();
-            }
-            upload.link_facts().set_journal_mark_held(true);
-        }
-
-        tokio::select! {
-            _ = shutdown.notified() => {
-                return Err(crate::private_link::PrivateStateError::BridgeUnavailable);
-            }
-            _ = tokio::time::sleep(crate::journal_mark::JOURNAL_MARK_RECHECK_INTERVAL) => {}
-        }
-
-        match load_credential(&config_root) {
-            Ok(Some(cred)) => {
-                armed = true;
-                current_cred = Some(cred);
-            }
-            Ok(None) => {
-                current_cred = None;
-                upload.link_facts().set_journal_mark_held(false);
-                upload.publish_link_fact(crate::private_link::LinkFact::PairingRequired);
-                if !armed {
-                    return Err(crate::private_link::PrivateStateError::MalformedCredential);
-                }
-            }
-            Err(error) => {
-                if !armed {
-                    upload.publish_link_fact(crate::private_link::LinkFact::PrivateStateInvalid);
-                    return Err(error);
-                }
-                upload.link_facts().set_journal_mark_held(true);
-            }
-        }
-    };
-    let mut owner = start_private_link_owner_with_lock(
-        state_lock,
-        confirmed_cred,
-        &stream,
-        upload.link_facts(),
-    )
-    .await
-    .inspect_err(|_| {
-        upload.publish_link_fact(crate::private_link::LinkFact::TransportUnavailable);
-    })?;
-    owner.install_open_journal_access(open_journal);
-    upload.install_capability(owner.capability());
-    if let Some(trigger) = on_confirmed {
-        trigger.trigger();
-    }
-    Ok(owner)
-}
-
 fn apply_command<V, A, P, M, W, E, C, Q, N>(
     observer: &mut Observer<V, A, P, M, W, E, C, Q, N>,
     command: TrayCommand,
@@ -2210,6 +2112,98 @@ impl Clock for SystemClock {
 }
 
 #[cfg(test)]
+pub(crate) struct TestSupervisor {
+    task: tokio::task::JoinHandle<Result<(), crate::private_link::PrivateStateError>>,
+    shutdown: Arc<tokio::sync::Notify>,
+    _handler: crate::window_control::WindowControlHandler,
+}
+
+#[cfg(test)]
+impl TestSupervisor {
+    pub(crate) fn start(
+        config: &Config,
+        lock: PrivateStateLock,
+        upload: &Arc<UploadClient>,
+        transport_enabled: bool,
+        sync: Option<&SyncService>,
+    ) -> Self {
+        let shutdown = Arc::new(tokio::sync::Notify::new());
+        let reset = sync.map_or_else(
+            || {
+                crate::sync::SyncResetHandle::new_for_test(
+                    Arc::default(),
+                    upload.link_facts(),
+                    config.state_dir(),
+                )
+            },
+            SyncService::reset_handle,
+        );
+        let snapshot = initial_snapshot(
+            config,
+            &crate::pause_hold::StartingPause::read(config, 0.0, 0.0),
+            Default::default(),
+            0.0,
+        );
+        let (supervisor, handler) = crate::window_control::WindowControlSupervisor::new(
+            lock,
+            Arc::clone(upload),
+            crate::config::ConfigPaths {
+                base_dir: Some(config.base_dir.clone()),
+                config_dir: Some(config.config_dir.clone()),
+            },
+            config.stream.clone(),
+            transport_enabled,
+            Default::default(),
+            Arc::clone(&shutdown),
+            sync.map(SyncService::trigger_handle),
+            reset,
+            Arc::new(crate::window_control::SystemCeremonyClock),
+            "test-device".into(),
+            Arc::new(crate::window_control::ProductionOwnerStarter),
+            Arc::new(crate::private_link::SplPairer),
+            Arc::new(crate::private_file::NoWriteFault),
+            Arc::new(Mutex::new(crate::sync_health::derive_health(
+                &Default::default(),
+                0.0,
+                600.0,
+            ))),
+            Arc::new(Mutex::new(snapshot)),
+            Arc::default(),
+            Some(config.captures_dir()),
+            None,
+            Arc::default(),
+            Arc::new(crate::local_journal::SocketLocalJournal::default()),
+        );
+        Self {
+            task: tokio::spawn(supervisor.run()),
+            shutdown,
+            _handler: handler,
+        }
+    }
+
+    pub(crate) async fn wait_for(&self, ready: impl Fn() -> bool) {
+        // Some tests pause Tokio time to drive the mark recheck separately.
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while !ready() {
+            if self.task.is_finished() {
+                assert!(ready(), "supervisor exited during startup");
+                break;
+            }
+            assert!(Instant::now() < deadline, "supervisor state did not change");
+            tokio::task::yield_now().await;
+        }
+    }
+
+    pub(crate) async fn shutdown(self) -> Result<(), crate::private_link::PrivateStateError> {
+        self.shutdown.notify_one();
+        tokio::time::timeout(Duration::from_secs(15), self.task)
+            .await
+            .expect("supervisor did not shut down")
+            .unwrap()
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -2291,7 +2285,7 @@ mod tests {
         observer::StateSink,
         private_link::{
             CREDENTIALS_FILENAME, LinkFactState, PRIVATE_STATE_READY_LOCK_FILENAME,
-            PrivateLinkOwner, PrivateStateError, PrivateStateLock, persist_credential,
+            PrivateStateError, PrivateStateLock, persist_credential,
         },
         private_link_test_peer::PrivateLinkPeer,
         sync_health::{
@@ -2299,7 +2293,7 @@ mod tests {
         },
         test_support::{MockServer, OpportunisticDefaultListenerTrap},
     };
-    use std::{cell::RefCell, rc::Rc, sync::atomic::AtomicUsize};
+    use std::{cell::RefCell, path::PathBuf, rc::Rc, sync::atomic::AtomicUsize};
 
     #[derive(Default)]
     struct RecordingNotifier {
@@ -2900,14 +2894,11 @@ mod tests {
     async fn drive_real_link_start(
         temp: &tempfile::TempDir,
         transport_enabled: bool,
-    ) -> (
-        Result<PrivateLinkOwner, PrivateStateError>,
-        LinkFactState,
-        Arc<UploadClient>,
-    ) {
+    ) -> (TestSupervisor, Arc<UploadClient>) {
         let legacy_origin = MockServer::new(Vec::new()).await;
         let default_listener = OpportunisticDefaultListenerTrap::bind();
         let config = Config {
+            base_dir: temp.path().join("data"),
             config_dir: temp.path().to_path_buf(),
             stream: "stream".to_owned(),
             ..Config::default()
@@ -2918,21 +2909,21 @@ mod tests {
             Arc::new(SystemClock::new()),
         ));
         let lock = PrivateStateLock::acquire(temp.path()).unwrap();
-        let start = tokio::spawn(start_linked_owner(
-            upload.clone(),
-            temp.path().to_path_buf(),
-            "stream".to_owned(),
-            lock,
-            transport_enabled,
-            crate::private_link::OpenJournalAccess::default(),
-            Arc::new(tokio::sync::Notify::new()),
-            None,
-        ));
+        let owner = TestSupervisor::start(&config, lock, &upload, transport_enabled, None);
         assert_real_observer_ticks_advance();
-        let result = start.await.unwrap();
+        owner
+            .wait_for(|| {
+                let facts = upload.link_facts().snapshot();
+                facts.pairing_required
+                    || facts.journal_mark_held
+                    || facts.private_state_invalid
+                    || facts.config_sanitation_failed
+                    || upload.has_capability()
+            })
+            .await;
         assert!(legacy_origin.requests().is_empty());
         default_listener.assert_zero_connections();
-        (result, upload.link_fact_state().unwrap(), upload)
+        (owner, upload)
     }
 
     fn assert_real_observer_ticks_advance() {
@@ -2948,18 +2939,53 @@ mod tests {
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn missing_credentials_observer_ticks_without_transport() {
         let temp = tempfile::tempdir().unwrap();
-        let (result, facts, _upload) = drive_real_link_start(&temp, true).await;
-        assert!(result.is_err());
-        assert!(facts.pairing_required);
+        let (owner, upload) = drive_real_link_start(&temp, true).await;
+        assert!(!upload.has_capability());
+        assert!(upload.link_facts().snapshot().pairing_required);
+        owner.shutdown().await.unwrap();
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn malformed_credentials_observer_ticks_without_transport() {
         let temp = tempfile::tempdir().unwrap();
         std::fs::write(temp.path().join(CREDENTIALS_FILENAME), b"{").unwrap();
-        let (result, facts, _upload) = drive_real_link_start(&temp, true).await;
-        assert!(result.is_err());
-        assert!(facts.private_state_invalid);
+        let (owner, upload) = drive_real_link_start(&temp, true).await;
+        assert!(!upload.has_capability());
+        #[cfg(feature = "spl2")]
+        assert!(upload.link_facts().snapshot().private_state_invalid);
+        #[cfg(not(feature = "spl2"))]
+        assert!(upload.link_facts().snapshot().journal_mark_held);
+        owner.shutdown().await.unwrap();
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[tokio::test(start_paused = true)]
+    async fn legacy_startup_requires_the_pairing_answer_lock() {
+        let temp = tempfile::tempdir().unwrap();
+        let config = Config {
+            base_dir: temp.path().join("data"),
+            config_dir: temp.path().to_path_buf(),
+            ..Config::default()
+        };
+        let peer = PrivateLinkPeer::start().await;
+        persist_credential(temp.path(), &peer.credential()).unwrap();
+        let lock = PrivateStateLock::acquire(temp.path()).unwrap();
+        let _answer = crate::journal_mark::AnswerLock::acquire(temp.path())
+            .await
+            .unwrap();
+        let upload = Arc::new(UploadClient::new(
+            &config,
+            None::<PrivateLinkCapability>,
+            Arc::new(SystemClock::new()),
+        ));
+        let owner = TestSupervisor::start(&config, lock, &upload, true, None);
+        assert!(
+            matches!(owner.shutdown().await, Err(PrivateStateError::Io { source, .. })
+            if source.kind() == io::ErrorKind::TimedOut)
+        );
+        assert!(!upload.has_capability());
+        assert!(peer.requests().is_empty());
+        peer.shutdown().await;
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -2968,8 +2994,9 @@ mod tests {
         let peer = PrivateLinkPeer::start().await;
         persist_credential(temp.path(), &peer.credential()).unwrap();
         peer.shutdown().await;
-        let (result, facts, _upload) = drive_real_link_start(&temp, true).await;
-        let owner = result.expect("owner startup does not require a carrier dial");
+        let (owner, upload) = drive_real_link_start(&temp, true).await;
+        assert!(upload.has_capability());
+        let facts = upload.link_facts().snapshot();
         assert!(facts.listener_ready);
         assert!(!facts.transport_unavailable);
         owner.shutdown().await.unwrap();
@@ -3268,9 +3295,13 @@ mod tests {
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn disabled_transport_keeps_observer_ticks_advancing_and_exposes_sanitation_fact() {
         let temp = tempfile::tempdir().unwrap();
-        let (result, facts, _upload) = drive_real_link_start(&temp, false).await;
-        assert!(result.is_err());
-        assert!(facts.config_sanitation_failed);
+        let (owner, upload) = drive_real_link_start(&temp, false).await;
+        assert!(!upload.has_capability());
+        assert!(upload.link_facts().snapshot().config_sanitation_failed);
+        assert!(matches!(
+            owner.shutdown().await,
+            Err(PrivateStateError::BridgeUnavailable)
+        ));
     }
 
     async fn linked_upload_fixture(
@@ -3518,24 +3549,14 @@ mod tests {
         async fn start_owner(
             config: &Config,
             lock: PrivateStateLock,
-        ) -> (PrivateLinkOwner, Arc<UploadClient>) {
+        ) -> (TestSupervisor, Arc<UploadClient>) {
             let upload = Arc::new(UploadClient::new(
                 config,
                 None::<PrivateLinkCapability>,
                 Arc::new(SystemClock::new()),
             ));
-            let owner = start_linked_owner(
-                Arc::clone(&upload),
-                config.config_dir.clone(),
-                config.stream.clone(),
-                lock,
-                true,
-                crate::private_link::OpenJournalAccess::default(),
-                Arc::new(tokio::sync::Notify::new()),
-                None,
-            )
-            .await
-            .unwrap();
+            let owner = TestSupervisor::start(config, lock, &upload, true, None);
+            owner.wait_for(|| upload.has_capability()).await;
             assert_real_observer_ticks_advance();
             (owner, upload)
         }
@@ -3600,23 +3621,20 @@ mod tests {
                 None::<PrivateLinkCapability>,
                 Arc::new(SystemClock::new()),
             ));
-            let first_start = start_linked_owner(
-                Arc::clone(&upload),
-                config.config_dir.clone(),
-                config.stream.clone(),
-                lock,
-                true,
-                crate::private_link::OpenJournalAccess::default(),
-                Arc::new(tokio::sync::Notify::new()),
-                None,
-            )
-            .await;
-            assert!(first_start.is_err());
-            assert!(upload.link_fact_state().unwrap().pairing_required);
+            let first = TestSupervisor::start(&config, lock, &upload, true, None);
+            first
+                .wait_for(|| upload.link_facts().snapshot().pairing_required)
+                .await;
+            assert!(!upload.has_capability());
+            assert!(matches!(
+                PrivateStateLock::acquire(&config.config_dir),
+                Err(PrivateStateError::LockContended)
+            ));
             assert_real_observer_ticks_advance();
             assert!(peer.requests().is_empty());
             assert_eq!(peer.accepted_carriers(), 0);
             assert_pending_unchanged(&pending, &[true, true, true]);
+            first.shutdown().await.unwrap();
             drop(upload);
             let released = PrivateStateLock::acquire(&config.config_dir).unwrap();
             drop(released);
@@ -3704,23 +3722,7 @@ mod tests {
             assert!(load_credential(&config.config_dir).unwrap().is_some());
 
             let contended_lock = PrivateStateLock::acquire(&config.config_dir).unwrap();
-            let failed_upload = Arc::new(UploadClient::new(
-                &config,
-                None::<PrivateLinkCapability>,
-                Arc::new(SystemClock::new()),
-            ));
-            let failed_owner = start_linked_owner(
-                Arc::clone(&failed_upload),
-                config.config_dir.clone(),
-                config.stream.clone(),
-                contended_lock,
-                true,
-                crate::private_link::OpenJournalAccess::default(),
-                Arc::new(tokio::sync::Notify::new()),
-                None,
-            )
-            .await
-            .unwrap();
+            let (failed_owner, _) = start_owner(&config, contended_lock).await;
             assert_pending_unchanged(&pending, &[true, true, true]);
             failed_owner.shutdown().await.unwrap();
 
@@ -3797,43 +3799,22 @@ mod tests {
             Arc::new(SystemClock::new()),
         ));
         let state_lock = PrivateStateLock::acquire(&config_root).unwrap();
-        let shutdown = Arc::new(tokio::sync::Notify::new());
-
-        let upload_clone = Arc::clone(&upload);
-        let config_root_clone = config_root.clone();
-        let shutdown_clone = Arc::clone(&shutdown);
-
-        let handle = tokio::spawn(async move {
-            start_linked_owner(
-                upload_clone,
-                config_root_clone,
-                "main".to_string(),
-                state_lock,
-                true,
-                crate::private_link::OpenJournalAccess::default(),
-                shutdown_clone,
-                None,
-            )
-            .await
-        });
-
-        tokio::task::yield_now().await;
-        assert!(upload.link_facts().snapshot().journal_mark_held);
+        let owner = TestSupervisor::start(&config, state_lock, &upload, true, None);
+        owner
+            .wait_for(|| upload.link_facts().snapshot().journal_mark_held)
+            .await;
 
         std::fs::remove_file(config_root.join("credentials.json")).unwrap();
         crate::journal_mark::write_pairing_answer(&config_root, &pairing_id).unwrap();
 
         tokio::time::advance(crate::journal_mark::JOURNAL_MARK_RECHECK_INTERVAL).await;
-        tokio::task::yield_now().await;
-
-        let facts = upload.link_facts().snapshot();
-        assert!(!facts.journal_mark_held);
-        assert!(facts.pairing_required);
-        assert!(!handle.is_finished());
-
-        shutdown.notify_waiters();
-        let res = handle.await.unwrap();
-        assert!(res.is_err());
+        owner
+            .wait_for(|| upload.link_facts().snapshot().pairing_required)
+            .await;
+        assert!(!upload.link_facts().snapshot().journal_mark_held);
+        assert!(!upload.has_capability());
+        assert!(!owner.task.is_finished());
+        owner.shutdown().await.unwrap();
         peer.shutdown().await;
     }
 
@@ -3913,64 +3894,23 @@ mod tests {
             None::<PrivateLinkCapability>,
             Arc::new(SystemClock::new()),
         ));
-        let open_journal = crate::private_link::OpenJournalAccess::default();
-        let shutdown = Arc::new(tokio::sync::Notify::new());
-
         let sync = crate::sync::SyncService::start(
             config.clone(),
             upload.clone(),
             Arc::new(SystemClock::new()),
         );
 
-        let upload_clone = Arc::clone(&upload);
-        let config_root_clone = config_root.clone();
-        let open_journal_clone = open_journal.clone();
-        let shutdown_clone = Arc::clone(&shutdown);
-        let on_confirmed = Some(sync.trigger_handle());
-
-        let owner_handle = tokio::spawn(async move {
-            start_linked_owner(
-                upload_clone,
-                config_root_clone,
-                "main".to_string(),
-                state_lock,
-                true,
-                open_journal_clone,
-                shutdown_clone,
-                on_confirmed,
-            )
-            .await
-        });
-
-        let mut entered_wait = false;
-        for _ in 0..100 {
-            tokio::task::yield_now().await;
-            if upload.link_facts().snapshot().journal_mark_held {
-                entered_wait = true;
-                break;
-            }
-        }
-        assert!(entered_wait, "owner must enter the held wait loop");
+        let owner = TestSupervisor::start(&config, state_lock, &upload, true, Some(&sync));
+        owner
+            .wait_for(|| upload.link_facts().snapshot().journal_mark_held)
+            .await;
 
         tokio::time::advance(Duration::from_secs(59)).await;
         for _ in 0..10 {
             tokio::task::yield_now().await;
         }
         assert!(!upload.has_capability());
-        assert!(!owner_handle.is_finished());
-        assert!(
-            !peer
-                .requests()
-                .iter()
-                .any(|r| r.path.starts_with("/app/devices/ingest"))
-        );
-
-        sync.trigger();
-        for _ in 0..10 {
-            tokio::task::yield_now().await;
-        }
-        assert!(!upload.has_capability());
-        assert!(!owner_handle.is_finished());
+        assert!(!owner.task.is_finished());
         assert!(
             !peer
                 .requests()
@@ -3980,23 +3920,14 @@ mod tests {
 
         crate::journal_mark::write_pairing_answer(&config_root, &pairing_id).unwrap();
         tokio::time::advance(Duration::from_secs(1)).await;
-        let mut has_cap = false;
-        for _ in 0..100 {
-            tokio::task::yield_now().await;
-            if upload.has_capability() {
-                has_cap = true;
-                break;
-            }
-        }
-        assert!(has_cap, "upload must acquire capability after confirmation");
-
+        owner.wait_for(|| upload.has_capability()).await;
         tokio::time::resume();
         tokio::time::timeout(Duration::from_secs(5), async {
             loop {
                 let ingest_count = peer
                     .requests()
                     .iter()
-                    .filter(|r| r.path.starts_with("/app/devices/ingest"))
+                    .filter(|r| r.method == "POST" && r.path == "/app/devices/ingest")
                     .count();
                 if ingest_count >= 2 {
                     break;
@@ -4010,14 +3941,12 @@ mod tests {
         let requests = peer.requests();
         let ingest_requests: Vec<_> = requests
             .iter()
-            .filter(|r| r.path.starts_with("/app/devices/ingest"))
+            .filter(|r| r.method == "POST" && r.path == "/app/devices/ingest")
             .collect();
         assert_eq!(ingest_requests.len(), 2);
 
-        shutdown.notify_waiters();
-        let owner = owner_handle.await.unwrap().unwrap();
-        owner.shutdown().await.unwrap();
         sync.shutdown(Duration::from_secs(1)).await.unwrap();
+        owner.shutdown().await.unwrap();
         peer.shutdown().await;
     }
 
@@ -4102,78 +4031,36 @@ mod tests {
             None::<PrivateLinkCapability>,
             Arc::new(SystemClock::new()),
         ));
-        let open_journal = crate::private_link::OpenJournalAccess::default();
-        let shutdown = Arc::new(tokio::sync::Notify::new());
-
         let sync = crate::sync::SyncService::start(
             config.clone(),
             upload.clone(),
             Arc::new(SystemClock::new()),
         );
 
-        let upload_clone = Arc::clone(&upload);
-        let config_root_clone = config_root.clone();
-        let open_journal_clone = open_journal.clone();
-        let shutdown_clone = Arc::clone(&shutdown);
-        let on_confirmed = Some(sync.trigger_handle());
-
-        let owner_handle = tokio::spawn(async move {
-            start_linked_owner(
-                upload_clone,
-                config_root_clone,
-                "main".to_string(),
-                state_lock,
-                true,
-                open_journal_clone,
-                shutdown_clone,
-                on_confirmed,
-            )
-            .await
-        });
-
-        let mut entered_wait = false;
-        for _ in 0..100 {
-            tokio::task::yield_now().await;
-            if upload.link_facts().snapshot().journal_mark_held {
-                entered_wait = true;
-                break;
-            }
-        }
-        assert!(entered_wait, "owner must enter the held wait loop");
+        let owner = TestSupervisor::start(&config, state_lock, &upload, true, Some(&sync));
+        owner
+            .wait_for(|| upload.link_facts().snapshot().journal_mark_held)
+            .await;
 
         tokio::time::advance(Duration::from_secs(59)).await;
         for _ in 0..10 {
             tokio::task::yield_now().await;
         }
         assert!(!upload.has_capability());
-        assert!(!owner_handle.is_finished());
+        assert!(!owner.task.is_finished());
 
         sync.trigger();
         for _ in 0..10 {
             tokio::task::yield_now().await;
         }
         assert!(!upload.has_capability());
-        assert!(!owner_handle.is_finished());
+        assert!(!owner.task.is_finished());
 
-        let held_endpoints_count = peer
-            .requests()
-            .iter()
-            .filter(|r| r.path == "/app/network/local-endpoints")
-            .count();
-        assert_eq!(held_endpoints_count, 0);
+        assert!(peer.requests().is_empty());
 
         crate::journal_mark::write_pairing_answer(&config_root, &pairing_id).unwrap();
         tokio::time::advance(Duration::from_secs(1)).await;
-        let mut has_cap = false;
-        for _ in 0..100 {
-            tokio::task::yield_now().await;
-            if upload.has_capability() {
-                has_cap = true;
-                break;
-            }
-        }
-        assert!(has_cap, "upload must acquire capability after confirmation");
-
+        owner.wait_for(|| upload.has_capability()).await;
         tokio::time::resume();
         tokio::time::timeout(Duration::from_secs(5), async {
             loop {
@@ -4195,10 +4082,8 @@ mod tests {
         .await
         .unwrap();
 
-        shutdown.notify_waiters();
-        let owner = owner_handle.await.unwrap().unwrap();
-        owner.shutdown().await.unwrap();
         sync.shutdown(Duration::from_secs(1)).await.unwrap();
+        owner.shutdown().await.unwrap();
         peer.shutdown().await;
     }
 
@@ -4331,35 +4216,13 @@ mod tests {
             None::<PrivateLinkCapability>,
             Arc::new(SystemClock::new()),
         ));
-        let open_journal = crate::private_link::OpenJournalAccess::default();
-        let shutdown = Arc::new(tokio::sync::Notify::new());
-
         let sync = crate::sync::SyncService::start(
             config.clone(),
             upload.clone(),
             Arc::new(SystemClock::new()),
         );
 
-        let upload_clone = Arc::clone(&upload);
-        let config_root_clone = config_root.clone();
-        let open_journal_clone = open_journal.clone();
-        let shutdown_clone = Arc::clone(&shutdown);
-        let on_confirmed = Some(sync.trigger_handle());
-
-        let owner_handle = tokio::spawn(async move {
-            start_linked_owner(
-                upload_clone,
-                config_root_clone,
-                "main".to_string(),
-                state_lock,
-                true,
-                open_journal_clone,
-                shutdown_clone,
-                on_confirmed,
-            )
-            .await
-        });
-
+        let owner = TestSupervisor::start(&config, state_lock, &upload, true, Some(&sync));
         sync.trigger();
         let mut completed = false;
         for _ in 0..100 {
@@ -4374,14 +4237,12 @@ mod tests {
         let requests_x = peer_x.requests();
         let ingest_requests: Vec<_> = requests_x
             .iter()
-            .filter(|r| r.path.starts_with("/app/devices/ingest"))
+            .filter(|r| r.method == "POST" && r.path == "/app/devices/ingest")
             .collect();
         assert_eq!(ingest_requests.len(), 1);
 
-        shutdown.notify_waiters();
-        let owner = owner_handle.await.unwrap().unwrap();
-        owner.shutdown().await.unwrap();
         sync.shutdown(Duration::from_secs(1)).await.unwrap();
+        owner.shutdown().await.unwrap();
         peer_x.shutdown().await;
         peer_y.shutdown().await;
     }

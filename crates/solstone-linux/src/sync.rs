@@ -898,6 +898,42 @@ pub(crate) enum UploadOutcome {
     Stale,
 }
 
+#[derive(Default)]
+struct PassStatus {
+    stopped: bool,
+    error_type: Option<ErrorType>,
+    error_code: Option<i64>,
+    bounded_type: Option<ErrorType>,
+    bounded_code: Option<i64>,
+}
+
+impl PassStatus {
+    fn stop(&mut self, error_type: Option<ErrorType>, code: Option<i64>) {
+        self.stopped = true;
+        self.error_type = error_type;
+        self.error_code = code;
+    }
+
+    async fn upload(&mut self, worker: &mut SyncWorker, day: &str, dir: &Path) -> UploadOutcome {
+        let outcome = worker.upload_segment(day, dir).await;
+        match outcome {
+            UploadOutcome::Stop => self.stop(worker.last_error_type, worker.last_error_code),
+            UploadOutcome::Bounded => {
+                let error = worker.last_error_type;
+                if error == Some(ErrorType::Transient)
+                    || (error == Some(ErrorType::Client)
+                        && self.bounded_type != Some(ErrorType::Transient))
+                {
+                    self.bounded_type = error;
+                    self.bounded_code = worker.last_error_code;
+                }
+            }
+            UploadOutcome::Acked | UploadOutcome::Stale => {}
+        }
+        outcome
+    }
+}
+
 struct LinkFactPersistence {
     state_dir: PathBuf,
     facts: Arc<Mutex<SyncFacts>>,
@@ -2361,23 +2397,26 @@ impl SyncWorker {
         days.sort_by(|a, b| b.cmp(a));
 
         self.set_progress(text!("linux.sync.checkingjournal").to_owned(), false);
-        let mut pass_stopped = false;
-        let mut pass_error_type = None;
-        let mut pass_error_code = None;
-        let mut pass_bounded_error_class = None;
-        let mut pass_bounded_error_code = None;
+        let mut pass = PassStatus::default();
+        let needs_listing = |dir: &Path, ack: Option<&IngestAck>| {
+            segment_rel(dir).is_some_and(|rel| cutover_segments.contains(&rel))
+                || ack.is_some_and(|a| {
+                    a.identity_key != current_identity.as_deref().unwrap_or_default()
+                        || a.pairing_id != current_pairing.as_deref().unwrap_or_default()
+                })
+        };
         let mut uploaded_in_phase1 = HashSet::new();
 
         // Phase 1: Direct non-legacy uploads for due segments
         'phase1: for day in &days {
             if !self.is_active() || self.circuit_open {
-                pass_stopped = true;
+                pass.stopped = true;
                 break 'phase1;
             }
             let segments = segments_by_day.get(day).into_iter().flatten();
             for segment_dir in segments {
                 if !self.is_active() || self.circuit_open {
-                    pass_stopped = true;
+                    pass.stopped = true;
                     break 'phase1;
                 }
                 if self.is_retry_blocked(
@@ -2397,14 +2436,7 @@ impl SyncWorker {
                 ) {
                     continue;
                 }
-                let is_cutover = segment_rel(segment_dir)
-                    .as_deref()
-                    .is_some_and(|r| cutover_segments.contains(r));
-                let is_mismatch = ack.as_ref().is_some_and(|a| {
-                    a.identity_key != current_identity.as_deref().unwrap_or_default()
-                        || a.pairing_id != current_pairing.as_deref().unwrap_or_default()
-                });
-                if is_cutover || is_mismatch {
+                if needs_listing(segment_dir, ack.as_ref()) {
                     continue;
                 }
                 if let Ok(files) = eligible_files(segment_dir) {
@@ -2428,323 +2460,121 @@ impl SyncWorker {
                     message!("linux.sync.uploadingx", "segment-key" => segment_key),
                     false,
                 );
-                match self.upload_segment(day, segment_dir).await {
+                match pass.upload(self, day, segment_dir).await {
                     UploadOutcome::Acked => {
                         uploaded_in_phase1.insert(segment_dir.to_path_buf());
                     }
-                    UploadOutcome::Bounded => {
-                        if let Some(err) = self.last_error_type {
-                            if err == ErrorType::Transient {
-                                pass_bounded_error_class = Some(ErrorType::Transient);
-                                pass_bounded_error_code = self.last_error_code;
-                            } else if err == ErrorType::Client
-                                && pass_bounded_error_class != Some(ErrorType::Transient)
-                            {
-                                pass_bounded_error_class = Some(ErrorType::Client);
-                                pass_bounded_error_code = self.last_error_code;
-                            }
-                        }
-                    }
-                    UploadOutcome::Stop => {
-                        pass_stopped = true;
-                        pass_error_type = self.last_error_type;
-                        pass_error_code = self.last_error_code;
-                        break 'phase1;
-                    }
+                    UploadOutcome::Bounded => {}
+                    UploadOutcome::Stop => break 'phase1,
                     UploadOutcome::Stale => return,
                 }
             }
         }
 
-        // Phase 2: Targeted single GET /app/devices/ingest/segments/{day} for legacy due
-        if !pass_stopped && !self.circuit_open && self.is_active() {
-            let mut custody_days = HashSet::new();
-            for ((day, source), segments) in segments_by_day.iter().flat_map(|(day, segments)| {
-                [
+        // Preflight all groups before making the first listing request. One readable,
+        // nonempty segment qualifies the group. Recheck each segment after the request.
+        if !pass.stopped && !self.circuit_open && self.is_active() {
+            let identity = current_identity.as_deref();
+            let pairing = current_pairing.as_deref();
+            let mut groups = Vec::new();
+            for (day, segments) in &segments_by_day {
+                for source in [
                     None,
                     Some(crate::browser::SOURCE),
                     Some(crate::terminal::SOURCE),
-                ]
-                .map(|source| {
-                    let class: Vec<&PathBuf> = segments
+                ] {
+                    let group: Vec<_> = segments
                         .iter()
-                        .filter(|segment| segment_source(segment) == source)
+                        .filter(|dir| segment_source(dir) == source)
                         .collect();
-                    ((day, source), class)
-                })
-            }) {
-                let enters_phase2 = segments.iter().any(|s| {
-                    if uploaded_in_phase1.contains(*s) {
-                        return false;
+                    if group.iter().any(|&dir| {
+                        if uploaded_in_phase1.contains(dir) {
+                            return false;
+                        }
+                        let ack = read_ack(dir);
+                        !is_ack_valid(dir, ack.clone(), identity, pairing)
+                            && !self.is_retry_blocked(dir, identity, pairing, now)
+                            && eligible_files(dir).is_ok_and(|files| !files.is_empty())
+                            && needs_listing(dir, ack.as_ref())
+                    }) {
+                        groups.push((day, source, group));
                     }
-                    let ack = read_ack(s);
-                    let valid_ack = is_ack_valid(
-                        s,
-                        ack.clone(),
-                        current_identity.as_deref(),
-                        current_pairing.as_deref(),
-                    );
-                    if valid_ack {
-                        return false;
-                    }
-                    let is_blocked = self.is_retry_blocked(
-                        s,
-                        current_identity.as_deref(),
-                        current_pairing.as_deref(),
-                        now,
-                    );
-                    if is_blocked {
-                        return false;
-                    }
-                    let is_empty = eligible_files(s).map_or(true, |f| f.is_empty());
-                    if is_empty {
-                        return false;
-                    }
-                    let is_legacy = segment_rel(s)
-                        .as_deref()
-                        .is_some_and(|r| cutover_segments.contains(r));
-                    if is_legacy {
-                        return true;
-                    }
-                    if let Some(ack) = ack
-                        && (ack.identity_key != current_identity.as_deref().unwrap_or_default()
-                            || ack.pairing_id != current_pairing.as_deref().unwrap_or_default())
-                    {
-                        return true;
-                    }
-                    false
-                });
-                if enters_phase2 {
-                    custody_days.insert((day.clone(), source));
                 }
             }
-            let mut sorted_custody_days: Vec<_> = custody_days.into_iter().collect();
-            sorted_custody_days.sort_by(|a, b| b.cmp(a));
+            groups.sort_by_key(|(day, source, _)| std::cmp::Reverse((*day, *source)));
 
-            for (day, source) in sorted_custody_days {
-                let day_segments: Vec<&PathBuf> = segments_by_day
-                    .get(&day)
-                    .into_iter()
-                    .flatten()
-                    .filter(|segment| segment_source(segment) == source)
-                    .collect();
+            for (day, source, group) in groups {
                 if !self.is_active() || self.circuit_open {
-                    pass_stopped = true;
+                    pass.stopped = true;
                     break;
                 }
                 self.set_progress(message!("linux.sync.checkingx", "day" => day), false);
-                let custody = self.client.fetch_source_day_custody(&day, source).await;
+                let custody = self.client.fetch_source_day_custody(day, source).await;
                 if !self.association_is_current() {
                     return;
                 }
                 if custody.error_type == Some(ErrorType::Auth) {
-                    pass_stopped = true;
-                    pass_error_code = custody.status_code.map(i64::from);
-                    self.record_failure(custody.error_type, pass_error_code);
-                    pass_error_type = self.last_error_type;
+                    let code = custody.status_code.map(i64::from);
+                    self.record_failure(custody.error_type, code);
+                    pass.stop(self.last_error_type, code);
                     break;
                 }
-                if custody.error_type.is_some() || !custody.proof_available || !custody.day_present
+                let listing = if custody.error_type.is_none()
+                    && custody.proof_available
+                    && custody.day_present
                 {
-                    // Non-auth error or no proof: do not record_failure, do not stop pass.
-                    // Upload each legacy segment on that day directly in this pass.
-                    {
-                        for segment_dir in day_segments.iter().copied() {
-                            let ack = read_ack(segment_dir);
-                            let valid_ack = is_ack_valid(
-                                segment_dir,
-                                ack.clone(),
-                                current_identity.as_deref(),
-                                current_pairing.as_deref(),
-                            );
-                            let is_blocked = self.is_retry_blocked(
-                                segment_dir,
-                                current_identity.as_deref(),
-                                current_pairing.as_deref(),
-                                now,
-                            );
-                            if !valid_ack && !is_blocked {
-                                let is_legacy = segment_rel(segment_dir)
-                                    .as_deref()
-                                    .is_some_and(|r| cutover_segments.contains(r));
-                                let is_mismatch = ack.as_ref().is_some_and(|a| {
-                                    a.identity_key
-                                        != current_identity.as_deref().unwrap_or_default()
-                                        || a.pairing_id
-                                            != current_pairing.as_deref().unwrap_or_default()
-                                });
-                                if is_legacy || is_mismatch {
-                                    match self.upload_segment(&day, segment_dir).await {
-                                        UploadOutcome::Acked => {}
-                                        UploadOutcome::Bounded => {
-                                            if let Some(err) = self.last_error_type {
-                                                if err == ErrorType::Transient {
-                                                    pass_bounded_error_class =
-                                                        Some(ErrorType::Transient);
-                                                    pass_bounded_error_code = self.last_error_code;
-                                                } else if err == ErrorType::Client
-                                                    && pass_bounded_error_class
-                                                        != Some(ErrorType::Transient)
-                                                {
-                                                    pass_bounded_error_class =
-                                                        Some(ErrorType::Client);
-                                                    pass_bounded_error_code = self.last_error_code;
-                                                }
-                                            }
-                                        }
-                                        UploadOutcome::Stop => {
-                                            pass_stopped = true;
-                                            pass_error_type = self.last_error_type;
-                                            pass_error_code = self.last_error_code;
-                                            break;
-                                        }
-                                        UploadOutcome::Stale => return,
-                                    }
-                                }
-                            }
-                        }
+                    self.record_contact(false);
+                    Some(custody.items)
+                } else {
+                    None
+                };
+
+                for dir in group {
+                    if listing.is_some() && uploaded_in_phase1.contains(dir) {
+                        continue;
                     }
-                    continue;
-                }
+                    let ack = read_ack(dir);
+                    if is_ack_valid(dir, ack.clone(), identity, pairing)
+                        || self.is_retry_blocked(dir, identity, pairing, now)
+                        || !needs_listing(dir, ack.as_ref())
+                    {
+                        continue;
+                    }
 
-                self.record_contact(false);
-                {
-                    for segment_dir in day_segments.iter().copied() {
-                        if uploaded_in_phase1.contains(segment_dir) {
-                            continue;
-                        }
-                        let seg_name = segment_dir
-                            .file_name()
-                            .and_then(|n| n.to_str())
-                            .unwrap_or_default();
-                        let ack = read_ack(segment_dir);
-                        let valid_ack = is_ack_valid(
-                            segment_dir,
-                            ack.clone(),
-                            current_identity.as_deref(),
-                            current_pairing.as_deref(),
-                        );
-                        if valid_ack {
-                            continue;
-                        }
-
-                        let is_blocked = self.is_retry_blocked(
-                            segment_dir,
-                            current_identity.as_deref(),
-                            current_pairing.as_deref(),
-                            now,
-                        );
-                        if is_blocked {
-                            continue;
-                        }
-                        let is_legacy = segment_rel(segment_dir)
-                            .as_deref()
-                            .is_some_and(|r| cutover_segments.contains(r));
-                        let is_mismatch = ack.as_ref().is_some_and(|a| {
-                            a.identity_key != current_identity.as_deref().unwrap_or_default()
-                                || a.pairing_id != current_pairing.as_deref().unwrap_or_default()
-                        });
-                        if !is_legacy && !is_mismatch {
-                            continue;
-                        }
-
-                        let physical_entries = lookup_physical_entries(&custody.items, segment_dir);
-                        let mut should_upload = false;
-                        if physical_entries.len() == 1 {
-                            let entry = physical_entries[0];
-                            match segment_custody_proven(segment_dir, entry) {
-                                Err(_) => {
-                                    // Err skips
-                                }
-                                Ok(false) => {
-                                    should_upload = true;
-                                }
+                    if let Some(items) = &listing {
+                        match lookup_physical_entries(items, dir).as_slice() {
+                            [] => {}
+                            [entry] => match segment_custody_proven(dir, entry) {
+                                Err(_) => continue,
+                                Ok(false) => {}
                                 Ok(true) => {
-                                    let _reservation =
-                                        match self.reserve_browser_segment(segment_dir) {
-                                            Ok(reservation) => reservation,
-                                            Err(_) => continue,
-                                        };
-                                    let build_ack_and_unlink = || -> io::Result<()> {
-                                        let files = eligible_files(segment_dir)?;
-                                        let mut ack_files = Vec::new();
-                                        for f in &files {
-                                            ack_files.push(listing_ack_file(f, entry)?);
-                                        }
-                                        let stream = segment_dir
-                                            .parent()
-                                            .and_then(|p| p.file_name())
-                                            .and_then(|n| n.to_str())
-                                            .unwrap_or("default")
-                                            .to_string();
-                                        let ack = IngestAck {
-                                            day: day.clone(),
-                                            stream,
-                                            local_key: seg_name.to_string(),
-                                            identity_key: current_identity
-                                                .clone()
-                                                .unwrap_or_default(),
-                                            pairing_id: current_pairing.clone().unwrap_or_default(),
-                                            proof: "listing".to_string(),
-                                            physical_stream: entry.stream.clone(),
-                                            physical_segment: entry.segment.clone(),
-                                            files: ack_files,
-                                        };
-                                        write_ack(segment_dir, &ack)?;
-                                        remove_retry(segment_dir);
-                                        let _ = remove_confirmed_segment(
-                                            segment_dir,
-                                            self.browser_custody.as_ref(),
-                                        );
-                                        Ok(())
+                                    let Ok(_reservation) = self.reserve_browser_segment(dir) else {
+                                        continue;
                                     };
                                     if self
                                         .client
-                                        .with_association_current(
-                                            &self.association,
-                                            build_ack_and_unlink,
-                                        )
+                                        .with_association_current(&self.association, || {
+                                            self.finish_listed_segment(
+                                                day, dir, entry, identity, pairing,
+                                            )
+                                        })
                                         .is_none()
                                     {
                                         return;
                                     }
+                                    continue;
                                 }
-                            }
-                        } else if physical_entries.is_empty() {
-                            should_upload = true;
-                        } else {
-                            // Duplicate physical rows are ambiguous even when
-                            // their bytes happen to be equal. Keep the local
-                            // segment and its unconfirmed state intact.
-                            continue;
+                            },
+                            // Multiple physical rows cannot identify the journal's copy.
+                            _ => continue,
                         }
+                    }
 
-                        if should_upload {
-                            match self.upload_segment(&day, segment_dir).await {
-                                UploadOutcome::Acked => {}
-                                UploadOutcome::Bounded => {
-                                    if let Some(err) = self.last_error_type {
-                                        if err == ErrorType::Transient {
-                                            pass_bounded_error_class = Some(ErrorType::Transient);
-                                            pass_bounded_error_code = self.last_error_code;
-                                        } else if err == ErrorType::Client
-                                            && pass_bounded_error_class
-                                                != Some(ErrorType::Transient)
-                                        {
-                                            pass_bounded_error_class = Some(ErrorType::Client);
-                                            pass_bounded_error_code = self.last_error_code;
-                                        }
-                                    }
-                                }
-                                UploadOutcome::Stop => {
-                                    pass_stopped = true;
-                                    pass_error_type = self.last_error_type;
-                                    pass_error_code = self.last_error_code;
-                                    break;
-                                }
-                                UploadOutcome::Stale => return,
-                            }
-                        }
+                    // A stopped upload ends this group only. A listing auth failure ends all groups.
+                    match pass.upload(self, day, dir).await {
+                        UploadOutcome::Acked | UploadOutcome::Bounded => {}
+                        UploadOutcome::Stop => break,
+                        UploadOutcome::Stale => return,
                     }
                 }
             }
@@ -2754,8 +2584,8 @@ impl SyncWorker {
         // A listing that went unanswered still leaves one due; a transient failed send has
         // already been counted, while a local/client-only refusal pass still needs fresh contact
         // so CONNECTED_LEASE does not age into false Offline.
-        if !pass_stopped
-            && pass_bounded_error_class != Some(ErrorType::Transient)
+        if !pass.stopped
+            && pass.bounded_type != Some(ErrorType::Transient)
             && !self.circuit_open
             && self.is_active()
             && self.check_due()
@@ -2768,11 +2598,9 @@ impl SyncWorker {
 
         // An empty pass, including one during the retry interval, cannot
         // turn an unanswered status check into a successful sync.
-        if !pass_stopped && self.keyed_association() && self.facts.lock().unwrap().last_check_failed
+        if !pass.stopped && self.keyed_association() && self.facts.lock().unwrap().last_check_failed
         {
-            pass_stopped = true;
-            pass_error_type = self.last_error_type;
-            pass_error_code = self.last_error_code;
+            pass.stop(self.last_error_type, self.last_error_code);
         }
 
         let keep_terminal_day = self
@@ -2792,7 +2620,7 @@ impl SyncWorker {
                 .lock()
                 .unwrap_or_else(|poisoned| poisoned.into_inner()) = waiting.sources.clone();
         }
-        if !pass_stopped && !self.circuit_open && self.is_active() {
+        if !pass.stopped && !self.circuit_open && self.is_active() {
             let pending_count = match waiting_result {
                 Ok(waiting) => Some(i64::try_from(waiting.total).unwrap_or(i64::MAX)),
                 Err(error) => {
@@ -2800,21 +2628,53 @@ impl SyncWorker {
                     None
                 }
             };
-            self.commit_pass_result(
-                true,
-                pass_bounded_error_class,
-                pass_bounded_error_code,
-                pending_count,
-            );
+            self.commit_pass_result(true, pass.bounded_type, pass.bounded_code, pending_count);
         } else {
             let facts = self.facts.lock().unwrap().clone();
             self.commit_pass_result(
                 false,
-                pass_error_type.or(facts.last_error_class),
-                pass_error_code.or(facts.last_error_code),
+                pass.error_type.or(facts.last_error_class),
+                pass.error_code.or(facts.last_error_code),
                 None,
             );
         }
+    }
+
+    fn finish_listed_segment(
+        &self,
+        day: &str,
+        dir: &Path,
+        entry: &ListingEntry,
+        identity: Option<&str>,
+        pairing: Option<&str>,
+    ) -> io::Result<()> {
+        let files = eligible_files(dir)?
+            .iter()
+            .map(|file| listing_ack_file(file, entry))
+            .collect::<io::Result<_>>()?;
+        let ack = IngestAck {
+            day: day.to_owned(),
+            stream: dir
+                .parent()
+                .and_then(Path::file_name)
+                .and_then(|n| n.to_str())
+                .unwrap_or("default")
+                .to_owned(),
+            local_key: dir
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or_default()
+                .to_owned(),
+            identity_key: identity.unwrap_or_default().to_owned(),
+            pairing_id: pairing.unwrap_or_default().to_owned(),
+            proof: "listing".to_owned(),
+            physical_stream: entry.stream.clone(),
+            physical_segment: entry.segment.clone(),
+            files,
+        };
+        write_ack(dir, &ack)?;
+        remove_retry(dir);
+        remove_confirmed_segment(dir, self.browser_custody.as_ref())
     }
 
     async fn upload_segment(&mut self, day: &str, segment_dir: &Path) -> UploadOutcome {
@@ -5407,6 +5267,150 @@ mod tests {
             &segment,
             &reassigned_stream
         ));
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[tokio::test]
+    async fn older_upload_stop_skips_siblings_but_listing_auth_stops_all_days() {
+        for status in [200, 503, 401] {
+            let temp = tempfile::tempdir().unwrap();
+            let stopped = create_segment(&temp, "120000_300", b"conflict");
+            let sibling = create_segment(&temp, "110000_300", b"waiting");
+            let later = temp.path().join("captures/20251231/archon/100000_300");
+            fs::create_dir_all(&later).unwrap();
+            fs::write(later.join("screen.webm"), b"older").unwrap();
+            let (server, mut worker) = test_worker(&temp, vec![]).await;
+            fs::write(
+                worker.config.state_dir().join(INGEST_CUTOVER_FILENAME),
+                json!({"segments": [
+                    "20260101/archon/120000_300", "20260101/archon/110000_300",
+                    "20251231/archon/100000_300"
+                ]})
+                .to_string(),
+            )
+            .unwrap();
+            // Duplicate descriptors within one row allow a direct upload.
+            let file = json!({"name":"screen.webm", "size":8, "status":"present",
+                              "sha256":spl_core::ca::sha256_hex(b"conflict")});
+            let first = DayCustodyFixture::new(
+                "20260101",
+                vec![json!({
+                    "key":"120000_300", "observed":true, "stream":"archon",
+                    "segment":"120000_300", "files":[file, file]
+                })],
+            );
+            server.enqueue_day_custody(if status == 200 {
+                first
+            } else {
+                first.with_http_failure(status, "{}")
+            });
+            server.enqueue_response(
+                409,
+                json!({"reason_code":"foreign_stream_binding"}).to_string(),
+            );
+            server.enqueue_day_custody(DayCustodyFixture::new("20251231", vec![]));
+
+            worker.sync_pass().await;
+
+            let requests = server.requests();
+            let paths: Vec<_> = requests.iter().map(|r| r.uri.as_str()).collect();
+            let facts = worker.facts.lock().unwrap();
+            assert_eq!(facts.pending_confirmed, None);
+            assert_eq!(fs::read(stopped.join("screen.webm")).unwrap(), b"conflict");
+            assert_eq!(fs::read(sibling.join("screen.webm")).unwrap(), b"waiting");
+            if status == 401 {
+                assert_eq!(paths, ["/app/devices/ingest/segments/20260101"]);
+                assert_eq!(facts.last_error_code, Some(401));
+                assert_eq!(facts.last_error_class, Some(ErrorType::Auth));
+                assert_eq!(fs::read(later.join("screen.webm")).unwrap(), b"older");
+            } else {
+                assert_eq!(
+                    paths,
+                    [
+                        "/app/devices/ingest/segments/20260101",
+                        "/app/devices/ingest",
+                        "/app/devices/ingest/segments/20251231",
+                        "/app/devices/ingest"
+                    ]
+                );
+                assert!(String::from_utf8_lossy(&requests[1].body).contains("conflict"));
+                assert!(!later.exists());
+                assert_eq!(facts.last_error_code, Some(409));
+                assert_eq!(facts.last_error_class, Some(ErrorType::Transient));
+            }
+        }
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[tokio::test]
+    async fn bounded_transient_survives_later_client_refusal_and_retry_wait() {
+        let temp = tempfile::tempdir().unwrap();
+        let direct = create_segment(&temp, "120000_300", b"recent");
+        let older = create_segment(&temp, "110000_300", b"old");
+        let (server, mut worker) = test_worker(
+            &temp,
+            vec![
+                (500, json!({"reason_code":"journal_write_failed"})),
+                (200, custody(vec![])),
+                (413, json!({})),
+            ],
+        )
+        .await;
+        fs::write(
+            worker.config.state_dir().join(INGEST_CUTOVER_FILENAME),
+            br#"{"segments":["20260101/archon/110000_300"]}"#,
+        )
+        .unwrap();
+        worker.sync_pass().await;
+        assert_eq!(worker.last_error_type, Some(ErrorType::Transient));
+        assert_eq!(worker.last_error_code, Some(500));
+        assert_eq!(worker.facts.lock().unwrap().pending_confirmed, Some(1));
+        assert_eq!(read_retry(&direct).unwrap().status_code, Some(500));
+        assert_eq!(read_retry(&older).unwrap().status_code, Some(413));
+        worker.sync_pass().await;
+        assert_eq!(server.requests().len(), 3);
+        assert_eq!(fs::read(direct.join("screen.webm")).unwrap(), b"recent");
+        assert_eq!(fs::read(older.join("screen.webm")).unwrap(), b"old");
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[tokio::test]
+    async fn listing_hash_error_holds_without_starting_an_upload_retry() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let temp = tempfile::tempdir().unwrap();
+        let listed = create_segment(&temp, "120000_300", b"screen");
+        let missing = create_segment(&temp, "110000_300", b"screen");
+        let sha = sha256_file(&listed.join("screen.webm")).unwrap();
+        let (server, mut worker) = test_worker(
+            &temp,
+            vec![(
+                200,
+                listing("120000_300", "screen.webm", Some("present"), &sha),
+            )],
+        )
+        .await;
+        fs::write(
+            worker.config.state_dir().join(INGEST_CUTOVER_FILENAME),
+            br#"{"segments":["20260101/archon/120000_300","20260101/archon/110000_300"]}"#,
+        )
+        .unwrap();
+        for path in [&listed, &missing] {
+            let file = path.join("screen.webm");
+            fs::set_permissions(&file, fs::Permissions::from_mode(0o000)).unwrap();
+            assert!(sha256_file(&file).is_err());
+        }
+        worker.sync_pass().await;
+        assert_eq!(server.requests().len(), 1);
+        assert_eq!(upload_hits(&server), 0);
+        assert!(read_retry(&listed).is_none());
+        assert!(read_retry(&missing).is_some());
+        for path in [&listed, &missing] {
+            assert!(read_ack(path).is_none());
+            let file = path.join("screen.webm");
+            fs::set_permissions(&file, fs::Permissions::from_mode(0o600)).unwrap();
+            assert_eq!(fs::read(file).unwrap(), b"screen");
+        }
     }
 
     #[tokio::test]
@@ -10222,19 +10226,17 @@ mod tests {
             None::<crate::private_link::PrivateLinkCapability>,
             clock.clone(),
         ));
-        let owner_a = crate::run::start_linked_owner(
-            Arc::clone(&upload),
-            config_root.clone(),
-            config.stream.clone(),
-            crate::private_link::PrivateStateLock::acquire(&config_root).unwrap(),
-            true,
-            crate::private_link::OpenJournalAccess::default(),
-            Arc::new(Notify::new()),
-            None,
-        )
-        .await
-        .unwrap();
-        assert!(upload.has_capability());
+        let start = || {
+            crate::run::TestSupervisor::start(
+                &config,
+                crate::private_link::PrivateStateLock::acquire(&config_root).unwrap(),
+                &upload,
+                true,
+                None,
+            )
+        };
+        let owner_a = start();
+        owner_a.wait_for(|| upload.has_capability()).await;
 
         let segment = browser_period(&temp);
         let pages = segment.join(crate::browser::PAGES_FILENAME);
@@ -10247,20 +10249,10 @@ mod tests {
         owner_a.shutdown().await.unwrap();
         fs::remove_file(config_root.join(crate::private_link::CREDENTIALS_FILENAME)).unwrap();
         crate::journal_mark::write_pairing_answer(&config_root, "").unwrap();
-        assert!(
-            crate::run::start_linked_owner(
-                Arc::clone(&upload),
-                config_root.clone(),
-                config.stream.clone(),
-                crate::private_link::PrivateStateLock::acquire(&config_root).unwrap(),
-                true,
-                crate::private_link::OpenJournalAccess::default(),
-                Arc::new(Notify::new()),
-                None,
-            )
-            .await
-            .is_err()
-        );
+        let unpaired = start();
+        unpaired
+            .wait_for(|| upload.link_facts().snapshot().pairing_required)
+            .await;
         assert!(!upload.has_capability());
 
         let at = |minute| crate::local_time::wall_for_test(2026, 10, 2, 10, minute, 0);
@@ -10296,45 +10288,29 @@ mod tests {
         assert!(peer_b.requests().is_empty());
         assert_eq!(fs::read(&pages).unwrap(), original_bytes);
 
+        unpaired.shutdown().await.unwrap();
         let credential_b = peer_b.credential();
         let pairing_b = crate::private_link::compute_pairing_id(&credential_b.client_cert_pem);
         crate::private_link::persist_credential(&config_root, &credential_b).unwrap();
         crate::journal_mark::write_pairing_answer(&config_root, "rejected-mark").unwrap();
-        let owner_b_start = {
-            let upload = Arc::clone(&upload);
-            let config_root = config_root.clone();
-            let stream = config.stream.clone();
-            tokio::spawn(async move {
-                crate::run::start_linked_owner(
-                    upload,
-                    config_root.clone(),
-                    stream,
-                    crate::private_link::PrivateStateLock::acquire(&config_root).unwrap(),
-                    true,
-                    crate::private_link::OpenJournalAccess::default(),
-                    Arc::new(Notify::new()),
-                    None,
-                )
-                .await
-            })
-        };
-        tokio::task::yield_now().await;
+        let owner_b = start();
+        owner_b
+            .wait_for(|| upload.link_facts().snapshot().journal_mark_held)
+            .await;
         assert!(!upload.has_capability());
-        assert!(worker.upload_segment("20261002", &segment).await != UploadOutcome::Acked);
+        worker.refresh_association();
+        assert!(worker.association_is_current());
+        assert!(matches!(
+            worker.upload_segment("20261002", &segment).await,
+            UploadOutcome::Bounded | UploadOutcome::Stop
+        ));
+        assert!(peer_a.requests().is_empty());
         assert!(peer_b.requests().is_empty());
         assert_eq!(fs::read(&pages).unwrap(), original_bytes);
 
         crate::journal_mark::write_pairing_answer(&config_root, &pairing_b).unwrap();
         tokio::time::advance(crate::journal_mark::JOURNAL_MARK_RECHECK_INTERVAL).await;
-        let mut owner_b = None;
-        for _ in 0..100 {
-            tokio::task::yield_now().await;
-            if upload.has_capability() {
-                owner_b = Some(owner_b_start.await.unwrap().unwrap());
-                break;
-            }
-        }
-        let owner_b = owner_b.expect("confirmed pairing B installs its capability");
+        owner_b.wait_for(|| upload.has_capability()).await;
         assert!(crate::journal_mark::is_pairing_confirmed(
             &config_root,
             &pairing_b
@@ -10366,7 +10342,7 @@ mod tests {
         let ingest = peer_b
             .requests()
             .into_iter()
-            .find(|request| request.path == "/app/devices/ingest")
+            .find(|request| request.method == "POST" && request.path == "/app/devices/ingest")
             .expect("pairing B receives the held browser period");
         assert!(
             ingest
