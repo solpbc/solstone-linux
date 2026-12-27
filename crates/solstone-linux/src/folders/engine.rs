@@ -7298,6 +7298,68 @@ mod tests {
     }
 
     #[test]
+    fn each_waiting_text_goes_by_its_own_kind_once_the_journals_kinds_arrive() {
+        const CHAT: &str = "user: hello\nassistant: hi\n";
+        const NOTE: &str = "a note\n";
+        let mut rules = SupportedList::default();
+        rules.transcript_extensions.insert("txt".into());
+        for (transcripts, other) in [(false, false), (false, true), (true, true)] {
+            let mut f = NoteFolder::new("one\n");
+            f.save("was.txt", NOTE);
+            f.take();
+            let id = f.engine.ledger.folders[0].id.clone();
+            let kinds = FolderKinds {
+                transcripts,
+                other,
+                ..FolderKinds::default()
+            };
+            f.engine.set_kinds(&id, kinds);
+
+            f.save("first.txt", CHAT);
+            f.save("last.txt", NOTE);
+            f.next_window();
+            f.save("first.txt", NOTE);
+            f.save("last.txt", CHAT);
+            f.rename("was.txt", "now.txt");
+            f.save("now.txt", CHAT);
+            f.save("changed.txt", CHAT);
+            f.save_unseen("changed.txt", NOTE);
+            f.engine.set_supported_list(rules.clone());
+            f.next_window();
+
+            let (mut went, mut renames) = (Vec::new(), Vec::new());
+            while let Some(segment) = f.engine.next_delivery(false) {
+                let stage = tempfile::tempdir().unwrap();
+                let parts = crate::upload::stage_folder_segment(&segment, stage.path()).unwrap();
+                for (file, part) in segment.content_files.iter().zip(&parts[1..]) {
+                    let text = fs::read_to_string(part).unwrap();
+                    went.push((file.rel_path.clone(), file.kind, text));
+                }
+                renames.extend(
+                    segment
+                        .events
+                        .iter()
+                        .filter_map(|ev| ev.previous_path.clone()),
+                );
+                f.engine
+                    .record_outcome(&segment, DeliveryOutcome::Delivered);
+            }
+            let mut expected = vec![
+                ("first.txt".to_owned(), FileKind::Note, NOTE.to_owned()),
+                ("last.txt".to_owned(), FileKind::Note, NOTE.to_owned()),
+            ];
+            if transcripts {
+                for name in ["changed.txt", "first.txt", "last.txt", "now.txt"] {
+                    expected.push((name.to_owned(), FileKind::Transcript, CHAT.to_owned()));
+                }
+            }
+            went.sort_by_key(|(name, _, text)| (text == CHAT, name.clone()));
+            assert_eq!(went, expected, "transcripts {transcripts}, other {other}");
+            assert_eq!(renames, ["was.txt"], "the rename keeps its place");
+        }
+    }
+
+    #[test]
     fn a_note_renamed_and_edited_before_the_next_look_sends_its_new_text() {
         let mut f = NoteFolder::new("one\n");
         f.save("plain.md", "same\n");
