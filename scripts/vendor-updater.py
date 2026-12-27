@@ -12,7 +12,7 @@ import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / "vendor/updater"
-REV = "ebc440bec48b4e6f7ae8cf216930b5e6a12dc3f6"
+REV = "58d053a8352d12b68a5b95006f5ae1029afc596d"
 CRATES = ("update", "installed-payload", "https", "journal")
 
 

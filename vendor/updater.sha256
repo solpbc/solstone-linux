@@ -1,5 +1,5 @@
 0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0  vendor/updater/LICENSE
-0765a68a99351eb8df86177190359b3f40a577e6264be0eeb432dccc9c2327e4  vendor/updater/core/Cargo.toml
+9a7038326ffd6af886ccede772979d86b728cf613f98be70f0850456d3cc50db  vendor/updater/core/Cargo.toml
 9f47d1cb539f4f42b1162bda496826eeeb78cd775d4f853d7fd91fb30daeef2b  vendor/updater/core/crates/solstone-core-cli-copy/Cargo.toml
 dc267aa1cdd7d92bebfe74f503851277b2c994ae001fc2e35b61e64c37c08cf1  vendor/updater/core/crates/solstone-core-cli-copy/src/lib.rs
 7784c4bcd6d9c941b8ace6dc8a30862567f55a259219b7c396e15e46c1f02ac5  vendor/updater/core/crates/solstone-core-https/Cargo.toml
@@ -23,7 +23,7 @@ e650f9ef8231167669ead5c0a6dc4af240f65a515c0447e74b14f3760ef2bbfa  vendor/updater
 7710ae3156999e13e8dd828e850399b79bb81de8101a081fa227a1f6923da983  vendor/updater/core/crates/solstone-core-update/src/auth/mod.rs
 284cc90421686a98a50e3c21e4c8196736b619f5e90c39029a440fbe89a967ea  vendor/updater/core/crates/solstone-core-update/src/auth/profile.rs
 e2c453844711b6d1d875e38e2775d00060316795d1934f6eaf3e2035f0763557  vendor/updater/core/crates/solstone-core-update/src/auth/state.rs
-f2db18cc1048a89fe3161d4bf8a8ebdd833db3782f0079c4eb3dbc6fb81bdf14  vendor/updater/core/crates/solstone-core-update/src/automatic.rs
+17a80114efedacf39bba2056fca47cca74875b53bba9b2368dce67999b1b88d4  vendor/updater/core/crates/solstone-core-update/src/automatic.rs
 c9d4e3622928919e866baf17d4fb29a59020b4e0cb8f99fe77b71451403b113d  vendor/updater/core/crates/solstone-core-update/src/catalogue.rs
 3a3605c88f25a8852f02a6509470c9d7a8d956f6364f00d9b501fd712649a6bd  vendor/updater/core/crates/solstone-core-update/src/command.rs
 a7e6cb3a859ffa8186418627822fd0ef75d6206968a77bbcf8a1ad3069bf7163  vendor/updater/core/crates/solstone-core-update/src/delegate.rs

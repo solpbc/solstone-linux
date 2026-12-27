@@ -1,4 +1,4 @@
-# From solpbc/solstone-journal ebc440bec48b4e6f7ae8cf216930b5e6a12dc3f6 via scripts/vendor-updater.py
+# From solpbc/solstone-journal 58d053a8352d12b68a5b95006f5ae1029afc596d via scripts/vendor-updater.py
 [workspace]
 members = ["crates/*"]
 resolver = "3"
