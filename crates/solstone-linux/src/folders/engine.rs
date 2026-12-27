@@ -1338,34 +1338,49 @@ impl Engine {
         self.supported_gen = self.supported_gen.wrapping_add(1);
         let mut changed = false;
         for folder in &mut self.ledger.folders {
+            let mut unsure = BTreeSet::new();
             for event in &mut folder.pending {
-                // Text that waits with its change is told by itself: the file may be different now.
-                let has_text = event.note_payload.is_some();
-                if !matches!(event.kind, FileKind::Other | FileKind::Note)
-                    || (!has_text
-                        && (folder.limited_mount
-                            || !matches!(event.verb, ActivityVerb::Added | ActivityVerb::Edited)))
-                {
-                    continue;
-                }
                 let Some(ext) = event.metadata.extension.as_deref() else {
                     continue;
                 };
-                if !self.supported.document_extensions.contains(ext)
-                    && !self.supported.transcript_extensions.contains(ext)
+                let can_be_transcript = self.supported.transcript_extensions.contains(ext);
+                let is_sorted = match event.kind {
+                    FileKind::Other | FileKind::Note => {
+                        !can_be_transcript && !self.supported.document_extensions.contains(ext)
+                    }
+                    // A long chat is a document until its type is known to hold them.
+                    FileKind::Document => !can_be_transcript,
+                    _ => true,
+                };
+                if is_sorted {
+                    continue;
+                }
+                // Text that waits with its change is told by itself: the file may be different now.
+                let held = match (&event.note_payload, &event.staged_file) {
+                    (Some(text), _) => Some(text.clone().into_bytes()),
+                    (None, Some(name)) => classification_limit(Some(ext), &self.supported)
+                        .filter(|limit| event.metadata.size_bytes <= *limit)
+                        .and_then(|_| stage_path_for(&self.state_dir, &folder.id, name))
+                        .and_then(|path| fs::read(path).ok()),
+                    (None, None) => None,
+                };
+                if held.is_none()
+                    && matches!(event.verb, ActivityVerb::Renamed | ActivityVerb::Removed)
                 {
                     continue;
                 }
-                if let Some(text) = &event.note_payload {
+                if let Some(held) = held {
                     let (kind, delivery) = classify_file(
                         Some(ext),
-                        text.len() as u64,
+                        held.len() as u64,
                         false,
-                        Some(text.as_bytes()),
+                        Some(&held),
                         folder.kinds,
                         &self.supported,
                     );
-                    if !matches!(kind, FileKind::Transcript | FileKind::Document) {
+                    if event.kind == kind
+                        || !matches!(kind, FileKind::Transcript | FileKind::Document)
+                    {
                         continue;
                     }
                     let is_latest =
@@ -1382,6 +1397,9 @@ impl Engine {
                     if delivery != DeliveryMode::Content {
                         event.content_hash = None;
                         event.note_payload = None;
+                        event.from_mount_read = false;
+                        let copy = event.staged_file.take();
+                        cleanup_stage_file(&self.state_dir, &folder.id, copy.as_deref());
                         if event.verb == ActivityVerb::Renamed {
                             event.delivery = DeliveryMode::MetadataOnly;
                         }
@@ -1389,22 +1407,23 @@ impl Engine {
                     changed = true;
                     continue;
                 }
-                let path = Path::new(&event.rel_path);
-                let Ok(handle) = local::object(&folder.path, path) else {
+                let as_it_was = (!folder.limited_mount && event.staged_file.is_none())
+                    .then(|| local::object(&folder.path, Path::new(&event.rel_path)).ok())
+                    .flatten()
+                    .filter(local::content_available)
+                    .and_then(|file| file.metadata().ok())
+                    .filter(|meta| {
+                        meta.is_file()
+                            && meta.len() == event.metadata.size_bytes
+                            && meta.modified().ok().map(system_time_ms)
+                                == Some(event.metadata.modified_ms)
+                    });
+                let Some(meta) = as_it_was else {
+                    if event.kind == FileKind::Document {
+                        unsure.insert(event.rel_path.clone());
+                    }
                     continue;
                 };
-                if !local::content_available(&handle) {
-                    continue;
-                }
-                let Ok(meta) = handle.metadata() else {
-                    continue;
-                };
-                if !meta.is_file()
-                    || meta.len() != event.metadata.size_bytes
-                    || meta.modified().ok().map(system_time_ms) != Some(event.metadata.modified_ms)
-                {
-                    continue;
-                }
                 let bytes = read_classification(
                     &folder.path,
                     &event.rel_path,
@@ -1453,6 +1472,22 @@ impl Engine {
             folder
                 .pending
                 .retain(|event| event.delivery != DeliveryMode::Ignore);
+            // One that can't be read as it was is left for the next look.
+            for rel_path in unsure {
+                changed |= drop_unreadable(folder, &rel_path);
+            }
+            // One waiting out its hour is read again by the next look, and keeps its time.
+            for file in folder.files.values_mut() {
+                let ext = Path::new(&file.rel_path).extension();
+                let ext = ext.map(|ext| ext.to_string_lossy().to_lowercase());
+                if file.pending_revision_save_ms.is_some()
+                    && file.kind == FileKind::Document
+                    && ext.is_some_and(|ext| self.supported.transcript_extensions.contains(&ext))
+                {
+                    file.mtime_ns = 0;
+                    changed = true;
+                }
+            }
         }
         if changed {
             let _ = self.save();
