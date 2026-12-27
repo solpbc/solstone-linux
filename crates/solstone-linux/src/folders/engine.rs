@@ -7406,6 +7406,91 @@ mod tests {
     }
 
     #[test]
+    fn a_long_chat_found_before_the_journals_kinds_arrive_is_no_document() {
+        let chat = "user: hello there my friend\nassistant: hi and how are you\n".repeat(900);
+        let text = "one long line of plain text\n".repeat(1_800);
+        let mut rules = SupportedList::default();
+        rules.transcript_extensions.insert("txt".into());
+        for (transcripts, limited_mount) in
+            [(false, false), (true, false), (false, true), (true, true)]
+        {
+            let mut f = NoteFolder::new("one\n");
+            let id = f.engine.ledger.folders[0].id.clone();
+            let kinds = FolderKinds {
+                transcripts,
+                documents: true,
+                other: false,
+                ..FolderKinds::default()
+            };
+            f.engine.set_kinds(&id, kinds);
+            f.save("sent.txt", &text);
+            f.take();
+            f.save("new.txt", &chat);
+            f.save("text.txt", &text.replace("one", "a"));
+            f.save("mount.txt", &chat.replace("friend", "pal"));
+            f.save("sent.txt", &chat.replace("hello", "hey"));
+            // One read from a network folder waits in a copy of its own.
+            let state = f.tmp.path().join("state");
+            let folder = &mut f.engine.ledger.folders[0];
+            let event = folder
+                .pending
+                .iter_mut()
+                .find(|ev| ev.rel_path == "mount.txt")
+                .unwrap();
+            event.staged_file = Some("copy".into());
+            event.from_mount_read = true;
+            let copy = stage_path_for(&state, &id, "copy").unwrap();
+            fs::create_dir_all(copy.parent().unwrap()).unwrap();
+            fs::copy(f.folder.join("mount.txt"), &copy).unwrap();
+            assert!(
+                folder
+                    .pending
+                    .iter()
+                    .all(|ev| ev.kind == FileKind::Document)
+            );
+            // This one is renamed after the last look.
+            f.save("before.txt", &chat.replace("hi", "hiya"));
+            f.rename("before.txt", "moved.txt");
+            // With a network mount inside, files aren't read while the kinds arrive.
+            f.engine.ledger.folders[0].limited_mount = limited_mount;
+            f.engine.set_supported_list(rules.clone());
+            f.look();
+            let is_copy_kept = copy.exists();
+
+            let mut went = Vec::new();
+            for minutes in [6, 50, 10] {
+                f.clock.advance_ms(minutes * 60_000);
+                f.engine.scan_all();
+                while let Some(segment) = f.engine.next_delivery(false) {
+                    went.extend(
+                        segment
+                            .events
+                            .iter()
+                            .map(|ev| (ev.rel_path.clone(), ev.kind, minutes)),
+                    );
+                    f.engine
+                        .record_outcome(&segment, DeliveryOutcome::Delivered);
+                }
+            }
+            went.sort_by_key(|(name, ..)| name.clone());
+            let mut expected = vec![("text.txt".to_owned(), FileKind::Document, 6)];
+            if transcripts {
+                for (name, minutes) in [
+                    ("mount.txt", 6),
+                    ("moved.txt", 6),
+                    ("new.txt", 6),
+                    ("sent.txt", 10),
+                ] {
+                    expected.push((name.to_owned(), FileKind::Transcript, minutes));
+                }
+            }
+            expected.sort_by_key(|(name, ..)| name.clone());
+            assert_eq!(went, expected, "transcripts {transcripts}");
+            assert_eq!(is_copy_kept, transcripts, "a copy that won't go is deleted");
+        }
+    }
+
+    #[test]
     fn a_waiting_chat_renamed_after_the_journals_kinds_arrive_stays_a_chat() {
         const CHAT: &str = "user: hello\nassistant: hi\n";
         let mut rules = SupportedList::default();
