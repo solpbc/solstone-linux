@@ -8649,14 +8649,16 @@ mod tests {
                         .into_bytes(),
                 );
                 h.pass().await;
+                assert!(h.handle.document().rows.is_empty());
+                assert_eq!((h.saves(), h.starts()), (1, 1));
+
                 h.restart();
-                h.pass().await;
                 let doc = h.handle.document();
                 assert!(doc.rows.is_empty());
                 assert_eq!(doc.recent_receipts.len(), 1);
                 assert_eq!(doc.recent_receipts[0].filename, "note.txt");
-                assert_eq!(h.saves(), 1);
-                assert_eq!(h.starts(), 1);
+                h.pass().await;
+                assert_eq!((h.saves(), h.starts()), (1, 1));
                 h.assert_single_create(&id);
                 assert_eq!(mock.lock().unwrap().put_offsets, [0]);
                 let requests = h.peer.requests();
