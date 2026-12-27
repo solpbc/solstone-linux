@@ -1,0 +1,33 @@
+{
+  "description": "Shown in the window when changing start at login fails, with the system error, command to check, and help link.",
+  "context": "Below the start at login switch when systemctl or file setup refuses the change. $error is a bounded system error. $literal1 is the CLI command. $literal2 is the support URL.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "error",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 360,
+  "source_revision": "864c9ea57687318088db0bd0b52c9606f4d236379d9dab5ef81d3a88cf47454e",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [
+    {
+      "name": "literal1",
+      "kind": "command",
+      "value": "solstone-linux start-at-login"
+    },
+    {
+      "name": "literal2",
+      "kind": "url",
+      "value": "https://support.solstone.app/"
+    }
+  ]
+}

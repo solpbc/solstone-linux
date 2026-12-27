@@ -1,0 +1,27 @@
+{
+  "description": "Status pill when the journal no longer accepts this device, so the owner needs to pair again, and how many items are waiting to go in. The count covers everything not yet in the journal, of any kind, and 'waiting' agrees with 'items'.",
+  "context": "Status pill when the journal no longer accepts this device, so the owner needs to pair again, and how many items are waiting to go in. The count covers everything not yet in the journal, of any kind, and 'waiting' agrees with 'items'.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 82,
+  "source_revision": "86fc09f7dc3ae48a795623e8b46ede87af609eb4d12d6c98073e98cc997a17cc",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

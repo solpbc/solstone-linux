@@ -2550,6 +2550,11 @@ m6c696e75782e70616e656c2e746869736465736b746f70646f65736e6f74616c6c6f77657874656
 
 m6c696e75782e70616e656c69636f6e2e726573756d6564 = fortgesetzt.
 
+m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74 = { $i18nCategory ->
+    [one] pair again · { NUMBER($count, useGrouping: 0) } waiting
+   *[other] pair again · { NUMBER($count, useGrouping: 0) } waiting
+}
+
 m6c696e75782e70696c6c2e73796e63696e67636f756e74 = { $i18nCategory ->
     [one] { NUMBER($count, useGrouping: 0) } wird abgeglichen
    *[other] { NUMBER($count, useGrouping: 0) } werden abgeglichen
@@ -2602,7 +2607,9 @@ m6c696e75782e736572766963652e696e76616c696473657276696365706964 = ungültige Die
 
 m6c696e75782e736572766963652e6b6565707372756e6e696e6761667465726c6f676f7574 = die solstone-App läuft nach dem Abmelden weiter und startet, wenn dieser Computer startet. dafür hat sie Lingering für dein Konto eingeschaltet, sodass auch deine anderen Hintergrunddienste weiterlaufen. um Lingering auszuschalten: { "loginctl disable-linger" }
 
-m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564 = der Start bei der Anmeldung konnte nicht geändert werden. versuch es noch einmal.
+m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564 = couldn't change start at login.
+
+m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c = couldn't change start at login: { $error }. check with { "solstone-linux start-at-login" } or visit { "https://support.solstone.app/" }.
 
 m6c696e75782e736572766963652e72656d6f766564 = Entfernt: { $value1 }
 
@@ -2886,6 +2893,8 @@ m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e6f7473617665746861746
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c646572 = { "  " }{ $folder } konnte nicht verwendet werden: etwas darin war nicht lesbar
 
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72 = { "  " }couldn't use { $folder }: { $error } (details in { $record }; help: { "https://support.solstone.app/" })
+
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e66696e697368696e67 = wird abgeschlossen
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e69676e6f72656473657474696e676b6579 = { "  " }Einstellung übergangen: { $key }
@@ -2979,6 +2988,8 @@ m6c696e75782e7465726d696e616c2e726561736f6e2e666f7262696464656e = das Journal ha
 
 m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573 = das Journal hat einen Fehler zurückgegeben
 
+m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465 = journal returned error { $code }
+
 m6c696e75782e7465726d696e616c2e726561736f6e2e6a6f75726e616c746f6f6f6c64 = die Journal-Version ist zu alt
 
 m6c696e75782e7465726d696e616c2e726561736f6e2e6a6f75726e616c756e726561636861626c65 = Journal nicht erreichbar
@@ -3002,6 +3013,8 @@ m6c696e75782e7465726d696e616c2e726561736f6e2e73656c667265706c6163656d656e74 = di
 m6c696e75782e7465726d696e616c2e726561736f6e2e746172676574636f6e666c696374 = die alte Kopplung wurde bereits ersetzt
 
 m6c696e75782e7465726d696e616c2e726561736f6e2e74776f6f6c6470616972696e6773 = mehr als eine alte Kopplung gefunden
+
+m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465 = unknown reason ({ $code })
 
 m6c696e75782e7465726d696e616c2e73746174652e73746f7070656462796572726f7272657374617274696e676572726f72 = durch einen Fehler gestoppt, wird neu gestartet: { $error }
 
@@ -3162,6 +3175,8 @@ m6c696e75782e77656c636f6d652e6d6163 = Mac
 m6c696e75782e77656c636f6d652e72616e6765 = verbinde zuerst dein Journal, damit du nur einmal wählen musst, wie weit es zurückgehen soll.
 
 m6c696e75782e77656c636f6d652e73617665 = deine Auswahl konnte auf diesem Gerät nicht gespeichert werden. versuch es noch einmal.
+
+m6c696e75782e77656c636f6d652e736176657265747279696e67 = this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.
 
 m6c696e75782e77656c636f6d652e73657276696365 = starte die solstone-App von Start aus, um einen Kopplungslink zu nutzen.
 

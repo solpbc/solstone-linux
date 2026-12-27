@@ -345,6 +345,7 @@ pub struct FoldersSection {
     confirmed: Cell<bool>,
     history_notice: gtk::Box,
     unsaved_note: gtk::Label,
+    add_refused_note: gtk::Label,
 
     // List view
     list_box: gtk::Box,
@@ -505,6 +506,10 @@ impl FoldersSection {
         root.append(&history_notice);
         let unsaved_note = crate::welcome::unsaved_choice_note();
         root.append(&unsaved_note);
+        let add_refused_note = note_label(Some(text!("linux.welcome.save")));
+        add_refused_note.add_css_class("sol-attn");
+        add_refused_note.set_visible(false);
+        root.append(&add_refused_note);
 
         // --- List view ---
         let list_box = gtk::Box::new(gtk::Orientation::Vertical, 8);
@@ -948,6 +953,7 @@ impl FoldersSection {
             confirmed: Cell::new(false),
             history_notice,
             unsaved_note,
+            add_refused_note,
             root,
             list_box,
             empty_breath,
@@ -1802,6 +1808,7 @@ impl FoldersSection {
         };
         self.root.set_visible(true);
         self.unsaved_note.set_visible(doc.choice_unsaved);
+        self.add_refused_note.set_visible(doc.add_refused);
 
         // If selected folder disappeared, fall back to list.
         let active_folder: Option<FolderSummary> = {

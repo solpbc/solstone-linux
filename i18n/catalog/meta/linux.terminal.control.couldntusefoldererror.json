@@ -1,0 +1,41 @@
+{
+  "description": "While moving the old app, solstone for tmux, into this one: what the old app had left in one folder couldn't be brought over, with the error and where details are stored.",
+  "context": "Output of the `terminal status`, `status` and `doctor` commands. $folder is the folder's path. $error is a bounded system error. $record is the path to terminal-takeover.json. $literal1 is the support URL. $ws1 is two spaces at the start of the line.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "folder",
+      "type": "string"
+    },
+    {
+      "name": "error",
+      "type": "string"
+    },
+    {
+      "name": "record",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 360,
+  "source_revision": "6915cb1c18aed96fcfa4df57beb11d4171173ead118fa64db29c537b2ec020cd",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [
+    {
+      "name": "ws1",
+      "kind": "whitespace",
+      "value": "  "
+    },
+    {
+      "name": "literal1",
+      "kind": "url",
+      "value": "https://support.solstone.app/"
+    }
+  ]
+}

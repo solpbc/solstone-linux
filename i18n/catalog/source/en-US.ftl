@@ -559,7 +559,8 @@ linux.service.warningsystemctlstartfailedrunsystemctluserst = Warning: systemctl
 linux.service.warningsystemctlstartfailedxrunsystemctluser = Warning: systemctl start failed: { $error }; run '{ $literal1 }' after systemd is available
 linux.service.stopsafterlogout = the solstone app stops when you log out of this computer, and after a restart it stays off until you log in. to keep it running: { $literal1 }
 linux.service.keepsrunningafterlogout = the solstone app keeps running after you log out, and starts when this computer does. for that, it turned on lingering for your account, so your other background services keep running too. to turn lingering off: { $literal1 }
-linux.service.loginstartunchanged = couldn't change start at login. try again.
+linux.service.loginstartunchanged = couldn't change start at login.
+linux.service.loginstartunchangeddetail = couldn't change start at login: { $error }. check with { $literal1 } or visit { $literal2 }.
 linux.service.warningsystemctlxfailedrunsystemctluserxtoi = Warning: systemctl { $operation } failed; run '{ $literal1 } { $operation }' to inspect the error
 linux.service.warningsystemctlxfailedxrunsystemctluserxaf = Warning: systemctl { $operation } failed: { $error }; run '{ $literal1 } { $operation }' after systemd is available
 linux.service.wrotex = Wrote { $value1 }
@@ -607,6 +608,7 @@ linux.terminal.control.couldnotreachsolstoneapp = could not reach the solstone a
 linux.terminal.control.couldnotrecordmoveyet = could not record the move yet: { $error }
 linux.terminal.control.couldnotsavethaterror = could not save that: { $error }
 linux.terminal.control.couldntusefolder = { $ws1 }couldn't use { $folder }: something in it couldn't be read
+linux.terminal.control.couldntusefoldererror = { $ws1 }couldn't use { $folder }: { $error } (details in { $record }; help: { $literal1 })
 linux.terminal.control.ignoredsettingkey = { $ws1 }ignored setting: { $key }
 linux.terminal.control.morethanoneoldpairing = { $ws1 }more than one old pairing: { $value1 }
 linux.terminal.control.movingsolstonetmuxneedsok = moving solstone for { $literal1 } needs your ok. run this in a terminal, or add --yes to `terminal adopt-{ $literal1 }`.
@@ -665,7 +667,9 @@ linux.terminal.reason.twooldpairings = more than one old pairing found
 linux.terminal.reason.differentjournal = the old app used a different journal
 linux.terminal.reason.journalunreachable = journal unreachable
 linux.terminal.reason.httpstatus = journal returned an error
+linux.terminal.reason.httpstatuscode = journal returned error { $code }
 linux.terminal.reason.other = will try again
+linux.terminal.reason.unknowncode = unknown reason ({ $code })
 linux.terminal.malformedcommand = malformed command
 linux.terminal.state.stoppedbyerrorrestartingerror = stopped by an error, restarting: { $error }
 
@@ -2156,6 +2160,10 @@ linux.pill.waitingcount = { $count ->
     [one] { $count } waiting
    *[other] { $count } waiting
     }
+linux.pill.refusedwaitingcount = { $count ->
+    [one] pair again · { $count } waiting
+   *[other] pair again · { $count } waiting
+    }
 linux.pill.waitingunconfirmed = waiting to sync
 linux.tray.connectedwaitingcount = { $count ->
     [one] connected · { $count } waiting
@@ -2311,6 +2319,7 @@ linux.welcome.mac = mac
 linux.welcome.windows = windows
 linux.welcome.linux = linux
 linux.welcome.save = this device couldn't save your choice. try again.
+linux.welcome.saveretrying = this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.
 linux.welcome.waiting = { $count ->
     [one] { $formatted } memory waiting
    *[other] { $formatted } memories waiting

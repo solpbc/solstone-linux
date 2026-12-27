@@ -788,6 +788,8 @@ pub struct Engine {
     unsaved_photos: RefCell<BTreeSet<String>>,
     /// One of the unsaved changes is a choice the owner made.
     choice_unsaved: Cell<bool>,
+    /// Adding a folder was refused because the saved list couldn't be read or replaced.
+    add_refused: Cell<bool>,
     /// Folders with files to delete once the choice that lets go of them is saved.
     let_go: RefCell<BTreeSet<String>>,
     /// A journal was paired, and the saved list doesn't have it yet.
@@ -1047,6 +1049,7 @@ impl Engine {
             unsaved: Cell::new(false),
             unsaved_photos: RefCell::default(),
             choice_unsaved: Cell::new(false),
+            add_refused: Cell::new(false),
             let_go: RefCell::default(),
             setup_owed: Cell::new(false),
             supported: SupportedList::default(),
@@ -1092,6 +1095,7 @@ impl Engine {
             unsaved: Cell::new(false),
             unsaved_photos: RefCell::default(),
             choice_unsaved: Cell::new(false),
+            add_refused: Cell::new(false),
             let_go: RefCell::default(),
             setup_owed: Cell::new(false),
             supported: SupportedList::default(),
@@ -1617,7 +1621,10 @@ impl Engine {
     /// Make way for the first folder of a new list. The list it replaces is kept.
     fn start_new_list(&mut self) -> io::Result<()> {
         match self.list_fault {
-            None => return Ok(()),
+            None => {
+                self.add_refused.set(false);
+                return Ok(());
+            }
             Some(ListFault::Unreadable) => {
                 return Err(io::Error::other("the saved list can't be read"));
             }
@@ -1630,6 +1637,7 @@ impl Engine {
         fs::rename(self.state_dir.join(LEDGER_FILE), aside)?;
         let _ = fs::remove_file(self.state_dir.join(SETUP_OWED_FILE));
         self.list_fault = None;
+        self.add_refused.set(false);
         Ok(())
     }
 
@@ -1710,7 +1718,7 @@ impl Engine {
             return Ok(existing.id.clone());
         }
         if self.start_new_list().is_err() {
-            self.choice_unsaved.set(true);
+            self.add_refused.set(true);
             return Err(PathCheckResult::Refused {
                 path: canonical.to_string_lossy().into_owned(),
             });
@@ -5440,6 +5448,7 @@ impl Engine {
             journal_lists,
             journal_lists_folder_photos: self.journal_lists_folder_photos,
             choice_unsaved: self.choice_unsaved.get(),
+            add_refused: self.add_refused.get(),
         }
     }
 
@@ -11478,7 +11487,8 @@ mod tests {
             let other = tmp.path().join("Other");
             fs::create_dir(&other).unwrap();
             assert!(engine.begin_setup(&other, None).is_err(), "{case}");
-            assert!(engine.choice_unsaved.get(), "{case}");
+            assert!(engine.add_refused.get(), "{case}");
+            assert!(!engine.choice_unsaved.get(), "{case}");
             if pairs {
                 engine.restart_setup();
             }
@@ -11500,6 +11510,7 @@ mod tests {
                 assert!(engine.read_list_again(), "{case}");
             }
             assert!(!engine.choice_unsaved.get(), "{case}");
+            assert!(!engine.add_refused.get(), "{case}");
             assert_eq!(engine.folders()[0].pending.len(), 1, "{case}");
             assert!(engine.photo_state(&id).is_some(), "{case}");
             assert!(staged.exists(), "{case}");

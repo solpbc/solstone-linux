@@ -8,6 +8,7 @@
 //! the locks in the daemon's order and writes the config the daemon will read.
 
 use solstone_i18n::{message, text};
+use std::borrow::Cow;
 use std::io::Write;
 use std::path::PathBuf;
 use std::sync::mpsc::Sender;
@@ -401,11 +402,11 @@ fn adopt_with_no_daemon(
     let step = |result: Result<(), StepError>, errors: &mut dyn Write| match result {
         Ok(()) => None,
         Err(StepError::Temporary(text)) => {
-            let _ = writeln!(errors, "{}", waiting_for(&text));
+            let _ = writeln!(errors, "{}", waiting_for_with_retry(&text, true));
             Some(TEMPORARY)
         }
         Err(StepError::Refused(text)) => {
-            let _ = writeln!(errors, "{}", waiting_for(&text));
+            let _ = writeln!(errors, "{}", waiting_for_with_retry(&text, false));
             Some(1)
         }
     };
@@ -590,18 +591,41 @@ fn new_history_reason(code: &str) -> Option<&'static str> {
 
 /// The words for the stored last answer, or for why a step stopped: a code, a
 /// fixed English sentence, or a sentence already in the owner's language.
-fn waiting_for(answer: &str) -> &str {
+/// Uses a neutral non-retry fallback for unrecognized codes because stored
+/// answers can come from either transient or refused steps.
+fn waiting_for(answer: &str) -> Cow<'_, str> {
+    waiting_for_with_retry(answer, false)
+}
+
+fn waiting_for_with_retry(answer: &str, retrying: bool) -> Cow<'_, str> {
     match answer {
         takeover_continuity::JOURNAL_UNREACHABLE => {
-            text!("linux.terminal.reason.journalunreachable")
+            Cow::Borrowed(text!("linux.terminal.reason.journalunreachable"))
         }
-        takeover::STILL_RUNNING => text!("linux.terminal.takeover.stillrunning"),
-        takeover::WOULD_NOT_STOP => text!("linux.terminal.takeover.wouldnotstop"),
-        takeover::STILL_STOPPING => text!("linux.terminal.takeover.stillstopping"),
-        _ if answer.starts_with("status ") => text!("linux.terminal.reason.httpstatus"),
+        takeover::STILL_RUNNING => Cow::Borrowed(text!("linux.terminal.takeover.stillrunning")),
+        takeover::WOULD_NOT_STOP => Cow::Borrowed(text!("linux.terminal.takeover.wouldnotstop")),
+        takeover::STILL_STOPPING => Cow::Borrowed(text!("linux.terminal.takeover.stillstopping")),
+        _ if answer.starts_with("status ") => match answer
+            .strip_prefix("status ")
+            .map(str::trim)
+            .filter(|code| !code.is_empty() && code.bytes().all(|b| b.is_ascii_digit()))
+        {
+            Some(code) => Cow::Owned(message!(
+                "linux.terminal.reason.httpstatuscode",
+                "code" => code
+            )),
+            None => Cow::Borrowed(text!("linux.terminal.reason.httpstatus")),
+        },
         // A code is ASCII with no spaces.
-        _ if answer.contains(' ') || !answer.is_ascii() => answer,
-        _ => new_history_reason(answer).unwrap_or(text!("linux.terminal.reason.other")),
+        _ if answer.contains(' ') || !answer.is_ascii() => Cow::Borrowed(answer),
+        _ => match new_history_reason(answer) {
+            Some(reason) => Cow::Borrowed(reason),
+            None if retrying => Cow::Borrowed(text!("linux.terminal.reason.other")),
+            None => Cow::Owned(message!(
+                "linux.terminal.reason.unknowncode",
+                "code" => answer
+            )),
+        },
     }
 }
 
@@ -659,12 +683,24 @@ fn takeover_lines(config: &Config, include_held: bool) -> Vec<String> {
             message!("linux.terminal.control.morethanoneoldpairing", "value1" => path.display()),
         );
     }
+    let record_path = takeover_state::state_path(&config.state_dir());
     for (root, record) in &state.roots {
         // `problem` is the system's own English, kept in the record for support.
-        if record.problem.is_some() {
-            lines.push(
-                message!("linux.terminal.control.couldntusefolder", "folder" => root.display()),
-            );
+        if let Some(problem) = record.problem.as_deref() {
+            let error = crate::copy::bound_error_text(problem, 200);
+            if error.is_empty() {
+                lines.push(message!(
+                    "linux.terminal.control.couldntusefolder",
+                    "folder" => root.display()
+                ));
+            } else {
+                lines.push(message!(
+                    "linux.terminal.control.couldntusefoldererror",
+                    "folder" => root.display(),
+                    "error" => error,
+                    "record" => record_path.display()
+                ));
+            }
         }
         if record.waiting != 0 {
             lines.push(count_line(
@@ -1660,62 +1696,90 @@ mod tests {
         for (stored, words) in [
             (
                 "journal unreachable",
-                text!("linux.terminal.reason.journalunreachable"),
+                Cow::Borrowed(text!("linux.terminal.reason.journalunreachable")),
             ),
-            ("status 503", text!("linux.terminal.reason.httpstatus")),
-            ("a_later_answer", text!("linux.terminal.reason.other")),
+            (
+                "status 503",
+                Cow::Owned(message!(
+                    "linux.terminal.reason.httpstatuscode",
+                    "code" => "503"
+                )),
+            ),
+            (
+                "a_later_answer",
+                Cow::Owned(message!(
+                    "linux.terminal.reason.unknowncode",
+                    "code" => "a_later_answer"
+                )),
+            ),
             (
                 "solstone for tmux is still running.",
-                text!("linux.terminal.takeover.stillrunning"),
+                Cow::Borrowed(text!("linux.terminal.takeover.stillrunning")),
             ),
             (
                 "solstone for tmux would not stop.",
-                text!("linux.terminal.takeover.wouldnotstop"),
+                Cow::Borrowed(text!("linux.terminal.takeover.wouldnotstop")),
             ),
             (
                 "solstone for tmux is still stopping.",
-                text!("linux.terminal.takeover.stillstopping"),
+                Cow::Borrowed(text!("linux.terminal.takeover.stillstopping")),
             ),
         ] {
             // Some read the same in English, so check it isn't the stored text itself.
-            assert!(!std::ptr::eq(waiting_for(stored), stored), "{stored}");
+            assert!(
+                !std::ptr::eq(waiting_for(stored).as_ref(), stored),
+                "{stored}"
+            );
             let lines = lines_for(&TakeoverState {
                 last_answer: Some(stored.to_owned()),
                 ..TakeoverState::default()
             });
             assert!(
-                lines
-                    .contains(&message!("linux.terminal.control.waitinganswer", "answer" => words)),
+                lines.contains(
+                    &message!("linux.terminal.control.waitinganswer", "answer" => words.as_ref())
+                ),
                 "{lines:?}"
             );
         }
+        assert_eq!(
+            waiting_for_with_retry("a_later_answer", true).as_ref(),
+            text!("linux.terminal.reason.other")
+        );
         // These were put in the owner's language before they were stored.
         for sentence in [
             message!("linux.terminal.takeoverrunner.couldnotturnterminalerror", "error" => "denied"),
             "无法开启终端".to_owned(),
         ] {
-            assert_eq!(waiting_for(&sentence), sentence);
+            assert_eq!(waiting_for(&sentence).as_ref(), sentence);
         }
     }
 
     #[test]
-    fn a_folder_that_could_not_be_used_is_named_without_the_stored_problem() {
+    fn a_folder_that_could_not_be_used_reports_the_error_and_record() {
         let root = PathBuf::from("/home/ana/.local/share/solstone-tmux");
-        let lines = lines_for(&TakeoverState {
+        let problem =
+            solstone_terminal::legacy::LegacyError::UnreadableRoot(root.clone()).to_string();
+        let temp = tempfile::tempdir().unwrap();
+        let config = Config {
+            base_dir: temp.path().join("data"),
+            config_dir: temp.path().join("config"),
+            ..Config::default()
+        };
+        let state = TakeoverState {
             phase: Phase::Recovered,
             roots: [(
                 root.clone(),
                 takeover_state::RootRecord {
-                    problem: Some(
-                        solstone_terminal::legacy::LegacyError::UnreadableRoot(root.clone())
-                            .to_string(),
-                    ),
+                    problem: Some(problem.clone()),
                     ..takeover_state::RootRecord::default()
                 },
             )]
             .into(),
             ..TakeoverState::default()
-        });
+        };
+        takeover_state::save(&config.state_dir(), &state).unwrap();
+        let lines = status_lines(&config, true);
+        let record_path = takeover_state::state_path(&config.state_dir());
         assert_eq!(
             lines[1..3],
             [
@@ -1723,7 +1787,12 @@ mod tests {
                     "linux.terminal.control.movingsolstonetmuxphase",
                     "phase" => text!("linux.terminal.control.finishing")
                 ),
-                message!("linux.terminal.control.couldntusefolder", "folder" => root.display()),
+                message!(
+                    "linux.terminal.control.couldntusefoldererror",
+                    "folder" => root.display(),
+                    "error" => crate::copy::bound_error_text(&problem, 200),
+                    "record" => record_path.display()
+                ),
             ]
         );
     }

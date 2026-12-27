@@ -470,6 +470,9 @@ pub struct FoldersDocument {
     /// A choice the owner made here isn't saved yet.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub choice_unsaved: bool,
+    /// Adding a folder was refused because the saved list couldn't be read or replaced.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub add_refused: bool,
 }
 
 impl FoldersDocument {

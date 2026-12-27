@@ -1,0 +1,22 @@
+{
+  "description": "Shown when moving the old app, solstone for tmux, stopped or is waiting for a reason code this app doesn't recognize.",
+  "context": "Output of the `terminal status`, `status` and `doctor` commands, after \"waiting:\", or printed when a step is refused. A neutral non-retry reason preserving the unrecognized code. $code is the code string.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "code",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "76440b6afb4a280089fca5c79a69fce346ca9743037de87dc1148ccf8c9edf36",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

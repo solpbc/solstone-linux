@@ -340,8 +340,18 @@ fn connected_status_presentation(
         };
     }
     if let Some(word) = crate::copy_map::journal_word(health) {
+        let pill_label = if crate::copy_map::let_go(health) {
+            match connected_waiting {
+                Some(count) if count > 0 => {
+                    shell_model::count_line("linux.pill.refusedwaitingcount", count)
+                }
+                _ => word.as_str().to_owned(),
+            }
+        } else {
+            word.as_str().to_owned()
+        };
         return ConnectedStatusPresentation {
-            pill_label: word.as_str().to_owned(),
+            pill_label,
             pill_mark: MarkKind::Ring,
             lead_count: None,
             lead_text: word.as_str().to_owned(),
@@ -4281,31 +4291,52 @@ fn wire_computer(state: &Rc<DeckState>) {
             switch.set_sensitive(false);
             let state = Rc::clone(&state_cb);
             glib::MainContext::default().spawn_local(async move {
-                let at_login = gio::spawn_blocking(move || {
-                    let paths = solstone_linux::service::ServicePaths::for_window().ok()?;
-                    let mut output = Vec::new();
-                    if let Err(error) = solstone_linux::service::set_start_at_login(
-                        &paths,
-                        &solstone_linux::cli::SystemRunner,
-                        on,
-                        &mut output,
-                    ) {
-                        eprintln!(
-                            "solstone-linux-window: start at login: {error}\n{}",
-                            String::from_utf8_lossy(&output)
-                        );
+                let (at_login, error_detail) = gio::spawn_blocking(move || {
+                    let mut detail = None;
+                    match solstone_linux::service::ServicePaths::for_window() {
+                        Ok(paths) => {
+                            let mut output = Vec::new();
+                            if let Err(error) = solstone_linux::service::set_start_at_login(
+                                &paths,
+                                &solstone_linux::cli::SystemRunner,
+                                on,
+                                &mut output,
+                            ) {
+                                let extra = String::from_utf8_lossy(&output);
+                                eprintln!(
+                                    "solstone-linux-window: start at login: {error}\n{extra}"
+                                );
+                                let combined = if extra.trim().is_empty() {
+                                    error.to_string()
+                                } else {
+                                    format!("{error}; {}", extra.trim())
+                                };
+                                detail =
+                                    Some(solstone_linux::copy::bound_error_text(&combined, 240));
+                            }
+                        }
+                        Err(error) => {
+                            eprintln!("solstone-linux-window: start at login: {error}");
+                            detail = Some(solstone_linux::copy::bound_error_text(
+                                &error.to_string(),
+                                240,
+                            ));
+                        }
                     }
-                    read_start_at_login()
+                    (read_start_at_login(), detail)
                 })
                 .await
-                .unwrap_or(None);
+                .unwrap_or((None, None));
                 state.ui.login_saving.set(false);
                 show_start_at_login(&state, at_login);
                 if at_login != Some(on) {
-                    state
-                        .ui
-                        .login_note
-                        .set_text(solstone_linux::copy::start_at_login_unchanged());
+                    let note = match error_detail.as_deref().filter(|text| !text.is_empty()) {
+                        Some(detail) => {
+                            solstone_linux::copy::start_at_login_unchanged_detail(detail)
+                        }
+                        None => solstone_linux::copy::start_at_login_unchanged().to_owned(),
+                    };
+                    state.ui.login_note.set_text(&note);
                     state.ui.login_note.set_visible(true);
                 }
             });
@@ -12079,10 +12110,26 @@ mod tests {
                 .unwrap(),
             );
             let pill = connected_status_presentation(health, Some(2), &calm);
-            assert_eq!(
-                Some(pill.pill_label.as_str()),
-                page.status.map(|key| key.as_str())
-            );
+            if crate::copy_map::let_go(health) {
+                assert_eq!(
+                    pill.pill_label,
+                    shell_model::count_line("linux.pill.refusedwaitingcount", 2)
+                );
+                assert_eq!(
+                    Some(pill.lead_text.as_str()),
+                    page.status.map(|key| key.as_str())
+                );
+                let none_waiting = connected_status_presentation(health, Some(0), &calm);
+                assert_eq!(
+                    Some(none_waiting.pill_label.as_str()),
+                    page.status.map(|key| key.as_str())
+                );
+            } else {
+                assert_eq!(
+                    Some(pill.pill_label.as_str()),
+                    page.status.map(|key| key.as_str())
+                );
+            }
             assert_eq!(pill.pill_mark, MarkKind::Ring, "{health} is never green");
             assert_ne!(pill.lead_text, calm.lead, "{health}");
         }
@@ -13549,6 +13596,7 @@ mod tests {
             refusal: None,
             has_chosen_vault: Some(true),
             choice_unsaved: false,
+            save_retrying: false,
         };
         let obs_json = serde_json::to_string(&obs_doc).unwrap();
         let snap = apply_document(ctrl_json, Some(&obs_json), None, None).unwrap();

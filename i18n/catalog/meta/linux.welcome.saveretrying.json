@@ -1,0 +1,17 @@
+{
+  "description": "Shown on a source page when a choice couldn't be saved yet and the app keeps retrying automatically.",
+  "context": "Shown on screenshots, folders, and Obsidian (when turning off) pages while a choice stays active in memory and the solstone app retries saving it automatically.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 180,
+  "source_revision": "83b3b2fad29d794e7e03529c8a19b51a19f2c7615ad87d373da5e0dcd3d475da",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

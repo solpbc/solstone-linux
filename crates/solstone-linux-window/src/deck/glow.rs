@@ -571,14 +571,18 @@ impl Panel {
         let force_poll = Rc::new(Cell::new(false));
         let error_pill = notice_pill.clone();
         let error_label = notice.clone();
+        let error_fix = fix.clone();
         let open_force_poll = Rc::clone(&force_poll);
         open.connect_clicked(move |_| {
             let error_pill = error_pill.clone();
             let error_label = error_label.clone();
+            let error_fix = error_fix.clone();
             let open_force_poll = Rc::clone(&open_force_poll);
             glib::MainContext::default().spawn_local(async move {
                 let _guard = SETTINGS.lock().await;
                 if action("open").await.is_none() {
+                    error_fix.set_visible(false);
+                    error_label.set_visible(true);
                     set_notice(
                         &error_pill,
                         &error_label,
@@ -711,17 +715,23 @@ pub(super) fn refresh(state: &Rc<DeckState>, view: &View, snap: &ServiceSnap) {
             panel.force_poll.set(true);
             set_notice(&panel.notice_pill, &panel.notice, None);
         } else if value["failed"] == true {
-            set_notice(
-                &panel.notice_pill,
-                &panel.notice,
-                Some(if value["full"] == true {
-                    text!("linux.glow.state.savefailed.storagefull")
-                } else if value["storage"] == true {
-                    text!("linux.glow.state.savefailed.generic")
-                } else {
-                    text!("linux.glow.state.openfailed")
-                }),
-            );
+            if obstacle.is_some() && value["full"] != true && value["storage"] != true {
+                panel.notice_pill.set_visible(true);
+            } else {
+                panel.fix.set_visible(false);
+                panel.notice.set_visible(true);
+                set_notice(
+                    &panel.notice_pill,
+                    &panel.notice,
+                    Some(if value["full"] == true {
+                        text!("linux.glow.state.savefailed.storagefull")
+                    } else if value["storage"] == true {
+                        text!("linux.glow.state.savefailed.generic")
+                    } else {
+                        text!("linux.glow.state.openfailed")
+                    }),
+                );
+            }
         } else if value["ready"] == true {
             set_notice(&panel.notice_pill, &panel.notice, None);
         }

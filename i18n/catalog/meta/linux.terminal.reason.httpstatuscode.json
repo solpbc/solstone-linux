@@ -1,0 +1,22 @@
+{
+  "description": "What moving the old app, solstone for tmux, is waiting for: the owner's journal answered with an HTTP error status code.",
+  "context": "Output of the `terminal status`, `status` and `doctor` commands, after \"waiting:\". A short reason, with no capital and no full stop. $code is the HTTP status code like \"503\".",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "code",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "95fb7f192c2da16c8da430d64eea265429fc76491045fb5106d5d2575103f407",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

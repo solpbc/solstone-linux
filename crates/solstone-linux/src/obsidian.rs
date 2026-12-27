@@ -49,6 +49,9 @@ pub struct ObsidianDocument {
     /// A choice the owner made here isn't saved yet.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub choice_unsaved: bool,
+    /// True when the unsaved choice is being retried automatically (turn off).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub save_retrying: bool,
 }
 
 impl ObsidianDocument {
@@ -57,6 +60,7 @@ impl ObsidianDocument {
         refusal: Option<Refusal>,
         has_chosen_vault: Option<bool>,
         choice_unsaved: bool,
+        save_retrying: bool,
     ) -> Self {
         Self {
             v: 1,
@@ -64,6 +68,7 @@ impl ObsidianDocument {
             refusal,
             has_chosen_vault,
             choice_unsaved,
+            save_retrying,
         }
     }
 
@@ -378,6 +383,7 @@ struct HandleInner {
     status: Arc<Mutex<Status>>,
     has_chosen_vault: Arc<Mutex<Option<bool>>>,
     choice_unsaved: Arc<AtomicBool>,
+    save_retrying: Arc<AtomicBool>,
     cancel: Arc<AtomicBool>,
     cancel_notify: Arc<tokio::sync::Notify>,
     stop: Arc<AtomicBool>,
@@ -417,7 +423,18 @@ impl ObsidianHandle {
             .inner
             .as_ref()
             .is_some_and(|inner| inner.choice_unsaved.load(Ordering::Acquire));
-        ObsidianDocument::new(status, None, has_chosen_vault, choice_unsaved).encoded()
+        let save_retrying = self
+            .inner
+            .as_ref()
+            .is_some_and(|inner| inner.save_retrying.load(Ordering::Acquire));
+        ObsidianDocument::new(
+            status,
+            None,
+            has_chosen_vault,
+            choice_unsaved,
+            save_retrying,
+        )
+        .encoded()
     }
 
     async fn call(
@@ -565,6 +582,7 @@ fn spawnable_with_paths<T: Transport>(
     let status = Arc::new(Mutex::new(initial));
     let has_chosen_vault = Arc::new(Mutex::new(initial_chosen));
     let choice_unsaved = Arc::new(AtomicBool::new(false));
+    let save_retrying = Arc::new(AtomicBool::new(false));
     let cancel = Arc::new(AtomicBool::new(false));
     let cancel_notify = Arc::new(tokio::sync::Notify::new());
     let stop = Arc::new(AtomicBool::new(false));
@@ -576,6 +594,7 @@ fn spawnable_with_paths<T: Transport>(
             status: Arc::clone(&status),
             has_chosen_vault: Arc::clone(&has_chosen_vault),
             choice_unsaved: Arc::clone(&choice_unsaved),
+            save_retrying: Arc::clone(&save_retrying),
             cancel: Arc::clone(&cancel),
             cancel_notify: Arc::clone(&cancel_notify),
             stop: Arc::clone(&stop),
@@ -590,6 +609,7 @@ fn spawnable_with_paths<T: Transport>(
         status,
         has_chosen_vault,
         choice_unsaved,
+        save_retrying,
         off_unsaved: false,
         paused,
         commands: receiver,
@@ -619,6 +639,8 @@ struct Worker<T: Transport> {
     has_chosen_vault: Arc<Mutex<Option<bool>>>,
     /// The owner's last choice couldn't be saved.
     choice_unsaved: Arc<AtomicBool>,
+    /// True when the unsaved choice is being retried automatically.
+    save_retrying: Arc<AtomicBool>,
     /// That choice was to turn the source off, which is tried again.
     off_unsaved: bool,
     paused: watch::Receiver<crate::observer::StateSnapshot>,
@@ -775,6 +797,7 @@ impl<T: Transport> Worker<T> {
                 .lock()
                 .unwrap_or_else(|p| p.into_inner()),
             self.choice_unsaved.load(Ordering::Acquire),
+            self.save_retrying.load(Ordering::Acquire),
         )
     }
 
@@ -813,6 +836,7 @@ impl<T: Transport> Worker<T> {
         }
         self.off_unsaved = !is_saved;
         self.choice_unsaved.store(!is_saved, Ordering::Release);
+        self.save_retrying.store(!is_saved, Ordering::Release);
     }
 
     async fn handle(&mut self, command: Command) {
@@ -842,6 +866,8 @@ impl<T: Transport> Worker<T> {
                 }
                 self.choice_unsaved
                     .store(couldnt_save || self.off_unsaved, Ordering::Release);
+                self.save_retrying
+                    .store(!couldnt_save && self.off_unsaved, Ordering::Release);
                 let refusal = match result {
                     Some(Err(solstone_vault::engine::TurnOnError::Refused(refusal))) => {
                         Some(refusal)

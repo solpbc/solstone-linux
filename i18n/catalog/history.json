@@ -19652,6 +19652,31 @@
       "selector": null
     },
     {
+      "id": "linux.pill.refusedwaitingcount",
+      "resource": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+      "namespace": "linux.pill",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
       "id": "linux.pill.syncing",
       "resource": "m6c696e75782e70696c6c2e73796e63696e67",
       "namespace": "linux.pill",
@@ -20048,6 +20073,37 @@
       "format_intent": "text",
       "arguments": [],
       "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.service.loginstartunchangeddetail",
+      "resource": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
+      "namespace": "linux.service",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "error",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [
+        {
+          "name": "literal1",
+          "kind": "command",
+          "value": "solstone-linux start-at-login"
+        },
+        {
+          "name": "literal2",
+          "kind": "url",
+          "value": "https://support.solstone.app/"
+        }
+      ],
       "selector": null
     },
     {
@@ -22237,6 +22293,51 @@
       "selector": null
     },
     {
+      "id": "linux.terminal.control.couldntusefoldererror",
+      "resource": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+      "namespace": "linux.terminal.control",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "error",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "record",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [
+        {
+          "name": "ws1",
+          "kind": "whitespace",
+          "value": "  "
+        },
+        {
+          "name": "literal1",
+          "kind": "url",
+          "value": "https://support.solstone.app/"
+        }
+      ],
+      "selector": null
+    },
+    {
       "id": "linux.terminal.control.couldntuseproblem",
       "resource": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e7475736570726f626c656d",
       "namespace": "linux.terminal.control",
@@ -23155,6 +23256,26 @@
       "selector": null
     },
     {
+      "id": "linux.terminal.reason.httpstatuscode",
+      "resource": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+      "namespace": "linux.terminal.reason",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "code",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.terminal.reason.journaltooold",
       "resource": "m6c696e75782e7465726d696e616c2e726561736f6e2e6a6f75726e616c746f6f6f6c64",
       "namespace": "linux.terminal.reason",
@@ -23295,6 +23416,26 @@
       "replacement": null,
       "format_intent": "text",
       "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.terminal.reason.unknowncode",
+      "resource": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
+      "namespace": "linux.terminal.reason",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "code",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
       "protected_slots": [],
       "selector": null
     },
@@ -24405,6 +24546,18 @@
     {
       "id": "linux.welcome.save",
       "resource": "m6c696e75782e77656c636f6d652e73617665",
+      "namespace": "linux.welcome",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.welcome.saveretrying",
+      "resource": "m6c696e75782e77656c636f6d652e736176657265747279696e67",
       "namespace": "linux.welcome",
       "owner": "linux",
       "tombstone": false,

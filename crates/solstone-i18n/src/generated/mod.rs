@@ -1211,6 +1211,7 @@ pub enum MessageId {
     m6c696e75782e70616e656c2e746865736f6c73746f6e6561707069736e6f7472756e6e696e67736f746865726569736e6f7468696e67,
     m6c696e75782e70616e656c2e746869736465736b746f70646f65736e6f74616c6c6f77657874656e73696f6e73746f6265696e7374616c6c,
     m6c696e75782e70616e656c69636f6e2e726573756d6564,
+    m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74,
     m6c696e75782e70696c6c2e73796e63696e67636f756e74,
     m6c696e75782e70696c6c2e73796e63696e676c696e676572,
     m6c696e75782e70696c6c2e77616974696e67636f756e74,
@@ -1229,6 +1230,7 @@ pub enum MessageId {
     m6c696e75782e736572766963652e696e76616c696473657276696365706964,
     m6c696e75782e736572766963652e6b6565707372756e6e696e6761667465726c6f676f7574,
     m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564,
+    m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c,
     m6c696e75782e736572766963652e72656d6f766564,
     m6c696e75782e736572766963652e73657276696365706964756e617661696c61626c65,
     m6c696e75782e736572766963652e73657276696365726573746172746661696c656478,
@@ -1352,6 +1354,7 @@ pub enum MessageId {
     m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e6f747265636f72646d6f7665796574,
     m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e6f7473617665746861746572726f72,
     m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c646572,
+    m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72,
     m6c696e75782e7465726d696e616c2e636f6e74726f6c2e66696e697368696e67,
     m6c696e75782e7465726d696e616c2e636f6e74726f6c2e69676e6f72656473657474696e676b6579,
     m6c696e75782e7465726d696e616c2e636f6e74726f6c2e69736f6666,
@@ -1391,6 +1394,7 @@ pub enum MessageId {
     m6c696e75782e7465726d696e616c2e726561736f6e2e646966666572656e746a6f75726e616c,
     m6c696e75782e7465726d696e616c2e726561736f6e2e666f7262696464656e,
     m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573,
+    m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465,
     m6c696e75782e7465726d696e616c2e726561736f6e2e6a6f75726e616c746f6f6f6c64,
     m6c696e75782e7465726d696e616c2e726561736f6e2e6a6f75726e616c756e726561636861626c65,
     m6c696e75782e7465726d696e616c2e726561736f6e2e6e6f6f6c6470616972696e67,
@@ -1403,6 +1407,7 @@ pub enum MessageId {
     m6c696e75782e7465726d696e616c2e726561736f6e2e73656c667265706c6163656d656e74,
     m6c696e75782e7465726d696e616c2e726561736f6e2e746172676574636f6e666c696374,
     m6c696e75782e7465726d696e616c2e726561736f6e2e74776f6f6c6470616972696e6773,
+    m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465,
     m6c696e75782e7465726d696e616c2e73746174652e73746f7070656462796572726f7272657374617274696e676572726f72,
     m6c696e75782e7465726d696e616c2e73746174652e73746f707065646279697473656c66,
     m6c696e75782e7465726d696e616c2e74616b656f7665722e636f756c646e6f7472656d6f76656572726f72,
@@ -1477,6 +1482,7 @@ pub enum MessageId {
     m6c696e75782e77656c636f6d652e6d6163,
     m6c696e75782e77656c636f6d652e72616e6765,
     m6c696e75782e77656c636f6d652e73617665,
+    m6c696e75782e77656c636f6d652e736176657265747279696e67,
     m6c696e75782e77656c636f6d652e73657276696365,
     m6c696e75782e77656c636f6d652e736f6d65,
     m6c696e75782e77656c636f6d652e7374617274696e6764657461696c,
@@ -2982,6 +2988,7 @@ pub fn render_dotted_with_options(locale: &str, dotted_id: &str, args: &[(&str, 
         ("linux.panel.thesolstoneappisnotrunningsothereisnothing", MessageId::m6c696e75782e70616e656c2e746865736f6c73746f6e6561707069736e6f7472756e6e696e67736f746865726569736e6f7468696e67),
         ("linux.panel.thisdesktopdoesnotallowextensionstobeinstall", MessageId::m6c696e75782e70616e656c2e746869736465736b746f70646f65736e6f74616c6c6f77657874656e73696f6e73746f6265696e7374616c6c),
         ("linux.panelicon.resumed", MessageId::m6c696e75782e70616e656c69636f6e2e726573756d6564),
+        ("linux.pill.refusedwaitingcount", MessageId::m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74),
         ("linux.pill.syncingcount", MessageId::m6c696e75782e70696c6c2e73796e63696e67636f756e74),
         ("linux.pill.syncinglinger", MessageId::m6c696e75782e70696c6c2e73796e63696e676c696e676572),
         ("linux.pill.waitingcount", MessageId::m6c696e75782e70696c6c2e77616974696e67636f756e74),
@@ -3000,6 +3007,7 @@ pub fn render_dotted_with_options(locale: &str, dotted_id: &str, args: &[(&str, 
         ("linux.service.invalidservicepid", MessageId::m6c696e75782e736572766963652e696e76616c696473657276696365706964),
         ("linux.service.keepsrunningafterlogout", MessageId::m6c696e75782e736572766963652e6b6565707372756e6e696e6761667465726c6f676f7574),
         ("linux.service.loginstartunchanged", MessageId::m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564),
+        ("linux.service.loginstartunchangeddetail", MessageId::m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c),
         ("linux.service.removed", MessageId::m6c696e75782e736572766963652e72656d6f766564),
         ("linux.service.servicepidunavailable", MessageId::m6c696e75782e736572766963652e73657276696365706964756e617661696c61626c65),
         ("linux.service.servicerestartfailedx", MessageId::m6c696e75782e736572766963652e73657276696365726573746172746661696c656478),
@@ -3123,6 +3131,7 @@ pub fn render_dotted_with_options(locale: &str, dotted_id: &str, args: &[(&str, 
         ("linux.terminal.control.couldnotrecordmoveyet", MessageId::m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e6f747265636f72646d6f7665796574),
         ("linux.terminal.control.couldnotsavethaterror", MessageId::m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e6f7473617665746861746572726f72),
         ("linux.terminal.control.couldntusefolder", MessageId::m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c646572),
+        ("linux.terminal.control.couldntusefoldererror", MessageId::m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72),
         ("linux.terminal.control.finishing", MessageId::m6c696e75782e7465726d696e616c2e636f6e74726f6c2e66696e697368696e67),
         ("linux.terminal.control.ignoredsettingkey", MessageId::m6c696e75782e7465726d696e616c2e636f6e74726f6c2e69676e6f72656473657474696e676b6579),
         ("linux.terminal.control.isoff", MessageId::m6c696e75782e7465726d696e616c2e636f6e74726f6c2e69736f6666),
@@ -3162,6 +3171,7 @@ pub fn render_dotted_with_options(locale: &str, dotted_id: &str, args: &[(&str, 
         ("linux.terminal.reason.differentjournal", MessageId::m6c696e75782e7465726d696e616c2e726561736f6e2e646966666572656e746a6f75726e616c),
         ("linux.terminal.reason.forbidden", MessageId::m6c696e75782e7465726d696e616c2e726561736f6e2e666f7262696464656e),
         ("linux.terminal.reason.httpstatus", MessageId::m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573),
+        ("linux.terminal.reason.httpstatuscode", MessageId::m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465),
         ("linux.terminal.reason.journaltooold", MessageId::m6c696e75782e7465726d696e616c2e726561736f6e2e6a6f75726e616c746f6f6f6c64),
         ("linux.terminal.reason.journalunreachable", MessageId::m6c696e75782e7465726d696e616c2e726561736f6e2e6a6f75726e616c756e726561636861626c65),
         ("linux.terminal.reason.nooldpairing", MessageId::m6c696e75782e7465726d696e616c2e726561736f6e2e6e6f6f6c6470616972696e67),
@@ -3174,6 +3184,7 @@ pub fn render_dotted_with_options(locale: &str, dotted_id: &str, args: &[(&str, 
         ("linux.terminal.reason.selfreplacement", MessageId::m6c696e75782e7465726d696e616c2e726561736f6e2e73656c667265706c6163656d656e74),
         ("linux.terminal.reason.targetconflict", MessageId::m6c696e75782e7465726d696e616c2e726561736f6e2e746172676574636f6e666c696374),
         ("linux.terminal.reason.twooldpairings", MessageId::m6c696e75782e7465726d696e616c2e726561736f6e2e74776f6f6c6470616972696e6773),
+        ("linux.terminal.reason.unknowncode", MessageId::m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465),
         ("linux.terminal.state.stoppedbyerrorrestartingerror", MessageId::m6c696e75782e7465726d696e616c2e73746174652e73746f7070656462796572726f7272657374617274696e676572726f72),
         ("linux.terminal.state.stoppedbyitself", MessageId::m6c696e75782e7465726d696e616c2e73746174652e73746f707065646279697473656c66),
         ("linux.terminal.takeover.couldnotremoveerror", MessageId::m6c696e75782e7465726d696e616c2e74616b656f7665722e636f756c646e6f7472656d6f76656572726f72),
@@ -3248,6 +3259,7 @@ pub fn render_dotted_with_options(locale: &str, dotted_id: &str, args: &[(&str, 
         ("linux.welcome.mac", MessageId::m6c696e75782e77656c636f6d652e6d6163),
         ("linux.welcome.range", MessageId::m6c696e75782e77656c636f6d652e72616e6765),
         ("linux.welcome.save", MessageId::m6c696e75782e77656c636f6d652e73617665),
+        ("linux.welcome.saveretrying", MessageId::m6c696e75782e77656c636f6d652e736176657265747279696e67),
         ("linux.welcome.service", MessageId::m6c696e75782e77656c636f6d652e73657276696365),
         ("linux.welcome.some", MessageId::m6c696e75782e77656c636f6d652e736f6d65),
         ("linux.welcome.startingdetail", MessageId::m6c696e75782e77656c636f6d652e7374617274696e6764657461696c),
@@ -4881,6 +4893,7 @@ static MESSAGES: &[(&str, Prepare)] = &[
     ("m6c696e75782e70616e656c2e746865736f6c73746f6e6561707069736e6f7472756e6e696e67736f746865726569736e6f7468696e67", no_arguments),
     ("m6c696e75782e70616e656c2e746869736465736b746f70646f65736e6f74616c6c6f77657874656e73696f6e73746f6265696e7374616c6c", no_arguments),
     ("m6c696e75782e70616e656c69636f6e2e726573756d6564", no_arguments),
+    ("m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74", prepare_m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74),
     ("m6c696e75782e70696c6c2e73796e63696e67636f756e74", prepare_m6c696e75782e70696c6c2e73796e63696e67636f756e74),
     ("m6c696e75782e70696c6c2e73796e63696e676c696e676572", no_arguments),
     ("m6c696e75782e70696c6c2e77616974696e67636f756e74", prepare_m6c696e75782e70696c6c2e77616974696e67636f756e74),
@@ -4899,6 +4912,7 @@ static MESSAGES: &[(&str, Prepare)] = &[
     ("m6c696e75782e736572766963652e696e76616c696473657276696365706964", no_arguments),
     ("m6c696e75782e736572766963652e6b6565707372756e6e696e6761667465726c6f676f7574", no_arguments),
     ("m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564", no_arguments),
+    ("m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c", prepare_m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c),
     ("m6c696e75782e736572766963652e72656d6f766564", prepare_m6c696e75782e736572766963652e72656d6f766564),
     ("m6c696e75782e736572766963652e73657276696365706964756e617661696c61626c65", no_arguments),
     ("m6c696e75782e736572766963652e73657276696365726573746172746661696c656478", prepare_m6c696e75782e736572766963652e73657276696365726573746172746661696c656478),
@@ -5022,6 +5036,7 @@ static MESSAGES: &[(&str, Prepare)] = &[
     ("m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e6f747265636f72646d6f7665796574", prepare_m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e6f747265636f72646d6f7665796574),
     ("m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e6f7473617665746861746572726f72", prepare_m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e6f7473617665746861746572726f72),
     ("m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c646572", prepare_m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c646572),
+    ("m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72", prepare_m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72),
     ("m6c696e75782e7465726d696e616c2e636f6e74726f6c2e66696e697368696e67", no_arguments),
     ("m6c696e75782e7465726d696e616c2e636f6e74726f6c2e69676e6f72656473657474696e676b6579", prepare_m6c696e75782e7465726d696e616c2e636f6e74726f6c2e69676e6f72656473657474696e676b6579),
     ("m6c696e75782e7465726d696e616c2e636f6e74726f6c2e69736f6666", no_arguments),
@@ -5061,6 +5076,7 @@ static MESSAGES: &[(&str, Prepare)] = &[
     ("m6c696e75782e7465726d696e616c2e726561736f6e2e646966666572656e746a6f75726e616c", no_arguments),
     ("m6c696e75782e7465726d696e616c2e726561736f6e2e666f7262696464656e", no_arguments),
     ("m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573", no_arguments),
+    ("m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465", prepare_m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465),
     ("m6c696e75782e7465726d696e616c2e726561736f6e2e6a6f75726e616c746f6f6f6c64", no_arguments),
     ("m6c696e75782e7465726d696e616c2e726561736f6e2e6a6f75726e616c756e726561636861626c65", no_arguments),
     ("m6c696e75782e7465726d696e616c2e726561736f6e2e6e6f6f6c6470616972696e67", no_arguments),
@@ -5073,6 +5089,7 @@ static MESSAGES: &[(&str, Prepare)] = &[
     ("m6c696e75782e7465726d696e616c2e726561736f6e2e73656c667265706c6163656d656e74", no_arguments),
     ("m6c696e75782e7465726d696e616c2e726561736f6e2e746172676574636f6e666c696374", no_arguments),
     ("m6c696e75782e7465726d696e616c2e726561736f6e2e74776f6f6c6470616972696e6773", no_arguments),
+    ("m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465", prepare_m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465),
     ("m6c696e75782e7465726d696e616c2e73746174652e73746f7070656462796572726f7272657374617274696e676572726f72", prepare_m6c696e75782e7465726d696e616c2e73746174652e73746f7070656462796572726f7272657374617274696e676572726f72),
     ("m6c696e75782e7465726d696e616c2e73746174652e73746f707065646279697473656c66", no_arguments),
     ("m6c696e75782e7465726d696e616c2e74616b656f7665722e636f756c646e6f7472656d6f76656572726f72", prepare_m6c696e75782e7465726d696e616c2e74616b656f7665722e636f756c646e6f7472656d6f76656572726f72),
@@ -5147,6 +5164,7 @@ static MESSAGES: &[(&str, Prepare)] = &[
     ("m6c696e75782e77656c636f6d652e6d6163", no_arguments),
     ("m6c696e75782e77656c636f6d652e72616e6765", no_arguments),
     ("m6c696e75782e77656c636f6d652e73617665", no_arguments),
+    ("m6c696e75782e77656c636f6d652e736176657265747279696e67", no_arguments),
     ("m6c696e75782e77656c636f6d652e73657276696365", no_arguments),
     ("m6c696e75782e77656c636f6d652e736f6d65", no_arguments),
     ("m6c696e75782e77656c636f6d652e7374617274696e6764657461696c", no_arguments),
@@ -11470,6 +11488,26 @@ fn prepare_m6c696e75782e70616e656c2e74686570616e656c69636f6e69736e6f747365747570
     Ok((_resource_key, f_args))
 }
 
+fn prepare_m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74(_resource_key: &'static str, args: &[(&str, Value)], _cardinal_rule: Option<&str>) -> Prepared {
+    const DECLARED: &[&str] = &["count"];
+    for (name, _) in args {
+        if !DECLARED.contains(name) {
+            return Err(RenderError::UnknownArgument((*name).to_string()));
+        }
+    }
+    #[allow(unused_mut)]
+    let mut f_args = FluentArgs::new();
+    let val_v0 = args.iter().find(|(n, _)| *n == "count").ok_or_else(|| RenderError::MissingArgument("count".to_string()))?.1.clone();
+    let v0 = match val_v0 {
+        Value::Cardinal(c) => c,
+        _ => return Err(RenderError::InvalidArgumentType("count".to_string())),
+    };
+    if v0 < -2147483648_i64 || v0 > 2147483647_i64 { return Err(RenderError::OutOfRange("count".to_string())); }
+    f_args.set("count", FluentValue::from(v0));
+    f_args.set("i18nCategory", plural_category(_cardinal_rule, v0));
+    Ok((_resource_key, f_args))
+}
+
 fn prepare_m6c696e75782e70696c6c2e73796e63696e67636f756e74(_resource_key: &'static str, args: &[(&str, Value)], _cardinal_rule: Option<&str>) -> Prepared {
     const DECLARED: &[&str] = &["count"];
     for (name, _) in args {
@@ -11657,6 +11695,24 @@ fn prepare_m6c696e75782e736572766963652e6572726f7272656d6f76696e677878(_resource
 }
 
 fn prepare_m6c696e75782e736572766963652e6572726f7277726974696e677365727669636566696c657378(_resource_key: &'static str, args: &[(&str, Value)], _cardinal_rule: Option<&str>) -> Prepared {
+    const DECLARED: &[&str] = &["error"];
+    for (name, _) in args {
+        if !DECLARED.contains(name) {
+            return Err(RenderError::UnknownArgument((*name).to_string()));
+        }
+    }
+    #[allow(unused_mut)]
+    let mut f_args = FluentArgs::new();
+    let val_v0 = args.iter().find(|(n, _)| *n == "error").ok_or_else(|| RenderError::MissingArgument("error".to_string()))?.1.clone();
+    let v0 = match val_v0 {
+        Value::String(s) => s.to_string(),
+        _ => return Err(RenderError::InvalidArgumentType("error".to_string())),
+    };
+    f_args.set("error", FluentValue::from(v0.clone()));
+    Ok((_resource_key, f_args))
+}
+
+fn prepare_m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c(_resource_key: &'static str, args: &[(&str, Value)], _cardinal_rule: Option<&str>) -> Prepared {
     const DECLARED: &[&str] = &["error"];
     for (name, _) in args {
         if !DECLARED.contains(name) {
@@ -12526,6 +12582,36 @@ fn prepare_m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e7475736566
     Ok((_resource_key, f_args))
 }
 
+fn prepare_m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72(_resource_key: &'static str, args: &[(&str, Value)], _cardinal_rule: Option<&str>) -> Prepared {
+    const DECLARED: &[&str] = &["folder", "error", "record"];
+    for (name, _) in args {
+        if !DECLARED.contains(name) {
+            return Err(RenderError::UnknownArgument((*name).to_string()));
+        }
+    }
+    #[allow(unused_mut)]
+    let mut f_args = FluentArgs::new();
+    let val_v0 = args.iter().find(|(n, _)| *n == "folder").ok_or_else(|| RenderError::MissingArgument("folder".to_string()))?.1.clone();
+    let v0 = match val_v0 {
+        Value::String(s) => s.to_string(),
+        _ => return Err(RenderError::InvalidArgumentType("folder".to_string())),
+    };
+    f_args.set("folder", FluentValue::from(v0.clone()));
+    let val_v1 = args.iter().find(|(n, _)| *n == "error").ok_or_else(|| RenderError::MissingArgument("error".to_string()))?.1.clone();
+    let v1 = match val_v1 {
+        Value::String(s) => s.to_string(),
+        _ => return Err(RenderError::InvalidArgumentType("error".to_string())),
+    };
+    f_args.set("error", FluentValue::from(v1.clone()));
+    let val_v2 = args.iter().find(|(n, _)| *n == "record").ok_or_else(|| RenderError::MissingArgument("record".to_string()))?.1.clone();
+    let v2 = match val_v2 {
+        Value::String(s) => s.to_string(),
+        _ => return Err(RenderError::InvalidArgumentType("record".to_string())),
+    };
+    f_args.set("record", FluentValue::from(v2.clone()));
+    Ok((_resource_key, f_args))
+}
+
 fn prepare_m6c696e75782e7465726d696e616c2e636f6e74726f6c2e69676e6f72656473657474696e676b6579(_resource_key: &'static str, args: &[(&str, Value)], _cardinal_rule: Option<&str>) -> Prepared {
     const DECLARED: &[&str] = &["key"];
     for (name, _) in args {
@@ -12767,6 +12853,42 @@ fn prepare_m6c696e75782e7465726d696e616c2e636f6e74726f6c2e77616974696e67616e7377
         _ => return Err(RenderError::InvalidArgumentType("answer".to_string())),
     };
     f_args.set("answer", FluentValue::from(v0.clone()));
+    Ok((_resource_key, f_args))
+}
+
+fn prepare_m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465(_resource_key: &'static str, args: &[(&str, Value)], _cardinal_rule: Option<&str>) -> Prepared {
+    const DECLARED: &[&str] = &["code"];
+    for (name, _) in args {
+        if !DECLARED.contains(name) {
+            return Err(RenderError::UnknownArgument((*name).to_string()));
+        }
+    }
+    #[allow(unused_mut)]
+    let mut f_args = FluentArgs::new();
+    let val_v0 = args.iter().find(|(n, _)| *n == "code").ok_or_else(|| RenderError::MissingArgument("code".to_string()))?.1.clone();
+    let v0 = match val_v0 {
+        Value::String(s) => s.to_string(),
+        _ => return Err(RenderError::InvalidArgumentType("code".to_string())),
+    };
+    f_args.set("code", FluentValue::from(v0.clone()));
+    Ok((_resource_key, f_args))
+}
+
+fn prepare_m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465(_resource_key: &'static str, args: &[(&str, Value)], _cardinal_rule: Option<&str>) -> Prepared {
+    const DECLARED: &[&str] = &["code"];
+    for (name, _) in args {
+        if !DECLARED.contains(name) {
+            return Err(RenderError::UnknownArgument((*name).to_string()));
+        }
+    }
+    #[allow(unused_mut)]
+    let mut f_args = FluentArgs::new();
+    let val_v0 = args.iter().find(|(n, _)| *n == "code").ok_or_else(|| RenderError::MissingArgument("code".to_string()))?.1.clone();
+    let v0 = match val_v0 {
+        Value::String(s) => s.to_string(),
+        _ => return Err(RenderError::InvalidArgumentType("code".to_string())),
+    };
+    f_args.set("code", FluentValue::from(v0.clone()));
     Ok((_resource_key, f_args))
 }
 

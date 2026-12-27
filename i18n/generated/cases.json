@@ -38718,6 +38718,44 @@
         "entry": "render(locale, MessageId, named_args)",
         "enum_argument": null,
         "format_passes": 1,
+        "gettext_lookup_key": "linux.pill.refusedwaitingcount\u0004m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+        "gettext_plural_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74_plural",
+        "gettext_unsigned_quantity": 0,
+        "locale": "de",
+        "message_id": "linux.pill.refusedwaitingcount",
+        "resource_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+        "signed_quantity": 0
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "pair again · ⁨0⁩ waiting",
+      "folder": null,
+      "inputs": {
+        "count": 0
+      },
+      "locale": "de",
+      "logical_expected": "pair again · ⁨0⁩ waiting",
+      "message_id": "linux.pill.refusedwaitingcount",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"de\", \"linux.pill.refusedwaitingcount\", &[(\"count\", Value::Cardinal(0))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "count",
+            "type": "cardinal",
+            "value": 0
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
         "gettext_lookup_key": "linux.pill.syncingcount\u0004m6c696e75782e70696c6c2e73796e63696e67636f756e74",
         "gettext_plural_key": "m6c696e75782e70696c6c2e73796e63696e67636f756e74_plural",
         "gettext_unsigned_quantity": 0,
@@ -39334,16 +39372,54 @@
       },
       "cardinal": "en",
       "expectation_kind": "resource-golden",
-      "expected": "der Start bei der Anmeldung konnte nicht geändert werden. versuch es noch einmal.",
+      "expected": "couldn't change start at login.",
       "folder": null,
       "inputs": {},
       "locale": "de",
-      "logical_expected": "der Start bei der Anmeldung konnte nicht geändert werden. versuch es noch einmal.",
+      "logical_expected": "couldn't change start at login.",
       "message_id": "linux.service.loginstartunchanged",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"de\", \"linux.service.loginstartunchanged\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "error",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.service.loginstartunchangeddetail\u0004m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
+        "gettext_plural_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "de",
+        "message_id": "linux.service.loginstartunchangeddetail",
+        "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "couldn't change start at login: ⁨sample⁩. check with solstone-linux start-at-login or visit https://support.solstone.app/.",
+      "folder": null,
+      "inputs": {
+        "error": "sample"
+      },
+      "locale": "de",
+      "logical_expected": "couldn't change start at login: ⁨sample⁩. check with solstone-linux start-at-login or visit https://support.solstone.app/.",
+      "message_id": "linux.service.loginstartunchangeddetail",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"de\", \"linux.service.loginstartunchangeddetail\", &[(\"error\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
       "target": "rust"
     },
     {
@@ -43457,6 +43533,56 @@
     {
       "bundle": "linux",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "folder",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "record",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.control.couldntusefoldererror\u0004m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "de",
+        "message_id": "linux.terminal.control.couldntusefoldererror",
+        "resource_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "  couldn't use ⁨sample⁩: ⁨sample⁩ (details in ⁨sample⁩; help: https://support.solstone.app/)",
+      "folder": null,
+      "inputs": {
+        "error": "sample",
+        "folder": "sample",
+        "record": "sample"
+      },
+      "locale": "de",
+      "logical_expected": "  couldn't use ⁨sample⁩: ⁨sample⁩ (details in ⁨sample⁩; help: https://support.solstone.app/)",
+      "message_id": "linux.terminal.control.couldntusefoldererror",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"de\", \"linux.terminal.control.couldntusefoldererror\", &[(\"error\", Value::String(\"sample\")), (\"folder\", Value::String(\"sample\")), (\"record\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
         "arguments": [],
         "bundle": "linux",
         "entry": "render(locale, MessageId, named_args)",
@@ -44731,6 +44857,44 @@
     {
       "bundle": "linux",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "code",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.reason.httpstatuscode\u0004m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "de",
+        "message_id": "linux.terminal.reason.httpstatuscode",
+        "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "journal returned error ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "code": "sample"
+      },
+      "locale": "de",
+      "logical_expected": "journal returned error ⁨sample⁩",
+      "message_id": "linux.terminal.reason.httpstatuscode",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"de\", \"linux.terminal.reason.httpstatuscode\", &[(\"code\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
         "arguments": [],
         "bundle": "linux",
         "entry": "render(locale, MessageId, named_args)",
@@ -45086,6 +45250,44 @@
       "own_reader_call": "render(\"de\", \"linux.terminal.reason.twooldpairings\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e74776f6f6c6470616972696e6773",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "code",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.reason.unknowncode\u0004m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "de",
+        "message_id": "linux.terminal.reason.unknowncode",
+        "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "unknown reason (⁨sample⁩)",
+      "folder": null,
+      "inputs": {
+        "code": "sample"
+      },
+      "locale": "de",
+      "logical_expected": "unknown reason (⁨sample⁩)",
+      "message_id": "linux.terminal.reason.unknowncode",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"de\", \"linux.terminal.reason.unknowncode\", &[(\"code\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
       "target": "rust"
     },
     {
@@ -47422,6 +47624,36 @@
       "own_reader_call": "render(\"de\", \"linux.welcome.save\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e77656c636f6d652e73617665",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.welcome.saveretrying\u0004m6c696e75782e77656c636f6d652e736176657265747279696e67",
+        "gettext_plural_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "de",
+        "message_id": "linux.welcome.saveretrying",
+        "resource_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.",
+      "folder": null,
+      "inputs": {},
+      "locale": "de",
+      "logical_expected": "this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.",
+      "message_id": "linux.welcome.saveretrying",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"de\", \"linux.welcome.saveretrying\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67",
       "target": "rust"
     },
     {
@@ -96102,6 +96334,44 @@
         "entry": "render(locale, MessageId, named_args)",
         "enum_argument": null,
         "format_passes": 1,
+        "gettext_lookup_key": "linux.pill.refusedwaitingcount\u0004m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+        "gettext_plural_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74_plural",
+        "gettext_unsigned_quantity": 0,
+        "locale": "en-US",
+        "message_id": "linux.pill.refusedwaitingcount",
+        "resource_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+        "signed_quantity": 0
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "pair again · ⁨0⁩ waiting",
+      "folder": null,
+      "inputs": {
+        "count": 0
+      },
+      "locale": "en-US",
+      "logical_expected": "pair again · ⁨0⁩ waiting",
+      "message_id": "linux.pill.refusedwaitingcount",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"linux.pill.refusedwaitingcount\", &[(\"count\", Value::Cardinal(0))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "count",
+            "type": "cardinal",
+            "value": 0
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
         "gettext_lookup_key": "linux.pill.syncingcount\u0004m6c696e75782e70696c6c2e73796e63696e67636f756e74",
         "gettext_plural_key": "m6c696e75782e70696c6c2e73796e63696e67636f756e74_plural",
         "gettext_unsigned_quantity": 0,
@@ -96718,16 +96988,54 @@
       },
       "cardinal": "en",
       "expectation_kind": "resource-golden",
-      "expected": "couldn't change start at login. try again.",
+      "expected": "couldn't change start at login.",
       "folder": null,
       "inputs": {},
       "locale": "en-US",
-      "logical_expected": "couldn't change start at login. try again.",
+      "logical_expected": "couldn't change start at login.",
       "message_id": "linux.service.loginstartunchanged",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"en-US\", \"linux.service.loginstartunchanged\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "error",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.service.loginstartunchangeddetail\u0004m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
+        "gettext_plural_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "linux.service.loginstartunchangeddetail",
+        "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "couldn't change start at login: ⁨sample⁩. check with solstone-linux start-at-login or visit https://support.solstone.app/.",
+      "folder": null,
+      "inputs": {
+        "error": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "couldn't change start at login: ⁨sample⁩. check with solstone-linux start-at-login or visit https://support.solstone.app/.",
+      "message_id": "linux.service.loginstartunchangeddetail",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"linux.service.loginstartunchangeddetail\", &[(\"error\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
       "target": "rust"
     },
     {
@@ -100841,6 +101149,56 @@
     {
       "bundle": "linux",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "folder",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "record",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.control.couldntusefoldererror\u0004m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "linux.terminal.control.couldntusefoldererror",
+        "resource_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "  couldn't use ⁨sample⁩: ⁨sample⁩ (details in ⁨sample⁩; help: https://support.solstone.app/)",
+      "folder": null,
+      "inputs": {
+        "error": "sample",
+        "folder": "sample",
+        "record": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "  couldn't use ⁨sample⁩: ⁨sample⁩ (details in ⁨sample⁩; help: https://support.solstone.app/)",
+      "message_id": "linux.terminal.control.couldntusefoldererror",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"linux.terminal.control.couldntusefoldererror\", &[(\"error\", Value::String(\"sample\")), (\"folder\", Value::String(\"sample\")), (\"record\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
         "arguments": [],
         "bundle": "linux",
         "entry": "render(locale, MessageId, named_args)",
@@ -102115,6 +102473,44 @@
     {
       "bundle": "linux",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "code",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.reason.httpstatuscode\u0004m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "linux.terminal.reason.httpstatuscode",
+        "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "journal returned error ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "code": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "journal returned error ⁨sample⁩",
+      "message_id": "linux.terminal.reason.httpstatuscode",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"linux.terminal.reason.httpstatuscode\", &[(\"code\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
         "arguments": [],
         "bundle": "linux",
         "entry": "render(locale, MessageId, named_args)",
@@ -102470,6 +102866,44 @@
       "own_reader_call": "render(\"en-US\", \"linux.terminal.reason.twooldpairings\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e74776f6f6c6470616972696e6773",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "code",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.reason.unknowncode\u0004m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "linux.terminal.reason.unknowncode",
+        "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "unknown reason (⁨sample⁩)",
+      "folder": null,
+      "inputs": {
+        "code": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "unknown reason (⁨sample⁩)",
+      "message_id": "linux.terminal.reason.unknowncode",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"linux.terminal.reason.unknowncode\", &[(\"code\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
       "target": "rust"
     },
     {
@@ -104806,6 +105240,36 @@
       "own_reader_call": "render(\"en-US\", \"linux.welcome.save\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e77656c636f6d652e73617665",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.welcome.saveretrying\u0004m6c696e75782e77656c636f6d652e736176657265747279696e67",
+        "gettext_plural_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "linux.welcome.saveretrying",
+        "resource_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.",
+      "folder": null,
+      "inputs": {},
+      "locale": "en-US",
+      "logical_expected": "this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.",
+      "message_id": "linux.welcome.saveretrying",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"linux.welcome.saveretrying\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67",
       "target": "rust"
     },
     {
@@ -153486,6 +153950,44 @@
         "entry": "render(locale, MessageId, named_args)",
         "enum_argument": null,
         "format_passes": 1,
+        "gettext_lookup_key": "linux.pill.refusedwaitingcount\u0004m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+        "gettext_plural_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74_plural",
+        "gettext_unsigned_quantity": 0,
+        "locale": "es-419",
+        "message_id": "linux.pill.refusedwaitingcount",
+        "resource_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+        "signed_quantity": 0
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "pair again · ⁨0⁩ waiting",
+      "folder": null,
+      "inputs": {
+        "count": 0
+      },
+      "locale": "es-419",
+      "logical_expected": "pair again · ⁨0⁩ waiting",
+      "message_id": "linux.pill.refusedwaitingcount",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"es-419\", \"linux.pill.refusedwaitingcount\", &[(\"count\", Value::Cardinal(0))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "count",
+            "type": "cardinal",
+            "value": 0
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
         "gettext_lookup_key": "linux.pill.syncingcount\u0004m6c696e75782e70696c6c2e73796e63696e67636f756e74",
         "gettext_plural_key": "m6c696e75782e70696c6c2e73796e63696e67636f756e74_plural",
         "gettext_unsigned_quantity": 0,
@@ -154102,16 +154604,54 @@
       },
       "cardinal": "one-many",
       "expectation_kind": "resource-golden",
-      "expected": "no se pudo cambiar el inicio al iniciar sesión. vuelve a intentarlo.",
+      "expected": "couldn't change start at login.",
       "folder": null,
       "inputs": {},
       "locale": "es-419",
-      "logical_expected": "no se pudo cambiar el inicio al iniciar sesión. vuelve a intentarlo.",
+      "logical_expected": "couldn't change start at login.",
       "message_id": "linux.service.loginstartunchanged",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"es-419\", \"linux.service.loginstartunchanged\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "error",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.service.loginstartunchangeddetail\u0004m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
+        "gettext_plural_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "es-419",
+        "message_id": "linux.service.loginstartunchangeddetail",
+        "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "couldn't change start at login: ⁨sample⁩. check with solstone-linux start-at-login or visit https://support.solstone.app/.",
+      "folder": null,
+      "inputs": {
+        "error": "sample"
+      },
+      "locale": "es-419",
+      "logical_expected": "couldn't change start at login: ⁨sample⁩. check with solstone-linux start-at-login or visit https://support.solstone.app/.",
+      "message_id": "linux.service.loginstartunchangeddetail",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"es-419\", \"linux.service.loginstartunchangeddetail\", &[(\"error\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
       "target": "rust"
     },
     {
@@ -158225,6 +158765,56 @@
     {
       "bundle": "linux",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "folder",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "record",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.control.couldntusefoldererror\u0004m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "es-419",
+        "message_id": "linux.terminal.control.couldntusefoldererror",
+        "resource_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "  couldn't use ⁨sample⁩: ⁨sample⁩ (details in ⁨sample⁩; help: https://support.solstone.app/)",
+      "folder": null,
+      "inputs": {
+        "error": "sample",
+        "folder": "sample",
+        "record": "sample"
+      },
+      "locale": "es-419",
+      "logical_expected": "  couldn't use ⁨sample⁩: ⁨sample⁩ (details in ⁨sample⁩; help: https://support.solstone.app/)",
+      "message_id": "linux.terminal.control.couldntusefoldererror",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"es-419\", \"linux.terminal.control.couldntusefoldererror\", &[(\"error\", Value::String(\"sample\")), (\"folder\", Value::String(\"sample\")), (\"record\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
         "arguments": [],
         "bundle": "linux",
         "entry": "render(locale, MessageId, named_args)",
@@ -159499,6 +160089,44 @@
     {
       "bundle": "linux",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "code",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.reason.httpstatuscode\u0004m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "es-419",
+        "message_id": "linux.terminal.reason.httpstatuscode",
+        "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "journal returned error ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "code": "sample"
+      },
+      "locale": "es-419",
+      "logical_expected": "journal returned error ⁨sample⁩",
+      "message_id": "linux.terminal.reason.httpstatuscode",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"es-419\", \"linux.terminal.reason.httpstatuscode\", &[(\"code\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
         "arguments": [],
         "bundle": "linux",
         "entry": "render(locale, MessageId, named_args)",
@@ -159854,6 +160482,44 @@
       "own_reader_call": "render(\"es-419\", \"linux.terminal.reason.twooldpairings\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e74776f6f6c6470616972696e6773",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "code",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.reason.unknowncode\u0004m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "es-419",
+        "message_id": "linux.terminal.reason.unknowncode",
+        "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "unknown reason (⁨sample⁩)",
+      "folder": null,
+      "inputs": {
+        "code": "sample"
+      },
+      "locale": "es-419",
+      "logical_expected": "unknown reason (⁨sample⁩)",
+      "message_id": "linux.terminal.reason.unknowncode",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"es-419\", \"linux.terminal.reason.unknowncode\", &[(\"code\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
       "target": "rust"
     },
     {
@@ -162190,6 +162856,36 @@
       "own_reader_call": "render(\"es-419\", \"linux.welcome.save\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e77656c636f6d652e73617665",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.welcome.saveretrying\u0004m6c696e75782e77656c636f6d652e736176657265747279696e67",
+        "gettext_plural_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "es-419",
+        "message_id": "linux.welcome.saveretrying",
+        "resource_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.",
+      "folder": null,
+      "inputs": {},
+      "locale": "es-419",
+      "logical_expected": "this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.",
+      "message_id": "linux.welcome.saveretrying",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"es-419\", \"linux.welcome.saveretrying\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67",
       "target": "rust"
     },
     {
@@ -210870,6 +211566,44 @@
         "entry": "render(locale, MessageId, named_args)",
         "enum_argument": null,
         "format_passes": 1,
+        "gettext_lookup_key": "linux.pill.refusedwaitingcount\u0004m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+        "gettext_plural_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74_plural",
+        "gettext_unsigned_quantity": 0,
+        "locale": "fr",
+        "message_id": "linux.pill.refusedwaitingcount",
+        "resource_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+        "signed_quantity": 0
+      },
+      "cardinal": "one-zero-many",
+      "expectation_kind": "resource-golden",
+      "expected": "pair again · ⁨0⁩ waiting",
+      "folder": null,
+      "inputs": {
+        "count": 0
+      },
+      "locale": "fr",
+      "logical_expected": "pair again · ⁨0⁩ waiting",
+      "message_id": "linux.pill.refusedwaitingcount",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"fr\", \"linux.pill.refusedwaitingcount\", &[(\"count\", Value::Cardinal(0))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "count",
+            "type": "cardinal",
+            "value": 0
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
         "gettext_lookup_key": "linux.pill.syncingcount\u0004m6c696e75782e70696c6c2e73796e63696e67636f756e74",
         "gettext_plural_key": "m6c696e75782e70696c6c2e73796e63696e67636f756e74_plural",
         "gettext_unsigned_quantity": 0,
@@ -211486,16 +212220,54 @@
       },
       "cardinal": "one-zero-many",
       "expectation_kind": "resource-golden",
-      "expected": "impossible de modifier le démarrage à l’ouverture de session. réessaie.",
+      "expected": "couldn't change start at login.",
       "folder": null,
       "inputs": {},
       "locale": "fr",
-      "logical_expected": "impossible de modifier le démarrage à l’ouverture de session. réessaie.",
+      "logical_expected": "couldn't change start at login.",
       "message_id": "linux.service.loginstartunchanged",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"fr\", \"linux.service.loginstartunchanged\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "error",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.service.loginstartunchangeddetail\u0004m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
+        "gettext_plural_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "fr",
+        "message_id": "linux.service.loginstartunchangeddetail",
+        "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero-many",
+      "expectation_kind": "resource-golden",
+      "expected": "couldn't change start at login: ⁨sample⁩. check with solstone-linux start-at-login or visit https://support.solstone.app/.",
+      "folder": null,
+      "inputs": {
+        "error": "sample"
+      },
+      "locale": "fr",
+      "logical_expected": "couldn't change start at login: ⁨sample⁩. check with solstone-linux start-at-login or visit https://support.solstone.app/.",
+      "message_id": "linux.service.loginstartunchangeddetail",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"fr\", \"linux.service.loginstartunchangeddetail\", &[(\"error\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
       "target": "rust"
     },
     {
@@ -215609,6 +216381,56 @@
     {
       "bundle": "linux",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "folder",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "record",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.control.couldntusefoldererror\u0004m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "fr",
+        "message_id": "linux.terminal.control.couldntusefoldererror",
+        "resource_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero-many",
+      "expectation_kind": "resource-golden",
+      "expected": "  couldn't use ⁨sample⁩: ⁨sample⁩ (details in ⁨sample⁩; help: https://support.solstone.app/)",
+      "folder": null,
+      "inputs": {
+        "error": "sample",
+        "folder": "sample",
+        "record": "sample"
+      },
+      "locale": "fr",
+      "logical_expected": "  couldn't use ⁨sample⁩: ⁨sample⁩ (details in ⁨sample⁩; help: https://support.solstone.app/)",
+      "message_id": "linux.terminal.control.couldntusefoldererror",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"fr\", \"linux.terminal.control.couldntusefoldererror\", &[(\"error\", Value::String(\"sample\")), (\"folder\", Value::String(\"sample\")), (\"record\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
         "arguments": [],
         "bundle": "linux",
         "entry": "render(locale, MessageId, named_args)",
@@ -216883,6 +217705,44 @@
     {
       "bundle": "linux",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "code",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.reason.httpstatuscode\u0004m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "fr",
+        "message_id": "linux.terminal.reason.httpstatuscode",
+        "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero-many",
+      "expectation_kind": "resource-golden",
+      "expected": "journal returned error ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "code": "sample"
+      },
+      "locale": "fr",
+      "logical_expected": "journal returned error ⁨sample⁩",
+      "message_id": "linux.terminal.reason.httpstatuscode",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"fr\", \"linux.terminal.reason.httpstatuscode\", &[(\"code\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
         "arguments": [],
         "bundle": "linux",
         "entry": "render(locale, MessageId, named_args)",
@@ -217238,6 +218098,44 @@
       "own_reader_call": "render(\"fr\", \"linux.terminal.reason.twooldpairings\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e74776f6f6c6470616972696e6773",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "code",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.reason.unknowncode\u0004m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "fr",
+        "message_id": "linux.terminal.reason.unknowncode",
+        "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero-many",
+      "expectation_kind": "resource-golden",
+      "expected": "unknown reason (⁨sample⁩)",
+      "folder": null,
+      "inputs": {
+        "code": "sample"
+      },
+      "locale": "fr",
+      "logical_expected": "unknown reason (⁨sample⁩)",
+      "message_id": "linux.terminal.reason.unknowncode",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"fr\", \"linux.terminal.reason.unknowncode\", &[(\"code\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
       "target": "rust"
     },
     {
@@ -219574,6 +220472,36 @@
       "own_reader_call": "render(\"fr\", \"linux.welcome.save\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e77656c636f6d652e73617665",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.welcome.saveretrying\u0004m6c696e75782e77656c636f6d652e736176657265747279696e67",
+        "gettext_plural_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "fr",
+        "message_id": "linux.welcome.saveretrying",
+        "resource_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero-many",
+      "expectation_kind": "resource-golden",
+      "expected": "this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.",
+      "folder": null,
+      "inputs": {},
+      "locale": "fr",
+      "logical_expected": "this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.",
+      "message_id": "linux.welcome.saveretrying",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"fr\", \"linux.welcome.saveretrying\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67",
       "target": "rust"
     },
     {
@@ -268254,6 +269182,44 @@
         "entry": "render(locale, MessageId, named_args)",
         "enum_argument": null,
         "format_passes": 1,
+        "gettext_lookup_key": "linux.pill.refusedwaitingcount\u0004m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+        "gettext_plural_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74_plural",
+        "gettext_unsigned_quantity": 0,
+        "locale": "hi",
+        "message_id": "linux.pill.refusedwaitingcount",
+        "resource_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+        "signed_quantity": 0
+      },
+      "cardinal": "one-zero",
+      "expectation_kind": "resource-golden",
+      "expected": "pair again · ⁨0⁩ waiting",
+      "folder": null,
+      "inputs": {
+        "count": 0
+      },
+      "locale": "hi",
+      "logical_expected": "pair again · ⁨0⁩ waiting",
+      "message_id": "linux.pill.refusedwaitingcount",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"hi\", \"linux.pill.refusedwaitingcount\", &[(\"count\", Value::Cardinal(0))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "count",
+            "type": "cardinal",
+            "value": 0
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
         "gettext_lookup_key": "linux.pill.syncingcount\u0004m6c696e75782e70696c6c2e73796e63696e67636f756e74",
         "gettext_plural_key": "m6c696e75782e70696c6c2e73796e63696e67636f756e74_plural",
         "gettext_unsigned_quantity": 0,
@@ -268870,16 +269836,54 @@
       },
       "cardinal": "one-zero",
       "expectation_kind": "resource-golden",
-      "expected": "लॉगिन पर शुरू करने की सेटिंग बदली नहीं जा सकी। फिर कोशिश करें।",
+      "expected": "couldn't change start at login.",
       "folder": null,
       "inputs": {},
       "locale": "hi",
-      "logical_expected": "लॉगिन पर शुरू करने की सेटिंग बदली नहीं जा सकी। फिर कोशिश करें।",
+      "logical_expected": "couldn't change start at login.",
       "message_id": "linux.service.loginstartunchanged",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"hi\", \"linux.service.loginstartunchanged\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "error",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.service.loginstartunchangeddetail\u0004m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
+        "gettext_plural_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "hi",
+        "message_id": "linux.service.loginstartunchangeddetail",
+        "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero",
+      "expectation_kind": "resource-golden",
+      "expected": "couldn't change start at login: ⁨sample⁩. check with solstone-linux start-at-login or visit https://support.solstone.app/.",
+      "folder": null,
+      "inputs": {
+        "error": "sample"
+      },
+      "locale": "hi",
+      "logical_expected": "couldn't change start at login: ⁨sample⁩. check with solstone-linux start-at-login or visit https://support.solstone.app/.",
+      "message_id": "linux.service.loginstartunchangeddetail",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"hi\", \"linux.service.loginstartunchangeddetail\", &[(\"error\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
       "target": "rust"
     },
     {
@@ -272993,6 +273997,56 @@
     {
       "bundle": "linux",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "folder",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "record",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.control.couldntusefoldererror\u0004m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "hi",
+        "message_id": "linux.terminal.control.couldntusefoldererror",
+        "resource_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero",
+      "expectation_kind": "resource-golden",
+      "expected": "  couldn't use ⁨sample⁩: ⁨sample⁩ (details in ⁨sample⁩; help: https://support.solstone.app/)",
+      "folder": null,
+      "inputs": {
+        "error": "sample",
+        "folder": "sample",
+        "record": "sample"
+      },
+      "locale": "hi",
+      "logical_expected": "  couldn't use ⁨sample⁩: ⁨sample⁩ (details in ⁨sample⁩; help: https://support.solstone.app/)",
+      "message_id": "linux.terminal.control.couldntusefoldererror",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"hi\", \"linux.terminal.control.couldntusefoldererror\", &[(\"error\", Value::String(\"sample\")), (\"folder\", Value::String(\"sample\")), (\"record\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
         "arguments": [],
         "bundle": "linux",
         "entry": "render(locale, MessageId, named_args)",
@@ -274267,6 +275321,44 @@
     {
       "bundle": "linux",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "code",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.reason.httpstatuscode\u0004m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "hi",
+        "message_id": "linux.terminal.reason.httpstatuscode",
+        "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero",
+      "expectation_kind": "resource-golden",
+      "expected": "journal returned error ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "code": "sample"
+      },
+      "locale": "hi",
+      "logical_expected": "journal returned error ⁨sample⁩",
+      "message_id": "linux.terminal.reason.httpstatuscode",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"hi\", \"linux.terminal.reason.httpstatuscode\", &[(\"code\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
         "arguments": [],
         "bundle": "linux",
         "entry": "render(locale, MessageId, named_args)",
@@ -274622,6 +275714,44 @@
       "own_reader_call": "render(\"hi\", \"linux.terminal.reason.twooldpairings\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e74776f6f6c6470616972696e6773",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "code",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.reason.unknowncode\u0004m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "hi",
+        "message_id": "linux.terminal.reason.unknowncode",
+        "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero",
+      "expectation_kind": "resource-golden",
+      "expected": "unknown reason (⁨sample⁩)",
+      "folder": null,
+      "inputs": {
+        "code": "sample"
+      },
+      "locale": "hi",
+      "logical_expected": "unknown reason (⁨sample⁩)",
+      "message_id": "linux.terminal.reason.unknowncode",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"hi\", \"linux.terminal.reason.unknowncode\", &[(\"code\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
       "target": "rust"
     },
     {
@@ -276958,6 +278088,36 @@
       "own_reader_call": "render(\"hi\", \"linux.welcome.save\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e77656c636f6d652e73617665",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.welcome.saveretrying\u0004m6c696e75782e77656c636f6d652e736176657265747279696e67",
+        "gettext_plural_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "hi",
+        "message_id": "linux.welcome.saveretrying",
+        "resource_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero",
+      "expectation_kind": "resource-golden",
+      "expected": "this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.",
+      "folder": null,
+      "inputs": {},
+      "locale": "hi",
+      "logical_expected": "this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.",
+      "message_id": "linux.welcome.saveretrying",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"hi\", \"linux.welcome.saveretrying\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67",
       "target": "rust"
     },
     {
@@ -325638,6 +326798,44 @@
         "entry": "render(locale, MessageId, named_args)",
         "enum_argument": null,
         "format_passes": 1,
+        "gettext_lookup_key": "linux.pill.refusedwaitingcount\u0004m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+        "gettext_plural_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74_plural",
+        "gettext_unsigned_quantity": 0,
+        "locale": "id",
+        "message_id": "linux.pill.refusedwaitingcount",
+        "resource_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+        "signed_quantity": 0
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "pair again · ⁨0⁩ waiting",
+      "folder": null,
+      "inputs": {
+        "count": 0
+      },
+      "locale": "id",
+      "logical_expected": "pair again · ⁨0⁩ waiting",
+      "message_id": "linux.pill.refusedwaitingcount",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"id\", \"linux.pill.refusedwaitingcount\", &[(\"count\", Value::Cardinal(0))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "count",
+            "type": "cardinal",
+            "value": 0
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
         "gettext_lookup_key": "linux.pill.syncingcount\u0004m6c696e75782e70696c6c2e73796e63696e67636f756e74",
         "gettext_plural_key": "m6c696e75782e70696c6c2e73796e63696e67636f756e74_plural",
         "gettext_unsigned_quantity": 0,
@@ -326254,16 +327452,54 @@
       },
       "cardinal": "other",
       "expectation_kind": "resource-golden",
-      "expected": "tidak dapat mengubah pengaturan buka saat masuk. coba lagi.",
+      "expected": "couldn't change start at login.",
       "folder": null,
       "inputs": {},
       "locale": "id",
-      "logical_expected": "tidak dapat mengubah pengaturan buka saat masuk. coba lagi.",
+      "logical_expected": "couldn't change start at login.",
       "message_id": "linux.service.loginstartunchanged",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"id\", \"linux.service.loginstartunchanged\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "error",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.service.loginstartunchangeddetail\u0004m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
+        "gettext_plural_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "id",
+        "message_id": "linux.service.loginstartunchangeddetail",
+        "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "couldn't change start at login: ⁨sample⁩. check with solstone-linux start-at-login or visit https://support.solstone.app/.",
+      "folder": null,
+      "inputs": {
+        "error": "sample"
+      },
+      "locale": "id",
+      "logical_expected": "couldn't change start at login: ⁨sample⁩. check with solstone-linux start-at-login or visit https://support.solstone.app/.",
+      "message_id": "linux.service.loginstartunchangeddetail",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"id\", \"linux.service.loginstartunchangeddetail\", &[(\"error\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
       "target": "rust"
     },
     {
@@ -330377,6 +331613,56 @@
     {
       "bundle": "linux",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "folder",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "record",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.control.couldntusefoldererror\u0004m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "id",
+        "message_id": "linux.terminal.control.couldntusefoldererror",
+        "resource_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "  couldn't use ⁨sample⁩: ⁨sample⁩ (details in ⁨sample⁩; help: https://support.solstone.app/)",
+      "folder": null,
+      "inputs": {
+        "error": "sample",
+        "folder": "sample",
+        "record": "sample"
+      },
+      "locale": "id",
+      "logical_expected": "  couldn't use ⁨sample⁩: ⁨sample⁩ (details in ⁨sample⁩; help: https://support.solstone.app/)",
+      "message_id": "linux.terminal.control.couldntusefoldererror",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"id\", \"linux.terminal.control.couldntusefoldererror\", &[(\"error\", Value::String(\"sample\")), (\"folder\", Value::String(\"sample\")), (\"record\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
         "arguments": [],
         "bundle": "linux",
         "entry": "render(locale, MessageId, named_args)",
@@ -331651,6 +332937,44 @@
     {
       "bundle": "linux",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "code",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.reason.httpstatuscode\u0004m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "id",
+        "message_id": "linux.terminal.reason.httpstatuscode",
+        "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "journal returned error ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "code": "sample"
+      },
+      "locale": "id",
+      "logical_expected": "journal returned error ⁨sample⁩",
+      "message_id": "linux.terminal.reason.httpstatuscode",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"id\", \"linux.terminal.reason.httpstatuscode\", &[(\"code\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
         "arguments": [],
         "bundle": "linux",
         "entry": "render(locale, MessageId, named_args)",
@@ -332006,6 +333330,44 @@
       "own_reader_call": "render(\"id\", \"linux.terminal.reason.twooldpairings\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e74776f6f6c6470616972696e6773",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "code",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.reason.unknowncode\u0004m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "id",
+        "message_id": "linux.terminal.reason.unknowncode",
+        "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "unknown reason (⁨sample⁩)",
+      "folder": null,
+      "inputs": {
+        "code": "sample"
+      },
+      "locale": "id",
+      "logical_expected": "unknown reason (⁨sample⁩)",
+      "message_id": "linux.terminal.reason.unknowncode",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"id\", \"linux.terminal.reason.unknowncode\", &[(\"code\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
       "target": "rust"
     },
     {
@@ -334342,6 +335704,36 @@
       "own_reader_call": "render(\"id\", \"linux.welcome.save\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e77656c636f6d652e73617665",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.welcome.saveretrying\u0004m6c696e75782e77656c636f6d652e736176657265747279696e67",
+        "gettext_plural_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "id",
+        "message_id": "linux.welcome.saveretrying",
+        "resource_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.",
+      "folder": null,
+      "inputs": {},
+      "locale": "id",
+      "logical_expected": "this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.",
+      "message_id": "linux.welcome.saveretrying",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"id\", \"linux.welcome.saveretrying\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67",
       "target": "rust"
     },
     {
@@ -383022,6 +384414,44 @@
         "entry": "render(locale, MessageId, named_args)",
         "enum_argument": null,
         "format_passes": 1,
+        "gettext_lookup_key": "linux.pill.refusedwaitingcount\u0004m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+        "gettext_plural_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74_plural",
+        "gettext_unsigned_quantity": 0,
+        "locale": "it",
+        "message_id": "linux.pill.refusedwaitingcount",
+        "resource_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+        "signed_quantity": 0
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "pair again · ⁨0⁩ waiting",
+      "folder": null,
+      "inputs": {
+        "count": 0
+      },
+      "locale": "it",
+      "logical_expected": "pair again · ⁨0⁩ waiting",
+      "message_id": "linux.pill.refusedwaitingcount",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"it\", \"linux.pill.refusedwaitingcount\", &[(\"count\", Value::Cardinal(0))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "count",
+            "type": "cardinal",
+            "value": 0
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
         "gettext_lookup_key": "linux.pill.syncingcount\u0004m6c696e75782e70696c6c2e73796e63696e67636f756e74",
         "gettext_plural_key": "m6c696e75782e70696c6c2e73796e63696e67636f756e74_plural",
         "gettext_unsigned_quantity": 0,
@@ -383638,16 +385068,54 @@
       },
       "cardinal": "one-many",
       "expectation_kind": "resource-golden",
-      "expected": "non è stato possibile modificare l'avvio all'accesso. riprova.",
+      "expected": "couldn't change start at login.",
       "folder": null,
       "inputs": {},
       "locale": "it",
-      "logical_expected": "non è stato possibile modificare l'avvio all'accesso. riprova.",
+      "logical_expected": "couldn't change start at login.",
       "message_id": "linux.service.loginstartunchanged",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"it\", \"linux.service.loginstartunchanged\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "error",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.service.loginstartunchangeddetail\u0004m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
+        "gettext_plural_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "it",
+        "message_id": "linux.service.loginstartunchangeddetail",
+        "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "couldn't change start at login: ⁨sample⁩. check with solstone-linux start-at-login or visit https://support.solstone.app/.",
+      "folder": null,
+      "inputs": {
+        "error": "sample"
+      },
+      "locale": "it",
+      "logical_expected": "couldn't change start at login: ⁨sample⁩. check with solstone-linux start-at-login or visit https://support.solstone.app/.",
+      "message_id": "linux.service.loginstartunchangeddetail",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"it\", \"linux.service.loginstartunchangeddetail\", &[(\"error\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
       "target": "rust"
     },
     {
@@ -387761,6 +389229,56 @@
     {
       "bundle": "linux",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "folder",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "record",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.control.couldntusefoldererror\u0004m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "it",
+        "message_id": "linux.terminal.control.couldntusefoldererror",
+        "resource_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "  couldn't use ⁨sample⁩: ⁨sample⁩ (details in ⁨sample⁩; help: https://support.solstone.app/)",
+      "folder": null,
+      "inputs": {
+        "error": "sample",
+        "folder": "sample",
+        "record": "sample"
+      },
+      "locale": "it",
+      "logical_expected": "  couldn't use ⁨sample⁩: ⁨sample⁩ (details in ⁨sample⁩; help: https://support.solstone.app/)",
+      "message_id": "linux.terminal.control.couldntusefoldererror",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"it\", \"linux.terminal.control.couldntusefoldererror\", &[(\"error\", Value::String(\"sample\")), (\"folder\", Value::String(\"sample\")), (\"record\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
         "arguments": [],
         "bundle": "linux",
         "entry": "render(locale, MessageId, named_args)",
@@ -389035,6 +390553,44 @@
     {
       "bundle": "linux",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "code",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.reason.httpstatuscode\u0004m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "it",
+        "message_id": "linux.terminal.reason.httpstatuscode",
+        "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "journal returned error ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "code": "sample"
+      },
+      "locale": "it",
+      "logical_expected": "journal returned error ⁨sample⁩",
+      "message_id": "linux.terminal.reason.httpstatuscode",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"it\", \"linux.terminal.reason.httpstatuscode\", &[(\"code\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
         "arguments": [],
         "bundle": "linux",
         "entry": "render(locale, MessageId, named_args)",
@@ -389390,6 +390946,44 @@
       "own_reader_call": "render(\"it\", \"linux.terminal.reason.twooldpairings\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e74776f6f6c6470616972696e6773",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "code",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.reason.unknowncode\u0004m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "it",
+        "message_id": "linux.terminal.reason.unknowncode",
+        "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "unknown reason (⁨sample⁩)",
+      "folder": null,
+      "inputs": {
+        "code": "sample"
+      },
+      "locale": "it",
+      "logical_expected": "unknown reason (⁨sample⁩)",
+      "message_id": "linux.terminal.reason.unknowncode",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"it\", \"linux.terminal.reason.unknowncode\", &[(\"code\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
       "target": "rust"
     },
     {
@@ -391726,6 +393320,36 @@
       "own_reader_call": "render(\"it\", \"linux.welcome.save\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e77656c636f6d652e73617665",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.welcome.saveretrying\u0004m6c696e75782e77656c636f6d652e736176657265747279696e67",
+        "gettext_plural_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "it",
+        "message_id": "linux.welcome.saveretrying",
+        "resource_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.",
+      "folder": null,
+      "inputs": {},
+      "locale": "it",
+      "logical_expected": "this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.",
+      "message_id": "linux.welcome.saveretrying",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"it\", \"linux.welcome.saveretrying\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67",
       "target": "rust"
     },
     {
@@ -440406,6 +442030,44 @@
         "entry": "render(locale, MessageId, named_args)",
         "enum_argument": null,
         "format_passes": 1,
+        "gettext_lookup_key": "linux.pill.refusedwaitingcount\u0004m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+        "gettext_plural_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74_plural",
+        "gettext_unsigned_quantity": 0,
+        "locale": "ja",
+        "message_id": "linux.pill.refusedwaitingcount",
+        "resource_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+        "signed_quantity": 0
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "pair again · ⁨0⁩ waiting",
+      "folder": null,
+      "inputs": {
+        "count": 0
+      },
+      "locale": "ja",
+      "logical_expected": "pair again · ⁨0⁩ waiting",
+      "message_id": "linux.pill.refusedwaitingcount",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"ja\", \"linux.pill.refusedwaitingcount\", &[(\"count\", Value::Cardinal(0))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "count",
+            "type": "cardinal",
+            "value": 0
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
         "gettext_lookup_key": "linux.pill.syncingcount\u0004m6c696e75782e70696c6c2e73796e63696e67636f756e74",
         "gettext_plural_key": "m6c696e75782e70696c6c2e73796e63696e67636f756e74_plural",
         "gettext_unsigned_quantity": 0,
@@ -441022,16 +442684,54 @@
       },
       "cardinal": "other",
       "expectation_kind": "resource-golden",
-      "expected": "「ログイン時に開く」を変更できませんでした。もう一度お試しください。",
+      "expected": "couldn't change start at login.",
       "folder": null,
       "inputs": {},
       "locale": "ja",
-      "logical_expected": "「ログイン時に開く」を変更できませんでした。もう一度お試しください。",
+      "logical_expected": "couldn't change start at login.",
       "message_id": "linux.service.loginstartunchanged",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"ja\", \"linux.service.loginstartunchanged\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "error",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.service.loginstartunchangeddetail\u0004m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
+        "gettext_plural_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "ja",
+        "message_id": "linux.service.loginstartunchangeddetail",
+        "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "couldn't change start at login: ⁨sample⁩. check with solstone-linux start-at-login or visit https://support.solstone.app/.",
+      "folder": null,
+      "inputs": {
+        "error": "sample"
+      },
+      "locale": "ja",
+      "logical_expected": "couldn't change start at login: ⁨sample⁩. check with solstone-linux start-at-login or visit https://support.solstone.app/.",
+      "message_id": "linux.service.loginstartunchangeddetail",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"ja\", \"linux.service.loginstartunchangeddetail\", &[(\"error\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
       "target": "rust"
     },
     {
@@ -445145,6 +446845,56 @@
     {
       "bundle": "linux",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "folder",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "record",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.control.couldntusefoldererror\u0004m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "ja",
+        "message_id": "linux.terminal.control.couldntusefoldererror",
+        "resource_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "  couldn't use ⁨sample⁩: ⁨sample⁩ (details in ⁨sample⁩; help: https://support.solstone.app/)",
+      "folder": null,
+      "inputs": {
+        "error": "sample",
+        "folder": "sample",
+        "record": "sample"
+      },
+      "locale": "ja",
+      "logical_expected": "  couldn't use ⁨sample⁩: ⁨sample⁩ (details in ⁨sample⁩; help: https://support.solstone.app/)",
+      "message_id": "linux.terminal.control.couldntusefoldererror",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"ja\", \"linux.terminal.control.couldntusefoldererror\", &[(\"error\", Value::String(\"sample\")), (\"folder\", Value::String(\"sample\")), (\"record\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
         "arguments": [],
         "bundle": "linux",
         "entry": "render(locale, MessageId, named_args)",
@@ -446419,6 +448169,44 @@
     {
       "bundle": "linux",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "code",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.reason.httpstatuscode\u0004m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "ja",
+        "message_id": "linux.terminal.reason.httpstatuscode",
+        "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "journal returned error ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "code": "sample"
+      },
+      "locale": "ja",
+      "logical_expected": "journal returned error ⁨sample⁩",
+      "message_id": "linux.terminal.reason.httpstatuscode",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"ja\", \"linux.terminal.reason.httpstatuscode\", &[(\"code\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
         "arguments": [],
         "bundle": "linux",
         "entry": "render(locale, MessageId, named_args)",
@@ -446774,6 +448562,44 @@
       "own_reader_call": "render(\"ja\", \"linux.terminal.reason.twooldpairings\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e74776f6f6c6470616972696e6773",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "code",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.reason.unknowncode\u0004m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "ja",
+        "message_id": "linux.terminal.reason.unknowncode",
+        "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "unknown reason (⁨sample⁩)",
+      "folder": null,
+      "inputs": {
+        "code": "sample"
+      },
+      "locale": "ja",
+      "logical_expected": "unknown reason (⁨sample⁩)",
+      "message_id": "linux.terminal.reason.unknowncode",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"ja\", \"linux.terminal.reason.unknowncode\", &[(\"code\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
       "target": "rust"
     },
     {
@@ -449110,6 +450936,36 @@
       "own_reader_call": "render(\"ja\", \"linux.welcome.save\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e77656c636f6d652e73617665",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.welcome.saveretrying\u0004m6c696e75782e77656c636f6d652e736176657265747279696e67",
+        "gettext_plural_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "ja",
+        "message_id": "linux.welcome.saveretrying",
+        "resource_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.",
+      "folder": null,
+      "inputs": {},
+      "locale": "ja",
+      "logical_expected": "this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.",
+      "message_id": "linux.welcome.saveretrying",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"ja\", \"linux.welcome.saveretrying\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67",
       "target": "rust"
     },
     {
@@ -497790,6 +499646,44 @@
         "entry": "render(locale, MessageId, named_args)",
         "enum_argument": null,
         "format_passes": 1,
+        "gettext_lookup_key": "linux.pill.refusedwaitingcount\u0004m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+        "gettext_plural_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74_plural",
+        "gettext_unsigned_quantity": 0,
+        "locale": "ko",
+        "message_id": "linux.pill.refusedwaitingcount",
+        "resource_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+        "signed_quantity": 0
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "pair again · ⁨0⁩ waiting",
+      "folder": null,
+      "inputs": {
+        "count": 0
+      },
+      "locale": "ko",
+      "logical_expected": "pair again · ⁨0⁩ waiting",
+      "message_id": "linux.pill.refusedwaitingcount",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"ko\", \"linux.pill.refusedwaitingcount\", &[(\"count\", Value::Cardinal(0))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "count",
+            "type": "cardinal",
+            "value": 0
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
         "gettext_lookup_key": "linux.pill.syncingcount\u0004m6c696e75782e70696c6c2e73796e63696e67636f756e74",
         "gettext_plural_key": "m6c696e75782e70696c6c2e73796e63696e67636f756e74_plural",
         "gettext_unsigned_quantity": 0,
@@ -498406,16 +500300,54 @@
       },
       "cardinal": "other",
       "expectation_kind": "resource-golden",
-      "expected": "로그인 시 시작 설정을 변경하지 못했습니다. 다시 시도하세요.",
+      "expected": "couldn't change start at login.",
       "folder": null,
       "inputs": {},
       "locale": "ko",
-      "logical_expected": "로그인 시 시작 설정을 변경하지 못했습니다. 다시 시도하세요.",
+      "logical_expected": "couldn't change start at login.",
       "message_id": "linux.service.loginstartunchanged",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"ko\", \"linux.service.loginstartunchanged\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "error",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.service.loginstartunchangeddetail\u0004m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
+        "gettext_plural_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "ko",
+        "message_id": "linux.service.loginstartunchangeddetail",
+        "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "couldn't change start at login: ⁨sample⁩. check with solstone-linux start-at-login or visit https://support.solstone.app/.",
+      "folder": null,
+      "inputs": {
+        "error": "sample"
+      },
+      "locale": "ko",
+      "logical_expected": "couldn't change start at login: ⁨sample⁩. check with solstone-linux start-at-login or visit https://support.solstone.app/.",
+      "message_id": "linux.service.loginstartunchangeddetail",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"ko\", \"linux.service.loginstartunchangeddetail\", &[(\"error\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
       "target": "rust"
     },
     {
@@ -502529,6 +504461,56 @@
     {
       "bundle": "linux",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "folder",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "record",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.control.couldntusefoldererror\u0004m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "ko",
+        "message_id": "linux.terminal.control.couldntusefoldererror",
+        "resource_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "  couldn't use ⁨sample⁩: ⁨sample⁩ (details in ⁨sample⁩; help: https://support.solstone.app/)",
+      "folder": null,
+      "inputs": {
+        "error": "sample",
+        "folder": "sample",
+        "record": "sample"
+      },
+      "locale": "ko",
+      "logical_expected": "  couldn't use ⁨sample⁩: ⁨sample⁩ (details in ⁨sample⁩; help: https://support.solstone.app/)",
+      "message_id": "linux.terminal.control.couldntusefoldererror",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"ko\", \"linux.terminal.control.couldntusefoldererror\", &[(\"error\", Value::String(\"sample\")), (\"folder\", Value::String(\"sample\")), (\"record\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
         "arguments": [],
         "bundle": "linux",
         "entry": "render(locale, MessageId, named_args)",
@@ -503803,6 +505785,44 @@
     {
       "bundle": "linux",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "code",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.reason.httpstatuscode\u0004m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "ko",
+        "message_id": "linux.terminal.reason.httpstatuscode",
+        "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "journal returned error ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "code": "sample"
+      },
+      "locale": "ko",
+      "logical_expected": "journal returned error ⁨sample⁩",
+      "message_id": "linux.terminal.reason.httpstatuscode",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"ko\", \"linux.terminal.reason.httpstatuscode\", &[(\"code\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
         "arguments": [],
         "bundle": "linux",
         "entry": "render(locale, MessageId, named_args)",
@@ -504158,6 +506178,44 @@
       "own_reader_call": "render(\"ko\", \"linux.terminal.reason.twooldpairings\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e74776f6f6c6470616972696e6773",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "code",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.reason.unknowncode\u0004m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "ko",
+        "message_id": "linux.terminal.reason.unknowncode",
+        "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "unknown reason (⁨sample⁩)",
+      "folder": null,
+      "inputs": {
+        "code": "sample"
+      },
+      "locale": "ko",
+      "logical_expected": "unknown reason (⁨sample⁩)",
+      "message_id": "linux.terminal.reason.unknowncode",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"ko\", \"linux.terminal.reason.unknowncode\", &[(\"code\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
       "target": "rust"
     },
     {
@@ -506494,6 +508552,36 @@
       "own_reader_call": "render(\"ko\", \"linux.welcome.save\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e77656c636f6d652e73617665",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.welcome.saveretrying\u0004m6c696e75782e77656c636f6d652e736176657265747279696e67",
+        "gettext_plural_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "ko",
+        "message_id": "linux.welcome.saveretrying",
+        "resource_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.",
+      "folder": null,
+      "inputs": {},
+      "locale": "ko",
+      "logical_expected": "this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.",
+      "message_id": "linux.welcome.saveretrying",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"ko\", \"linux.welcome.saveretrying\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67",
       "target": "rust"
     },
     {
@@ -555174,6 +557262,44 @@
         "entry": "render(locale, MessageId, named_args)",
         "enum_argument": null,
         "format_passes": 1,
+        "gettext_lookup_key": "linux.pill.refusedwaitingcount\u0004m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+        "gettext_plural_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74_plural",
+        "gettext_unsigned_quantity": 0,
+        "locale": "my",
+        "message_id": "linux.pill.refusedwaitingcount",
+        "resource_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+        "signed_quantity": 0
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "pair again · ⁨0⁩ waiting",
+      "folder": null,
+      "inputs": {
+        "count": 0
+      },
+      "locale": "my",
+      "logical_expected": "pair again · ⁨0⁩ waiting",
+      "message_id": "linux.pill.refusedwaitingcount",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"my\", \"linux.pill.refusedwaitingcount\", &[(\"count\", Value::Cardinal(0))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "count",
+            "type": "cardinal",
+            "value": 0
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
         "gettext_lookup_key": "linux.pill.syncingcount\u0004m6c696e75782e70696c6c2e73796e63696e67636f756e74",
         "gettext_plural_key": "m6c696e75782e70696c6c2e73796e63696e67636f756e74_plural",
         "gettext_unsigned_quantity": 0,
@@ -555790,16 +557916,54 @@
       },
       "cardinal": "other",
       "expectation_kind": "resource-golden",
-      "expected": "စနစ်ထဲဝင်ချိန် စတင်ခြင်းကို ပြောင်းမရပါ။ ထပ်စမ်းပါ။",
+      "expected": "couldn't change start at login.",
       "folder": null,
       "inputs": {},
       "locale": "my",
-      "logical_expected": "စနစ်ထဲဝင်ချိန် စတင်ခြင်းကို ပြောင်းမရပါ။ ထပ်စမ်းပါ။",
+      "logical_expected": "couldn't change start at login.",
       "message_id": "linux.service.loginstartunchanged",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"my\", \"linux.service.loginstartunchanged\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "error",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.service.loginstartunchangeddetail\u0004m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
+        "gettext_plural_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "my",
+        "message_id": "linux.service.loginstartunchangeddetail",
+        "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "couldn't change start at login: ⁨sample⁩. check with solstone-linux start-at-login or visit https://support.solstone.app/.",
+      "folder": null,
+      "inputs": {
+        "error": "sample"
+      },
+      "locale": "my",
+      "logical_expected": "couldn't change start at login: ⁨sample⁩. check with solstone-linux start-at-login or visit https://support.solstone.app/.",
+      "message_id": "linux.service.loginstartunchangeddetail",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"my\", \"linux.service.loginstartunchangeddetail\", &[(\"error\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
       "target": "rust"
     },
     {
@@ -559913,6 +562077,56 @@
     {
       "bundle": "linux",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "folder",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "record",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.control.couldntusefoldererror\u0004m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "my",
+        "message_id": "linux.terminal.control.couldntusefoldererror",
+        "resource_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "  couldn't use ⁨sample⁩: ⁨sample⁩ (details in ⁨sample⁩; help: https://support.solstone.app/)",
+      "folder": null,
+      "inputs": {
+        "error": "sample",
+        "folder": "sample",
+        "record": "sample"
+      },
+      "locale": "my",
+      "logical_expected": "  couldn't use ⁨sample⁩: ⁨sample⁩ (details in ⁨sample⁩; help: https://support.solstone.app/)",
+      "message_id": "linux.terminal.control.couldntusefoldererror",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"my\", \"linux.terminal.control.couldntusefoldererror\", &[(\"error\", Value::String(\"sample\")), (\"folder\", Value::String(\"sample\")), (\"record\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
         "arguments": [],
         "bundle": "linux",
         "entry": "render(locale, MessageId, named_args)",
@@ -561187,6 +563401,44 @@
     {
       "bundle": "linux",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "code",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.reason.httpstatuscode\u0004m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "my",
+        "message_id": "linux.terminal.reason.httpstatuscode",
+        "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "journal returned error ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "code": "sample"
+      },
+      "locale": "my",
+      "logical_expected": "journal returned error ⁨sample⁩",
+      "message_id": "linux.terminal.reason.httpstatuscode",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"my\", \"linux.terminal.reason.httpstatuscode\", &[(\"code\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
         "arguments": [],
         "bundle": "linux",
         "entry": "render(locale, MessageId, named_args)",
@@ -561542,6 +563794,44 @@
       "own_reader_call": "render(\"my\", \"linux.terminal.reason.twooldpairings\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e74776f6f6c6470616972696e6773",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "code",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.reason.unknowncode\u0004m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "my",
+        "message_id": "linux.terminal.reason.unknowncode",
+        "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "unknown reason (⁨sample⁩)",
+      "folder": null,
+      "inputs": {
+        "code": "sample"
+      },
+      "locale": "my",
+      "logical_expected": "unknown reason (⁨sample⁩)",
+      "message_id": "linux.terminal.reason.unknowncode",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"my\", \"linux.terminal.reason.unknowncode\", &[(\"code\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
       "target": "rust"
     },
     {
@@ -563878,6 +566168,36 @@
       "own_reader_call": "render(\"my\", \"linux.welcome.save\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e77656c636f6d652e73617665",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.welcome.saveretrying\u0004m6c696e75782e77656c636f6d652e736176657265747279696e67",
+        "gettext_plural_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "my",
+        "message_id": "linux.welcome.saveretrying",
+        "resource_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.",
+      "folder": null,
+      "inputs": {},
+      "locale": "my",
+      "logical_expected": "this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.",
+      "message_id": "linux.welcome.saveretrying",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"my\", \"linux.welcome.saveretrying\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67",
       "target": "rust"
     },
     {
@@ -612558,6 +614878,44 @@
         "entry": "render(locale, MessageId, named_args)",
         "enum_argument": null,
         "format_passes": 1,
+        "gettext_lookup_key": "linux.pill.refusedwaitingcount\u0004m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+        "gettext_plural_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74_plural",
+        "gettext_unsigned_quantity": 0,
+        "locale": "pt-BR",
+        "message_id": "linux.pill.refusedwaitingcount",
+        "resource_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+        "signed_quantity": 0
+      },
+      "cardinal": "one-zero-many",
+      "expectation_kind": "resource-golden",
+      "expected": "pair again · ⁨0⁩ waiting",
+      "folder": null,
+      "inputs": {
+        "count": 0
+      },
+      "locale": "pt-BR",
+      "logical_expected": "pair again · ⁨0⁩ waiting",
+      "message_id": "linux.pill.refusedwaitingcount",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"pt-BR\", \"linux.pill.refusedwaitingcount\", &[(\"count\", Value::Cardinal(0))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "count",
+            "type": "cardinal",
+            "value": 0
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
         "gettext_lookup_key": "linux.pill.syncingcount\u0004m6c696e75782e70696c6c2e73796e63696e67636f756e74",
         "gettext_plural_key": "m6c696e75782e70696c6c2e73796e63696e67636f756e74_plural",
         "gettext_unsigned_quantity": 0,
@@ -613174,16 +615532,54 @@
       },
       "cardinal": "one-zero-many",
       "expectation_kind": "resource-golden",
-      "expected": "não foi possível mudar a opção abrir ao entrar. tente novamente.",
+      "expected": "couldn't change start at login.",
       "folder": null,
       "inputs": {},
       "locale": "pt-BR",
-      "logical_expected": "não foi possível mudar a opção abrir ao entrar. tente novamente.",
+      "logical_expected": "couldn't change start at login.",
       "message_id": "linux.service.loginstartunchanged",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"pt-BR\", \"linux.service.loginstartunchanged\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "error",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.service.loginstartunchangeddetail\u0004m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
+        "gettext_plural_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "pt-BR",
+        "message_id": "linux.service.loginstartunchangeddetail",
+        "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero-many",
+      "expectation_kind": "resource-golden",
+      "expected": "couldn't change start at login: ⁨sample⁩. check with solstone-linux start-at-login or visit https://support.solstone.app/.",
+      "folder": null,
+      "inputs": {
+        "error": "sample"
+      },
+      "locale": "pt-BR",
+      "logical_expected": "couldn't change start at login: ⁨sample⁩. check with solstone-linux start-at-login or visit https://support.solstone.app/.",
+      "message_id": "linux.service.loginstartunchangeddetail",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"pt-BR\", \"linux.service.loginstartunchangeddetail\", &[(\"error\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
       "target": "rust"
     },
     {
@@ -617297,6 +619693,56 @@
     {
       "bundle": "linux",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "folder",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "record",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.control.couldntusefoldererror\u0004m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "pt-BR",
+        "message_id": "linux.terminal.control.couldntusefoldererror",
+        "resource_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero-many",
+      "expectation_kind": "resource-golden",
+      "expected": "  couldn't use ⁨sample⁩: ⁨sample⁩ (details in ⁨sample⁩; help: https://support.solstone.app/)",
+      "folder": null,
+      "inputs": {
+        "error": "sample",
+        "folder": "sample",
+        "record": "sample"
+      },
+      "locale": "pt-BR",
+      "logical_expected": "  couldn't use ⁨sample⁩: ⁨sample⁩ (details in ⁨sample⁩; help: https://support.solstone.app/)",
+      "message_id": "linux.terminal.control.couldntusefoldererror",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"pt-BR\", \"linux.terminal.control.couldntusefoldererror\", &[(\"error\", Value::String(\"sample\")), (\"folder\", Value::String(\"sample\")), (\"record\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
         "arguments": [],
         "bundle": "linux",
         "entry": "render(locale, MessageId, named_args)",
@@ -618571,6 +621017,44 @@
     {
       "bundle": "linux",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "code",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.reason.httpstatuscode\u0004m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "pt-BR",
+        "message_id": "linux.terminal.reason.httpstatuscode",
+        "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero-many",
+      "expectation_kind": "resource-golden",
+      "expected": "journal returned error ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "code": "sample"
+      },
+      "locale": "pt-BR",
+      "logical_expected": "journal returned error ⁨sample⁩",
+      "message_id": "linux.terminal.reason.httpstatuscode",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"pt-BR\", \"linux.terminal.reason.httpstatuscode\", &[(\"code\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
         "arguments": [],
         "bundle": "linux",
         "entry": "render(locale, MessageId, named_args)",
@@ -618926,6 +621410,44 @@
       "own_reader_call": "render(\"pt-BR\", \"linux.terminal.reason.twooldpairings\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e74776f6f6c6470616972696e6773",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "code",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.reason.unknowncode\u0004m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "pt-BR",
+        "message_id": "linux.terminal.reason.unknowncode",
+        "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero-many",
+      "expectation_kind": "resource-golden",
+      "expected": "unknown reason (⁨sample⁩)",
+      "folder": null,
+      "inputs": {
+        "code": "sample"
+      },
+      "locale": "pt-BR",
+      "logical_expected": "unknown reason (⁨sample⁩)",
+      "message_id": "linux.terminal.reason.unknowncode",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"pt-BR\", \"linux.terminal.reason.unknowncode\", &[(\"code\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
       "target": "rust"
     },
     {
@@ -621262,6 +623784,36 @@
       "own_reader_call": "render(\"pt-BR\", \"linux.welcome.save\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e77656c636f6d652e73617665",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.welcome.saveretrying\u0004m6c696e75782e77656c636f6d652e736176657265747279696e67",
+        "gettext_plural_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "pt-BR",
+        "message_id": "linux.welcome.saveretrying",
+        "resource_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero-many",
+      "expectation_kind": "resource-golden",
+      "expected": "this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.",
+      "folder": null,
+      "inputs": {},
+      "locale": "pt-BR",
+      "logical_expected": "this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.",
+      "message_id": "linux.welcome.saveretrying",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"pt-BR\", \"linux.welcome.saveretrying\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67",
       "target": "rust"
     },
     {
@@ -669942,6 +672494,44 @@
         "entry": "render(locale, MessageId, named_args)",
         "enum_argument": null,
         "format_passes": 1,
+        "gettext_lookup_key": "linux.pill.refusedwaitingcount\u0004m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+        "gettext_plural_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74_plural",
+        "gettext_unsigned_quantity": 0,
+        "locale": "te",
+        "message_id": "linux.pill.refusedwaitingcount",
+        "resource_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+        "signed_quantity": 0
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "pair again · ⁨0⁩ waiting",
+      "folder": null,
+      "inputs": {
+        "count": 0
+      },
+      "locale": "te",
+      "logical_expected": "pair again · ⁨0⁩ waiting",
+      "message_id": "linux.pill.refusedwaitingcount",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"te\", \"linux.pill.refusedwaitingcount\", &[(\"count\", Value::Cardinal(0))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "count",
+            "type": "cardinal",
+            "value": 0
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
         "gettext_lookup_key": "linux.pill.syncingcount\u0004m6c696e75782e70696c6c2e73796e63696e67636f756e74",
         "gettext_plural_key": "m6c696e75782e70696c6c2e73796e63696e67636f756e74_plural",
         "gettext_unsigned_quantity": 0,
@@ -670558,16 +673148,54 @@
       },
       "cardinal": "en",
       "expectation_kind": "resource-golden",
-      "expected": "లాగిన్ అయినప్పుడు స్టార్ట్ అయ్యే సెట్టింగ్‌ను మార్చడం సాధ్యం కాలేదు. మళ్ళీ ప్రయత్నించండి.",
+      "expected": "couldn't change start at login.",
       "folder": null,
       "inputs": {},
       "locale": "te",
-      "logical_expected": "లాగిన్ అయినప్పుడు స్టార్ట్ అయ్యే సెట్టింగ్‌ను మార్చడం సాధ్యం కాలేదు. మళ్ళీ ప్రయత్నించండి.",
+      "logical_expected": "couldn't change start at login.",
       "message_id": "linux.service.loginstartunchanged",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"te\", \"linux.service.loginstartunchanged\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "error",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.service.loginstartunchangeddetail\u0004m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
+        "gettext_plural_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "te",
+        "message_id": "linux.service.loginstartunchangeddetail",
+        "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "couldn't change start at login: ⁨sample⁩. check with solstone-linux start-at-login or visit https://support.solstone.app/.",
+      "folder": null,
+      "inputs": {
+        "error": "sample"
+      },
+      "locale": "te",
+      "logical_expected": "couldn't change start at login: ⁨sample⁩. check with solstone-linux start-at-login or visit https://support.solstone.app/.",
+      "message_id": "linux.service.loginstartunchangeddetail",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"te\", \"linux.service.loginstartunchangeddetail\", &[(\"error\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
       "target": "rust"
     },
     {
@@ -674681,6 +677309,56 @@
     {
       "bundle": "linux",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "folder",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "record",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.control.couldntusefoldererror\u0004m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "te",
+        "message_id": "linux.terminal.control.couldntusefoldererror",
+        "resource_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "  couldn't use ⁨sample⁩: ⁨sample⁩ (details in ⁨sample⁩; help: https://support.solstone.app/)",
+      "folder": null,
+      "inputs": {
+        "error": "sample",
+        "folder": "sample",
+        "record": "sample"
+      },
+      "locale": "te",
+      "logical_expected": "  couldn't use ⁨sample⁩: ⁨sample⁩ (details in ⁨sample⁩; help: https://support.solstone.app/)",
+      "message_id": "linux.terminal.control.couldntusefoldererror",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"te\", \"linux.terminal.control.couldntusefoldererror\", &[(\"error\", Value::String(\"sample\")), (\"folder\", Value::String(\"sample\")), (\"record\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
         "arguments": [],
         "bundle": "linux",
         "entry": "render(locale, MessageId, named_args)",
@@ -675955,6 +678633,44 @@
     {
       "bundle": "linux",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "code",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.reason.httpstatuscode\u0004m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "te",
+        "message_id": "linux.terminal.reason.httpstatuscode",
+        "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "journal returned error ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "code": "sample"
+      },
+      "locale": "te",
+      "logical_expected": "journal returned error ⁨sample⁩",
+      "message_id": "linux.terminal.reason.httpstatuscode",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"te\", \"linux.terminal.reason.httpstatuscode\", &[(\"code\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
         "arguments": [],
         "bundle": "linux",
         "entry": "render(locale, MessageId, named_args)",
@@ -676310,6 +679026,44 @@
       "own_reader_call": "render(\"te\", \"linux.terminal.reason.twooldpairings\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e74776f6f6c6470616972696e6773",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "code",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.reason.unknowncode\u0004m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "te",
+        "message_id": "linux.terminal.reason.unknowncode",
+        "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "unknown reason (⁨sample⁩)",
+      "folder": null,
+      "inputs": {
+        "code": "sample"
+      },
+      "locale": "te",
+      "logical_expected": "unknown reason (⁨sample⁩)",
+      "message_id": "linux.terminal.reason.unknowncode",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"te\", \"linux.terminal.reason.unknowncode\", &[(\"code\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
       "target": "rust"
     },
     {
@@ -678646,6 +681400,36 @@
       "own_reader_call": "render(\"te\", \"linux.welcome.save\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e77656c636f6d652e73617665",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.welcome.saveretrying\u0004m6c696e75782e77656c636f6d652e736176657265747279696e67",
+        "gettext_plural_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "te",
+        "message_id": "linux.welcome.saveretrying",
+        "resource_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.",
+      "folder": null,
+      "inputs": {},
+      "locale": "te",
+      "logical_expected": "this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.",
+      "message_id": "linux.welcome.saveretrying",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"te\", \"linux.welcome.saveretrying\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67",
       "target": "rust"
     },
     {
@@ -727326,6 +730110,44 @@
         "entry": "render(locale, MessageId, named_args)",
         "enum_argument": null,
         "format_passes": 1,
+        "gettext_lookup_key": "linux.pill.refusedwaitingcount\u0004m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+        "gettext_plural_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74_plural",
+        "gettext_unsigned_quantity": 0,
+        "locale": "th",
+        "message_id": "linux.pill.refusedwaitingcount",
+        "resource_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+        "signed_quantity": 0
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "pair again · ⁨0⁩ waiting",
+      "folder": null,
+      "inputs": {
+        "count": 0
+      },
+      "locale": "th",
+      "logical_expected": "pair again · ⁨0⁩ waiting",
+      "message_id": "linux.pill.refusedwaitingcount",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"th\", \"linux.pill.refusedwaitingcount\", &[(\"count\", Value::Cardinal(0))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "count",
+            "type": "cardinal",
+            "value": 0
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
         "gettext_lookup_key": "linux.pill.syncingcount\u0004m6c696e75782e70696c6c2e73796e63696e67636f756e74",
         "gettext_plural_key": "m6c696e75782e70696c6c2e73796e63696e67636f756e74_plural",
         "gettext_unsigned_quantity": 0,
@@ -727942,16 +730764,54 @@
       },
       "cardinal": "other",
       "expectation_kind": "resource-golden",
-      "expected": "เปลี่ยนการเริ่มเมื่อลงชื่อเข้าใช้ไม่ได้ ลองอีกครั้ง",
+      "expected": "couldn't change start at login.",
       "folder": null,
       "inputs": {},
       "locale": "th",
-      "logical_expected": "เปลี่ยนการเริ่มเมื่อลงชื่อเข้าใช้ไม่ได้ ลองอีกครั้ง",
+      "logical_expected": "couldn't change start at login.",
       "message_id": "linux.service.loginstartunchanged",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"th\", \"linux.service.loginstartunchanged\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "error",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.service.loginstartunchangeddetail\u0004m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
+        "gettext_plural_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "th",
+        "message_id": "linux.service.loginstartunchangeddetail",
+        "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "couldn't change start at login: ⁨sample⁩. check with solstone-linux start-at-login or visit https://support.solstone.app/.",
+      "folder": null,
+      "inputs": {
+        "error": "sample"
+      },
+      "locale": "th",
+      "logical_expected": "couldn't change start at login: ⁨sample⁩. check with solstone-linux start-at-login or visit https://support.solstone.app/.",
+      "message_id": "linux.service.loginstartunchangeddetail",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"th\", \"linux.service.loginstartunchangeddetail\", &[(\"error\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
       "target": "rust"
     },
     {
@@ -732065,6 +734925,56 @@
     {
       "bundle": "linux",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "folder",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "record",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.control.couldntusefoldererror\u0004m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "th",
+        "message_id": "linux.terminal.control.couldntusefoldererror",
+        "resource_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "  couldn't use ⁨sample⁩: ⁨sample⁩ (details in ⁨sample⁩; help: https://support.solstone.app/)",
+      "folder": null,
+      "inputs": {
+        "error": "sample",
+        "folder": "sample",
+        "record": "sample"
+      },
+      "locale": "th",
+      "logical_expected": "  couldn't use ⁨sample⁩: ⁨sample⁩ (details in ⁨sample⁩; help: https://support.solstone.app/)",
+      "message_id": "linux.terminal.control.couldntusefoldererror",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"th\", \"linux.terminal.control.couldntusefoldererror\", &[(\"error\", Value::String(\"sample\")), (\"folder\", Value::String(\"sample\")), (\"record\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
         "arguments": [],
         "bundle": "linux",
         "entry": "render(locale, MessageId, named_args)",
@@ -733339,6 +736249,44 @@
     {
       "bundle": "linux",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "code",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.reason.httpstatuscode\u0004m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "th",
+        "message_id": "linux.terminal.reason.httpstatuscode",
+        "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "journal returned error ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "code": "sample"
+      },
+      "locale": "th",
+      "logical_expected": "journal returned error ⁨sample⁩",
+      "message_id": "linux.terminal.reason.httpstatuscode",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"th\", \"linux.terminal.reason.httpstatuscode\", &[(\"code\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
         "arguments": [],
         "bundle": "linux",
         "entry": "render(locale, MessageId, named_args)",
@@ -733694,6 +736642,44 @@
       "own_reader_call": "render(\"th\", \"linux.terminal.reason.twooldpairings\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e74776f6f6c6470616972696e6773",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "code",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.reason.unknowncode\u0004m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "th",
+        "message_id": "linux.terminal.reason.unknowncode",
+        "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "unknown reason (⁨sample⁩)",
+      "folder": null,
+      "inputs": {
+        "code": "sample"
+      },
+      "locale": "th",
+      "logical_expected": "unknown reason (⁨sample⁩)",
+      "message_id": "linux.terminal.reason.unknowncode",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"th\", \"linux.terminal.reason.unknowncode\", &[(\"code\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
       "target": "rust"
     },
     {
@@ -736030,6 +739016,36 @@
       "own_reader_call": "render(\"th\", \"linux.welcome.save\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e77656c636f6d652e73617665",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.welcome.saveretrying\u0004m6c696e75782e77656c636f6d652e736176657265747279696e67",
+        "gettext_plural_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "th",
+        "message_id": "linux.welcome.saveretrying",
+        "resource_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.",
+      "folder": null,
+      "inputs": {},
+      "locale": "th",
+      "logical_expected": "this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.",
+      "message_id": "linux.welcome.saveretrying",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"th\", \"linux.welcome.saveretrying\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67",
       "target": "rust"
     },
     {
@@ -784710,6 +787726,44 @@
         "entry": "render(locale, MessageId, named_args)",
         "enum_argument": null,
         "format_passes": 1,
+        "gettext_lookup_key": "linux.pill.refusedwaitingcount\u0004m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+        "gettext_plural_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74_plural",
+        "gettext_unsigned_quantity": 0,
+        "locale": "zh-Hans",
+        "message_id": "linux.pill.refusedwaitingcount",
+        "resource_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+        "signed_quantity": 0
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "pair again · ⁨0⁩ waiting",
+      "folder": null,
+      "inputs": {
+        "count": 0
+      },
+      "locale": "zh-Hans",
+      "logical_expected": "pair again · ⁨0⁩ waiting",
+      "message_id": "linux.pill.refusedwaitingcount",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"zh-Hans\", \"linux.pill.refusedwaitingcount\", &[(\"count\", Value::Cardinal(0))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "count",
+            "type": "cardinal",
+            "value": 0
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
         "gettext_lookup_key": "linux.pill.syncingcount\u0004m6c696e75782e70696c6c2e73796e63696e67636f756e74",
         "gettext_plural_key": "m6c696e75782e70696c6c2e73796e63696e67636f756e74_plural",
         "gettext_unsigned_quantity": 0,
@@ -785326,16 +788380,54 @@
       },
       "cardinal": "other",
       "expectation_kind": "resource-golden",
-      "expected": "无法更改登录时启动设置。重试。",
+      "expected": "couldn't change start at login.",
       "folder": null,
       "inputs": {},
       "locale": "zh-Hans",
-      "logical_expected": "无法更改登录时启动设置。重试。",
+      "logical_expected": "couldn't change start at login.",
       "message_id": "linux.service.loginstartunchanged",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"zh-Hans\", \"linux.service.loginstartunchanged\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "error",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.service.loginstartunchangeddetail\u0004m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
+        "gettext_plural_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "zh-Hans",
+        "message_id": "linux.service.loginstartunchangeddetail",
+        "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "couldn't change start at login: ⁨sample⁩. check with solstone-linux start-at-login or visit https://support.solstone.app/.",
+      "folder": null,
+      "inputs": {
+        "error": "sample"
+      },
+      "locale": "zh-Hans",
+      "logical_expected": "couldn't change start at login: ⁨sample⁩. check with solstone-linux start-at-login or visit https://support.solstone.app/.",
+      "message_id": "linux.service.loginstartunchangeddetail",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"zh-Hans\", \"linux.service.loginstartunchangeddetail\", &[(\"error\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c",
       "target": "rust"
     },
     {
@@ -789449,6 +792541,56 @@
     {
       "bundle": "linux",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "folder",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "record",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.control.couldntusefoldererror\u0004m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "zh-Hans",
+        "message_id": "linux.terminal.control.couldntusefoldererror",
+        "resource_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "  couldn't use ⁨sample⁩: ⁨sample⁩ (details in ⁨sample⁩; help: https://support.solstone.app/)",
+      "folder": null,
+      "inputs": {
+        "error": "sample",
+        "folder": "sample",
+        "record": "sample"
+      },
+      "locale": "zh-Hans",
+      "logical_expected": "  couldn't use ⁨sample⁩: ⁨sample⁩ (details in ⁨sample⁩; help: https://support.solstone.app/)",
+      "message_id": "linux.terminal.control.couldntusefoldererror",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"zh-Hans\", \"linux.terminal.control.couldntusefoldererror\", &[(\"error\", Value::String(\"sample\")), (\"folder\", Value::String(\"sample\")), (\"record\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
         "arguments": [],
         "bundle": "linux",
         "entry": "render(locale, MessageId, named_args)",
@@ -790723,6 +793865,44 @@
     {
       "bundle": "linux",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "code",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.reason.httpstatuscode\u0004m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "zh-Hans",
+        "message_id": "linux.terminal.reason.httpstatuscode",
+        "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "journal returned error ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "code": "sample"
+      },
+      "locale": "zh-Hans",
+      "logical_expected": "journal returned error ⁨sample⁩",
+      "message_id": "linux.terminal.reason.httpstatuscode",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"zh-Hans\", \"linux.terminal.reason.httpstatuscode\", &[(\"code\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
         "arguments": [],
         "bundle": "linux",
         "entry": "render(locale, MessageId, named_args)",
@@ -791078,6 +794258,44 @@
       "own_reader_call": "render(\"zh-Hans\", \"linux.terminal.reason.twooldpairings\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e74776f6f6c6470616972696e6773",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "code",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.terminal.reason.unknowncode\u0004m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
+        "gettext_plural_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "zh-Hans",
+        "message_id": "linux.terminal.reason.unknowncode",
+        "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "unknown reason (⁨sample⁩)",
+      "folder": null,
+      "inputs": {
+        "code": "sample"
+      },
+      "locale": "zh-Hans",
+      "logical_expected": "unknown reason (⁨sample⁩)",
+      "message_id": "linux.terminal.reason.unknowncode",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"zh-Hans\", \"linux.terminal.reason.unknowncode\", &[(\"code\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465",
       "target": "rust"
     },
     {
@@ -793414,6 +796632,36 @@
       "own_reader_call": "render(\"zh-Hans\", \"linux.welcome.save\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e77656c636f6d652e73617665",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.welcome.saveretrying\u0004m6c696e75782e77656c636f6d652e736176657265747279696e67",
+        "gettext_plural_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "zh-Hans",
+        "message_id": "linux.welcome.saveretrying",
+        "resource_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.",
+      "folder": null,
+      "inputs": {},
+      "locale": "zh-Hans",
+      "logical_expected": "this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.",
+      "message_id": "linux.welcome.saveretrying",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"zh-Hans\", \"linux.welcome.saveretrying\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e77656c636f6d652e736176657265747279696e67",
       "target": "rust"
     },
     {

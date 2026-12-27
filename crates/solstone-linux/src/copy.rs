@@ -938,6 +938,36 @@ pub fn start_at_login_not_set_up() -> &'static str {
 pub fn start_at_login_unchanged() -> &'static str {
     text!("linux.service.loginstartunchanged")
 }
+pub fn start_at_login_unchanged_detail(error: &str) -> String {
+    let error = error.trim_end_matches('.');
+    message!("linux.service.loginstartunchangeddetail", "error" => error)
+}
+/// Collapses control characters and whitespace onto one line and caps length in characters.
+pub fn bound_error_text(raw: &str, max_chars: usize) -> String {
+    let mut cleaned = String::new();
+    let mut prev_space = false;
+    for ch in raw.chars() {
+        if ch.is_control() || ch.is_whitespace() {
+            if !cleaned.is_empty() && !prev_space {
+                cleaned.push(' ');
+                prev_space = true;
+            }
+        } else {
+            cleaned.push(ch);
+            prev_space = false;
+        }
+    }
+    let cleaned = cleaned.trim();
+    if cleaned.chars().count() <= max_chars {
+        return cleaned.to_owned();
+    }
+    if max_chars <= 3 {
+        return cleaned.chars().take(max_chars).collect();
+    }
+    let mut out: String = cleaned.chars().take(max_chars - 3).collect();
+    out.push_str("...");
+    out
+}
 pub fn status_start_waiting() -> &'static str {
     text!("linux.copy.waitingforthesolstoneapptoanswerifyourdeskt")
 }
