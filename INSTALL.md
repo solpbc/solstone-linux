@@ -275,9 +275,9 @@ portable archive needs it installed separately. The intake process has no GTK
 dependency and keeps running when the window closes or cannot start. A computer
 with no desktop can run the app without GTK, for terminal.
 
-if glow, tiles or the journal window can't open, run `solstone-linux doctor`. it says why when it can, and usually gives you a command that fixes it.
+if glow, tiles or the journal window can't open, run `solstone-linux doctor`. it checks the journal window separately from glow and tiles. if a library is missing, it names the library and gives you an install command when it knows which package to use.
 
-on ubuntu 24.04 and later, and on linux mint 27, those windows need the solstone app installed as a system package, with its AppArmor rules turned on. the solstone installer's `--route package` does both. if you installed the package with apt yourself, the command from `solstone-linux doctor` turns the rules on. if you installed the app in your home folder, the command changes it to the package and keeps your journal connected. if your journal is on the same computer, new versions of both then stop installing by themselves, and you install them with `solstone update`.
+on some ubuntu and linux mint systems, the app can't start the sandbox that keeps web content separate from the rest of the app. keep your current installation. you can still use your journal in your browser. for help, visit [support.solstone.app](https://support.solstone.app).
 
 ### Pair from a terminal
 

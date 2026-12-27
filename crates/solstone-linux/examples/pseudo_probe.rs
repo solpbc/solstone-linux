@@ -132,6 +132,9 @@ impl DoctorChecks for FakeDoctor {
     fn panel_icon(&mut self) -> CheckResult {
         self.mk("panel icon")
     }
+    fn windows(&mut self) -> CheckResult {
+        self.mk("app windows")
+    }
     fn sync_health(&mut self) -> CheckResult {
         self.mk("sync health")
     }

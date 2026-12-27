@@ -5,6 +5,10 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `solstone-linux doctor` now tells you when the journal window and glow or tiles fail for different reasons. if the sandbox can't start, it no longer tells you to uninstall the app and switch to a system package.
+
 ## [2.0.83] - 2026-12-27
 
 ### Added

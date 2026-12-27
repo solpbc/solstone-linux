@@ -44730,14 +44730,28 @@
     },
     {
       "id": "linux.doctor.windows.ok",
-      "source": "b09b90e5a184b118b0e9e9b72c48c3234db78514501d9b52d1a9c88c8c824dd3",
+      "source": "8410f44ce1b42435fe471a0bf496acc262abdfa27b7d46f9209bb6ed5cf0465d",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []
     },
     {
       "id": "linux.doctor.windows.other",
-      "source": "bac1a647d6b3f7196b5833bcf6cb803f0534817165314ae91f562bd14eeecfe0",
+      "source": "8bb3f1a2ea71115031bb9fe234d1ff769ab63f4ab029ba489ba6e1f0ea4bea67",
+      "contract": "4e2c815c1fcf0a7a4fa521b557a28352e32871008ea75b248db28e5cc229c1f2",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.doctor.windows.otherjournal",
+      "source": "ae558315a72691b5c705e078527fbe2b621b0153e0c45085b9a312751d25e3d9",
+      "contract": "4e2c815c1fcf0a7a4fa521b557a28352e32871008ea75b248db28e5cc229c1f2",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.doctor.windows.othertiles",
+      "source": "31ffe544c84a8ff6d85b0891f6785cf27df8a61ba01a0672f2923507a904fbc8",
       "contract": "4e2c815c1fcf0a7a4fa521b557a28352e32871008ea75b248db28e5cc229c1f2",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []
@@ -149475,7 +149489,7 @@
     },
     {
       "id": "linux.windows.blocked",
-      "source": "1e996390885fc178e490c2f3176d9ada0eb10d5d3b2024a805fd03e20cdcc77e",
+      "source": "39c711388b972418d689a55f3212926e09154b2bcd5d60061afdb2cfc2216968",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []
@@ -149502,13 +149516,6 @@
       "locales": []
     },
     {
-      "id": "linux.windows.homefolder",
-      "source": "f0caca67329ee83c5de921a83e6dfe11154d88763a4004fee8cbc06759b92bd4",
-      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
-      "protected": "d6c9e94692a46dd0241708d0fcd8fbc8b8089f05f72b6e7a0e78cc83aec1c796",
-      "locales": []
-    },
-    {
       "id": "linux.windows.journalonly",
       "source": "8fda0ef857d3131cb3bf478cb2c3b6c40c09005efe12610a3e5f9b2862838f94",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -149524,7 +149531,7 @@
     },
     {
       "id": "linux.windows.notice",
-      "source": "acea96c45c8dbf252928068c3c3c49f82da63587f1cf94d093e9cfeb222fe03a",
+      "source": "5767084a50a78513c06267d5122885149e5c4c46cb7b31f55653ee3e6b4a5cdc",
       "contract": "3410a03735de41954d36dad3918ed1a82f57e24efcb7e8568553666d51eec176",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []

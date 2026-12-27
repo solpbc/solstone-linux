@@ -5,22 +5,13 @@
 //! the owner can do about it. Their launchers' `--check` says what is wrong.
 
 use solstone_i18n::{message, text};
-use std::{fs, path::Path, process::Command, time::Duration};
+use std::{os::unix::process::ExitStatusExt, path::Path, process::Command, time::Duration};
 
 /// At least twice the slowest cold check measured on a supported distribution
 /// (3.5 s).
 const CHECK_TIMEOUT: Duration = Duration::from_secs(8);
 /// What they need from the system, with the packages that bring it.
 const LIBRARIES: &str = include_str!("../../../packaging/window-libraries.tsv");
-/// Turns on the AppArmor rules our package brings. One that is there already stays.
-const RULES: &str = "sudo ln -s /usr/share/solstone-linux/apparmor/solstone-linux-* /etc/apparmor.d/; \
-     sudo apparmor_parser -r /etc/apparmor.d/solstone-linux-*";
-/// Changes an install in the home folder to the package. The journal stays paired.
-/// Every Ubuntu has `wget`, and not every one has `curl`. `sudo` comes before the
-/// app is removed: someone who can't use it keeps what they have.
-const SWITCH: &str = "wget -O solstone-install.sh https://solstone.app/install.sh \
-     && sudo -v && sh solstone-install.sh --uninstall --components desktop \
-     && sh solstone-install.sh --components desktop --route package";
 
 /// The windows that can't open. The journal's has a launcher of its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -38,16 +29,10 @@ pub(crate) struct Obstacle {
     pub(crate) affected: Affected,
     /// Libraries and helper programs this computer doesn't have.
     pub(crate) missing: Vec<String>,
-    /// Ubuntu keeps WebKit from starting its sandbox without a rule for it.
-    pub(crate) blocked: Option<Install>,
-}
-
-/// Where the app that Ubuntu blocks is installed. Only the package has rules, for
-/// files no other program can replace.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Install {
-    Home,
-    Package,
+    /// The check failed. It does not identify a particular policy.
+    pub(crate) blocked: bool,
+    /// Technical details for local doctor only, never raw launcher output.
+    pub(crate) detail: Option<String>,
 }
 
 /// Whether glow and tiles can open. Blocks while their launcher checks its files.
@@ -55,32 +40,77 @@ pub(crate) fn tiles() -> Result<(), Obstacle> {
     check("solstone-linux-tile")
 }
 
-/// Whether glow, tiles and the journal window can open.
-pub(crate) fn all() -> Result<(), Obstacle> {
-    let (tiles, journal) = std::thread::scope(|scope| {
+/// Failures from separate checks need not have the same cause or remedy.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct WindowFailures(Vec<Obstacle>);
+
+impl WindowFailures {
+    fn combine(tiles: Result<(), Obstacle>, journal: Result<(), Obstacle>) -> Result<(), Self> {
+        match (tiles, journal) {
+            (Ok(()), Ok(())) => Ok(()),
+            (Err(tiles), Err(journal)) if tiles == journal => Err(Self(vec![Obstacle {
+                affected: Affected::All,
+                ..tiles
+            }])),
+            (tiles, journal) => Err(Self(
+                tiles
+                    .err()
+                    .into_iter()
+                    .chain(journal.err().map(|error| Obstacle {
+                        affected: Affected::Journal,
+                        ..error
+                    }))
+                    .collect(),
+            )),
+        }
+    }
+
+    /// The installer prints only problems with known remedies. Doctor also
+    /// names a window that failed for a reason we couldn't identify.
+    pub(crate) fn explain(&self, indent: &str, include_unknown: bool) -> Option<String> {
+        self.explain_for(Manager::here(), indent, include_unknown)
+    }
+
+    fn explain_for(
+        &self,
+        manager: Option<Manager>,
+        indent: &str,
+        include_unknown: bool,
+    ) -> Option<String> {
+        let messages: Vec<_> = self
+            .0
+            .iter()
+            .filter_map(|problem| {
+                if let Some(message) = problem.explain_for(manager, indent) {
+                    return Some(message);
+                }
+                if !include_unknown {
+                    return None;
+                }
+                let mut message = match problem.affected {
+                    Affected::All => message!("linux.doctor.windows.other", "url" => "support.solstone.app"),
+                    Affected::Journal => message!("linux.doctor.windows.otherjournal", "url" => "support.solstone.app"),
+                    Affected::GlowAndTiles => message!("linux.doctor.windows.othertiles", "url" => "support.solstone.app"),
+                }.to_string();
+                if let Some(detail) = &problem.detail {
+                    message.push_str(&format!("\n{indent}--check [{detail}]"));
+                }
+                Some(message)
+            })
+            .collect();
+        (!messages.is_empty()).then(|| messages.join(&format!("\n{indent}")))
+    }
+}
+
+pub(crate) fn all() -> Result<(), WindowFailures> {
+    std::thread::scope(|scope| {
         let tiles = scope.spawn(tiles);
         let journal = check("solstone-linux-journal");
-        (
+        WindowFailures::combine(
             tiles.join().unwrap_or_else(|_| Err(Obstacle::default())),
             journal,
         )
-    });
-    match (tiles, journal) {
-        (Ok(()), Ok(())) => Ok(()),
-        (Ok(()), Err(journal)) => Err(Obstacle {
-            affected: Affected::Journal,
-            ..journal
-        }),
-        (Err(tiles), Ok(())) => Err(tiles),
-        (Err(mut tiles), Err(journal)) => {
-            tiles.affected = Affected::All;
-            tiles.missing.extend(journal.missing);
-            tiles.missing.sort();
-            tiles.missing.dedup();
-            tiles.blocked = tiles.blocked.or(journal.blocked);
-            Err(tiles)
-        }
-    }
+    })
 }
 
 fn check(program: &str) -> Result<(), Obstacle> {
@@ -99,53 +129,105 @@ fn check(program: &str) -> Result<(), Obstacle> {
 }
 
 fn answer(launcher: &mut Command, limit: Duration) -> Result<(), Obstacle> {
-    match crate::bounded_process::run(launcher, Some(limit), 64 * 1024) {
-        Ok(output) if output.status.success() && !output.timed_out => Ok(()),
-        Ok(output) => Err(obstacle(
-            &String::from_utf8_lossy(&output.stdout),
-            ubuntu_restricts().then(|| {
-                if Path::new(launcher.get_program()).starts_with("/usr/bin") {
-                    Install::Package
-                } else {
-                    Install::Home
-                }
-            }),
-        )),
-        Err(_) => Err(Obstacle::default()),
-    }
+    let output =
+        crate::bounded_process::run(launcher, Some(limit), 64 * 1024).map_err(|error| {
+            Obstacle {
+                detail: Some(format!("launch={:?}", error.kind())),
+                ..Obstacle::default()
+            }
+        })?;
+    check_output(output)
 }
 
-/// Ubuntu's setting, or its rule for `bwrap`, which systems made from it can have
-/// without the setting.
-fn ubuntu_restricts() -> bool {
-    fs::read_to_string("/proc/sys/kernel/apparmor_restrict_unprivileged_userns")
-        .is_ok_and(|value| value.trim() == "1")
-        || Path::new("/etc/apparmor.d/bwrap-userns-restrict").exists()
-}
-
-/// `restricted`: the install, where Ubuntu's rules apply. Other systems can block a
-/// sandbox too, and our package wouldn't help there.
-fn obstacle(stdout: &str, restricted: Option<Install>) -> Obstacle {
-    let mut missing: Vec<String> = Vec::new();
-    for name in stdout
-        .lines()
-        .filter_map(|line| line.strip_prefix("missing "))
-    {
-        // The loader names a library again for everything that needs it.
-        if !missing.iter().any(|listed| listed == name) {
-            missing.push(name.to_owned());
+fn check_output(output: crate::bounded_process::Output) -> Result<(), Obstacle> {
+    if !output.timed_out && !output.truncated {
+        match classify(output.status.code(), &output.stdout) {
+            Ok(()) => return Ok(()),
+            Err(problem) if problem.known() => return Err(problem),
+            Err(_) => {}
         }
     }
-    Obstacle {
-        affected: Affected::default(),
-        missing,
-        blocked: restricted.filter(|_| stdout.lines().any(|line| line == "blocked")),
+    let mut detail = if output.timed_out {
+        "timeout".to_owned()
+    } else if let Some(code) = output.status.code() {
+        format!("exit={code}")
+    } else {
+        format!("signal={}", output.status.signal().unwrap_or_default())
+    };
+    if output.truncated {
+        detail.push_str(" truncated");
     }
+    // System tools can print private paths or terminal control sequences.
+    // Keep only a fixed category, even in local output.
+    if !output.stderr.is_empty() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        detail.push_str(if stderr.contains("Permission denied") {
+            " stderr=EACCES"
+        } else if stderr.contains("Operation not permitted") {
+            " stderr=EPERM"
+        } else if stderr.contains("No such file or directory") {
+            " stderr=ENOENT"
+        } else if stderr.contains("error while loading shared libraries") {
+            " stderr=loader"
+        } else {
+            " stderr=other"
+        });
+    }
+    Err(Obstacle {
+        detail: Some(detail),
+        ..Obstacle::default()
+    })
+}
+
+fn classify(code: Option<i32>, stdout: &[u8]) -> Result<(), Obstacle> {
+    if code == Some(0) && stdout.is_empty() {
+        return Ok(());
+    }
+    if !matches!(code, Some(1 | 3)) || !stdout.ends_with(b"\n") {
+        return Err(Obstacle::default());
+    }
+    let Ok(lines) = std::str::from_utf8(stdout) else {
+        return Err(Obstacle::default());
+    };
+    if code == Some(3) && lines == "blocked\n" {
+        return Err(Obstacle {
+            blocked: true,
+            ..Obstacle::default()
+        });
+    }
+    let mut missing = Vec::new();
+    for line in lines.lines() {
+        let Some(name) = line.strip_prefix("missing ") else {
+            return Err(Obstacle::default());
+        };
+        if name.is_empty()
+            || !name
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || b".+-_".contains(&c))
+        {
+            return Err(Obstacle::default());
+        }
+        missing.push(name.to_owned());
+    }
+    missing.sort();
+    missing.dedup();
+    Err(Obstacle {
+        missing,
+        ..Obstacle::default()
+    })
 }
 
 impl Obstacle {
+    fn summary(&self) -> &str {
+        match self.affected {
+            Affected::GlowAndTiles => text!("linux.windows.glowandtiles"),
+            Affected::Journal => text!("linux.windows.journalonly"),
+            Affected::All => text!("linux.windows.cantopen"),
+        }
+    }
+
     fn known(&self) -> bool {
-        self.blocked.is_some() || !self.missing.is_empty()
+        self.blocked || !self.missing.is_empty()
     }
 
     /// For a desktop notification, which can't be copied from. Nothing when the
@@ -166,12 +248,7 @@ impl Obstacle {
         if !self.known() {
             return None;
         }
-        let mut said = match self.affected {
-            Affected::GlowAndTiles => text!("linux.windows.glowandtiles"),
-            Affected::Journal => text!("linux.windows.journalonly"),
-            Affected::All => text!("linux.windows.cantopen"),
-        }
-        .to_owned();
+        let mut said = self.summary().to_owned();
         if !self.missing.is_empty() {
             said.push(' ');
             said.push_str(&message!(
@@ -179,31 +256,18 @@ impl Obstacle {
                 "names" => self.missing.join(", ")
             ));
         }
-        let packages = manager.and_then(|manager| manager.packages(&self.missing));
-        if self.blocked != Some(Install::Home) && packages.is_none() {
+        if self.missing.is_empty() {
+            said.push_str(&format!("\n{indent}{}", text!("linux.windows.blocked")));
+            return Some(said);
+        }
+        let command =
+            manager.and_then(|manager| manager.install(&manager.packages(&self.missing)?));
+        if command.is_none() {
             said.push_str(&format!(
                 "\n{indent}{}",
                 text!("linux.windows.unknownpackage")
             ));
         }
-        let install = manager
-            .zip(packages)
-            .and_then(|(manager, packages)| manager.install(&packages));
-        let command = match self.blocked {
-            // The package brings the libraries too.
-            Some(Install::Home) => {
-                said.push_str(&format!("\n{indent}{}", text!("linux.windows.homefolder")));
-                Some(SWITCH.to_owned())
-            }
-            Some(Install::Package) => {
-                said.push_str(&format!("\n{indent}{}", text!("linux.windows.blocked")));
-                Some(
-                    install
-                        .map_or_else(|| RULES.to_owned(), |install| format!("{install}; {RULES}")),
-                )
-            }
-            None => install,
-        };
         if let Some(command) = command {
             said.push_str(&format!(
                 "\n{indent}{}\n{indent}{command}",
@@ -280,22 +344,114 @@ impl Manager {
 mod tests {
     use super::*;
 
-    fn lacking(names: &[&str], blocked: Option<Install>) -> Obstacle {
-        let mut stdout: String = names
-            .iter()
-            .map(|name| format!("missing {name}\n"))
-            .collect();
-        if blocked.is_some() {
-            stdout.push_str("blocked\n");
+    fn lacking(names: &[&str], blocked: bool) -> Obstacle {
+        let mut missing: Vec<_> = names.iter().map(|name| name.to_string()).collect();
+        missing.dedup();
+        Obstacle {
+            missing,
+            blocked,
+            ..Obstacle::default()
         }
-        obstacle(&stdout, blocked)
+    }
+
+    #[test]
+    fn a_diagnostic_needs_a_complete_consistent_answer() {
+        assert_eq!(classify(Some(0), b""), Ok(()));
+        assert_eq!(classify(Some(3), b"blocked\n"), Err(lacking(&[], true)));
+        for code in [1, 3] {
+            assert_eq!(
+                classify(Some(code), b"missing bwrap\nmissing bwrap\n"),
+                Err(lacking(&["bwrap"], false))
+            );
+        }
+        for (code, bytes) in [
+            (Some(0), &b"blocked\n"[..]),
+            (None, b"blocked\n"),
+            (Some(1), b"blocked\n"),
+            (Some(3), b"blocked"),
+            (Some(3), b""),
+            (Some(3), b"missing x\nblocked\n"),
+            (Some(3), b"missing \xff\n"),
+            (Some(4), b"blocked\n"),
+        ] {
+            assert_eq!(classify(code, bytes), Err(Obstacle::default()));
+        }
+    }
+
+    #[test]
+    fn an_interrupted_answer_is_not_a_refusal() {
+        use std::os::unix::process::ExitStatusExt;
+        for (truncated, timed_out) in [(true, false), (false, true)] {
+            let output = crate::bounded_process::Output {
+                timed_out,
+                truncated,
+                status: std::process::ExitStatus::from_raw(3 << 8),
+                stdout: b"blocked\n".to_vec(),
+                stderr: vec![],
+            };
+            let failure = check_output(output).unwrap_err();
+            assert!(!failure.known());
+            assert!(failure.detail.unwrap().contains(if timed_out {
+                "timeout"
+            } else {
+                "truncated"
+            }));
+        }
+    }
+
+    #[test]
+    fn the_installer_skips_only_the_unknown_problem() {
+        let unknown = Obstacle {
+            detail: Some("timeout".into()),
+            ..Obstacle::default()
+        };
+        let known = lacking(&["bwrap"], false);
+        for (tiles, journal, affected) in [
+            (unknown.clone(), known.clone(), Affected::Journal),
+            (known.clone(), unknown.clone(), Affected::GlowAndTiles),
+        ] {
+            let errors = WindowFailures::combine(Err(tiles), Err(journal)).unwrap_err();
+            assert_eq!(errors.0.len(), 2);
+            let summary = Obstacle {
+                affected,
+                ..known.clone()
+            };
+            assert_eq!(
+                errors.explain_for(Some(Manager::Apt), "", false),
+                summary.explain_for(Some(Manager::Apt), "")
+            );
+            let doctor = errors
+                .explain_for(Some(Manager::Apt), "      ", true)
+                .unwrap();
+            for problem in errors.0 {
+                assert_eq!(doctor.contains(problem.summary()), problem.known());
+            }
+            let expected = if affected == Affected::Journal {
+                message!("linux.doctor.windows.othertiles", "url" => "support.solstone.app")
+            } else {
+                message!("linux.doctor.windows.otherjournal", "url" => "support.solstone.app")
+            };
+            assert!(doctor.contains(&expected.to_string()));
+            assert!(doctor.contains("--check [timeout]"));
+            assert!(
+                !doctor.contains(
+                    &message!("linux.doctor.windows.other", "url" => "support.solstone.app")
+                        .to_string()
+                )
+            );
+        }
+        let errors = WindowFailures::combine(Err(unknown.clone()), Err(unknown)).unwrap_err();
+        assert_eq!(errors.explain_for(Some(Manager::Apt), "", false), None);
+        assert_eq!(errors.0.len(), 1);
+        assert_eq!(errors.0[0].affected, Affected::All);
+        assert_eq!(WindowFailures::combine(Ok(()), Ok(())), Ok(()));
     }
 
     #[test]
     fn one_command_brings_everything_that_is_missing() {
         let both = lacking(
             &["xdg-dbus-proxy", "libwebpmux.so.3", "libwebpdemux.so.2"],
-            None,
+            false,
         );
         for (manager, command) in [
             (
@@ -324,44 +480,74 @@ mod tests {
     }
 
     #[test]
-    fn where_ubuntu_blocks_them_one_command_still_brings_everything() {
-        let command = |install| {
-            lacking(&["libwebpmux.so.3", "libwebpmux.so.3"], Some(install))
-                .explain_for(Some(Manager::Apt), "  ")
-                .unwrap()
-                .lines()
-                .last()
-                .unwrap()
-                .to_owned()
-        };
-        assert_eq!(command(Install::Home), format!("  {SWITCH}"));
-        assert_eq!(
-            command(Install::Package),
-            format!("  sudo apt update; sudo apt install libwebpmux3; {RULES}")
-        );
-        // Where Ubuntu's rules don't apply, neither command would help.
-        assert_eq!(obstacle("blocked\n", None), Obstacle::default());
+    fn sandbox_failure_never_recommends_switching_installs_or_changing_policy() {
+        let blocked = lacking(&[], true);
+        let said = blocked.explain_for(Some(Manager::Apt), "").unwrap();
+        assert!(said.contains("support.solstone.app"));
+        assert!(!said.contains("sudo") && !said.contains("--uninstall"));
+        let unknown_library = lacking(&["libnew.so.9", "bwrap"], true);
+        let said = unknown_library.explain_for(Some(Manager::Apt), "").unwrap();
+        assert!(said.contains("libnew.so.9") && !said.contains("sudo"));
+    }
+
+    #[test]
+    fn unknown_errors_keep_only_safe_details_in_local_doctor() {
+        use std::os::unix::process::ExitStatusExt;
+        for (status, stderr, expected) in [
+            (
+                1 << 8,
+                &b"/home/private/secret: Permission denied\x1b[31m"[..],
+                "exit=1 stderr=EACCES",
+            ),
+            (4 << 8, b"", "exit=4"),
+            (9, b"secret", "signal=9 stderr=other"),
+        ] {
+            let error = check_output(crate::bounded_process::Output {
+                status: std::process::ExitStatus::from_raw(status),
+                stderr: stderr.to_vec(),
+                stdout: vec![],
+                timed_out: false,
+                truncated: false,
+            })
+            .unwrap_err();
+            assert!(
+                error.explain_for(Some(Manager::Apt), "").is_none() && error.notice().is_none()
+            );
+            let issues = WindowFailures::combine(Err(error), Err(lacking(&[], true))).unwrap_err();
+            let doctor = issues.explain_for(Some(Manager::Apt), "", true).unwrap();
+            assert!(doctor.contains(expected));
+            assert!(
+                !doctor.contains("secret") && !doctor.contains("/home") && !doctor.contains('\x1b')
+            );
+            let installer = issues.explain_for(Some(Manager::Apt), "", false).unwrap();
+            assert!(!installer.contains("--check") && !installer.contains("secret"));
+        }
     }
 
     #[test]
     fn an_unlisted_library_is_named_without_a_command() {
-        let said = lacking(&["libnew.so.9", "bwrap"], None)
+        let said = lacking(&["libnew.so.9", "bwrap"], false)
             .explain_for(Some(Manager::Apt), "")
             .unwrap();
         assert!(
             said.contains("libnew.so.9") && !said.contains("sudo"),
             "{said}"
         );
-        let said = lacking(&["bwrap"], None).explain_for(None, "").unwrap();
+        let said = lacking(&["bwrap"], false).explain_for(None, "").unwrap();
         assert!(said.contains("bwrap") && !said.contains("sudo"), "{said}");
     }
 
     #[test]
     fn an_unknown_cause_is_an_obstacle_with_nothing_to_say() {
-        let unknown = obstacle("refused sockets\n", Some(Install::Home));
+        let unknown = classify(Some(3), b"refused sockets\n").unwrap_err();
         assert_eq!(unknown, Obstacle::default());
         assert_eq!(unknown.notice(), None);
-        assert_eq!(unknown.explain(""), None);
+        assert_eq!(unknown.explain_for(Some(Manager::Apt), ""), None);
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[test]
+    fn failed_or_slow_checks_are_inconclusive() {
         let launcher = |script: &str| {
             answer(
                 Command::new("sh").args(["-c", script]),
@@ -369,16 +555,18 @@ mod tests {
             )
         };
         assert_eq!(launcher("exit 0"), Ok(()));
-        for script in ["exit 4", "exec sleep 5"] {
-            assert_eq!(launcher(script), Err(Obstacle::default()), "{script}");
-        }
-        assert_eq!(
-            answer(
-                &mut Command::new("/nonexistent/launcher"),
-                Duration::from_millis(500)
-            ),
-            Err(Obstacle::default())
-        );
+        let start = std::time::Instant::now();
+        let slow = launcher("echo missing bwrap; exec sleep 5").unwrap_err();
+        assert_eq!(slow.detail.as_deref(), Some("timeout"));
+        assert!(start.elapsed() < Duration::from_secs(4));
+        let long = launcher("echo missing bwrap; head -c 70000 /dev/zero >&2; exit 3").unwrap_err();
+        assert!(!long.known() && long.detail.unwrap().contains("truncated"));
+        let absent = answer(
+            &mut Command::new("/nonexistent/launcher"),
+            Duration::from_millis(500),
+        )
+        .unwrap_err();
+        assert_eq!(absent.detail.as_deref(), Some("launch=NotFound"));
     }
 
     /// An owner told to install a package by hand would have got it with ours.

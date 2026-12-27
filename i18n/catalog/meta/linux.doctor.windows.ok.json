@@ -1,6 +1,6 @@
 {
-  "description": "Doctor detail when nothing is wrong. glow and tiles are parts of the solstone app.",
-  "context": "Doctor detail when nothing is wrong. glow and tiles are parts of the solstone app.",
+  "description": "The window launcher checks passed. No window has opened yet. glow and tiles are parts of the solstone app.",
+  "context": "The window launcher checks passed. No window has opened yet. glow and tiles are parts of the solstone app.",
   "surfaces": [
     "linux"
   ],
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 120,
-  "source_revision": "b09b90e5a184b118b0e9e9b72c48c3234db78514501d9b52d1a9c88c8c824dd3",
+  "source_revision": "8410f44ce1b42435fe471a0bf496acc262abdfa27b7d46f9209bb6ed5cf0465d",
   "risk": "routine",
   "auto_merge": true,
   "protected_slots": []

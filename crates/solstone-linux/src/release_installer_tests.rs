@@ -564,7 +564,8 @@ fn journal_launcher_disables_webkit_gst_gl_sink_in_portable_and_fixed_layouts() 
     });
     fs::write(runtime.join("runtime.json"), inventory.to_string()).unwrap();
 
-    let generated = Command::new("python3")
+    let generate = || {
+        Command::new("python3")
         .current_dir(workspace_root().join("journal-viewer"))
         .args([
             "-B",
@@ -573,11 +574,30 @@ fn journal_launcher_disables_webkit_gst_gl_sink_in_portable_and_fixed_layouts() 
         ])
         .arg(&runtime)
         .output()
-        .unwrap();
+        .unwrap()
+    };
+    let generated = generate();
     assert!(generated.status.success(), "{}", output_text(&generated));
     let launcher = root.join("bin/solstone-linux-journal");
     fs::write(&launcher, &generated.stdout).unwrap();
     fs::set_permissions(&launcher, fs::Permissions::from_mode(0o755)).unwrap();
+
+    // A withdrawn generation must fail the non-mutating check before
+    // touching the loader or reporting any sandbox problem.
+    let floor_dir = state.join("solstone-linux/journal-window");
+    fs::create_dir_all(&floor_dir).unwrap();
+    let floor = floor_dir.join("minimum-generation");
+    fs::write(&floor, b"2147483648\n").unwrap();
+    let rejected = Command::new(&launcher)
+        .arg("--check")
+        .env("XDG_STATE_HOME", &state)
+        .output()
+        .unwrap();
+    assert_eq!(rejected.status.code(), Some(1));
+    assert!(rejected.stdout.is_empty() && rejected.stderr.is_empty());
+    assert!(!floor_dir.join("lock").exists());
+    assert_eq!(fs::read(&floor).unwrap(), b"2147483648\n");
+    fs::remove_file(floor).unwrap();
 
     // 1) Portable layout ($root != /opt/solstone-webkit -> bwrap branch). It needs
     // the host's own helpers, and refuses to start the viewer without them.
@@ -626,12 +646,51 @@ fn journal_launcher_disables_webkit_gst_gl_sink_in_portable_and_fixed_layouts() 
         )
         .unwrap();
     }
-    let trap_bwrap = shadow.join("bwrap");
-    fs::write(&trap_bwrap, b"#!/bin/sh\nexit 99\n").unwrap();
-    fs::set_permissions(&trap_bwrap, fs::Permissions::from_mode(0o755)).unwrap();
     let proxy = shadow.join("xdg-dbus-proxy");
     fs::write(&proxy, b"#!/bin/sh\nexit 99\n").unwrap();
     fs::set_permissions(&proxy, fs::Permissions::from_mode(0o755)).unwrap();
+    // Use a linked executable for ldd. A stale display name must not be
+    // diagnosed as a sandbox refusal, even on a system with both helpers.
+    let saved = fs::read(&viewer).unwrap();
+    fs::copy("/usr/bin/true", &viewer).unwrap();
+    let check = generate();
+    assert!(check.status.success());
+    fs::write(&launcher, check.stdout).unwrap();
+    let path = temp.path().join("wayland-1");
+    let _socket = std::os::unix::net::UnixListener::bind(&path).unwrap();
+    symlink("/tmp/host-usr-bin/bwrap", shadow.join("bwrap")).unwrap();
+    let mut cmd = Command::new("/usr/bin/bwrap");
+    cmd.args([
+        "--dev-bind",
+        "/",
+        "/",
+        "--tmpfs",
+        "/tmp",
+        "--ro-bind",
+        "/usr/bin",
+        "/tmp/host-usr-bin",
+        "--ro-bind",
+    ])
+    .arg(&shadow)
+    .args(["/usr/bin", "--"])
+    .arg(&launcher)
+    .arg("--check")
+    .env_remove("DISPLAY")
+    .env("WAYLAND_DISPLAY", "wayland-1")
+    .env("XDG_RUNTIME_DIR", temp.path())
+    .env("XDG_STATE_HOME", &state);
+    let active = cmd.output().unwrap();
+    assert!(active.status.success(), "{}", output_text(&active));
+    fs::remove_file(path).unwrap();
+    let stale = cmd.output().unwrap();
+    assert_eq!(stale.status.code(), Some(4));
+    assert!(stale.stdout.is_empty());
+    fs::write(&viewer, saved).unwrap();
+    fs::write(&launcher, &generated.stdout).unwrap();
+    fs::remove_file(shadow.join("bwrap")).unwrap();
+    let trap_bwrap = shadow.join("bwrap");
+    fs::write(&trap_bwrap, b"#!/bin/sh\nexit 99\n").unwrap();
+    fs::set_permissions(&trap_bwrap, fs::Permissions::from_mode(0o755)).unwrap();
     let shadow_launcher = shadow.join("solstone-linux-journal");
     fs::write(&shadow_launcher, &generated.stdout).unwrap();
     fs::set_permissions(&shadow_launcher, fs::Permissions::from_mode(0o755)).unwrap();
@@ -780,6 +839,7 @@ fn a_tile_check_names_every_library_the_loader_cannot_find() {
     // The computer that runs this may lack bwrap or refuse its sandbox. Those have
     // lines of their own.
     let named = String::from_utf8_lossy(&check.stdout);
+    assert!(!named.lines().any(|line| line == "blocked"));
     let named: Vec<_> = named
         .lines()
         .filter(|line| line.contains("libsol"))
@@ -910,6 +970,8 @@ env = {
 if ambient != "UNSET":
     env["WEBKIT_GST_DISABLE_GL_SINK"] = ambient
 subprocess.run([launcher, "--verify-runtime"], env=env, check=True)
+no_display = subprocess.run([launcher, "--check"], env={**env, "DISPLAY": ""}, capture_output=True, text=True)
+assert no_display.returncode == (3 if layout == "nsswitch.conf.extra" else 4) and not no_display.stdout, no_display
 check = subprocess.run([launcher, "--check"], env=env, capture_output=True, text=True)
 opened = subprocess.run([launcher], env=env, capture_output=True, text=True)
 sock.close()

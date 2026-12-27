@@ -1,6 +1,6 @@
 {
-  "description": "Doctor detail when one of these windows cannot open and the cause is not known. $url is the support site. doctor is the name of the command.",
-  "context": "Doctor detail when one of these windows cannot open and the cause is not known. $url is the support site. doctor is the name of the command.",
+  "description": "An inconclusive launcher check for glow, tiles and the journal window. doctor is the name of the command. $url is the support site.",
+  "context": "An inconclusive launcher check for glow, tiles and the journal window. doctor is the name of the command. $url is the support site.",
   "surfaces": [
     "linux"
   ],
@@ -15,7 +15,7 @@
   ],
   "format_intent": "text",
   "max_length": 260,
-  "source_revision": "bac1a647d6b3f7196b5833bcf6cb803f0534817165314ae91f562bd14eeecfe0",
+  "source_revision": "8bb3f1a2ea71115031bb9fe234d1ff769ab63f4ab029ba489ba6e1f0ea4bea67",
   "risk": "routine",
   "auto_merge": true,
   "protected_slots": []

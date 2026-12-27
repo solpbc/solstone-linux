@@ -1,0 +1,22 @@
+{
+  "description": "An inconclusive launcher check for the journal window. doctor is the name of the command. $url is the support site.",
+  "context": "An inconclusive launcher check for the journal window. doctor is the name of the command. $url is the support site.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "url",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 260,
+  "source_revision": "ae558315a72691b5c705e078527fbe2b621b0153e0c45085b9a312751d25e3d9",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

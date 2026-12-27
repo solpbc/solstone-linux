@@ -94,7 +94,7 @@ CLI_HELP_ALLOWLIST = frozenset({
     "Print", "this", "message", "or", "the", "of", "given", "subcommand", "subcommands",
     "possible", "values", "more", "information", "short", "long", "see", "summary",
     "with", "For", "try",
-    "run", "setup", "confirm", "doctor", "settings", "install-service",
+    "run", "setup", "confirm", "doctor", "settings", "install-service", "start-at-login",
     "uninstall-service", "about", "panel-icon", "activity-helpers", "pause", "resume",
     "terminal", "sessions", "desktop-capture", "discard-browser-pages", "interval",
     "mark", "stream-name", "start-over", "minutes", "agent", "state", "import",
@@ -204,6 +204,13 @@ def check_text(
         if phrase in stripped:
             stripped = stripped.replace(phrase, " ")
     if allow_doctor:
+        # The development binary has no packaged window launchers beside it.
+        # Match only the complete technical line, never its individual words.
+        if text.strip() == "--check [launch=NotFound]":
+            return
+        # systemctl --user is-system-running supplies this value verbatim.
+        if "systemctl --user" in text:
+            stripped = re.sub(r"\boffline\b", " ", stripped, count=1)
         for phrase in DOCTOR_PHRASES:
             if phrase in stripped:
                 stripped = stripped.replace(phrase, " ")

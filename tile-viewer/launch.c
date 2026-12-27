@@ -338,12 +338,7 @@ int main(int argc, char **argv) {
     if (!sha) return 1;
     const char *sha_argv[] = {sha, "--strict", "--check", "--status", NULL};
     int verified = run(sha_argv, root, digests, NULL);
-    if (verified == 127 && confined && mode == CHECK) {
-        // A package update leaves the old profile loaded until the computer
-        // restarts, and an old one can refuse this program.
-        puts("blocked");
-        return 3;
-    }
+    // A failed verifier tells us nothing about sandbox availability.
     if (verified != 0) return 1;
     if (mode == VERIFY) return 0;
 
@@ -438,12 +433,8 @@ int main(int argc, char **argv) {
         char *linked = NULL;
         int traced = run_env(trace_argv, NULL, NULL, &linked, trace_env);
         int lacks = linked ? print_missing(linked) : 0;
-        int blocked = bwrap && !sandboxes_nest(sha);
-        if (blocked) puts("blocked");
-        if (!bwrap || blocked) return 3;
+        if (!bwrap) return 3;
         if (lacks || traced != 0) return 1;
-    } else if (!sandboxes_nest(sha)) {
-        return 3;
     }
 
     // The display: a Wayland socket, or a local X display (never TCP).
@@ -486,6 +477,12 @@ int main(int argc, char **argv) {
             if (stat(xauth, &st) != 0 || !S_ISREG(st.st_mode)) return 4;
             if (lstat(xauth, &lst) != 0 || S_ISLNK(lst.st_mode)) return 4;
         }
+    }
+
+    // A missing display or library cannot be repaired by sandbox setup.
+    if (!sandboxes_nest(sha)) {
+        if (mode == CHECK) puts("blocked");
+        return 3;
     }
 
     // The seal.

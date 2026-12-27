@@ -1082,9 +1082,13 @@ m6c696e75782e646f63746f722e7761726e7863616e747265616368746865736f6c73746f6e65617
 
 m6c696e75782e646f63746f722e7761796c616e64 = wayland
 
-m6c696e75782e646f63746f722e77696e646f77732e6f6b = glow, tiles and the journal window can open
+m6c696e75782e646f63746f722e77696e646f77732e6f6b = the checks for glow, tiles and the journal window passed
 
-m6c696e75782e646f63746f722e77696e646f77732e6f74686572 = glow, tiles or the journal window can't open, and doctor couldn't tell why. for help, visit { $url }
+m6c696e75782e646f63746f722e77696e646f77732e6f74686572 = doctor couldn't tell whether glow, tiles and the journal window can open. for help, visit { $url }
+
+m6c696e75782e646f63746f722e77696e646f77732e6f746865726a6f75726e616c = doctor couldn't tell whether the journal window can open. for help, visit { $url }
+
+m6c696e75782e646f63746f722e77696e646f77732e6f7468657274696c6573 = doctor couldn't tell whether glow and tiles can open. for help, visit { $url }
 
 m6c696e75782e646f63746f722e78313172616e6472616e6478696d616765737263617661696c61626c65 = { "X11" } RandR and { "ximagesrc" } available
 
@@ -3902,7 +3906,7 @@ m6c696e75782e77696e646f772e796f75726a6f75726e616c = your journal
 
 m6c696e75782e77696e646f772e796f75726a6f75726e616c2e766334336664346435 = your · journal
 
-m6c696e75782e77696e646f77732e626c6f636b6564 = this system blocks these windows until the solstone app's own rules are turned on.
+m6c696e75782e77696e646f77732e626c6f636b6564 = the app couldn't start the sandbox that keeps web content separate from the rest of the app. keep your current installation. for help, visit support.solstone.app.
 
 m6c696e75782e77696e646f77732e63616e746f70656e = glow and tiles can't open yet, and your journal opens in the browser instead of its own window.
 
@@ -3910,13 +3914,11 @@ m6c696e75782e77696e646f77732e666978 = to fix it, run this in a terminal:
 
 m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = glow and tiles can't open yet.
 
-m6c696e75782e77696e646f77732e686f6d65666f6c646572 = this system doesn't let these windows open when the solstone app is installed in your home folder. they can open when it's installed as a system package. changing to the package keeps your journal connected. if your journal is on this computer, new versions of the app and your journal then stop installing by themselves, and you install them with the command { "solstone update" }.
-
 m6c696e75782e77696e646f77732e6a6f75726e616c6f6e6c79 = your journal opens in the browser instead of its own window.
 
 m6c696e75782e77696e646f77732e6d697373696e67 = missing from this computer: { $names }
 
-m6c696e75782e77696e646f77732e6e6f74696365 = glow and tiles can't open on this computer yet. run { $command } in a terminal to see how to fix it.
+m6c696e75782e77696e646f77732e6e6f74696365 = glow and tiles can't open right now. run { $command } in a terminal for details.
 
 m6c696e75782e77696e646f77732e756e6b6e6f776e7061636b616765 = to fix it, use your package manager to install the packages that include what's missing.
 

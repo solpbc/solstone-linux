@@ -1,6 +1,6 @@
 {
-  "description": "Follows linux.windows.cantopen or linux.windows.missing. \"these windows\" are glow, tiles and the journal window. The rules are AppArmor profiles that the solstone app package brings. A command that turns them on follows.",
-  "context": "Follows linux.windows.cantopen or linux.windows.missing. \"these windows\" are glow, tiles and the journal window. The rules are AppArmor profiles that the solstone app package brings. A command that turns them on follows.",
+  "description": "After the names of the affected windows, explain why the app leaves them closed. The owner can keep using the rest of the app.",
+  "context": "After the names of the affected windows, explain why the app leaves them closed. The owner can keep using the rest of the app.",
   "surfaces": [
     "linux"
   ],
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 260,
-  "source_revision": "1e996390885fc178e490c2f3176d9ada0eb10d5d3b2024a805fd03e20cdcc77e",
+  "source_revision": "39c711388b972418d689a55f3212926e09154b2bcd5d60061afdb2cfc2216968",
   "risk": "routine",
   "auto_merge": true,
   "protected_slots": []

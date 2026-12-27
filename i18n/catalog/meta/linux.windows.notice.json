@@ -1,6 +1,6 @@
 {
-  "description": "Desktop notification after glow or a tile could not open. $command is a terminal command that names the cause and the fix.",
-  "context": "Desktop notification after glow or a tile could not open. $command is a terminal command that names the cause and the fix.",
+  "description": "Desktop notification after glow or a tile could not open. $command is a terminal command for diagnostics.",
+  "context": "Desktop notification after glow or a tile could not open. $command is a terminal command for diagnostics.",
   "surfaces": [
     "linux"
   ],
@@ -15,7 +15,7 @@
   ],
   "format_intent": "text",
   "max_length": 260,
-  "source_revision": "acea96c45c8dbf252928068c3c3c49f82da63587f1cf94d093e9cfeb222fe03a",
+  "source_revision": "5767084a50a78513c06267d5122885149e5c4c46cb7b31f55653ee3e6b4a5cdc",
   "risk": "routine",
   "auto_merge": true,
   "protected_slots": []

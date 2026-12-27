@@ -337,7 +337,7 @@ pub fn run_doctor(checks: &mut dyn DoctorChecks, output: &mut dyn io::Write) -> 
 pub fn run_windows(output: &mut dyn io::Write) -> i32 {
     if !no_desktop()
         && let Err(obstacle) = crate::windows::all()
-        && let Some(explained) = obstacle.explain("")
+        && let Some(explained) = obstacle.explain("", false)
     {
         let _ = writeln!(output, "{explained}");
     }
@@ -768,13 +768,9 @@ impl DoctorChecks for RealDoctor<'_> {
         }
         match crate::windows::all() {
             Ok(()) => CheckResult::ok(NAME, text!("linux.doctor.windows.ok")),
-            Err(obstacle) => CheckResult::warn(
-                NAME,
-                obstacle.explain("      ").unwrap_or_else(|| {
-                    message!("linux.doctor.windows.other", "url" => "support.solstone.app")
-                        .to_string()
-                }),
-            ),
+            Err(obstacle) => {
+                CheckResult::warn(NAME, obstacle.explain("      ", true).unwrap_or_default())
+            }
         }
     }
     fn sync_health(&mut self) -> CheckResult {

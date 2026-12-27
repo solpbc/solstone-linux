@@ -8543,6 +8543,46 @@
       "selector": null
     },
     {
+      "id": "linux.doctor.windows.otherjournal",
+      "resource": "m6c696e75782e646f63746f722e77696e646f77732e6f746865726a6f75726e616c",
+      "namespace": "linux.doctor.windows",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "url",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.doctor.windows.othertiles",
+      "resource": "m6c696e75782e646f63746f722e77696e646f77732e6f7468657274696c6573",
+      "namespace": "linux.doctor.windows",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "url",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.doctor.x11randrandximagesrcavailable",
       "resource": "m6c696e75782e646f63746f722e78313172616e6472616e6478696d616765737263617661696c61626c65",
       "namespace": "linux.doctor",
@@ -29365,8 +29405,8 @@
       "resource": "m6c696e75782e77696e646f77732e686f6d65666f6c646572",
       "namespace": "linux.windows",
       "owner": "linux",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "linux.windows.blocked",
       "format_intent": "text",
       "arguments": [],
       "protected_slots": [

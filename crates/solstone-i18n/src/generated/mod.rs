@@ -551,6 +551,8 @@ pub enum MessageId {
     m6c696e75782e646f63746f722e7761796c616e64,
     m6c696e75782e646f63746f722e77696e646f77732e6f6b,
     m6c696e75782e646f63746f722e77696e646f77732e6f74686572,
+    m6c696e75782e646f63746f722e77696e646f77732e6f746865726a6f75726e616c,
+    m6c696e75782e646f63746f722e77696e646f77732e6f7468657274696c6573,
     m6c696e75782e646f63746f722e78313172616e6472616e6478696d616765737263617661696c61626c65,
     m6c696e75782e646f63746f722e78313172616e6472756e617661696c61626c6578636865636b646973706c6179616e647873657276657272,
     m6c696e75782e646f63746f722e7831317573696e6778696d61676573726363617074757265,
@@ -1780,7 +1782,6 @@ pub enum MessageId {
     m6c696e75782e77696e646f77732e63616e746f70656e,
     m6c696e75782e77696e646f77732e666978,
     m6c696e75782e77696e646f77732e676c6f77616e6474696c6573,
-    m6c696e75782e77696e646f77732e686f6d65666f6c646572,
     m6c696e75782e77696e646f77732e6a6f75726e616c6f6e6c79,
     m6c696e75782e77696e646f77732e6d697373696e67,
     m6c696e75782e77696e646f77732e6e6f74696365,
@@ -2328,6 +2329,8 @@ pub fn render_dotted_with_options(locale: &str, dotted_id: &str, args: &[(&str, 
         ("linux.doctor.wayland", MessageId::m6c696e75782e646f63746f722e7761796c616e64),
         ("linux.doctor.windows.ok", MessageId::m6c696e75782e646f63746f722e77696e646f77732e6f6b),
         ("linux.doctor.windows.other", MessageId::m6c696e75782e646f63746f722e77696e646f77732e6f74686572),
+        ("linux.doctor.windows.otherjournal", MessageId::m6c696e75782e646f63746f722e77696e646f77732e6f746865726a6f75726e616c),
+        ("linux.doctor.windows.othertiles", MessageId::m6c696e75782e646f63746f722e77696e646f77732e6f7468657274696c6573),
         ("linux.doctor.x11randrandximagesrcavailable", MessageId::m6c696e75782e646f63746f722e78313172616e6472616e6478696d616765737263617661696c61626c65),
         ("linux.doctor.x11randrunavailablexcheckdisplayandxserverr", MessageId::m6c696e75782e646f63746f722e78313172616e6472756e617661696c61626c6578636865636b646973706c6179616e647873657276657272),
         ("linux.doctor.x11usingximagesrccapture", MessageId::m6c696e75782e646f63746f722e7831317573696e6778696d61676573726363617074757265),
@@ -3557,7 +3560,6 @@ pub fn render_dotted_with_options(locale: &str, dotted_id: &str, args: &[(&str, 
         ("linux.windows.cantopen", MessageId::m6c696e75782e77696e646f77732e63616e746f70656e),
         ("linux.windows.fix", MessageId::m6c696e75782e77696e646f77732e666978),
         ("linux.windows.glowandtiles", MessageId::m6c696e75782e77696e646f77732e676c6f77616e6474696c6573),
-        ("linux.windows.homefolder", MessageId::m6c696e75782e77696e646f77732e686f6d65666f6c646572),
         ("linux.windows.journalonly", MessageId::m6c696e75782e77696e646f77732e6a6f75726e616c6f6e6c79),
         ("linux.windows.missing", MessageId::m6c696e75782e77696e646f77732e6d697373696e67),
         ("linux.windows.notice", MessageId::m6c696e75782e77696e646f77732e6e6f74696365),
@@ -4233,6 +4235,8 @@ static MESSAGES: &[(&str, Prepare)] = &[
     ("m6c696e75782e646f63746f722e7761796c616e64", no_arguments),
     ("m6c696e75782e646f63746f722e77696e646f77732e6f6b", no_arguments),
     ("m6c696e75782e646f63746f722e77696e646f77732e6f74686572", prepare_m6c696e75782e646f63746f722e77696e646f77732e6f74686572),
+    ("m6c696e75782e646f63746f722e77696e646f77732e6f746865726a6f75726e616c", prepare_m6c696e75782e646f63746f722e77696e646f77732e6f746865726a6f75726e616c),
+    ("m6c696e75782e646f63746f722e77696e646f77732e6f7468657274696c6573", prepare_m6c696e75782e646f63746f722e77696e646f77732e6f7468657274696c6573),
     ("m6c696e75782e646f63746f722e78313172616e6472616e6478696d616765737263617661696c61626c65", no_arguments),
     ("m6c696e75782e646f63746f722e78313172616e6472756e617661696c61626c6578636865636b646973706c6179616e647873657276657272", prepare_m6c696e75782e646f63746f722e78313172616e6472756e617661696c61626c6578636865636b646973706c6179616e647873657276657272),
     ("m6c696e75782e646f63746f722e7831317573696e6778696d61676573726363617074757265", no_arguments),
@@ -5462,7 +5466,6 @@ static MESSAGES: &[(&str, Prepare)] = &[
     ("m6c696e75782e77696e646f77732e63616e746f70656e", no_arguments),
     ("m6c696e75782e77696e646f77732e666978", no_arguments),
     ("m6c696e75782e77696e646f77732e676c6f77616e6474696c6573", no_arguments),
-    ("m6c696e75782e77696e646f77732e686f6d65666f6c646572", no_arguments),
     ("m6c696e75782e77696e646f77732e6a6f75726e616c6f6e6c79", no_arguments),
     ("m6c696e75782e77696e646f77732e6d697373696e67", prepare_m6c696e75782e77696e646f77732e6d697373696e67),
     ("m6c696e75782e77696e646f77732e6e6f74696365", prepare_m6c696e75782e77696e646f77732e6e6f74696365),
@@ -7735,6 +7738,42 @@ fn prepare_m6c696e75782e646f63746f722e7761726e7863616e747265616368746865736f6c73
 }
 
 fn prepare_m6c696e75782e646f63746f722e77696e646f77732e6f74686572(_resource_key: &'static str, args: &[(&str, Value)], _cardinal_rule: Option<&str>) -> Prepared {
+    const DECLARED: &[&str] = &["url"];
+    for (name, _) in args {
+        if !DECLARED.contains(name) {
+            return Err(RenderError::UnknownArgument((*name).to_string()));
+        }
+    }
+    #[allow(unused_mut)]
+    let mut f_args = FluentArgs::new();
+    let val_v0 = args.iter().find(|(n, _)| *n == "url").ok_or_else(|| RenderError::MissingArgument("url".to_string()))?.1.clone();
+    let v0 = match val_v0 {
+        Value::String(s) => s.to_string(),
+        _ => return Err(RenderError::InvalidArgumentType("url".to_string())),
+    };
+    f_args.set("url", FluentValue::from(v0.clone()));
+    Ok((_resource_key, f_args))
+}
+
+fn prepare_m6c696e75782e646f63746f722e77696e646f77732e6f746865726a6f75726e616c(_resource_key: &'static str, args: &[(&str, Value)], _cardinal_rule: Option<&str>) -> Prepared {
+    const DECLARED: &[&str] = &["url"];
+    for (name, _) in args {
+        if !DECLARED.contains(name) {
+            return Err(RenderError::UnknownArgument((*name).to_string()));
+        }
+    }
+    #[allow(unused_mut)]
+    let mut f_args = FluentArgs::new();
+    let val_v0 = args.iter().find(|(n, _)| *n == "url").ok_or_else(|| RenderError::MissingArgument("url".to_string()))?.1.clone();
+    let v0 = match val_v0 {
+        Value::String(s) => s.to_string(),
+        _ => return Err(RenderError::InvalidArgumentType("url".to_string())),
+    };
+    f_args.set("url", FluentValue::from(v0.clone()));
+    Ok((_resource_key, f_args))
+}
+
+fn prepare_m6c696e75782e646f63746f722e77696e646f77732e6f7468657274696c6573(_resource_key: &'static str, args: &[(&str, Value)], _cardinal_rule: Option<&str>) -> Prepared {
     const DECLARED: &[&str] = &["url"];
     for (name, _) in args {
         if !DECLARED.contains(name) {
