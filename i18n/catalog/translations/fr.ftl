@@ -3678,7 +3678,7 @@ linux.windows.glowandtiles = lueur et tuiles ne peuvent pas encore s’ouvrir.
 
 linux.windows.journalonly = ton journal s’ouvre dans le navigateur au lieu de sa propre fenêtre.
 
-linux.windows.missing = manque sur cet ordinateur : { $names }
+linux.windows.missing = il manque sur cet ordinateur : { $names }
 
 linux.windows.notice = lueur et tuiles ne peuvent pas s’ouvrir pour l’instant. exécute { $command } dans un terminal pour voir les détails.
 

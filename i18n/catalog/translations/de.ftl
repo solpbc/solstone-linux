@@ -3533,7 +3533,7 @@ linux.windows.glowandtiles = Glow und Kacheln lassen sich noch nicht öffnen.
 
 linux.windows.journalonly = dein Journal öffnet sich im Browser statt in einem eigenen Fenster.
 
-linux.windows.missing = fehlt auf diesem Computer: { $names }
+linux.windows.missing = nicht auf diesem Computer vorhanden: { $names }
 
 linux.windows.notice = Glow und Kacheln lassen sich gerade nicht öffnen. führe { $command } für Details im Terminal aus.
 

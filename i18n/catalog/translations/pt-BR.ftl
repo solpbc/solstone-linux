@@ -4062,7 +4062,7 @@ linux.windows.glowandtiles = o glow e os tiles ainda não podem abrir.
 
 linux.windows.journalonly = o seu diário abre no navegador em vez da própria janela.
 
-linux.windows.missing = ausente neste computador: { $names }
+linux.windows.missing = em falta neste computador: { $names }
 
 linux.windows.notice = o glow e os tiles não podem abrir agora. execute { $command } em um terminal para ver detalhes.
 

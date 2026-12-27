@@ -1020,7 +1020,7 @@ m6c696e75782e646f63746f722e6c6162656c2e73797374656d6475736572 = systemd --user
 
 m6c696e75782e646f63746f722e6c6162656c2e7761726e = aviso
 
-m6c696e75782e646f63746f722e6c6162656c2e77696e646f7773 = app windows
+m6c696e75782e646f63746f722e6c6162656c2e77696e646f7773 = janelas do app
 
 m6c696e75782e646f63746f722e6c6162656c2e78313163617074757265 = captura x11
 
@@ -1096,13 +1096,13 @@ m6c696e75782e646f63746f722e7761726e7863616e747265616368746865736f6c73746f6e65617
 
 m6c696e75782e646f63746f722e7761796c616e64 = wayland
 
-m6c696e75782e646f63746f722e77696e646f77732e6f6b = the checks for glow, tiles and the journal window passed
+m6c696e75782e646f63746f722e77696e646f77732e6f6b = as verificações de glow, tiles e da janela do diário passaram
 
-m6c696e75782e646f63746f722e77696e646f77732e6f74686572 = doctor couldn't tell whether glow, tiles and the journal window can open. for help, visit { $url }
+m6c696e75782e646f63746f722e77696e646f77732e6f74686572 = o doctor não conseguiu saber se glow, tiles e a janela do diário podem abrir. para ajuda, visite { $url }
 
-m6c696e75782e646f63746f722e77696e646f77732e6f746865726a6f75726e616c = doctor couldn't tell whether the journal window can open. for help, visit { $url }
+m6c696e75782e646f63746f722e77696e646f77732e6f746865726a6f75726e616c = o doctor não conseguiu saber se a janela do diário pode abrir. para ajuda, visite { $url }
 
-m6c696e75782e646f63746f722e77696e646f77732e6f7468657274696c6573 = doctor couldn't tell whether glow and tiles can open. for help, visit { $url }
+m6c696e75782e646f63746f722e77696e646f77732e6f7468657274696c6573 = o doctor não conseguiu saber se glow e tiles podem abrir. para ajuda, visite { $url }
 
 m6c696e75782e646f63746f722e78313172616e6472616e6478696d616765737263617661696c61626c65 = RandR de { "X11" } e { "ximagesrc" } disponíveis
 
@@ -1570,7 +1570,7 @@ m6c696e75782e676c6f772e73657474696e67732e73656e73697469766974792e68656c70 = o qu
 
 m6c696e75782e676c6f772e73657474696e67732e73656e73697469766974792e7265736574 = redefinir para 3x
 
-m6c696e75782e676c6f772e73746174652e63616e746f70656e68657265 = glow can't open on this computer yet. see how to fix it
+m6c696e75782e676c6f772e73746174652e63616e746f70656e68657265 = o glow ainda não pode abrir neste computador. veja como corrigir
 
 m6c696e75782e676c6f772e73746174652e6d69636c6f7374 = microfone desconectado · mudou para a digitação
 
@@ -2621,8 +2621,9 @@ m6c696e75782e70616e656c2e746869736465736b746f70646f65736e6f74616c6c6f77657874656
 m6c696e75782e70616e656c69636f6e2e726573756d6564 = retomado.
 
 m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74 = { $i18nCategory ->
-    [one] pair again · { NUMBER($count, useGrouping: 0) } waiting
-   *[other] pair again · { NUMBER($count, useGrouping: 0) } waiting
+    [one] parear de novo · { NUMBER($count, useGrouping: 0) } aguardando
+    [many] parear de novo · { NUMBER($count, useGrouping: 0) } aguardando
+   *[other] parear de novo · { NUMBER($count, useGrouping: 0) } aguardando
 }
 
 m6c696e75782e70696c6c2e73796e63696e67636f756e74 = { $i18nCategory ->
@@ -2683,9 +2684,9 @@ m6c696e75782e736572766963652e696e76616c696473657276696365706964 = PID de serviç
 
 m6c696e75782e736572766963652e6b6565707372756e6e696e6761667465726c6f676f7574 = o app solstone continua em execução depois que você sai da sessão e inicia quando este computador liga. para isso, ele ativou o lingering na sua conta, então seus outros serviços em segundo plano também continuam em execução. para desativar o lingering: { "loginctl disable-linger" }
 
-m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564 = couldn't change start at login.
+m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564 = não foi possível mudar a opção abrir ao entrar.
 
-m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c = couldn't change start at login: { $error }. check with { "solstone-linux start-at-login" } or visit { "https://support.solstone.app/" }.
+m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c = não foi possível mudar a opção abrir ao entrar: { $error }. verifique com { "solstone-linux start-at-login" } ou visite { "https://support.solstone.app/" }.
 
 m6c696e75782e736572766963652e72656d6f766564 = Removido { $value1 }
 
@@ -2981,7 +2982,7 @@ m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e6f7473617665746861746
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c646572 = { "  " }não foi possível usar a pasta { $folder }: não foi possível ler algo nela
 
-m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72 = { "  " }couldn't use { $folder }: { $error } (details in { $record }; help: { "https://support.solstone.app/" })
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72 = { "  " }não foi possível usar { $folder }: { $error } (detalhes em { $record }; ajuda: { "https://support.solstone.app/" })
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e66696e697368696e67 = concluindo
 
@@ -3081,7 +3082,7 @@ m6c696e75782e7465726d696e616c2e726561736f6e2e666f7262696464656e = o diário não
 
 m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573 = o diário retornou um erro
 
-m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465 = journal returned error { $code }
+m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465 = o diário retornou erro { $code }
 
 m6c696e75782e7465726d696e616c2e726561736f6e2e6a6f75726e616c746f6f6f6c64 = a versão do diário é antiga demais
 
@@ -3107,7 +3108,7 @@ m6c696e75782e7465726d696e616c2e726561736f6e2e746172676574636f6e666c696374 = o pa
 
 m6c696e75782e7465726d696e616c2e726561736f6e2e74776f6f6c6470616972696e6773 = mais de um pareamento antigo encontrado
 
-m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465 = unknown reason ({ $code })
+m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465 = motivo desconhecido ({ $code })
 
 m6c696e75782e7465726d696e616c2e73746174652e73746f7070656462796572726f7272657374617274696e676572726f72 = parado por um erro, reiniciando: { $error }
 
@@ -3273,7 +3274,7 @@ m6c696e75782e77656c636f6d652e72616e6765 = conecte o seu diário primeiro, para v
 
 m6c696e75782e77656c636f6d652e73617665 = este dispositivo não pôde salvar a sua escolha. tente novamente.
 
-m6c696e75782e77656c636f6d652e736176657265747279696e67 = this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.
+m6c696e75782e77656c636f6d652e736176657265747279696e67 = este dispositivo não conseguiu salvar sua escolha ainda. ela continua ativa enquanto o app solstone estiver em execução, e o app solstone continua tentando salvá-la.
 
 m6c696e75782e77656c636f6d652e73657276696365 = inicie o app solstone pela tela de início para usar um link de pareamento.
 
@@ -3365,7 +3366,7 @@ m6c696e75782e77696e646f772e696d706f7274 = importação
 
 m6c696e75782e77696e646f772e6b6570746f6e74686973636f6d7075746572 = guardado neste computador
 
-m6c696e75782e77696e646f772e6b6570747061727469616c = { $size } (partial)
+m6c696e75782e77696e646f772e6b6570747061727469616c = { $size } (parcial)
 
 m6c696e75782e77696e646f772e6b696c6f6279746573 = { $size } KB
 
@@ -4045,19 +4046,19 @@ m6c696e75782e77696e646f772e796f75726a6f75726e616c = seu diário
 
 m6c696e75782e77696e646f772e796f75726a6f75726e616c2e766334336664346435 = seu · diário
 
-m6c696e75782e77696e646f77732e626c6f636b6564 = the app couldn't start the sandbox that keeps web content separate from the rest of the app. keep your current installation. for help, visit support.solstone.app.
+m6c696e75782e77696e646f77732e626c6f636b6564 = o app não conseguiu iniciar o sandbox que mantém o conteúdo web separado do resto do app. mantenha sua instalação atual. para ajuda, visite support.solstone.app.
 
-m6c696e75782e77696e646f77732e63616e746f70656e = glow and tiles can't open yet, and your journal opens in the browser instead of its own window.
+m6c696e75782e77696e646f77732e63616e746f70656e = o glow e os tiles ainda não podem abrir, e o seu diário abre no navegador em vez da própria janela.
 
-m6c696e75782e77696e646f77732e666978 = to fix it, run this in a terminal:
+m6c696e75782e77696e646f77732e666978 = para corrigir, execute isto em um terminal:
 
-m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = glow and tiles can't open yet.
+m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = o glow e os tiles ainda não podem abrir.
 
-m6c696e75782e77696e646f77732e6a6f75726e616c6f6e6c79 = your journal opens in the browser instead of its own window.
+m6c696e75782e77696e646f77732e6a6f75726e616c6f6e6c79 = o seu diário abre no navegador em vez da própria janela.
 
-m6c696e75782e77696e646f77732e6d697373696e67 = missing from this computer: { $names }
+m6c696e75782e77696e646f77732e6d697373696e67 = em falta neste computador: { $names }
 
-m6c696e75782e77696e646f77732e6e6f74696365 = glow and tiles can't open right now. run { $command } in a terminal for details.
+m6c696e75782e77696e646f77732e6e6f74696365 = o glow e os tiles não podem abrir agora. execute { $command } em um terminal para ver detalhes.
 
-m6c696e75782e77696e646f77732e756e6b6e6f776e7061636b616765 = to fix it, use your package manager to install the packages that include what's missing.
+m6c696e75782e77696e646f77732e756e6b6e6f776e7061636b616765 = para corrigir, use seu gerenciador de pacotes para instalar os pacotes que incluem o que está faltando.
 

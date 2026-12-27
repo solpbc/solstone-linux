@@ -994,7 +994,7 @@ m6c696e75782e646f63746f722e6c6162656c2e73797374656d6475736572 = systemd --user
 
 m6c696e75782e646f63746f722e6c6162656c2e7761726e = เตือน
 
-m6c696e75782e646f63746f722e6c6162656c2e77696e646f7773 = app windows
+m6c696e75782e646f63746f722e6c6162656c2e77696e646f7773 = หน้าต่างแอป
 
 m6c696e75782e646f63746f722e6c6162656c2e78313163617074757265 = การรับข้อมูลผ่าน x11
 
@@ -1068,13 +1068,13 @@ m6c696e75782e646f63746f722e7761726e7863616e747265616368746865736f6c73746f6e65617
 
 m6c696e75782e646f63746f722e7761796c616e64 = wayland
 
-m6c696e75782e646f63746f722e77696e646f77732e6f6b = the checks for glow, tiles and the journal window passed
+m6c696e75782e646f63746f722e77696e646f77732e6f6b = การตรวจสอบสำหรับ glow ไทล์ และหน้าต่าง journal ผ่านแล้ว
 
-m6c696e75782e646f63746f722e77696e646f77732e6f74686572 = doctor couldn't tell whether glow, tiles and the journal window can open. for help, visit { $url }
+m6c696e75782e646f63746f722e77696e646f77732e6f74686572 = doctor ระบุไม่ได้ว่าจะเปิด glow ไทล์ และหน้าต่าง journal ได้หรือไม่ ดูความช่วยเหลือได้ที่ { $url }
 
-m6c696e75782e646f63746f722e77696e646f77732e6f746865726a6f75726e616c = doctor couldn't tell whether the journal window can open. for help, visit { $url }
+m6c696e75782e646f63746f722e77696e646f77732e6f746865726a6f75726e616c = doctor ระบุไม่ได้ว่าจะเปิดหน้าต่าง journal ได้หรือไม่ ดูความช่วยเหลือได้ที่ { $url }
 
-m6c696e75782e646f63746f722e77696e646f77732e6f7468657274696c6573 = doctor couldn't tell whether glow and tiles can open. for help, visit { $url }
+m6c696e75782e646f63746f722e77696e646f77732e6f7468657274696c6573 = doctor ระบุไม่ได้ว่าจะเปิด glow และไทล์ได้หรือไม่ ดูความช่วยเหลือได้ที่ { $url }
 
 m6c696e75782e646f63746f722e78313172616e6472616e6478696d616765737263617661696c61626c65 = ใช้ { "X11" } RandR และ { "ximagesrc" } ได้
 
@@ -1492,7 +1492,7 @@ m6c696e75782e676c6f772e73657474696e67732e73656e73697469766974792e68656c70 = ร�
 
 m6c696e75782e676c6f772e73657474696e67732e73656e73697469766974792e7265736574 = รีเซ็ตเป็น 3x
 
-m6c696e75782e676c6f772e73746174652e63616e746f70656e68657265 = glow can't open on this computer yet. see how to fix it
+m6c696e75782e676c6f772e73746174652e63616e746f70656e68657265 = ยังเปิด glow บนคอมพิวเตอร์เครื่องนี้ไม่ได้ ดูวิธีแก้ไข
 
 m6c696e75782e676c6f772e73746174652e6d69636c6f7374 = ตัดการเชื่อมต่อไมโครโฟนแล้ว · สลับเป็นพิมพ์
 
@@ -2491,8 +2491,7 @@ m6c696e75782e70616e656c2e746869736465736b746f70646f65736e6f74616c6c6f77657874656
 m6c696e75782e70616e656c69636f6e2e726573756d6564 = ทำต่อแล้ว
 
 m6c696e75782e70696c6c2e7265667573656477616974696e67636f756e74 = { $i18nCategory ->
-    [one] pair again · { NUMBER($count, useGrouping: 0) } waiting
-   *[other] pair again · { NUMBER($count, useGrouping: 0) } waiting
+   *[other] จับคู่อีกครั้ง · รอ { NUMBER($count, useGrouping: 0) } รายการ
 }
 
 m6c696e75782e70696c6c2e73796e63696e67636f756e74 = { $i18nCategory ->
@@ -2541,9 +2540,9 @@ m6c696e75782e736572766963652e696e76616c696473657276696365706964 = PID ของ�
 
 m6c696e75782e736572766963652e6b6565707372756e6e696e6761667465726c6f676f7574 = แอป solstone จะยังทำงานต่อหลังคุณลงชื่อออก และจะเริ่มทำงานเมื่อเปิดคอมพิวเตอร์เครื่องนี้ เพื่อการนั้น แอปจึงเปิด lingering สำหรับบัญชีของคุณ บริการเบื้องหลังอื่น ๆ จึงทำงานต่อด้วย หากต้องการปิด lingering ให้รัน { "loginctl disable-linger" }
 
-m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564 = couldn't change start at login.
+m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e676564 = เปลี่ยนการเริ่มเมื่อลงชื่อเข้าใช้ไม่ได้
 
-m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c = couldn't change start at login: { $error }. check with { "solstone-linux start-at-login" } or visit { "https://support.solstone.app/" }.
+m6c696e75782e736572766963652e6c6f67696e7374617274756e6368616e67656464657461696c = เปลี่ยนการเริ่มเมื่อลงชื่อเข้าใช้ไม่ได้: { $error } ตรวจสอบด้วย { "solstone-linux start-at-login" } หรือไปที่ { "https://support.solstone.app/" }
 
 m6c696e75782e736572766963652e72656d6f766564 = นำ { $value1 } ออกแล้ว
 
@@ -2815,7 +2814,7 @@ m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e6f7473617665746861746
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c646572 = { "  " }ใช้ { $folder } ไม่ได้: อ่านบางอย่างข้างในไม่สำเร็จ
 
-m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72 = { "  " }couldn't use { $folder }: { $error } (details in { $record }; help: { "https://support.solstone.app/" })
+m6c696e75782e7465726d696e616c2e636f6e74726f6c2e636f756c646e74757365666f6c6465726572726f72 = { "  " }ใช้ { $folder } ไม่ได้: { $error } (รายละเอียดอยู่ใน { $record } วิธีใช้: { "https://support.solstone.app/" })
 
 m6c696e75782e7465726d696e616c2e636f6e74726f6c2e66696e697368696e67 = กำลังดำเนินการขั้นสุดท้าย
 
@@ -2905,7 +2904,7 @@ m6c696e75782e7465726d696e616c2e726561736f6e2e666f7262696464656e = journal ไม
 
 m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573 = journal ส่งข้อผิดพลาดกลับมา
 
-m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465 = journal returned error { $code }
+m6c696e75782e7465726d696e616c2e726561736f6e2e68747470737461747573636f6465 = journal ส่งกลับข้อผิดพลาด { $code }
 
 m6c696e75782e7465726d696e616c2e726561736f6e2e6a6f75726e616c746f6f6f6c64 = เวอร์ชัน journal เก่าเกินไป
 
@@ -2931,7 +2930,7 @@ m6c696e75782e7465726d696e616c2e726561736f6e2e746172676574636f6e666c696374 = ก�
 
 m6c696e75782e7465726d696e616c2e726561736f6e2e74776f6f6c6470616972696e6773 = พบการจับคู่เดิมมากกว่า 1 รายการ
 
-m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465 = unknown reason ({ $code })
+m6c696e75782e7465726d696e616c2e726561736f6e2e756e6b6e6f776e636f6465 = ไม่ทราบเหตุผล ({ $code })
 
 m6c696e75782e7465726d696e616c2e73746174652e73746f7070656462796572726f7272657374617274696e676572726f72 = หยุดเพราะข้อผิดพลาด กำลังเริ่มใหม่: { $error }
 
@@ -3089,7 +3088,7 @@ m6c696e75782e77656c636f6d652e72616e6765 = เชื่อมต่อกับ j
 
 m6c696e75782e77656c636f6d652e73617665 = อุปกรณ์นี้บันทึกตัวเลือกของคุณไม่ได้ ลองอีกครั้ง
 
-m6c696e75782e77656c636f6d652e736176657265747279696e67 = this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.
+m6c696e75782e77656c636f6d652e736176657265747279696e67 = อุปกรณ์นี้ยังบันทึกตัวเลือกของคุณไม่ได้ ตัวเลือกนี้ยังมีผลระหว่างที่แอป solstone ทำงาน และแอป solstone กำลังลองบันทึกต่อเรื่อย ๆ
 
 m6c696e75782e77656c636f6d652e73657276696365 = เริ่มแอป solstone จากหน้าหลักเพื่อใช้ลิงก์จับคู่
 
@@ -3179,7 +3178,7 @@ m6c696e75782e77696e646f772e696d706f7274 = นำเข้า
 
 m6c696e75782e77696e646f772e6b6570746f6e74686973636f6d7075746572 = เก็บไว้บนคอมพิวเตอร์นี้
 
-m6c696e75782e77696e646f772e6b6570747061727469616c = { $size } (partial)
+m6c696e75782e77696e646f772e6b6570747061727469616c = { $size } (บางส่วน)
 
 m6c696e75782e77696e646f772e6b696c6f6279746573 = { $size } KB
 
@@ -3769,19 +3768,19 @@ m6c696e75782e77696e646f772e796f75726a6f75726e616c = journal ของคุณ
 
 m6c696e75782e77696e646f772e796f75726a6f75726e616c2e766334336664346435 = journal · ของคุณ
 
-m6c696e75782e77696e646f77732e626c6f636b6564 = the app couldn't start the sandbox that keeps web content separate from the rest of the app. keep your current installation. for help, visit support.solstone.app.
+m6c696e75782e77696e646f77732e626c6f636b6564 = แอปเริ่มแซนด์บ็อกซ์ที่แยกเนื้อหาเว็บออกจากส่วนอื่นของแอปไม่ได้ ใช้การติดตั้งปัจจุบันต่อไปได้ ดูความช่วยเหลือได้ที่ support.solstone.app
 
-m6c696e75782e77696e646f77732e63616e746f70656e = glow and tiles can't open yet, and your journal opens in the browser instead of its own window.
+m6c696e75782e77696e646f77732e63616e746f70656e = ยังเปิด glow และไทล์ไม่ได้ และ journal ของคุณจะเปิดในเบราว์เซอร์แทนที่จะเปิดในหน้าต่างแยกของตัวเอง
 
-m6c696e75782e77696e646f77732e666978 = to fix it, run this in a terminal:
+m6c696e75782e77696e646f77732e666978 = วิธีแก้ไข ให้รันคำสั่งนี้ในเทอร์มินัล:
 
-m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = glow and tiles can't open yet.
+m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = ยังเปิด glow และไทล์ไม่ได้
 
-m6c696e75782e77696e646f77732e6a6f75726e616c6f6e6c79 = your journal opens in the browser instead of its own window.
+m6c696e75782e77696e646f77732e6a6f75726e616c6f6e6c79 = journal ของคุณจะเปิดในเบราว์เซอร์แทนที่จะเปิดในหน้าต่างแยกของตัวเอง
 
-m6c696e75782e77696e646f77732e6d697373696e67 = missing from this computer: { $names }
+m6c696e75782e77696e646f77732e6d697373696e67 = สิ่งที่ขาดไปจากคอมพิวเตอร์เครื่องนี้: { $names }
 
-m6c696e75782e77696e646f77732e6e6f74696365 = glow and tiles can't open right now. run { $command } in a terminal for details.
+m6c696e75782e77696e646f77732e6e6f74696365 = ตอนนี้เปิด glow และไทล์ไม่ได้ รัน { $command } ในเทอร์มินัลเพื่อดูรายละเอียด
 
-m6c696e75782e77696e646f77732e756e6b6e6f776e7061636b616765 = to fix it, use your package manager to install the packages that include what's missing.
+m6c696e75782e77696e646f77732e756e6b6e6f776e7061636b616765 = วิธีแก้ไข ให้ใช้ตัวจัดการแพ็กเกจติดตั้งแพ็กเกจที่มีไฟล์ที่ขาดไป
 
