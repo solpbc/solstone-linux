@@ -131,6 +131,7 @@ struct CaptureState {
     available: bool,
     ready: bool,
     muted: bool,
+    first_mute: Option<bool>,
     failures: u8,
 }
 
@@ -143,6 +144,7 @@ impl Default for CaptureState {
             available: true,
             ready: false,
             muted: false,
+            first_mute: None,
             failures: 0,
         }
     }
@@ -151,6 +153,11 @@ impl Default for CaptureState {
 impl CaptureState {
     fn apply(&mut self, message: PulseMessage) -> Option<AudioDiagnostic> {
         match message {
+            PulseMessage::Starting { muted, active_legs } => {
+                self.muted = muted;
+                self.accumulator.set_active_legs(active_legs);
+                None
+            }
             PulseMessage::Ready {
                 muted,
                 mute_failure,
@@ -176,6 +183,9 @@ impl CaptureState {
             }
             PulseMessage::Hole(_) | PulseMessage::GlowBlock(..) => None,
             PulseMessage::Block(block) => {
+                if !block.samples.is_empty() {
+                    self.first_mute.get_or_insert(self.muted);
+                }
                 self.accumulator.push(block);
                 None
             }
@@ -203,6 +213,18 @@ impl CaptureState {
                 }
             }
         }
+    }
+
+    fn drain(&mut self, finished: bool) -> DrainedChunk {
+        let mut chunk = if finished {
+            self.accumulator.finish()
+        } else {
+            self.accumulator.drain()
+        };
+        if chunk.frames() > 0 {
+            chunk.muted = self.first_mute.take();
+        }
+        chunk
     }
 
     fn set_available(&mut self, available: bool) -> Option<AudioDiagnostic> {
@@ -386,7 +408,7 @@ impl AudioCapture for PulseAudioCapture {
         let mut shared = self.shared.lock().expect("audio state lock");
         let mut observe = |_| {};
         shared.pump(&mut observe);
-        shared.state.accumulator.drain()
+        shared.state.drain(false)
     }
 
     fn audio_available(&self) -> bool {
@@ -409,6 +431,12 @@ impl AudioCapture for PulseAudioCapture {
     }
 }
 impl PulseAudioCapture {
+    pub(crate) fn final_chunk(&self) -> DrainedChunk {
+        let mut shared = self.shared.lock().expect("audio state lock");
+        shared.pump(&mut |_| {});
+        shared.state.drain(true)
+    }
+
     pub(crate) fn stop_checked(&mut self) -> bool {
         self.stopped.store(true, Ordering::Release);
         if let Some(worker) = self.worker.take() {
@@ -990,5 +1018,48 @@ mod tests {
         let drained = shared.state.accumulator.drain();
         assert_eq!(drained.interleaved(), &[0.0, 0.2, 0.0, -0.2]);
         assert!(!drained.report.is_imbalanced());
+    }
+
+    #[test]
+    fn first_mute_survives_early_callbacks_unmatched_drains_and_later_changes() {
+        for early in [true, false] {
+            let (sender, mut shared) = shared_channel();
+            let sample = || PulseMessage::Block(LegBlock::new(AudioLeg::System, vec![0.002]));
+            let legs = ActiveLegs {
+                microphone: !early,
+                system: true,
+            };
+            super::super::pulse::initialize_streams(&sender, true, None, legs, || {
+                if early {
+                    sender.send(sample()).unwrap();
+                    shared.pump(&mut |_| {});
+                    assert!(!shared.state.ready);
+                    let chunk = shared.state.drain(true);
+                    assert_eq!(chunk.interleaved(), [0., 0.002]);
+                    assert_eq!(chunk.muted, Some(true));
+                }
+                Ok(())
+            })
+            .unwrap();
+            if !early {
+                sender.send(sample()).unwrap();
+                sender
+                    .send(PulseMessage::MuteChanged {
+                        muted: false,
+                        mute_failure: None,
+                    })
+                    .unwrap();
+                shared.pump(&mut |_| {});
+                assert_eq!(shared.state.drain(false).frames(), 0);
+                sender
+                    .send(PulseMessage::Block(LegBlock::new(
+                        AudioLeg::Microphone,
+                        vec![0.001],
+                    )))
+                    .unwrap();
+                shared.pump(&mut |_| {});
+                assert_eq!(shared.state.drain(false).muted, Some(true));
+            }
+        }
     }
 }

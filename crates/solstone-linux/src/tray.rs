@@ -17,6 +17,7 @@ mod generated {
 pub enum TrayCommand {
     #[cfg(feature = "glow")]
     Glow,
+    Control(Control),
     Pause(u64),
     PauseIndefinite,
     Resume,
@@ -31,6 +32,41 @@ pub enum TrayCommand {
     /// Owner asked to retry starting screen intake right away.
     RetryScreen,
     Quit,
+}
+
+/// An acknowledged pause (seconds, zero for indefinite) or resume (None).
+#[derive(Clone, Debug)]
+pub struct Control {
+    pub pause: Option<u64>,
+    deadline: std::time::Instant,
+    reply: std::sync::Arc<std::sync::mpsc::SyncSender<bool>>,
+}
+
+impl PartialEq for Control {
+    fn eq(&self, other: &Self) -> bool {
+        std::sync::Arc::ptr_eq(&self.reply, &other.reply)
+    }
+}
+impl Eq for Control {}
+
+impl Control {
+    pub(crate) fn request(sender: &Sender<TrayCommand>, pause: Option<u64>) -> bool {
+        let (reply, answer) = std::sync::mpsc::sync_channel(1);
+        let bound = std::time::Duration::from_secs(4);
+        let command = Self {
+            pause,
+            deadline: std::time::Instant::now() + bound,
+            reply: std::sync::Arc::new(reply),
+        };
+        sender.send(TrayCommand::Control(command)).is_ok() && answer.recv_timeout(bound) == Ok(true)
+    }
+
+    pub(crate) fn apply(self, action: impl FnOnce(Option<u64>) -> bool) {
+        // A late stop is still useful. A late start after a timeout is unsafe.
+        let ok = (self.pause.is_some() || std::time::Instant::now() < self.deadline)
+            && action(self.pause);
+        let _ = self.reply.try_send(ok);
+    }
 }
 
 pub struct KsniTray {
@@ -909,6 +945,23 @@ mod tests {
         assert!(
             !menu_status_line(&model_from(derive_health(&auth_err, 1_000.0, 600.0))).is_empty()
         );
+    }
+
+    #[test]
+    fn timed_out_resume_never_starts_capture() {
+        for pause in [None, Some(0)] {
+            let (reply, rx) = std::sync::mpsc::sync_channel(1);
+            let control = Control {
+                deadline: std::time::Instant::now(),
+                pause,
+                reply: std::sync::Arc::new(reply),
+            };
+            control.apply(|p| {
+                assert!(p.is_some());
+                true
+            });
+            assert_eq!(rx.recv().unwrap(), pause.is_some());
+        }
     }
 }
 

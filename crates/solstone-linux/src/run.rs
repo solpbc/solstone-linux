@@ -460,27 +460,12 @@ fn run_capture(
         clock.wall_seconds(),
         clock.monotonic_seconds(),
     );
-    let initial_snapshot = StateSnapshot {
-        mode: Mode::Idle,
-        paused: starting_pause.paused,
-        segment_open: false,
-        captures_today: 0,
-        total_size_mb: 0,
-        pause_until: starting_pause.until_mono,
-        segment_start_mono: None,
-        process_start_mono: clock.monotonic_seconds(),
-        session: first_target.presence,
-        activity_through_pause: false,
-        away: false,
-        screen_starting: initial_screen_starting(
-            &config,
-            starting_pause.paused,
-            first_target.presence,
-        ),
-        screen_start_failure: None,
-        screen_retry_seq: 0,
-        audio_available: false,
-    };
+    let initial_snapshot = initial_snapshot(
+        &config,
+        &starting_pause,
+        first_target.presence,
+        clock.monotonic_seconds(),
+    );
     let snapshot = Arc::new(Mutex::new(initial_snapshot.clone()));
     let (states, tray_receiver) = WatchStateSink::channel(initial_snapshot);
     crate::source_intake::ensure(&config.state_dir());
@@ -596,10 +581,9 @@ fn run_capture(
             .map_err(|error| ObserverError::Io(format!("terminal thread: {error}")))?
     };
     let terminal_switches = terminal.switches();
-    runtime.spawn(forward_pause_to_terminal(
-        tray_receiver.clone(),
-        terminal_switches.clone(),
-    ));
+    let pending_pauses = Arc::new(Mutex::new(0usize));
+    let queued = Arc::clone(&pending_pauses);
+    let immediate_hold = terminal_switches.clone();
     let effective_settings = Arc::new(Mutex::new(Some(crate::window_control::SettingsDocument {
         draw_cursor: config.draw_cursor,
         start_paused: config.start_paused,
@@ -617,6 +601,7 @@ fn run_capture(
         journal_notice_alerts: initial_notice_alerts,
         terminal_status: String::new(),
     })));
+    let pause_portal = Arc::clone(&portal);
     let input_settings = Arc::clone(&effective_settings);
     let audio_status = audio_stop.clone();
     let live_settings: Arc<dyn crate::window_control::LiveSettings> =
@@ -644,6 +629,11 @@ fn run_capture(
                     let mut device = a.lock().expect("audio input");
                     device.blocked = !audio;
                     if !audio {
+                        // Off may arrive while the observer waits for a portal.
+                        // Hand the authorized tail to the observer before dropping the worker.
+                        if let LazyAudioState::Running(input) = &device.state {
+                            device.tail = Some(input.final_chunk());
+                        }
                         device.release();
                     }
                 }
@@ -823,6 +813,12 @@ fn run_capture(
             route_incoming_commands(
                 router_receiver,
                 observer_commands,
+                move || {
+                    let mut count = queued.lock().expect("pause queue");
+                    *count += 1;
+                    immediate_hold.set_paused(true);
+                    pause_portal.lock().expect("portal token").cancel();
+                },
                 move || trigger_open_journal(&router_open_journal),
                 move || trigger_quit_in_background(Arc::clone(&quit_pending)),
             );
@@ -969,6 +965,8 @@ fn run_capture(
             observer.release_glow();
             next_tick = Instant::now();
         }
+        let was_paused = observer.state.paused;
+        let applied_pause = wake.as_ref().is_ok_and(is_pause);
         match wake {
             #[cfg(feature = "glow")]
             Ok(TrayCommand::Glow) => {
@@ -1031,6 +1029,16 @@ fn run_capture(
                 tracing::error!("desktop command channel disconnected; using timed tick fallback");
                 disconnected = true;
             }
+        }
+        // Only the observer can release a hold, on an actual resume. An
+        // unpaused snapshot can be older than a pause queued during startup.
+        if applied_pause || was_paused != observer.state.paused {
+            finish_terminal_transition(
+                &pending_pauses,
+                applied_pause,
+                observer.state.paused,
+                || terminal_switches.set_paused(false),
+            );
         }
     }
     notice_stop.cancel();
@@ -1109,6 +1117,32 @@ fn run_capture(
         .and(linked_shutdown)
 }
 
+pub(crate) fn initial_snapshot(
+    config: &Config,
+    starting_pause: &crate::pause_hold::StartingPause,
+    session: crate::desktop_session::SessionPresence,
+    mono: f64,
+) -> StateSnapshot {
+    StateSnapshot {
+        mode: Mode::Idle,
+        paused: starting_pause.paused,
+        segment_open: false,
+        captures_today: 0,
+        total_size_mb: 0,
+        pause_until: starting_pause.until_mono,
+        segment_start_mono: None,
+        process_start_mono: mono,
+        session,
+        activity_through_pause: false,
+        // Wait for the first lock measurement, even on a live seat.
+        away: true,
+        screen_starting: initial_screen_starting(config, starting_pause.paused, session),
+        screen_start_failure: None,
+        screen_retry_seq: 0,
+        audio_available: false,
+    }
+}
+
 /// Whether `Observer::initialize` will attempt to start screen intake on this launch.
 fn initial_screen_starting(
     config: &Config,
@@ -1123,6 +1157,7 @@ fn initial_screen_starting(
 fn route_incoming_commands(
     incoming: std::sync::mpsc::Receiver<TrayCommand>,
     observer_commands: std::sync::mpsc::Sender<TrayCommand>,
+    mut on_pause: impl FnMut(),
     mut on_open_journal: impl FnMut(),
     mut on_quit: impl FnMut(),
 ) {
@@ -1131,6 +1166,9 @@ fn route_incoming_commands(
             TrayCommand::Quit => on_quit(),
             TrayCommand::OpenJournal => on_open_journal(),
             other => {
+                if is_pause(&other) {
+                    on_pause();
+                }
                 if observer_commands.send(other).is_err() {
                     break;
                 }
@@ -1390,8 +1428,18 @@ fn apply_command<V, A, P, M, W, E, C, Q, N>(
     N: crate::observer::StateSink,
 {
     match route_command(command) {
-        ObserverAction::Pause(seconds) => observer.pause(seconds),
-        ObserverAction::Resume => observer.resume(),
+        ObserverAction::Desktop(TrayCommand::Control(control)) => {
+            control.apply(|pause| match pause {
+                Some(seconds) => observer.pause(seconds),
+                None => observer.resume(),
+            })
+        }
+        ObserverAction::Pause(seconds) => {
+            observer.pause(seconds);
+        }
+        ObserverAction::Resume => {
+            observer.resume();
+        }
         ObserverAction::SetDesktopCapture(screen, audio) => {
             if let Err(error) = observer.set_inputs(screen, audio) {
                 tracing::warn!(?error, "Failed to apply the desktop capture switch");
@@ -1630,6 +1678,7 @@ enum LazyAudioState {
 /// capture is off.
 struct LazyAudio {
     blocked: bool,
+    tail: Option<crate::chunking::DrainedChunk>,
     #[cfg(feature = "glow")]
     detached: bool,
     state: LazyAudioState,
@@ -1642,6 +1691,7 @@ impl LazyAudio {
             #[cfg(feature = "glow")]
             detached: false,
             blocked: false,
+            tail: None,
             state: LazyAudioState::NotStarted,
             probe,
         }
@@ -1653,6 +1703,17 @@ impl LazyAudio {
 }
 
 impl AudioCapture for LazyAudio {
+    fn finish(&mut self) -> crate::chunking::DrainedChunk {
+        let chunk = match &self.state {
+            LazyAudioState::Running(audio) => audio.final_chunk(),
+            _ => self
+                .tail
+                .take()
+                .unwrap_or_else(crate::chunking::DrainedChunk::silent),
+        };
+        self.stop();
+        chunk
+    }
     fn drain(&mut self) -> crate::chunking::DrainedChunk {
         match &mut self.state {
             LazyAudioState::Running(audio) => audio.drain(),
@@ -1777,6 +1838,12 @@ impl VideoCapture for CaptureVideo {
 }
 
 impl AudioCapture for CaptureAudio {
+    fn finish(&mut self) -> crate::chunking::DrainedChunk {
+        match self {
+            Self::Live(audio) => audio.lock().expect("audio input").finish(),
+            Self::Idle => crate::chunking::DrainedChunk::silent(),
+        }
+    }
     #[cfg(feature = "glow")]
     fn stop_for_glow(&mut self) -> bool {
         match self {
@@ -2065,16 +2132,27 @@ fn with_watchdog<T>(
     work()
 }
 
-/// Pause reaches terminal capture through the same state every other surface reads.
-async fn forward_pause_to_terminal(
-    mut states: tokio::sync::watch::Receiver<StateSnapshot>,
-    switches: crate::terminal::supervisor::TerminalSwitches,
+fn is_pause(command: &TrayCommand) -> bool {
+    matches!(
+        command,
+        TrayCommand::Pause(_)
+            | TrayCommand::PauseIndefinite
+            | TrayCommand::Control(crate::tray::Control { pause: Some(_), .. })
+    )
+}
+
+fn finish_terminal_transition(
+    pending: &Mutex<usize>,
+    applied_pause: bool,
+    paused: bool,
+    release: impl FnOnce(),
 ) {
-    loop {
-        switches.set_paused(states.borrow_and_update().paused);
-        if states.changed().await.is_err() {
-            return;
-        }
+    let mut count = pending.lock().expect("pause queue");
+    if applied_pause {
+        *count -= 1;
+    }
+    if !paused && *count == 0 {
+        release();
     }
 }
 
@@ -2194,7 +2272,6 @@ mod tests {
     }
 
     use crate::{
-        dbus_service::{ObserverCommands, clamp_pause},
         observer::StateSink,
         private_link::{
             CREDENTIALS_FILENAME, LinkFactState, PRIVATE_STATE_READY_LOCK_FILENAME,
@@ -2417,26 +2494,16 @@ mod tests {
         }
         assert_eq!(anchors, [942.0, 1842.0, 3642.0]);
 
-        let (sender, commands) = std::sync::mpsc::channel();
-        let dbus = CommandSender::new(sender);
-        dbus.pause(clamp_pause(0));
-        dbus.pause(clamp_pause(-1));
-        for command in [
-            TrayCommand::PauseIndefinite,
-            commands.recv().unwrap(),
-            commands.recv().unwrap(),
-        ] {
-            dispatch_wake(
-                &mut observer,
-                LoopWake::Command(command),
-                route_test_command,
-                |_| Ok::<(), ()>(()),
-            )
-            .unwrap();
-            let published = receiver.borrow().clone();
-            assert!(published.paused);
-            assert_eq!(published.pause_until, None);
-        }
+        dispatch_wake(
+            &mut observer,
+            LoopWake::Command(TrayCommand::PauseIndefinite),
+            route_test_command,
+            |_| Ok::<(), ()>(()),
+        )
+        .unwrap();
+        let published = receiver.borrow().clone();
+        assert!(published.paused);
+        assert_eq!(published.pause_until, None);
     }
 
     struct TestVideo;
@@ -4237,6 +4304,18 @@ mod tests {
     }
 
     #[test]
+    fn terminal_stays_held_until_all_queued_pauses_have_finished() {
+        let pending = Mutex::new(2);
+        finish_terminal_transition(&pending, false, false, || panic!("stale startup"));
+        finish_terminal_transition(&pending, true, true, || panic!("paused"));
+        finish_terminal_transition(&pending, false, false, || panic!("another pending"));
+        finish_terminal_transition(&pending, true, true, || panic!("paused"));
+        let mut resumed = false;
+        finish_terminal_transition(&pending, false, false, || resumed = true);
+        assert!(resumed);
+    }
+
+    #[test]
     fn initial_screen_starting_matches_conditions_that_start_screen_intake() {
         let mut config = Config {
             desktop_capture: true,
@@ -4283,6 +4362,7 @@ mod tests {
             route_incoming_commands(
                 incoming_rx,
                 observer_tx,
+                || {},
                 move || {
                     let _ = immediate_tx.send("open_journal");
                 },

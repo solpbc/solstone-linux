@@ -18,9 +18,9 @@ pub fn clamp_pause(duration_seconds: i32) -> Option<u64> {
     }
 }
 
-pub trait ObserverCommands: Send + Sync {
-    fn pause(&self, duration: Option<u64>);
-    fn resume(&self);
+pub trait ObserverCommands: Send + Sync + Clone {
+    fn pause(&self, duration: Option<u64>) -> bool;
+    fn resume(&self) -> bool;
     fn retry_screen(&self);
 }
 
@@ -79,6 +79,16 @@ impl Pairing {
     }
 }
 
+async fn control_reply(apply: impl FnOnce() -> bool + Send + 'static) -> zbus::fdo::Result<String> {
+    if tokio::task::spawn_blocking(apply).await.unwrap_or(false) {
+        Ok("ok".into())
+    } else {
+        Err(zbus::fdo::Error::Failed(
+            solstone_i18n::text!("linux.terminal.control.solstoneappdidnotanswer").to_owned(),
+        ))
+    }
+}
+
 #[interface(name = "org.solpbc.solstone.Observer1")]
 impl<C: Clock + Send + Sync + 'static, O: ObserverCommands + 'static> Observer1<C, O> {
     #[zbus(property(emits_changed_signal = "false"), name = "Status")]
@@ -125,13 +135,13 @@ impl<C: Clock + Send + Sync + 'static, O: ObserverCommands + 'static> Observer1<
     fn segment_interval(&self) -> i32 {
         self.config.segment_interval as i32
     }
-    fn pause(&self, duration_seconds: i32) -> String {
-        self.commands.pause(clamp_pause(duration_seconds));
-        "ok".into()
+    async fn pause(&self, duration_seconds: i32) -> zbus::fdo::Result<String> {
+        let commands = self.commands.clone();
+        control_reply(move || commands.pause(clamp_pause(duration_seconds))).await
     }
-    fn resume(&self) -> String {
-        self.commands.resume();
-        "ok".into()
+    async fn resume(&self) -> zbus::fdo::Result<String> {
+        let commands = self.commands.clone();
+        control_reply(move || commands.resume()).await
     }
     fn retry_screen(&self) -> String {
         self.commands.retry_screen();
@@ -744,17 +754,19 @@ mod tests {
     #[derive(Clone, Default)]
     struct Commands(Arc<Mutex<Vec<RecordedCommand>>>);
     impl ObserverCommands for Commands {
-        fn pause(&self, duration: Option<u64>) {
+        fn pause(&self, duration: Option<u64>) -> bool {
             self.0
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
                 .push(RecordedCommand::Pause(duration));
+            true
         }
-        fn resume(&self) {
+        fn resume(&self) -> bool {
             self.0
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
                 .push(RecordedCommand::Resume);
+            true
         }
         fn retry_screen(&self) {
             self.0
@@ -1016,8 +1028,8 @@ mod tests {
         );
         assert_eq!(s.current_status(), "paused");
     }
-    #[test]
-    fn pause_calls_observer() {
+    #[tokio::test]
+    async fn pause_calls_observer() {
         let (s, c, _) = service(
             snapshot(crate::observer::Mode::Idle, false),
             Config::default(),
@@ -1025,14 +1037,14 @@ mod tests {
             "",
             0,
         );
-        assert_eq!(s.pause(30), "ok");
+        assert_eq!(s.pause(30).await.unwrap(), "ok");
         assert_eq!(
             *c.0.lock().unwrap_or_else(|e| e.into_inner()),
             [RecordedCommand::Pause(Some(30))]
         );
     }
-    #[test]
-    fn pause_indefinite_calls_observer() {
+    #[tokio::test]
+    async fn pause_indefinite_calls_observer() {
         let (s, c, _) = service(
             snapshot(crate::observer::Mode::Idle, false),
             Config::default(),
@@ -1040,14 +1052,14 @@ mod tests {
             "",
             0,
         );
-        s.pause(0);
+        s.pause(0).await.unwrap();
         assert_eq!(
             *c.0.lock().unwrap_or_else(|e| e.into_inner()),
             [RecordedCommand::Pause(None)]
         );
     }
-    #[test]
-    fn resume_calls_observer() {
+    #[tokio::test]
+    async fn resume_calls_observer() {
         let (s, c, _) = service(
             snapshot(crate::observer::Mode::Idle, true),
             Config::default(),
@@ -1055,7 +1067,7 @@ mod tests {
             "",
             0,
         );
-        assert_eq!(s.resume(), "ok");
+        assert_eq!(s.resume().await.unwrap(), "ok");
         assert_eq!(
             *c.0.lock().unwrap_or_else(|e| e.into_inner()),
             [RecordedCommand::Resume]

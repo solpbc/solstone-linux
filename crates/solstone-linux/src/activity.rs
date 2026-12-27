@@ -548,7 +548,6 @@ pub fn state(lock: bool, power: PowerObservation, user_idle: bool) -> ActivitySt
 
 #[derive(Clone, Debug, Default)]
 pub struct ActivityFacts {
-    #[cfg(feature = "glow")]
     pub sampled: Option<std::time::Instant>,
     pub bound: BoundBackends,
     pub kind: Option<DesktopKind>,
@@ -663,7 +662,6 @@ fn run_worker(mut ops: impl ActivityOps, latest: Arc<Mutex<(ActivityState, Activ
         let (kind, display) = ops.desktop_facts();
         let (desktop_token, sway_socket) = ops.route_facts();
         let published_facts = ActivityFacts {
-            #[cfg(feature = "glow")]
             sampled: Some(std::time::Instant::now()),
             bound,
             kind,
@@ -693,6 +691,9 @@ fn run_worker(mut ops: impl ActivityOps, latest: Arc<Mutex<(ActivityState, Activ
 }
 
 impl ActivityProbe for CompositeActivityProbe {
+    fn presence_sampled(&self) -> bool {
+        self.observed_facts.sampled.is_some()
+    }
     /// Transport absence and exhaustion are normal results. The trait error arm
     /// is reserved for a future probe-wide failure and is practically unused.
     fn probe(&mut self) -> Result<ActivityState, String> {

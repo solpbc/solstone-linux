@@ -5,7 +5,7 @@ use std::collections::VecDeque;
 
 pub const SAMPLE_RATE: u32 = 16_000;
 pub const RMS_THRESHOLD: f32 = 0.01;
-pub const MIN_HITS_FOR_SAVE: usize = 3;
+pub const MIN_HITS_FOR_ACTIVITY: usize = 3;
 const MAX_RETAINED_SAMPLES: usize = SAMPLE_RATE as usize * 5;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -90,6 +90,8 @@ impl PairingReport {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct DrainedChunk {
+    // A fresh worker can start after the observer's last mute probe.
+    pub(crate) muted: Option<bool>,
     interleaved: Vec<f32>,
     pub report: PairingReport,
 }
@@ -97,6 +99,7 @@ pub struct DrainedChunk {
 impl DrainedChunk {
     pub fn silent() -> Self {
         Self {
+            muted: None,
             interleaved: Vec::new(),
             report: PairingReport::default(),
         }
@@ -157,6 +160,20 @@ impl StereoAccumulator {
                 self.system.extend(block.samples);
             }
         }
+    }
+
+    /// A closed input can never supply the other leg of the last block.
+    pub(crate) fn finish(&mut self) -> DrainedChunk {
+        let mut chunk = self.drain();
+        while !self.microphone.is_empty() || !self.system.is_empty() {
+            chunk
+                .interleaved
+                .push(self.microphone.pop_front().unwrap_or_default());
+            chunk
+                .interleaved
+                .push(self.system.pop_front().unwrap_or_default());
+        }
+        chunk
     }
 
     pub fn drain(&mut self) -> DrainedChunk {
@@ -229,6 +246,7 @@ impl StereoAccumulator {
         self.microphone_received = 0;
         self.system_received = 0;
         DrainedChunk {
+            muted: None,
             interleaved,
             report,
         }
@@ -259,8 +277,8 @@ impl HitGate {
         self.hits
     }
 
-    pub fn should_save(&self) -> bool {
-        self.hits >= MIN_HITS_FOR_SAVE
+    pub fn is_active(&self) -> bool {
+        self.hits >= MIN_HITS_FOR_ACTIVITY
     }
 }
 
@@ -338,13 +356,13 @@ mod tests {
     }
 
     #[test]
-    fn hits_accumulate_across_chunks_and_enable_save() {
+    fn hits_accumulate_across_chunks_and_signal_activity() {
         let mut gate = HitGate::default();
         for _ in 0..3 {
             assert!(gate.observe(&chunk(&[0.02], &[0.0])));
         }
         assert_eq!(gate.hits(), 3);
-        assert!(gate.should_save());
+        assert!(gate.is_active());
     }
 
     #[test]
@@ -406,7 +424,7 @@ mod tests {
             system: true,
         });
         let mut gate = HitGate::default();
-        for _ in 0..MIN_HITS_FOR_SAVE {
+        for _ in 0..MIN_HITS_FOR_ACTIVITY {
             accumulator.push(LegBlock::new(AudioLeg::System, vec![0.25, -0.25, 0.5]));
             let drained = accumulator.drain();
             assert_eq!(drained.interleaved(), &[0.0, 0.25, 0.0, -0.25, 0.0, 0.5]);
@@ -415,7 +433,7 @@ mod tests {
             assert_eq!(drained.report.system.paired_samples, 3);
             assert!(gate.observe(&drained));
         }
-        assert!(gate.should_save());
+        assert!(gate.is_active());
 
         // Single-leg overflow still reports imbalanced.
         accumulator.push(LegBlock::new(
@@ -441,5 +459,23 @@ mod tests {
         assert!(!drained.report.is_imbalanced());
         assert_eq!(drained.report.microphone.paired_samples, 2);
         assert_eq!(drained.report.system.received_samples, 0);
+    }
+
+    #[test]
+    fn final_drain_preserves_unmatched_samples_on_their_own_leg() {
+        for leg in [AudioLeg::Microphone, AudioLeg::System] {
+            let mut a = StereoAccumulator::default();
+            a.push(LegBlock::new(leg, vec![0.25]));
+            assert!(a.drain().interleaved().is_empty());
+            assert_eq!(
+                a.finish().interleaved(),
+                if leg == AudioLeg::Microphone {
+                    [0.25, 0.0]
+                } else {
+                    [0.0, 0.25]
+                }
+            );
+            assert!(a.finish().interleaved().is_empty());
+        }
     }
 }

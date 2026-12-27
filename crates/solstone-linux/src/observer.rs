@@ -122,6 +122,11 @@ pub trait AudioCapture {
     fn audio_available(&self) -> bool;
     fn fatal_error(&self) -> Option<String>;
     fn stop(&mut self);
+    fn finish(&mut self) -> DrainedChunk {
+        let chunk = self.drain();
+        self.stop();
+        chunk
+    }
     #[cfg(feature = "glow")]
     fn stop_for_glow(&mut self) -> bool {
         false
@@ -149,6 +154,9 @@ pub struct ActivityState {
 }
 pub trait ActivityProbe {
     fn probe(&mut self) -> Result<ActivityState, String>;
+    fn presence_sampled(&self) -> bool {
+        true
+    }
 
     fn activity_facts(&self) -> crate::activity::ActivityFacts {
         crate::activity::ActivityFacts::default()
@@ -526,7 +534,7 @@ where
 
     /// The owner's pause. `seconds == 0` is "until I resume". It is recorded so a
     /// restart keeps it.
-    pub fn pause(&mut self, seconds: u64) {
+    pub fn pause(&mut self, seconds: u64) -> bool {
         let now_ms = wall_millis(self.backends.clock.wall_seconds());
         self.state.paused = true;
         self.state.pause_until =
@@ -540,27 +548,52 @@ where
         // Desktop activity pauses with screen and audio, at this instant, unless the
         // owner chose to keep it on through the pause.
         self.sync_activity_hold(now_ms);
-        if let Err(error) = pause_hold::save(&self.config.state_dir(), held) {
+        let saved = pause_hold::save(&self.config.state_dir(), held).inspect_err(|error| {
             tracing::warn!(%error, "Could not record the pause; it holds until this app stops");
-        }
+        });
         let _ = self.persist_activity();
+        // Do not wait for a tick: Resume can be next in the command queue.
+        let closed = if !self.config.activity_only && !self.state.activity_alone {
+            self.finish_audio();
+            let result = self.end_media_for_pause();
+            if result.is_ok() {
+                self.state.activity_alone = !self.state.activity_held;
+            }
+            result
+        } else {
+            Ok(())
+        };
+        self.backends.video.release();
+        if let Err(error) = &closed {
+            tracing::error!(?error, "Could not finish media at pause");
+        }
         self.publish();
+        saved.is_ok() && closed.is_ok()
     }
-    /// Ends the owner's pause, by the owner or at its deadline.
-    /// Does not open an activity interval; the next tick starts a new one.
-    pub fn resume(&mut self) {
+    /// Ends the owner's pause. The next tick starts a fresh input.
+    pub fn resume(&mut self) -> bool {
+        if self.state.paused
+            && !self.config.activity_only
+            && !self.state.activity_alone
+            && self.state.segment_dir.is_some()
+            && self.end_media_for_pause().is_err()
+        {
+            return false;
+        }
+        if let Err(error) = pause_hold::clear(&self.config.state_dir()) {
+            tracing::warn!(%error, "Could not remove the recorded pause");
+            return false;
+        }
         self.state.paused = false;
         self.state.pause_until = None;
         self.state.pause_until_wall = None;
         if !self.state.portal_declined_awaiting_owner {
             self.state.video_retry_after = f64::NEG_INFINITY;
         }
-        if let Err(error) = pause_hold::clear(&self.config.state_dir()) {
-            tracing::warn!(%error, "Could not remove the recorded pause");
-        }
         let now_ms = wall_millis(self.backends.clock.wall_seconds());
         self.sync_activity_hold(now_ms);
         self.publish();
+        true
     }
 
     /// Owner asked to try starting screen intake again right away instead of
@@ -772,7 +805,7 @@ where
                 self.state.resumed_mute = Some(self.state.cached_is_muted);
                 self.state.audio_resuming = false;
             }
-            self.state.frames.extend_from_slice(chunk.interleaved());
+            self.append_audio(&chunk);
             self.state.hit_gate.observe(&chunk);
         }
         let elapsed = now - self.state.segment_start_mono;
@@ -819,7 +852,7 @@ where
         if self.state.mode == Mode::Screencast && !self.config.activity_only {
             self.stop_video()?;
         }
-        self.write_gated_audio()?;
+        self.write_audio()?;
         self.clear_audio();
         self.finalize_segment_at(end_ms)?;
         self.state.segment_is_muted = self.state.cached_is_muted;
@@ -836,18 +869,23 @@ where
 
     pub fn shutdown(&mut self) -> Result<(), ObserverError> {
         self.stop_activity_intake();
-        if self.state.mode == Mode::Screencast && !self.config.activity_only {
+        self.finish_audio();
+        let video = if self.state.mode == Mode::Screencast && !self.config.activity_only {
             self.close_screen_span();
-            let _ = self
+            let result = self
                 .backends
                 .video
                 .stop_for_shutdown()
-                .map_err(ObserverError::VideoStop)?;
+                .map_err(ObserverError::VideoStop);
             self.state.current_streams.clear();
-        }
+            result.map(|_| ())
+        } else {
+            Ok(())
+        };
         if !self.config.activity_only {
-            self.write_gated_audio()?;
+            self.write_audio()?;
         }
+        video?;
         let activity_result = self.finalize_segment();
         self.backends.audio.stop();
         self.publish();
@@ -892,6 +930,9 @@ where
         if !screen_changed && self.config.audio_capture == audio {
             return Ok(());
         }
+        if self.config.audio_capture && (!audio || screen_changed) {
+            self.finish_audio();
+        }
         self.config.desktop_capture = screen;
         self.config.audio_capture = audio;
         self.sync_activity_hold(wall_millis(self.backends.clock.wall_seconds()));
@@ -901,9 +942,7 @@ where
             self.state.portal_declined_awaiting_owner = false;
             self.state.video_retry_after = f64::NEG_INFINITY;
         }
-        if !audio {
-            self.backends.audio.release();
-        }
+
         // A segment boundary would tear down the owner's granted portal
         // session. Keep the video and activity timelines intact.
         if !screen_changed && screen {
@@ -994,7 +1033,8 @@ where
         {
             self.finish_paused_segment()?;
         }
-        let _ = self.backends.audio.drain();
+        // Discard both the queued samples and any unmatched channel.
+        let _ = self.backends.audio.finish();
         self.state.mode = Mode::Idle;
         self.state.cached_is_active = false;
         self.state.waited_for_session = true;
@@ -1015,11 +1055,37 @@ where
             self.stop_video()?
         }
         if !self.config.activity_only {
-            self.write_gated_audio()?;
+            self.write_audio()?;
             self.clear_audio();
         }
         self.finalize_segment()
     }
+    fn finish_audio(&mut self) {
+        let tail = self.backends.audio.finish();
+        if self.config.audio_capture
+            && self.state.segment_dir.is_some()
+            && !self.config.activity_only
+            && !self.state.activity_alone
+        {
+            self.append_audio(&tail);
+        }
+    }
+
+    fn append_audio(&mut self, chunk: &DrainedChunk) {
+        // Before Pulse opens, the mute probe has no reading. Choose the
+        // layout with the first samples, even if they arrive on close.
+        if self.state.frames.len() == self.state.audio_padding
+            && chunk.frames() > 0
+            && let Some(muted) = chunk.muted
+        {
+            self.state.segment_is_muted = muted;
+            if self.state.resumed_mute.is_some() {
+                self.state.resumed_mute = Some(muted);
+            }
+        }
+        self.state.frames.extend_from_slice(chunk.interleaved());
+    }
+
     fn clear_audio(&mut self) {
         self.state.frames.clear();
         self.state.audio_padding = 0;
@@ -1029,8 +1095,8 @@ where
         self.state.hit_gate = HitGate::default();
     }
 
-    fn write_gated_audio(&mut self) -> Result<(), ObserverError> {
-        if self.state.hit_gate.should_save()
+    fn write_audio(&mut self) -> Result<(), ObserverError> {
+        if self.state.frames.len() > self.state.audio_padding
             && let Some(directory) = self.state.segment_dir.as_deref()
         {
             self.backends
@@ -1342,14 +1408,15 @@ where
     fn end_media_for_pause(&mut self) -> Result<(), ObserverError> {
         let end_ms = wall_millis(self.backends.clock.wall_seconds());
         let continued = self.activity_continuation();
-        if self.state.mode == Mode::Screencast {
-            self.stop_video()?;
-        }
-        self.state.mode = Mode::Idle;
-        if self.state.segment_dir.is_some() {
-            self.write_gated_audio()?;
-        }
+        let video = if self.state.mode == Mode::Screencast && self.state.segment_dir.is_some() {
+            self.stop_video()
+        } else {
+            Ok(())
+        };
+        self.write_audio()?;
         self.clear_audio();
+        video?;
+        self.state.mode = Mode::Idle;
         self.finalize_segment_at(end_ms)?;
         self.resume_activity_continuation(continued, end_ms);
         Ok(())
@@ -1397,7 +1464,9 @@ where
     fn tick_activity_only(&mut self) -> Result<(), ObserverError> {
         if self.state.activity_held {
             self.finish_paused_segment()?;
-            let _ = self.backends.audio.drain();
+            if let Ok(activity) = self.backends.activity.probe() {
+                self.take_activity(activity);
+            }
             self.publish();
             return Ok(());
         }
@@ -1610,8 +1679,7 @@ where
             Mode::Idle
         };
         // Deliberate reference parity: activity.active observes hits from before this tick drains.
-        self.state.cached_is_active =
-            target == Mode::Screencast || self.state.hit_gate.should_save();
+        self.state.cached_is_active = target == Mode::Screencast || self.state.hit_gate.is_active();
         Ok(target)
     }
     fn take_activity(&mut self, activity: ActivityState) {
@@ -1643,7 +1711,9 @@ where
                 && self.state.paused
                 && !self.state.activity_held,
             // The same test desktop activity uses for someone being here.
-            away: self.state.cached_activity.screen_locked || !self.session_in_front(),
+            away: !self.backends.activity.presence_sampled()
+                || self.state.cached_activity.screen_locked
+                || !self.session_in_front(),
             screen_starting: self.state.screen_starting,
             screen_start_failure: self.state.screen_start_failure.clone(),
             screen_retry_seq: self.state.screen_retry_seq,
@@ -1878,7 +1948,9 @@ pub(crate) mod tests {
     impl AudioCapture for FakeAudio {
         fn ensure_started(&mut self) -> Result<(), String> {
             self.opens += 1;
-            self.stopped.set(false);
+            if self.stopped.replace(false) {
+                self.chunks.clear();
+            }
             Ok(())
         }
         fn release(&mut self) {
@@ -1900,17 +1972,22 @@ pub(crate) mod tests {
             self.fatal.clone()
         }
         fn stop(&mut self) {
+            self.chunks.clear();
             self.stopped.set(true)
         }
     }
     struct FakeActivity(
         VecDeque<Result<ActivityState, String>>,
+        bool,
         #[cfg(feature = "glow")] crate::activity::ActivityFacts,
     );
     impl ActivityProbe for FakeActivity {
+        fn presence_sampled(&self) -> bool {
+            self.1
+        }
         #[cfg(feature = "glow")]
         fn activity_facts(&self) -> crate::activity::ActivityFacts {
-            self.1.clone()
+            self.2.clone()
         }
         fn probe(&mut self) -> Result<ActivityState, String> {
             self.0.pop_front().unwrap_or(Ok(active()))
@@ -2120,6 +2197,7 @@ pub(crate) mod tests {
             },
             activity: FakeActivity(
                 VecDeque::new(),
+                true,
                 #[cfg(feature = "glow")]
                 Default::default(),
             ),
@@ -2219,13 +2297,6 @@ pub(crate) mod tests {
         assert!(f.events.completed.borrow().is_empty());
     }
 
-    fn loud_gate(observer: &mut TestObserver) {
-        let loud = chunk(0.5);
-        for _ in 0..crate::chunking::MIN_HITS_FOR_SAVE {
-            observer.state.hit_gate.observe(&loud);
-        }
-    }
-
     fn intake(f: &Fixture) -> Value {
         let bytes = fs::read(crate::source_intake::path(&f.observer.config.state_dir())).unwrap();
         serde_json::from_slice(&bytes).unwrap()
@@ -2237,7 +2308,6 @@ pub(crate) mod tests {
         initialize(&mut f);
         let per_channel = (1.6 * f64::from(crate::chunking::SAMPLE_RATE)) as usize;
         f.observer.state.frames = vec![0.2; per_channel * 2];
-        loud_gate(&mut f.observer);
         f.observer.state.segment_is_muted = true;
         f.observer.shutdown().unwrap();
         let file = intake(&f);
@@ -2250,12 +2320,11 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn short_audio_and_a_discarded_gate_do_not_move_last() {
+    fn short_audio_rounds_down_and_padding_alone_does_not_move_last() {
         let mut f = fixture(false);
         initialize(&mut f);
         let per_channel = (0.4 * f64::from(crate::chunking::SAMPLE_RATE)) as usize;
         f.observer.state.frames = vec![0.2; per_channel * 2];
-        loud_gate(&mut f.observer);
         f.observer.shutdown().unwrap();
         let file = intake(&f);
         assert_eq!(file["audio"]["seconds"], 0);
@@ -2264,8 +2333,10 @@ pub(crate) mod tests {
         let mut f = fixture(false);
         initialize(&mut f);
         f.observer.state.frames =
-            vec![0.2; (1.6 * f64::from(crate::chunking::SAMPLE_RATE) * 2.0) as usize];
+            vec![0.0; (1.6 * f64::from(crate::chunking::SAMPLE_RATE) * 2.0) as usize];
+        f.observer.state.audio_padding = f.observer.state.frames.len();
         f.observer.shutdown().unwrap();
+        assert!(f.writes.0.borrow().is_empty());
         let file = intake(&f);
         assert_eq!(file["audio"]["seconds"], 0);
         assert!(file["audio"]["last"].is_null());
@@ -2299,23 +2370,6 @@ pub(crate) mod tests {
             fixture.states.0.borrow().len(),
             published_after_initialize + 2
         );
-    }
-
-    // tests/test_observer.py::test_compute_rms_mic_left_sys_right
-    // Already covered by chunking::tests::rms_and_hit_gate_match_chunk_contract; this pins consumption.
-    #[test]
-    fn observer_consumes_landed_hit_gate() {
-        let mut g = HitGate::default();
-        let mut a = crate::chunking::StereoAccumulator::default();
-        a.push(crate::chunking::LegBlock::new(
-            crate::chunking::AudioLeg::Microphone,
-            vec![0.0],
-        ));
-        a.push(crate::chunking::LegBlock::new(
-            crate::chunking::AudioLeg::System,
-            vec![0.02],
-        ));
-        assert!(g.observe(&a.drain()));
     }
 
     // tests/test_observer.py::test_finalize_segment_clamps_duration_to_interval
@@ -2589,7 +2643,7 @@ pub(crate) mod tests {
 
     // tests/test_observer.py::test_save_audio_segment_unmuted_writes_combined
     #[test]
-    fn two_hits_discard_three_hits_save_and_reset() {
+    fn short_audio_is_saved_independently_of_activity() {
         let mut f = fixture(false);
         initialize(&mut f);
         for _ in 0..2 {
@@ -2597,7 +2651,7 @@ pub(crate) mod tests {
             f.observer.tick().unwrap()
         }
         f.observer.handle_boundary(Mode::Screencast).unwrap();
-        assert!(f.writes.0.borrow().is_empty());
+        assert_eq!(f.writes.0.borrow().len(), 1);
         assert_eq!(f.observer.state.hit_gate.hits(), 0);
         f.wall.set(f.wall.get() + 2.0);
         for _ in 0..3 {
@@ -2606,7 +2660,7 @@ pub(crate) mod tests {
         }
         assert_eq!(f.observer.state.hit_gate.hits(), 3);
         f.observer.handle_boundary(Mode::Screencast).unwrap();
-        assert_eq!(f.writes.0.borrow().len(), 1);
+        assert_eq!(f.writes.0.borrow().len(), 2);
         assert_eq!(f.observer.state.hit_gate.hits(), 0)
     }
     // tests/test_observer.py::test_save_audio_segment_muted_writes_split_files
@@ -2734,21 +2788,19 @@ pub(crate) mod tests {
                 .exists()
         );
     }
-    // No 1:1 test: observer.py:611-634 agrees pause finalizes on the next tick.
     #[test]
-    fn pause_finalizes_next_tick_and_drains_without_growth() {
+    fn pause_closes_before_publishing_even_when_video_stop_fails() {
         let mut f = fixture(false);
         initialize(&mut f);
-        f.observer.state.frames = vec![1.0, 0.0];
-        f.observer.pause(0);
-        assert!(f.observer.state.segment_dir.is_some());
-        f.observer.backends.audio.chunks.push_back(chunk(0.5));
-        f.observer.tick().unwrap();
-        assert!(f.observer.state.segment_dir.is_none());
-        assert!(f.observer.state.frames.is_empty());
-        assert_eq!(f.drains.get(), 1)
+        f.observer.backends.video.fail_stop = true;
+        f.observer.backends.audio.chunks.push_back(chunk(0.002));
+        assert!(!f.observer.pause(0));
+        assert!(!f.observer.resume());
+        assert!(f.observer.shutdown().is_err());
+        assert_eq!(f.writes.0.borrow().len(), 1);
+        assert!(f.audio_stopped.get());
+        assert!(f.states.0.borrow().last().unwrap().paused);
     }
-    // No 1:1 Python ancestor: gated pause save, capture length, and timed resume.
     #[test]
     fn paused_finalize_saves_three_hits_with_capture_length_and_timed_pause_resumes() {
         let mut f = fixture(false);
@@ -2758,6 +2810,7 @@ pub(crate) mod tests {
             f.observer.tick().unwrap()
         }
         f.wall.set(f.wall.get() + 999.0);
+        f.mono.set(f.mono.get() + 4.0);
         f.observer.pause(5);
         f.mono.set(f.mono.get() + 4.0);
         f.observer.tick().unwrap();
@@ -3179,8 +3232,8 @@ pub(crate) mod tests {
                 .collect::<Vec<_>>(),
             vec![
                 (Mode::Screencast, false, true),
-                (Mode::Screencast, true, true),
-                (Mode::Screencast, false, true),
+                (Mode::Idle, true, false),
+                (Mode::Idle, false, false),
                 (Mode::Idle, false, true)
             ]
         );
@@ -4098,16 +4151,16 @@ pub(crate) mod tests {
         let obs = &mut f.observer;
         obs.state.glow_held = true;
         let now = std::time::Instant::now();
-        obs.backends.activity.1.sampled = Some(now);
+        obs.backends.activity.2.sampled = Some(now);
         assert_eq!(obs.glow_epoch(), None);
-        obs.backends.activity.1.bound.logind_lock = true;
+        obs.backends.activity.2.bound.logind_lock = true;
         let epoch = obs.glow_epoch().unwrap();
         obs.backends.activity.0.push_back(Ok(idle()));
         assert_eq!(obs.glow_epoch(), None);
-        obs.backends.activity.1.sampled = Some(now - std::time::Duration::from_secs(3));
+        obs.backends.activity.2.sampled = Some(now - std::time::Duration::from_secs(3));
         assert_eq!(obs.glow_epoch(), None);
-        obs.backends.activity.1.sampled = Some(now);
-        obs.backends.activity.1.session_epoch = epoch + 1;
+        obs.backends.activity.2.sampled = Some(now);
+        obs.backends.activity.2.session_epoch = epoch + 1;
         assert_eq!(obs.glow_epoch(), None);
         obs.backends.activity.0.push_back(Ok(ActivityState {
             session_epoch: epoch + 1,
@@ -4418,9 +4471,7 @@ pub(crate) mod tests {
         let start = f.mono.get();
         for seconds in [3.0, 9.0] {
             f.mono.set(start + seconds);
-            f.observer.pause(0);
             f.observer.set_inputs(true, true).unwrap();
-            f.observer.resume();
             f.observer.tick().unwrap();
             assert!(!f.observer.backends.audio.stopped.get());
             assert_eq!(
@@ -4863,5 +4914,106 @@ pub(crate) mod tests {
         assert!(f.observer.session_live());
         let snap = f.states.0.borrow().last().unwrap().clone();
         assert_eq!(snap.mode, Mode::Screencast);
+    }
+
+    #[test]
+    fn quiet_tail_is_kept_at_pause_off_and_shutdown() {
+        for close in 0..3 {
+            let mut f = fixture(false);
+            initialize(&mut f);
+            f.observer.backends.audio.chunks.push_back(chunk(0.002));
+            match close {
+                0 => assert!(f.observer.pause(0)),
+                1 => f.observer.set_inputs(true, false).unwrap(),
+                _ => {}
+            }
+            f.observer.shutdown().unwrap();
+            assert_eq!(f.writes.0.borrow().len(), 1);
+        }
+    }
+
+    #[test]
+    fn pause_separates_inputs_even_when_resume_precedes_the_next_tick() {
+        for paused_tick in [false, true] {
+            let mut f = fixture(false);
+            initialize(&mut f);
+            f.observer.backends.audio.chunks.push_back(chunk(0.002));
+            assert!(f.observer.pause(0));
+            assert_eq!(f.stops.get(), 1);
+            assert_eq!(f.writes.0.borrow().len(), 1);
+            assert!(!f.states.0.borrow().last().unwrap().segment_open);
+            if paused_tick {
+                f.observer.tick().unwrap();
+            }
+            assert!(f.audio_stopped.get());
+            f.observer.backends.audio.chunks.push_back(chunk(0.5));
+            assert!(f.observer.resume());
+            f.observer.tick().unwrap();
+            f.observer.backends.audio.chunks.push_back(chunk(0.1));
+            f.observer.tick().unwrap();
+            assert_eq!(f.observer.state.frames, chunk(0.1).interleaved());
+        }
+    }
+    #[test]
+    fn held_activity_only_still_tracks_lock_and_switch() {
+        for desktop in [true, false] {
+            let mut f = fixture(false);
+            f.observer.config.activity_only = true;
+            f.observer.config.desktop_capture = desktop;
+            f.observer.backends.activity.0.push_back(Ok(active()));
+            f.observer.backends.activity.1 = false;
+            initialize(&mut f);
+            assert!(f.states.0.borrow().last().unwrap().away);
+            f.observer.backends.activity.1 = true;
+            if desktop {
+                f.observer.pause(0);
+            }
+            for (probe, expected) in [
+                (idle(), true),
+                (active(), false),
+                (away(), true),
+                (active(), false),
+            ] {
+                f.observer.backends.activity.0.push_back(Ok(probe));
+                f.observer.tick().unwrap();
+                let s = f.states.0.borrow().last().cloned().unwrap();
+                assert_eq!(s.away, expected);
+                assert!(!s.segment_open);
+            }
+        }
+    }
+
+    #[test]
+    fn changing_only_screen_keeps_the_queued_audio_once() {
+        for screen in [false, true] {
+            let mut f = fixture(false);
+            f.observer.config.desktop_capture = !screen;
+            initialize(&mut f);
+            f.observer.backends.audio.chunks.push_back(chunk(0.002));
+            f.observer.set_inputs(screen, true).unwrap();
+            f.observer.shutdown().unwrap();
+            assert_eq!(f.writes.0.borrow().len(), 1);
+        }
+    }
+
+    #[test]
+    fn resumed_muted_worker_chooses_split_files_even_on_a_quick_close() {
+        for tick in [false, true] {
+            let mut f = fixture(false);
+            initialize(&mut f);
+            assert!(f.observer.pause(0));
+            assert!(f.observer.resume());
+            f.observer.tick().unwrap();
+            assert!(!f.observer.state.segment_is_muted);
+            let mut first = chunk(0.002);
+            first.muted = Some(true);
+            f.observer.backends.audio.chunks.push_back(first);
+            if tick {
+                f.observer.backends.mute.0.push_back(Ok(true));
+                f.observer.tick().unwrap();
+            }
+            assert!(f.observer.pause(0));
+            assert_eq!(*f.writes.0.borrow(), [audio_output_plan(true)]);
+        }
     }
 }

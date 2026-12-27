@@ -129,7 +129,7 @@ pub fn advance(parts: &RunnerParts) {
     if !working.settings_applied && !apply_settings(parts, &working) {
         return;
     }
-    if !working.terminal_settled && !settle_terminal(parts, &working) {
+    if !working.terminal_settled && !settle_terminal(parts) {
         return;
     }
     if working.continuity.is_none() {
@@ -248,18 +248,47 @@ fn apply_settings(parts: &RunnerParts, working: &TakeoverState) -> bool {
     takeover_state::update(&parts.state_dir, |state| state.settings_applied = true).is_ok()
 }
 
-fn settle_terminal(parts: &RunnerParts, working: &TakeoverState) -> bool {
-    if working.service_was_on || working.owner_turned_on {
-        if let Err(error) = set_guided_field(&parts.paths, "terminal", Value::Bool(true)) {
-            note_failure(
-                parts,
-                message!("linux.terminal.takeoverrunner.couldnotturnterminalerror", "error" => error),
-            );
+fn settle_terminal(parts: &RunnerParts) -> bool {
+    let mut choices = super::control::TERMINAL_CHOICE
+        .lock()
+        .unwrap_or_else(|p| p.into_inner());
+    let choice = choices.entry(parts.state_dir.clone()).or_default();
+    let Ok(saved_off) = crate::config::terminal_off_pending(&parts.paths) else {
+        return false;
+    };
+    if choice.pending_off || saved_off {
+        if super::control::revoke_start(&parts.state_dir).is_err()
+            || set_guided_field(&parts.paths, "terminal", Value::Bool(false)).is_err()
+        {
             return false;
         }
+        choice.pending_off = false;
+    }
+    let Stored::Present(working) = takeover_state::load(&parts.state_dir) else {
+        return false;
+    };
+    if working.terminal_settled {
+        return true;
+    }
+
+    let enable = working.service_was_on || working.owner_turned_on;
+    if enable && let Err(error) = set_guided_field(&parts.paths, "terminal", Value::Bool(true)) {
+        note_failure(
+            parts,
+            message!("linux.terminal.takeoverrunner.couldnotturnterminalerror", "error" => error),
+        );
+        return false;
+    }
+    if !matches!(
+        takeover_state::update(&parts.state_dir, |state| state.terminal_settled = true),
+        Ok(Some(()))
+    ) {
+        return false;
+    }
+    if enable {
         parts.live.terminal(true);
     }
-    takeover_state::update(&parts.state_dir, |state| state.terminal_settled = true).is_ok()
+    true
 }
 
 #[cfg(test)]
@@ -303,8 +332,12 @@ mod tests {
             self.0.lock().unwrap().push("recheck".to_owned());
         }
         fn desktop_capture(&self, _: bool) {}
-        fn pause(&self, _: Option<u64>) {}
-        fn resume(&self) {}
+        fn pause(&self, _: Option<u64>) -> bool {
+            true
+        }
+        fn resume(&self) -> bool {
+            true
+        }
     }
 
     fn parts(root: &Path, live: Arc<Recording>) -> RunnerParts {
@@ -755,5 +788,112 @@ mod tests {
         assert_eq!(fs::metadata(&state_file).unwrap().ino(), ino_before);
         assert_eq!(fs::read(&state_file).unwrap(), compact);
         drop(pinned);
+    }
+
+    #[test]
+    fn off_during_legacy_stop_survives_restart() {
+        use crate::control_request::{Applier, Command};
+        use crate::terminal::control::DaemonApplier;
+        let temp = tempfile::tempdir().unwrap();
+        let live = Arc::new(Recording::default());
+        let mut parts = parts(temp.path(), live.clone());
+        takeover_state::save(
+            &parts.state_dir,
+            &TakeoverState {
+                service_was_on: true,
+                owner_turned_on: true,
+                ..TakeoverState::default()
+            },
+        )
+        .unwrap();
+        let applier = DaemonApplier {
+            paths: parts.paths.clone(),
+            live: live.clone(),
+            legacy: Arc::new(Default::default),
+            state_dir: parts.state_dir.clone(),
+            prepare: Arc::new(|| unreachable!()),
+            wake_takeover: Arc::new(|| {}),
+        };
+        // The runner has loaded its state, but has yet to stop the old service.
+        parts.sources = Arc::new(move |_| {
+            assert_eq!(applier.apply(&Command::TerminalOff).code, 0);
+            LegacyRootSources::default()
+        });
+        advance(&parts);
+        assert!(stored(&parts).terminal_settled);
+        assert_eq!(live.0.lock().unwrap().first().unwrap(), "terminal false");
+        assert!(!saved(&parts).terminal);
+        advance(&parts);
+        assert!(!live.0.lock().unwrap().iter().any(|c| c == "terminal true"));
+    }
+
+    #[test]
+    fn off_after_settlement_wins_and_a_broken_record_cannot_authorize_a_start() {
+        let temp = tempfile::tempdir().unwrap();
+        let live = Arc::new(Recording::default());
+        let parts = parts(temp.path(), live.clone());
+        takeover_state::save(
+            &parts.state_dir,
+            &TakeoverState {
+                service_was_on: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        advance(&parts);
+        assert!(saved(&parts).terminal);
+        let off = || {
+            super::super::control::write_terminal(
+                &parts.paths,
+                &parts.state_dir,
+                false,
+                Some(live.as_ref()),
+            )
+        };
+        off().unwrap();
+        advance(&parts);
+        assert!(!saved(&parts).terminal);
+        fs::write(takeover_state::state_path(&parts.state_dir), b"{").unwrap();
+        assert!(off().is_err());
+        assert!(!settle_terminal(&parts));
+        assert_eq!(live.0.lock().unwrap().last().unwrap(), "terminal false");
+    }
+
+    #[test]
+    fn readable_old_start_cannot_win_after_a_failed_off_write() {
+        let temp = tempfile::tempdir().unwrap();
+        let live = Arc::new(Recording::default());
+        let parts = parts(temp.path(), live.clone());
+        takeover_state::save(
+            &parts.state_dir,
+            &TakeoverState {
+                service_was_on: true,
+                owner_turned_on: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let result = super::super::control::write_terminal_using(
+            &parts.paths,
+            &parts.state_dir,
+            false,
+            Some(live.as_ref()),
+            |_| Err(io::Error::other("write failed")),
+        );
+        assert!(result.is_err());
+        assert!(stored(&parts).service_was_on);
+        assert!(crate::config::terminal_off_pending(&parts.paths).unwrap());
+        assert!(!saved(&parts).terminal);
+        // A new daemon has no memory of the failed offline command.
+        super::super::control::TERMINAL_CHOICE
+            .lock()
+            .unwrap()
+            .remove(&parts.state_dir);
+        advance(&parts);
+        assert!(!crate::config::terminal_off_pending(&parts.paths).unwrap());
+        assert!(stored(&parts).terminal_settled);
+        assert!(!stored(&parts).service_was_on && !stored(&parts).owner_turned_on);
+        assert!(!live.0.lock().unwrap().iter().any(|c| c == "terminal true"));
+        assert!(!saved(&parts).terminal);
     }
 }

@@ -76,6 +76,11 @@ fn write_without_daemon(paths: &ConfigPaths, field: &str, value: bool) -> Result
     let mut state =
         PrivateStateLock::acquire(&config.config_dir).map_err(|error| error.to_string())?;
     state.adopt_capture_root(capture);
+    if field == "terminal" {
+        return write_terminal(paths, &config.state_dir(), value, None)
+            .map(|_| ())
+            .map_err(|error| error.to_string());
+    }
     set_guided_field(paths, field, Value::Bool(value))
         .map(|_| ())
         .map_err(|error| error.to_string())
@@ -371,7 +376,8 @@ fn adopt_with_no_daemon(
     output: &mut dyn Write,
     errors: &mut dyn Write,
 ) -> i32 {
-    let config = resolve_config_paths(&daemon_paths(paths, runner));
+    let target = daemon_paths(paths, runner);
+    let config = resolve_config_paths(&target);
     let failed = |errors: &mut dyn Write, error: String| {
         let _ = writeln!(
             errors,
@@ -425,6 +431,9 @@ fn adopt_with_no_daemon(
     if let Err(error) = takeover_state::save(&state_dir, &state) {
         return failed(errors, error.to_string());
     }
+    if terminal_on && let Err(error) = clear_pending_off(&target, &state_dir) {
+        return failed(errors, error.to_string());
+    }
     if state.phase == Phase::Consented {
         if let Some(code) = step(takeover::stop_for_good(&host, &mut state), errors) {
             return code;
@@ -458,12 +467,87 @@ fn adopt_with_no_daemon(
     0
 }
 
-/// The owner's latest word stands: a move still under way must not turn terminal back on.
-fn keep_terminal_off(state: &mut TakeoverState) {
-    if !state.terminal_settled {
-        state.service_was_on = false;
-        state.owner_turned_on = false;
+// An explicit On supersedes a failed Off only after consent is saved.
+fn clear_pending_off(paths: &ConfigPaths, state_dir: &std::path::Path) -> std::io::Result<()> {
+    let mut choices = TERMINAL_CHOICE.lock().unwrap_or_else(|p| p.into_inner());
+    clear_saved_off(paths)?;
+    choices.entry(state_dir.to_owned()).or_default().pending_off = false;
+    Ok(())
+}
+
+fn clear_saved_off(paths: &ConfigPaths) -> std::io::Result<()> {
+    if crate::config::terminal_off_pending(paths)? {
+        // Leave the switch off until recovery has finished.
+        set_guided_field(paths, "terminal", Value::Bool(false))?;
     }
+    Ok(())
+}
+
+// Only the final choice, never the service stop or recovery, takes this lock.
+// A preparation can read the old service before a move record exists.
+// Remember Off across that gap without blocking settings on the service.
+#[derive(Clone, Copy, Default)]
+pub(super) struct Choice {
+    generation: u64,
+    pub(super) pending_off: bool,
+}
+pub(super) static TERMINAL_CHOICE: Mutex<std::collections::BTreeMap<std::path::PathBuf, Choice>> =
+    Mutex::new(std::collections::BTreeMap::new());
+
+pub(crate) fn write_terminal(
+    paths: &ConfigPaths,
+    state_dir: &std::path::Path,
+    enabled: bool,
+    live: Option<&dyn crate::window_control::LiveSettings>,
+) -> std::io::Result<Config> {
+    write_terminal_using(paths, state_dir, enabled, live, revoke_start)
+}
+
+pub(super) fn revoke_start(state_dir: &std::path::Path) -> std::io::Result<()> {
+    if takeover_state::update(state_dir, |state| {
+        if !state.terminal_settled {
+            state.service_was_on = false;
+            state.owner_turned_on = false;
+        }
+    })?
+    .is_none()
+        && takeover_state::load(state_dir) != Stored::Absent
+    {
+        return Err(std::io::Error::other(
+            "cannot read the pending terminal move",
+        ));
+    }
+    Ok(())
+}
+
+pub(super) fn write_terminal_using(
+    paths: &ConfigPaths,
+    state_dir: &std::path::Path,
+    enabled: bool,
+    live: Option<&dyn crate::window_control::LiveSettings>,
+    revoke: impl FnOnce(&std::path::Path) -> std::io::Result<()>,
+) -> std::io::Result<Config> {
+    let mut choices = TERMINAL_CHOICE.lock().unwrap_or_else(|p| p.into_inner());
+    let choice = choices.entry(state_dir.to_owned()).or_default();
+    if !enabled {
+        choice.generation += 1;
+        choice.pending_off = true;
+        if let Some(live) = live {
+            live.terminal(false);
+        }
+        // Revoke the pending start before saving Off. On error the runner
+        // must retry this choice before it can settle the move.
+        if let Err(error) = revoke(state_dir) {
+            crate::config::save_pending_terminal_off(paths)?;
+            return Err(error);
+        }
+    }
+    let saved = set_guided_field(paths, "terminal", Value::Bool(enabled))?;
+    choice.pending_off = false;
+    if enabled && let Some(live) = live {
+        live.terminal(true);
+    }
+    Ok(saved)
 }
 
 fn set_terminal_with_sources(
@@ -498,11 +582,6 @@ fn set_terminal_with_sources(
     let (command, confirmation) = if enabled {
         (Command::TerminalOn, text!("linux.terminal.control.ison"))
     } else {
-        // A daemon does this as it applies the request; with none running, this is the only place.
-        let state_dir = resolve_config_paths(&paths).state_dir();
-        if !running(&resolve_config_paths(&paths)) {
-            let _ = takeover_state::update(&state_dir, keep_terminal_off);
-        }
         (Command::TerminalOff, text!("linux.terminal.control.isoff"))
     };
     set_owner_switch(
@@ -909,18 +988,24 @@ impl crate::window_control::LiveSettings for DaemonLiveSettings {
         self.notices.set_alerts_enabled(enabled);
     }
 
-    fn pause(&self, minutes: Option<u64>) {
+    fn pause(&self, minutes: Option<u64>) -> bool {
         // Directly as well: the observer can be inside a portal prompt for minutes.
         self.terminal.set_paused(true);
-        self.send(match minutes {
-            Some(minutes) => TrayCommand::Pause(minutes.saturating_mul(60)),
-            None => TrayCommand::PauseIndefinite,
-        });
+        let sender = self
+            .commands
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone();
+        crate::tray::Control::request(&sender, Some(minutes.unwrap_or(0).saturating_mul(60)))
     }
 
-    fn resume(&self) {
-        self.terminal.set_paused(false);
-        self.send(TrayCommand::Resume);
+    fn resume(&self) -> bool {
+        let sender = self
+            .commands
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone();
+        crate::tray::Control::request(&sender, None)
     }
 }
 
@@ -940,13 +1025,39 @@ pub struct DaemonApplier {
 impl DaemonApplier {
     /// Records the owner's agreement; the takeover's own thread does the work.
     fn adopt(&self, terminal_on: bool) -> Outcome {
+        let choices = || TERMINAL_CHOICE.lock().unwrap_or_else(|p| p.into_inner());
+        let before = choices()
+            .get(&self.state_dir)
+            .copied()
+            .unwrap_or_default()
+            .generation;
         match takeover_state::load(&self.state_dir) {
             Stored::Unusable(path) => Outcome::failed(1, unusable_record_line(&path)),
             Stored::Present(_) => {
                 if terminal_on {
-                    let _ = takeover_state::update(&self.state_dir, |state| {
-                        state.owner_turned_on = true;
-                    });
+                    let mut current = choices();
+                    let choice = current.entry(self.state_dir.clone()).or_default();
+                    if choice.generation != before {
+                        return Outcome::ok(text!("linux.terminal.control.moving"));
+                    }
+                    if !matches!(
+                        takeover_state::update(&self.state_dir, |state| {
+                            state.owner_turned_on = true;
+                        }),
+                        Ok(Some(()))
+                    ) {
+                        return Outcome::failed(
+                            1,
+                            unusable_record_line(&takeover_state::state_path(&self.state_dir)),
+                        );
+                    }
+                    if let Err(error) = clear_saved_off(&self.paths) {
+                        return Outcome::failed(
+                            1,
+                            message!("linux.terminal.control.couldnotsavethaterror", "error" => error),
+                        );
+                    }
+                    choice.pending_off = false;
                 }
                 (self.wake_takeover)();
                 Outcome::ok(text!("linux.terminal.control.moving"))
@@ -960,13 +1071,29 @@ impl DaemonApplier {
                     Err(StepError::Refused(text)) => return Outcome::failed(1, text),
                     Err(StepError::Temporary(text)) => return Outcome::failed(TEMPORARY, text),
                 };
+                let mut current = choices();
                 state.owner_turned_on = terminal_on;
+                let choice = current.entry(self.state_dir.clone()).or_default();
+                if choice.generation != before {
+                    state.owner_turned_on = false;
+                    state.service_was_on = false;
+                }
                 if let Err(error) = takeover_state::save_if_absent(&self.state_dir, &state) {
                     return Outcome::failed(
                         1,
                         message!("linux.terminal.control.couldnotsavethaterror", "error" => error),
                     );
                 }
+                if state.owner_turned_on {
+                    if let Err(error) = clear_saved_off(&self.paths) {
+                        return Outcome::failed(
+                            1,
+                            message!("linux.terminal.control.couldnotsavethaterror", "error" => error),
+                        );
+                    }
+                    choice.pending_off = false;
+                }
+                drop(current);
                 (self.wake_takeover)();
                 Outcome::ok(text!("linux.terminal.control.moving"))
             }
@@ -988,20 +1115,31 @@ impl DaemonApplier {
 impl Applier for DaemonApplier {
     fn apply(&self, command: &Command) -> Outcome {
         let result = match command {
-            Command::TerminalOn => {
-                if (self.legacy)().found() {
+            Command::TerminalOn | Command::TerminalOff => {
+                let enabled = matches!(command, Command::TerminalOn);
+                if enabled && (self.legacy)().found() {
                     return Outcome::failed(REFUSED, legacy_refusal());
                 }
-                self.save("terminal", true).map(|()| {
-                    self.live.terminal(true);
-                    text!("linux.terminal.control.ison")
+                write_terminal(
+                    &self.paths,
+                    &self.state_dir,
+                    enabled,
+                    Some(self.live.as_ref()),
+                )
+                .map(|_| {
+                    if enabled {
+                        text!("linux.terminal.control.ison")
+                    } else {
+                        text!("linux.terminal.control.isoff")
+                    }
+                })
+                .map_err(|error| {
+                    Outcome::failed(
+                        1,
+                        message!("linux.terminal.control.couldnotsavethaterror","error"=>error),
+                    )
                 })
             }
-            Command::TerminalOff => self.save("terminal", false).map(|()| {
-                let _ = takeover_state::update(&self.state_dir, keep_terminal_off);
-                self.live.terminal(false);
-                text!("linux.terminal.control.isoff")
-            }),
             Command::DesktopCaptureOn => self.save("desktop_capture", true).map(|()| {
                 self.live.desktop_capture(true);
                 text!("linux.terminal.control.screenison")
@@ -1011,12 +1149,24 @@ impl Applier for DaemonApplier {
                 text!("linux.terminal.control.screenisoff")
             }),
             Command::Pause { minutes } => {
-                self.live.pause(*minutes);
-                Ok("paused.")
+                if self.live.pause(*minutes) {
+                    Ok("paused.")
+                } else {
+                    Err(Outcome::failed(
+                        TEMPORARY,
+                        text!("linux.terminal.control.solstoneappdidnotanswer"),
+                    ))
+                }
             }
             Command::Resume => {
-                self.live.resume();
-                Ok("resumed.")
+                if self.live.resume() {
+                    Ok("resumed.")
+                } else {
+                    Err(Outcome::failed(
+                        TEMPORARY,
+                        text!("linux.terminal.control.solstoneappdidnotanswer"),
+                    ))
+                }
             }
             Command::AdoptTmux { terminal_on } => return self.adopt(*terminal_on),
         };
@@ -1335,14 +1485,16 @@ mod tests {
                 .unwrap()
                 .push(format!("desktop {enabled}"));
         }
-        fn pause(&self, minutes: Option<u64>) {
+        fn pause(&self, minutes: Option<u64>) -> bool {
             self.calls
                 .lock()
                 .unwrap()
                 .push(format!("pause {minutes:?}"));
+            true
         }
-        fn resume(&self) {
+        fn resume(&self) -> bool {
             self.calls.lock().unwrap().push("resume".to_owned());
+            true
         }
     }
 
@@ -1550,6 +1702,67 @@ mod tests {
         takeover_state::save(&state_dir, &state).unwrap();
         // Finished, it no longer asks the user manager for anything.
         assert!(!engine_hold(&state_dir, || unreachable!("sources built")).found());
+    }
+
+    #[test]
+    fn off_while_preparing_the_first_move_cancels_both_start_flags() {
+        let temp = tempfile::tempdir().unwrap();
+        let live = Arc::new(Recording::default());
+        let mut a = applier(temp.path(), live, true);
+        let paths = a.paths.clone();
+        let dir = a.state_dir.clone();
+        a.prepare = Arc::new(move || {
+            write_terminal(&paths, &dir, false, None).unwrap();
+            Ok(TakeoverState {
+                service_was_on: true,
+                ..Default::default()
+            })
+        });
+        assert_eq!(a.adopt(true).code, 0);
+        let Stored::Present(state) = takeover_state::load(&a.state_dir) else {
+            panic!()
+        };
+        assert!(!state.service_was_on && !state.owner_turned_on);
+    }
+
+    #[test]
+    fn offline_explicit_on_alone_replaces_a_failed_off() {
+        for on in [false, true] {
+            let temp = tempfile::tempdir().unwrap();
+            let paths = paths(temp.path());
+            let dir = resolve_config_paths(&paths).state_dir();
+            crate::config::save_pending_terminal_off(&paths).unwrap();
+            takeover_state::save(
+                &dir,
+                &TakeoverState {
+                    phase: Phase::Stopped,
+                    service_was_on: true,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+            assert_eq!(
+                adopt_with_no_daemon(
+                    &paths,
+                    on,
+                    &LegacyRootSources::default(),
+                    &NoSystemctl,
+                    &mut Vec::new(),
+                    &mut Vec::new()
+                ),
+                0
+            );
+            TERMINAL_CHOICE.lock().unwrap().remove(&dir);
+            assert_eq!(crate::config::terminal_off_pending(&paths).unwrap(), !on);
+            assert_eq!(
+                takeover_state::load(&dir)
+                    .present()
+                    .unwrap()
+                    .owner_turned_on,
+                on
+            );
+            assert!(!load_config(paths).config.terminal);
+        }
     }
 
     #[test]

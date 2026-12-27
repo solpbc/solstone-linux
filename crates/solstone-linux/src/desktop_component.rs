@@ -278,7 +278,8 @@ impl DesktopComponent {
                         }
                     })
             }
-            crate::tray::TrayCommand::Pause(_)
+            crate::tray::TrayCommand::Control(_)
+            | crate::tray::TrayCommand::Pause(_)
             | crate::tray::TrayCommand::PauseIndefinite
             | crate::tray::TrayCommand::Resume
             | crate::tray::TrayCommand::RetryScreen

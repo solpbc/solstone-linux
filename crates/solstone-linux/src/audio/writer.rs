@@ -134,7 +134,7 @@ mod tests {
             assert!(gate.observe(&drained));
             all_frames.extend_from_slice(drained.interleaved());
         }
-        assert!(gate.should_save());
+        assert!(gate.is_active());
 
         let temp = tempfile::tempdir().unwrap();
         let mut writer = FlacAudioWriter;
@@ -152,5 +152,28 @@ mod tests {
                 .unwrap()
                 .starts_with(b"fLaC")
         );
+    }
+
+    #[test]
+    fn quiet_short_audio_decodes_sample_for_sample_in_both_layouts() {
+        let temp = tempfile::tempdir().unwrap();
+        let frames = [0.002, -0.003, -0.001, 0.0];
+        let decode = |name| {
+            let mut reader = claxon::FlacReader::open(temp.path().join(name)).unwrap();
+            reader
+                .samples()
+                .map(|v| v.unwrap() as i16)
+                .collect::<Vec<_>>()
+        };
+        for muted in [false, true] {
+            FlacAudioWriter
+                .write(&frames, &audio_output_plan(muted), temp.path())
+                .unwrap();
+        }
+        let [a, b, c, d] = frames.map(to_i16);
+        assert_ne!(a, 0);
+        assert_eq!(decode("audio.flac"), [a, b, c, d]);
+        assert_eq!(decode("mic_audio.flac"), [a, c]);
+        assert_eq!(decode("sys_audio.flac"), [b, d]);
     }
 }

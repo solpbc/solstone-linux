@@ -660,12 +660,14 @@ pub(crate) fn remove_held_segment(
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         guard
-            .tombstone_directory(&seg_dir)
+            .remove_confirmed_segment(&seg_dir)
             .map_err(|e| RemoveHeldError::Io(e.to_string()))?;
     }
 
     let terminal_segment = crate::terminal::is_terminal_segment(&seg_dir);
-    remove_dir_tree_no_symlinks(&seg_dir).map_err(|e| RemoveHeldError::Io(e.to_string()))?;
+    if !browser_segment {
+        remove_dir_tree_no_symlinks(&seg_dir).map_err(|e| RemoveHeldError::Io(e.to_string()))?;
+    }
 
     if terminal_segment {
         crate::terminal::layout::remove_held_sidecars(&seg_dir)
@@ -673,13 +675,6 @@ pub(crate) fn remove_held_segment(
     }
 
     drop(browser_reservation);
-    if browser_segment && let Some(custody) = browser_custody {
-        custody
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .refresh_held();
-    }
-
     if let Some(facts_lock) = facts {
         match collect_waiting_segments(captures_dir, current_identity, current_pairing) {
             Ok(waiting) => {
@@ -2829,7 +2824,18 @@ impl SyncWorker {
         let _seg_lock = Arc::clone(&self.segment_mutation_lock).lock_owned().await;
         let _reservation = match self.reserve_browser_segment(segment_dir) {
             Ok(reservation) => reservation,
-            Err(_) => return UploadOutcome::Stop,
+            Err(error) => {
+                tracing::warn!(%error,"Browser pages are still held");
+                self.record_bounded(
+                    Some(ErrorType::Client),
+                    segment_dir,
+                    3600.0,
+                    None,
+                    None,
+                    true,
+                );
+                return UploadOutcome::Bounded;
+            }
         };
         let files = match eligible_files(segment_dir) {
             Ok(files) => files,
@@ -2894,6 +2900,12 @@ impl SyncWorker {
         if terminal_segment {
             self.terminal
                 .set_activity(crate::terminal::SyncActivity::Working);
+        }
+        if crate::browser::is_browser_segment(segment_dir)
+            && (files != [segment_dir.join(crate::browser::PAGES_FILENAME)]
+                || !fs::symlink_metadata(&files[0]).is_ok_and(|m| m.is_file()))
+        {
+            return UploadOutcome::Bounded;
         }
         let result = self
             .keep_hearing(self.client.upload_source_segment(
@@ -3037,7 +3049,18 @@ impl SyncWorker {
                 && result.reason_code.as_deref() == Some("segment_removed")
             {
                 let removed = self.client.with_association_current(&self.association, || {
-                    remove_segment_removed(segment_dir)
+                    if crate::browser::is_browser_segment(segment_dir) {
+                        let storage = self
+                            .browser_custody
+                            .as_ref()
+                            .ok_or_else(|| io::Error::other("browser custody is unavailable"))?;
+                        storage
+                            .lock()
+                            .unwrap_or_else(|p| p.into_inner())
+                            .remove_confirmed_segment(segment_dir)
+                    } else {
+                        remove_segment_removed(segment_dir)
+                    }
                 });
                 let Some(removed) = removed else {
                     return UploadOutcome::Stale;
@@ -3500,7 +3523,7 @@ fn file_stamp(path: &Path) -> io::Result<IngestAckFileStamp> {
     })
 }
 
-fn is_bookkeeping_file(name: &str) -> bool {
+pub(crate) fn is_bookkeeping_file(name: &str) -> bool {
     name == METADATA_FILENAME
         || name == crate::recovery::CAPTURE_ZONE_FILENAME
         || name == INGEST_ACK_FILENAME
@@ -3588,8 +3611,10 @@ fn remove_confirmed_segment(
             let mut custody = custody
                 .lock()
                 .unwrap_or_else(|poisoned| poisoned.into_inner());
-            custody.remove_confirmed_segment(dir)?;
-            custody.refresh_held();
+            if files != [dir.join(crate::browser::PAGES_FILENAME)] || !matches(&files[0]) {
+                return Err(io::Error::other("browser payload changed before removal"));
+            }
+            return custody.remove_confirmed_segment(dir);
         }
         for file in files {
             if !matches(&file) {
@@ -3627,12 +3652,6 @@ fn remove_confirmed_segment(
             crate::terminal::layout::remove_zone(dir)?;
         }
         fs::remove_dir(dir)?;
-        if browser_segment && let Some(custody) = browser_custody {
-            custody
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner())
-                .refresh_held();
-        }
         Ok(())
     })();
     if let Err(ref error) = result {
@@ -10777,16 +10796,8 @@ mod tests {
         gate.notify_one();
         assert_eq!(upload.await.unwrap(), UploadOutcome::Acked);
         assert!(!sending_segment.exists());
-        assert!(
-            custody
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner())
-                .reserve_upload(&sending_segment)
-        );
-        custody
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .release_upload(&sending_segment);
+        // A removed path cannot be reserved, even after the upload guard has dropped.
+        assert!(!custody.lock().unwrap().reserve_upload(&sending_segment));
 
         let abort_temp = tempfile::tempdir().unwrap();
         let aborted_segment = browser_period(&abort_temp);
@@ -11964,8 +11975,13 @@ mod tests {
         )
         .unwrap();
         fs::write(
+            browser_seg.join(crate::browser::custody::PERIOD_FILE),
+            br#"{"period_id":"pending","created_at_ms":1000}"#,
+        )
+        .unwrap();
+        fs::write(
             browser_seg.join(crate::browser::custody::RECEIPTS_FILE),
-            b"{\"inst\":\"inst-1\",\"batch_id\":\"b1\",\"end\":10,\"at_ms\":1000}\n",
+            b"{\"inst\":\"inst-1\",\"batch_id\":\"b1\",\"end\":30,\"at_ms\":1000}\n",
         )
         .unwrap();
         fs::write(
@@ -12129,5 +12145,54 @@ mod tests {
         assert_eq!(err_facts_one.pending_confirmed, None);
         assert_eq!(err_health_one.waiting_count, Some(7));
         assert_eq!(err_facts_one.waiting_sources, vec!["terminal".to_owned()]);
+    }
+
+    #[tokio::test]
+    async fn exact_browser_removal_survives_restart_without_resend() {
+        let temp = tempfile::tempdir().unwrap();
+        let (server, mut worker) = test_worker(&temp, Vec::new()).await;
+        persist_test_credential(&temp, &server);
+        let segment = browser_period(&temp);
+        let open = || {
+            crate::browser::custody::Custody::open(
+                crate::browser::custody::Layout::new(temp.path()),
+                jiff::Timestamp::now(),
+            )
+        };
+        worker.browser_custody = Some(Arc::new(Mutex::new(open().unwrap())));
+        server.enqueue_response(500, json!({"status":"failed","reason_code":"segment_removed","error":"this segment is being removed"}).to_string());
+        worker.sync_pass().await;
+        assert_eq!(upload_hits(&server), 1);
+        assert!(!segment.exists());
+        worker.browser_custody = Some(Arc::new(Mutex::new(open().unwrap())));
+        worker.sync_pass().await;
+        assert_eq!(upload_hits(&server), 1);
+    }
+
+    #[tokio::test]
+    async fn browser_upload_excludes_unreceipted_files_and_symlinks() {
+        for link in [true, false] {
+            let temp = tempfile::tempdir().unwrap();
+            let (server, mut worker) = test_worker(&temp, Vec::new()).await;
+            persist_test_credential(&temp, &server);
+            let segment = browser_period(&temp);
+            let mut c = crate::browser::custody::Custody::open(
+                crate::browser::custody::Layout::new(temp.path()),
+                jiff::Timestamp::now(),
+            )
+            .unwrap();
+            let extra = segment.join("unrelated");
+            if link {
+                std::os::unix::fs::symlink(segment.join(crate::browser::PAGES_FILENAME), extra)
+                    .unwrap();
+            } else {
+                fs::write(extra, b"unrelated").unwrap();
+            }
+            assert!(!c.reserve_upload(&segment));
+            worker.browser_custody = Some(Arc::new(Mutex::new(c)));
+            worker.sync_pass().await;
+            assert_eq!(upload_hits(&server), 0);
+            assert!(segment.join(crate::browser::PAGES_FILENAME).exists());
+        }
     }
 }

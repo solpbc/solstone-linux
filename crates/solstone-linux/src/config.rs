@@ -727,6 +727,7 @@ enum ConfigOverlay<'a> {
     /// in-memory config that may be older than a hand edit, so it must never write its
     /// whole settings snapshot back over the file.
     PanelIconOffer(bool),
+    PendingTerminalOff,
     GuidedField(&'a str, Value),
     Sanitize,
 }
@@ -972,6 +973,12 @@ fn write_config_merge(
             map.insert("panel_icon_offer".into(), Value::Bool(value));
             panel_icon_offer = value;
         }
+        ConfigOverlay::PendingTerminalOff => {
+            // The move record could not be updated. Commit the veto and
+            // the owner's Off together, even for an offline command.
+            map.insert("terminal".into(), Value::Bool(false));
+            map.insert("terminal_off_pending".into(), Value::Bool(true));
+        }
         ConfigOverlay::GuidedField(key, value) => {
             let normalized = match key {
                 "draw_cursor" => {
@@ -1031,6 +1038,7 @@ fn write_config_merge(
                     Value::Bool(b)
                 }
                 "terminal" => {
+                    map.remove("terminal_off_pending");
                     let b = value.as_bool().ok_or_else(|| {
                         io::Error::new(io::ErrorKind::InvalidInput, "invalid terminal")
                     })?;
@@ -1380,6 +1388,25 @@ pub fn set_owner_switch(paths: &ConfigPaths, switch: OwnerSwitch, on: bool) -> i
         OwnerSwitch::Terminal => "terminal",
     };
     set_guided_field(paths, key, Value::Bool(on))
+}
+
+pub(crate) fn save_pending_terminal_off(paths: &ConfigPaths) -> io::Result<Config> {
+    write_config_merge(paths, ConfigOverlay::PendingTerminalOff, &NoWriteFault)
+}
+
+pub(crate) fn terminal_off_pending(paths: &ConfigPaths) -> io::Result<bool> {
+    let path = resolve_config_paths(paths).config_path();
+    match open_regular_readonly(&path) {
+        Ok(file) => {
+            let map: Map<String, Value> = serde_json::from_reader(file)?;
+            Ok(map.contains_key("terminal_off_pending"))
+        }
+        Err(PrivateFileError::Io {
+            kind: io::ErrorKind::NotFound,
+            ..
+        }) => Ok(false),
+        Err(error) => Err(io::Error::other(error)),
+    }
 }
 
 pub(crate) fn set_guided_field(paths: &ConfigPaths, key: &str, value: Value) -> io::Result<Config> {

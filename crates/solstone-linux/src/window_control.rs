@@ -316,8 +316,8 @@ pub trait LiveSettings: Send + Sync {
         }
     }
     fn journal_notice_alerts(&self, _enabled: bool) {}
-    fn pause(&self, minutes: Option<u64>);
-    fn resume(&self);
+    fn pause(&self, minutes: Option<u64>) -> bool;
+    fn resume(&self) -> bool;
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -2860,7 +2860,23 @@ impl WindowControlSupervisor {
         let config_paths = self.config_paths.clone();
         let field_for_write = field.clone();
         let value_for_write = normalized.clone();
+        let live = self
+            .status
+            .live_settings
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone();
+        let terminal_live = live.clone();
         let result = tokio::task::spawn_blocking(move || {
+            if field_for_write == "terminal" {
+                let dir = crate::config::resolve_config_paths(&config_paths).state_dir();
+                return crate::terminal::control::write_terminal(
+                    &config_paths,
+                    &dir,
+                    value_for_write.as_bool().unwrap_or_default(),
+                    terminal_live.as_deref(),
+                );
+            }
             set_guided_field(&config_paths, &field_for_write, value_for_write)
         })
         .await
@@ -2876,15 +2892,8 @@ impl WindowControlSupervisor {
                         | "journal_notice_alerts"
                 ) {
                     let enabled = normalized.as_bool().unwrap_or_default();
-                    let live = self
-                        .status
-                        .live_settings
-                        .lock()
-                        .unwrap_or_else(|poisoned| poisoned.into_inner())
-                        .clone();
                     if let Some(live) = live {
                         match field.as_str() {
-                            "terminal" => live.terminal(enabled),
                             "desktop_capture" | "screen_capture" | "audio_capture" => {
                                 live.desktop_inputs(saved.desktop_capture, saved.audio_capture)
                             }
@@ -6710,6 +6719,37 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn window_terminal_off_revokes_the_pending_move() {
+        use crate::terminal::takeover_state::{self, TakeoverState};
+        let pairer = Arc::new(FakePairer::new(sample_valid_credential("cert-pem-bytes")));
+        let h = TestHarness::new(
+            None,
+            false,
+            pairer,
+            Arc::new(FakeOwnerStarter::default()),
+            Arc::new(NoWriteFault),
+        )
+        .await;
+        takeover_state::save(
+            &h.state_dir,
+            &TakeoverState {
+                service_was_on: true,
+                owner_turned_on: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let doc = h
+            .handler
+            .write_setting("terminal".into(), "false".into())
+            .await;
+        assert!(!decode_control_str(&doc).unwrap().settings.terminal);
+        let state = takeover_state::load(&h.state_dir);
+        let pending = state.present().unwrap();
+        assert!(!pending.service_was_on && !pending.owner_turned_on);
+    }
+
+    #[tokio::test]
     async fn write_setting_validation_and_preservation() {
         let cred = sample_valid_credential("cert-pem-bytes");
         let pairer = Arc::new(FakePairer::new(cred));
@@ -8862,8 +8902,12 @@ mod tests {
             fn journal_notice_alerts(&self, enabled: bool) {
                 self.alerts.lock().unwrap().push(enabled);
             }
-            fn pause(&self, _minutes: Option<u64>) {}
-            fn resume(&self) {}
+            fn pause(&self, _minutes: Option<u64>) -> bool {
+                true
+            }
+            fn resume(&self) -> bool {
+                true
+            }
         }
 
         let temp_dir = tempfile::tempdir().unwrap();

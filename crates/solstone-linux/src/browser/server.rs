@@ -1055,14 +1055,27 @@ mod tests {
         let second = browser.join("130000_300");
         for dir in [&first, &second] {
             fs::create_dir_all(dir).unwrap();
-            fs::write(dir.join(crate::browser::PAGES_FILENAME), b"page").unwrap();
+            fs::write(dir.join(crate::browser::PAGES_FILENAME), b"{} \n").unwrap();
+            fs::write(
+                dir.join(crate::browser::custody::PERIOD_FILE),
+                json!({"period_id":dir.file_name().unwrap().to_str().unwrap(),"created_at_ms":1})
+                    .to_string(),
+            )
+            .unwrap();
+            let line = json!({"inst":"one","batch_id":dir.file_name().unwrap().to_str().unwrap(),"at_ms":1,"end":4});
+            fs::write(
+                dir.join(crate::browser::custody::RECEIPTS_FILE),
+                format!("{line}\n"),
+            )
+            .unwrap();
         }
-        rig.handle
-            .shared
-            .custody
-            .lock()
-            .unwrap()
-            .discard_remove_fault = Some(second.clone());
+        let mut reopened = crate::browser::custody::Custody::open(
+            rig.handle.shared.layout.clone(),
+            jiff::Timestamp::now(),
+        )
+        .unwrap();
+        reopened.discard_remove_fault = Some(second.clone());
+        *rig.handle.shared.custody.lock().unwrap() = reopened;
         let mut stream = UnixStream::connect(&rig.endpoint).await.unwrap();
         frame(&mut stream, br#"{"type":"local_discard"}"#).await;
         let reply = read(&mut stream).await;
@@ -1302,5 +1315,35 @@ mod tests {
             blocking_after_clear,
             "idle non-refresh tick after unfinished cleared must skip spawn_blocking"
         );
+    }
+
+    #[tokio::test]
+    async fn first_hello_reports_away_even_through_an_owner_pause() {
+        let rig = rig(Some("journal-a"), false);
+        rig.pause.send_replace(crate::run::initial_snapshot(
+            &crate::config::Config::default(),
+            &crate::pause_hold::StartingPause {
+                paused: true,
+                until_mono: None,
+                until_wall: None,
+            },
+            crate::desktop_session::SessionPresence::NoDesktop,
+            0.0,
+        ));
+        let mut stream = connect(&rig, "chromium", "production", "edge").await;
+        let ack = read(&mut stream).await;
+        assert_eq!(ack["type"], "hello_ack");
+        assert_eq!(ack["capture"], "paused");
+        assert_eq!(ack["away"], true);
+        rig.pause.send_replace(snapshot(true));
+        // Publication of the initial state can still be in flight.
+        for _ in 0..3 {
+            let back = read_capture(&mut stream, "paused").await;
+            if back["away"] == false {
+                rig.handle.shutdown().await;
+                return;
+            }
+        }
+        panic!("no unlocked state");
     }
 }

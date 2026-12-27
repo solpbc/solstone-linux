@@ -39,4 +39,4 @@ pub(crate) mod writer;
 // tests/test_audio_detect.py::test_input_detect_hung_device_treated_absent_within_bound
 //   -> audio::pulse::tests::metadata_deadline_keeps_earlier_sources.
 // Empty-input assertions in test_create_flac_and_mono_flac_bytes_nonempty are
-// retired-by-call-contract: the observer hit gate never invokes AudioWriter with empty frames.
+// retired-by-call-contract: the observer skips empty and padding-only frames.

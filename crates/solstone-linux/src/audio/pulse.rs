@@ -106,6 +106,10 @@ fn driver_subscription_event(event: &DriverEvent) -> Option<SubscriptionEvent> {
 }
 
 pub(crate) enum PulseMessage {
+    Starting {
+        muted: bool,
+        active_legs: ActiveLegs,
+    },
     Ready {
         muted: bool,
         mute_failure: Option<String>,
@@ -496,13 +500,15 @@ pub(crate) fn probe_server() -> Result<(), String> {
         .map_err(|error| error.to_string())
 }
 
-fn initialize_streams<T>(
+pub(super) fn initialize_streams<T>(
     sender: &mpsc::Sender<PulseMessage>,
     muted: bool,
     mute_failure: Option<String>,
     active_legs: ActiveLegs,
     mut setup: impl FnMut() -> Result<T, AnyError>,
 ) -> Result<T, AnyError> {
+    // A read callback can deliver a block before setup returns.
+    sender.send(PulseMessage::Starting { muted, active_legs })?;
     let streams = setup()?;
     sender.send(PulseMessage::Ready {
         muted,
@@ -1009,6 +1015,10 @@ mod tests {
                 Err("stream start failed".into())
             });
         assert!(result.is_err());
+        assert!(matches!(
+            receiver.try_recv(),
+            Ok(PulseMessage::Starting { .. })
+        ));
         assert_eq!(receiver.try_iter().count(), 0);
     }
 

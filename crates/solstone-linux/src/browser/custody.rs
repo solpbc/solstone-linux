@@ -66,7 +66,7 @@ struct PeriodRecord {
     created_at_ms: u64,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 struct ReceiptLine {
     inst: String,
     batch_id: String,
@@ -133,6 +133,7 @@ struct Period {
     receipts_len: u64,
     contexts: HashSet<(String, String)>,
     has_dir: bool,
+    published_parent: Option<PathBuf>,
 }
 
 #[derive(Clone, Debug)]
@@ -169,6 +170,9 @@ pub struct Custody {
     layout: Layout,
     period: Option<Period>,
     receipts: HashMap<(String, String), Receipt>,
+    // Pending receipts stay bound to their period until removal, independent
+    // of the cache used to answer replays.
+    pending: HashMap<String, Vec<ReceiptLine>>,
     evidence: HashMap<(String, String), EvidenceKind>,
     evidence_lines: Vec<EvidenceLine>,
     reserved_uploads: HashSet<PathBuf>,
@@ -208,6 +212,7 @@ impl Custody {
             layout,
             period: None,
             receipts: HashMap::new(),
+            pending: HashMap::new(),
             evidence: HashMap::new(),
             evidence_lines: Vec::new(),
             reserved_uploads: HashSet::new(),
@@ -224,10 +229,9 @@ impl Custody {
             tick_calls: 0,
         };
         custody.load_evidence()?;
-        custody.finish_tombstoned_unlinks()?;
-        custody.recover_open(now);
-        custody.load_finalized_receipts();
-        custody.reconcile_evidence()?;
+        // Account for every accepted identity before shortening even one file.
+        let pending = custody.reconcile_evidence()?;
+        custody.recover_open(now, pending)?;
         if custody.period.is_none() {
             custody.period = Some(new_period(&now));
         }
@@ -310,8 +314,8 @@ impl Custody {
         }
         if !self.unfinished.is_empty() {
             let pending = std::mem::take(&mut self.unfinished);
-            for (period, end) in pending {
-                if let Err(error) = self.finalize(&period, end) {
+            for (mut period, end) in pending {
+                if let Err(error) = self.finalize(&mut period, end) {
                     tracing::debug!(%error, "A browser period is still waiting to finish");
                     self.unfinished.push((period, end));
                 }
@@ -329,8 +333,8 @@ impl Custody {
     }
 
     fn rotate(&mut self, now: Timestamp) -> Option<String> {
-        if let Some(period) = self.period.take()
-            && let Err(error) = self.finalize(&period, now)
+        if let Some(mut period) = self.period.take()
+            && let Err(error) = self.finalize(&mut period, now)
         {
             tracing::warn!(%error, "Could not finish a browser period yet; it stays held");
             self.unfinished.push((period, now));
@@ -366,7 +370,7 @@ impl Custody {
         if self
             .period
             .as_ref()
-            .is_some_and(|period| self.has_removed_identity(&self.layout.open().join(&period.id)))
+            .is_some_and(|period| period.committed > 0 && self.active_proof(period).is_err())
         {
             return (reject("queue_full"), None);
         }
@@ -512,13 +516,13 @@ impl Custody {
             period.has_dir = true;
         }
         let end = period.committed + payload.len() as u64;
-        let mut line = serde_json::to_vec(&ReceiptLine {
+        let receipt = ReceiptLine {
             inst: inst.to_owned(),
             batch_id: batch_id.to_owned(),
             end,
             at_ms,
-        })
-        .map_err(io::Error::other)?;
+        };
+        let mut line = serde_json::to_vec(&receipt).map_err(io::Error::other)?;
         line.push(b'\n');
         write_at(
             &directory.join(super::PAGES_FILENAME),
@@ -526,27 +530,30 @@ impl Custody {
             payload.as_bytes(),
         )?;
         write_at(&directory.join(RECEIPTS_FILE), period.receipts_len, &line)?;
-        if first {
+        if period.committed == 0 {
             // The payload and receipt files are new: make their names durable too.
             sync_dir(&directory)?;
         }
+        self.pending
+            .entry(period.id.clone())
+            .or_default()
+            .push(receipt);
         period.committed = end;
         period.receipts_len += line.len() as u64;
         Ok(period.id.clone())
     }
 
     /// Turn a finished period into a capture segment the sync service delivers.
-    fn finalize(&self, period: &Period, end: Timestamp) -> io::Result<()> {
+    fn finalize(&self, period: &mut Period, end: Timestamp) -> io::Result<()> {
+        if let Some(parent) = &period.published_parent {
+            // The rename already succeeded. Retry the sync, never the rename.
+            return sync_dir(parent);
+        }
         let directory = self.layout.open().join(&period.id);
         if !period.has_dir {
             return Ok(());
         }
-        if self.has_removed_identity(&directory) {
-            return Err(io::Error::other("browser removal is awaiting unlink"));
-        }
-        if truncate_to_receipts(&directory)? == 0 {
-            return remove_dir_all_if_present(&directory);
-        }
+        self.active_proof(period)?.trim_tail(&directory)?;
         let bucket_start = period.bucket.start_ms();
         let start_ms = bucket_start
             .unwrap_or(period.created_at_ms)
@@ -564,6 +571,7 @@ impl Custody {
             start_ms,
             now_ms(&end).min(window_end),
         )?;
+        period.published_parent = Some(parent.clone());
         // Rename publishes a nonempty segment even if the following sync fails.
         if let Some(notify) = &self.on_sealed {
             notify();
@@ -575,40 +583,41 @@ impl Custody {
         sync_dir(&parent)
     }
 
-    fn recover_open(&mut self, now: Timestamp) {
+    fn active_proof(&self, period: &Period) -> io::Result<Proof> {
+        let directory = self.layout.open().join(&period.id);
+        let proof = Proof::read(&directory)?;
+        proof.check_payload(&directory, true)?;
+        if !self.matches_pending(&directory, &proof)
+            || proof.end() != period.committed
+            || proof.offset != period.receipts_len
+            || self.removed(&proof)
+        {
+            return Err(io::Error::other("browser receipts changed"));
+        }
+        Ok(proof)
+    }
+
+    fn recover_open(
+        &mut self,
+        now: Timestamp,
+        pending: Vec<(PathBuf, PeriodRecord, Proof)>,
+    ) -> io::Result<()> {
         let bucket = Bucket::of(&now);
-        for directory in sorted_dirs(&self.layout.open()) {
-            let Some(record) = read_period(&directory) else {
-                continue;
-            };
-            let committed = match truncate_to_receipts(&directory) {
-                Ok(committed) => committed,
-                Err(error) => {
-                    tracing::warn!(%error, "Could not reopen a browser period");
-                    continue;
-                }
-            };
-            let receipts = read_receipts(&directory);
-            for line in &receipts {
-                self.receipts.insert(
-                    (line.inst.clone(), line.batch_id.clone()),
-                    Receipt {
-                        period_id: record.period_id.clone(),
-                        at_ms: line.at_ms,
-                    },
-                );
-            }
+        for (directory, record, proof) in pending {
+            proof.trim_tail(&directory)?;
+            let committed = proof.end();
             let created = Timestamp::from_millisecond(record.created_at_ms as i64).unwrap_or(now);
             let created_bucket = Bucket::of(&created);
-            let period = Period {
+            let mut period = Period {
                 id: record.period_id.clone(),
                 window_end_ms: created_bucket.end_ms(),
                 bucket: created_bucket,
                 created_at_ms: record.created_at_ms,
                 committed,
-                receipts_len: receipts_length(&directory),
+                receipts_len: proof.offset,
                 contexts: snapshot_contexts(&directory.join(super::PAGES_FILENAME)),
                 has_dir: true,
+                published_parent: None,
             };
             if period.bucket == bucket && self.period.is_none() {
                 self.period = Some(period);
@@ -616,33 +625,20 @@ impl Custody {
                 // The period ended no later than its last accepted batch. Reopening
                 // can rewrite the pages file, so its modified time is only a fallback,
                 // and the finish clamps the end to the period's window either way.
-                let end = last_accepted_ms(&directory)
+                let end = proof
+                    .lines
+                    .last()
+                    .map(|r| r.at_ms)
                     .or_else(|| modified_ms(&directory.join(super::PAGES_FILENAME)))
                     .and_then(|ms| Timestamp::from_millisecond(ms as i64).ok())
                     .unwrap_or(now);
-                if let Err(error) = self.finalize(&period, end) {
+                if let Err(error) = self.finalize(&mut period, end) {
                     tracing::warn!(%error, "Could not finish a browser period yet");
                     self.unfinished.push((period, end));
                 }
             }
         }
-    }
-
-    fn load_finalized_receipts(&mut self) {
-        for segment in browser_segments(&self.layout.captures) {
-            let Some(record) = read_period(&segment) else {
-                continue;
-            };
-            for line in read_receipts(&segment) {
-                self.receipts.insert(
-                    (line.inst, line.batch_id),
-                    Receipt {
-                        period_id: record.period_id.clone(),
-                        at_ms: line.at_ms,
-                    },
-                );
-            }
-        }
+        Ok(())
     }
 
     fn prune_receipts(&mut self, now_ms: u64) {
@@ -676,7 +672,9 @@ impl Custody {
             .into_iter()
             .chain(browser_segments(&self.layout.captures))
             .find_map(|directory| {
-                read_receipts(&directory)
+                Proof::read(&directory)
+                    .ok()?
+                    .lines
                     .iter()
                     .any(|receipt| (&receipt.inst, &receipt.batch_id) == (&key.0, &key.1))
                     .then(|| read_period(&directory).map(|record| record.period_id))
@@ -758,25 +756,60 @@ impl Custody {
         result
     }
 
-    fn identities_in(&self, directory: &Path) -> Vec<EvidenceLine> {
-        read_receipts(directory)
-            .into_iter()
-            .map(|receipt| EvidenceLine {
-                inst: receipt.inst,
-                batch_id: receipt.batch_id,
-                kind: EvidenceKind::Removed,
-            })
-            .filter(|line| {
-                self.evidence
-                    .get(&(line.inst.clone(), line.batch_id.clone()))
-                    != Some(&EvidenceKind::Removed)
-            })
-            .collect()
+    fn matches_pending(&self, directory: &Path, proof: &Proof) -> bool {
+        read_period(directory)
+            .is_some_and(|record| self.pending.get(&record.period_id) == Some(&proof.lines))
     }
 
-    pub(crate) fn tombstone_directory(&mut self, directory: &Path) -> io::Result<()> {
-        let identities = self.identities_in(directory);
-        self.write_evidence(&identities, true)
+    fn removed(&self, proof: &Proof) -> bool {
+        proof.lines.iter().any(|r| {
+            self.evidence.get(&(r.inst.clone(), r.batch_id.clone())) == Some(&EvidenceKind::Removed)
+        })
+    }
+
+    fn tombstone_directory(&mut self, directory: &Path) -> io::Result<()> {
+        let proof = Proof::read(directory)?;
+        check_period_files(directory)?;
+        // A retry may find just the receipts after an interrupted unlink.
+        let record = read_period(directory);
+        if record
+            .as_ref()
+            .and_then(|r| self.pending.get(&r.period_id))
+            .is_some_and(|lines| lines != &proof.lines)
+        {
+            return Err(io::Error::other("browser period proof changed"));
+        }
+        if proof.torn || !self.all_removed(&proof) {
+            proof.check_payload(directory, false)?;
+            if !self.matches_pending(directory, &proof) {
+                return Err(io::Error::other("browser period proof changed"));
+            }
+            if self.removed(&proof) {
+                return Err(io::Error::other("mixed browser removal proof"));
+            }
+        }
+        let identities: Vec<_> = proof
+            .lines
+            .into_iter()
+            .map(|r| EvidenceLine {
+                inst: r.inst,
+                batch_id: r.batch_id,
+                kind: EvidenceKind::Removed,
+            })
+            .collect();
+        // A prior rename may have succeeded but failed to sync the parent.
+        // Repeat the durable write even if these identities are in memory.
+        self.write_evidence(&identities, true)?;
+        if let Some(record) = record {
+            self.pending.remove(&record.period_id);
+        }
+        Ok(())
+    }
+
+    fn all_removed(&self, proof: &Proof) -> bool {
+        proof.lines.iter().all(|r| {
+            self.evidence.get(&(r.inst.clone(), r.batch_id.clone())) == Some(&EvidenceKind::Removed)
+        })
     }
 
     fn remove_discard_directory(&self, directory: &Path) -> io::Result<()> {
@@ -789,18 +822,14 @@ impl Custody {
 
     /// Reserve a finalized browser segment while sync reads and uploads it.
     pub fn reserve_upload(&mut self, path: &Path) -> bool {
-        if self.has_removed_identity(path) {
+        let Ok(proof) = Proof::read(path) else {
             return false;
-        }
-        self.reserved_uploads.insert(path.to_path_buf())
-    }
-
-    fn has_removed_identity(&self, directory: &Path) -> bool {
-        read_receipt_identities(directory).is_some_and(|identities| {
-            identities
-                .iter()
-                .any(|identity| self.evidence.get(identity) == Some(&EvidenceKind::Removed))
-        })
+        };
+        check_period_files(path).is_ok()
+            && self.matches_pending(path, &proof)
+            && !self.removed(&proof)
+            && proof.check_payload(path, false).is_ok()
+            && self.reserved_uploads.insert(path.to_path_buf())
     }
 
     pub fn release_upload(&mut self, path: &Path) {
@@ -808,7 +837,10 @@ impl Custody {
     }
 
     pub fn remove_confirmed_segment(&mut self, path: &Path) -> io::Result<()> {
-        self.tombstone_directory(path)
+        self.tombstone_directory(path)?;
+        let result = remove_tombstoned_directory(path);
+        self.refresh_held();
+        result
     }
 
     pub fn discard_pending(&mut self) -> io::Result<()> {
@@ -842,47 +874,66 @@ impl Custody {
         Ok(())
     }
 
-    fn finish_tombstoned_unlinks(&self) -> io::Result<()> {
-        for directory in sorted_dirs(&self.layout.open())
-            .into_iter()
-            .chain(browser_segments(&self.layout.captures))
-        {
-            let identities = read_receipt_identities(&directory);
-            let tombstoned = identities.as_ref().is_some_and(|identities| {
-                !identities.is_empty()
-                    && identities
-                        .iter()
-                        .all(|identity| self.evidence.get(identity) == Some(&EvidenceKind::Removed))
-            });
-            let empty = fs::read_dir(&directory).is_ok_and(|mut entries| entries.next().is_none());
-            let sidecar_shell = !directory.join(super::PAGES_FILENAME).exists()
-                && !directory.join(RECEIPTS_FILE).exists();
-            if tombstoned || empty || sidecar_shell {
-                remove_tombstoned_directory(&directory)?;
-            }
-        }
-        Ok(())
-    }
-
-    fn reconcile_evidence(&mut self) -> io::Result<()> {
+    fn reconcile_evidence(&mut self) -> io::Result<Vec<(PathBuf, PeriodRecord, Proof)>> {
+        let mut pending = Vec::new();
+        let mut unlinks = Vec::new();
+        let mut missing = Vec::new();
         let mut found = HashSet::new();
         for directory in sorted_dirs(&self.layout.open())
             .into_iter()
             .chain(browser_segments(&self.layout.captures))
         {
-            for receipt in read_receipts(&directory) {
+            if fs::read_dir(&directory)?.next().is_none() {
+                fs::remove_dir(&directory)?;
+                continue;
+            }
+            let proof = Proof::read(&directory)?;
+            if !proof.torn && self.all_removed(&proof) {
+                unlinks.push(directory);
+                continue;
+            }
+            let open = directory.parent() == Some(self.layout.open().as_path());
+            proof.check_recovery(&directory, open)?;
+            if self.removed(&proof) {
+                return Err(io::Error::other("mixed browser removal proof"));
+            }
+            let record = read_period(&directory);
+            if let Some(record) = &record
+                && self
+                    .pending
+                    .insert(record.period_id.clone(), proof.lines.clone())
+                    .is_some()
+            {
+                return Err(io::Error::other("duplicate browser period"));
+            }
+            for receipt in &proof.lines {
                 let key = (receipt.inst.clone(), receipt.batch_id.clone());
-                found.insert(key.clone());
-                if !self.evidence.contains_key(&key) {
-                    self.write_evidence(
-                        &[EvidenceLine {
-                            inst: receipt.inst,
-                            batch_id: receipt.batch_id,
-                            kind: EvidenceKind::Accepted,
-                        }],
-                        false,
-                    )?;
+                if !found.insert(key.clone()) {
+                    return Err(io::Error::other("duplicate pending browser receipt"));
                 }
+                if let Some(record) = &record {
+                    self.receipts.insert(
+                        key.clone(),
+                        Receipt {
+                            period_id: record.period_id.clone(),
+                            at_ms: receipt.at_ms,
+                        },
+                    );
+                }
+                if !self.evidence.contains_key(&key) {
+                    missing.push(EvidenceLine {
+                        inst: receipt.inst.clone(),
+                        batch_id: receipt.batch_id.clone(),
+                        kind: EvidenceKind::Accepted,
+                    });
+                }
+            }
+            if open {
+                let record = record.ok_or_else(|| io::Error::other("missing browser period"))?;
+                if directory != self.layout.open().join(&record.period_id) {
+                    return Err(io::Error::other("mismatched browser period"));
+                }
+                pending.push((directory, record, proof));
             }
         }
         if self
@@ -895,7 +946,16 @@ impl Custody {
                 "accepted browser identity has no pending payload or removal tombstone",
             ));
         }
-        Ok(())
+        // No disk changes to receipts, evidence or payloads before every
+        // accepted identity is accounted for, including on unlink retries.
+        if !unlinks.is_empty() {
+            sync_dir(&self.layout.root)?;
+            for directory in unlinks {
+                remove_tombstoned_directory(&directory)?;
+            }
+        }
+        self.write_evidence(&missing, false)?;
+        Ok(pending)
     }
 }
 
@@ -945,6 +1005,7 @@ fn new_period(now: &Timestamp) -> Period {
         receipts_len: 0,
         contexts: HashSet::new(),
         has_dir: false,
+        published_parent: None,
     }
 }
 
@@ -998,71 +1059,100 @@ fn move_period(
     ))
 }
 
-/// Cut the payload back to what the last receipt covers: bytes past it were never
-/// acknowledged, so the extension still has them.
-fn truncate_to_receipts(directory: &Path) -> io::Result<u64> {
-    let committed = read_receipts(directory).last().map_or(0, |line| line.end);
-    let pages = directory.join(super::PAGES_FILENAME);
-    match OpenOptions::new().write(true).open(&pages) {
-        Ok(file) => {
-            if file.metadata()?.len() > committed {
-                file.set_len(committed)?;
-                file.sync_data()?;
+/// Complete receipt lines and their original byte boundary. A torn last
+/// write is distinguishable from an unreadable or malformed committed line.
+struct Proof {
+    lines: Vec<ReceiptLine>,
+    offset: u64,
+    torn: bool,
+}
+
+impl Proof {
+    fn read(directory: &Path) -> io::Result<Self> {
+        let path = directory.join(RECEIPTS_FILE);
+        if !fs::symlink_metadata(&path)?.is_file() {
+            return Err(io::Error::other("invalid browser receipt file"));
+        }
+        let bytes = fs::read(path)?;
+        let mut offset = 0;
+        let mut lines = Vec::new();
+        let mut end = 0;
+        for line in bytes.split_inclusive(|b| *b == b'\n') {
+            if line.last() != Some(&b'\n') {
+                break;
             }
+            let receipt: ReceiptLine = serde_json::from_slice(line)?;
+            if receipt.end <= end || receipt.inst.is_empty() || receipt.batch_id.is_empty() {
+                return Err(io::Error::other("invalid browser receipt"));
+            }
+            end = receipt.end;
+            lines.push(receipt);
+            offset += line.len();
         }
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(0),
-        Err(error) => return Err(error),
+        if lines.is_empty() {
+            return Err(io::Error::other("missing browser receipts"));
+        }
+        Ok(Self {
+            lines,
+            offset: offset as u64,
+            torn: offset != bytes.len(),
+        })
     }
-    Ok(committed)
-}
 
-/// The receipts that cover the payload: complete lines only, each ending past the one
-/// before it and within the payload actually on disk. Anything after the first line
-/// that fails those checks never committed.
-fn read_receipts(directory: &Path) -> Vec<ReceiptLine> {
-    let Ok(bytes) = fs::read(directory.join(RECEIPTS_FILE)) else {
-        return Vec::new();
-    };
-    let payload = file_len(&directory.join(super::PAGES_FILENAME));
-    let mut previous = 0;
-    let mut out = Vec::new();
-    for line in bytes.split_inclusive(|byte| *byte == b'\n') {
-        if line.last() != Some(&b'\n') {
-            break;
-        }
-        let Ok(receipt) = serde_json::from_slice::<ReceiptLine>(line) else {
-            break;
-        };
-        if receipt.end <= previous || receipt.end > payload {
-            break;
-        }
-        previous = receipt.end;
-        out.push(receipt);
+    fn end(&self) -> u64 {
+        self.lines.last().expect("nonempty receipt proof").end
     }
-    out
-}
 
-/// The complete receipt identities, without checking their byte coverage. This is
-/// used to guard and finish a removal whose payload may already have been unlinked.
-fn read_receipt_identities(directory: &Path) -> Option<Vec<(String, String)>> {
-    let bytes = fs::read(directory.join(RECEIPTS_FILE)).ok()?;
-    let mut identities = Vec::new();
-    for line in bytes.split_inclusive(|byte| *byte == b'\n') {
-        if line.last() != Some(&b'\n') {
-            break;
+    fn check_payload(&self, directory: &Path, allow_tail: bool) -> io::Result<u64> {
+        let path = directory.join(super::PAGES_FILENAME);
+        let meta = fs::symlink_metadata(&path)?;
+        if !meta.is_file()
+            || meta.len() < self.end()
+            || (!allow_tail && (meta.len() != self.end() || self.torn))
+        {
+            return Err(io::Error::other("browser payload and receipts disagree"));
         }
-        let receipt = serde_json::from_slice::<ReceiptLine>(line).ok()?;
-        identities.push((receipt.inst, receipt.batch_id));
+        Ok(meta.len())
     }
-    Some(identities)
-}
 
-/// The byte length of the receipts `read_receipts` accepts.
-fn receipts_length(directory: &Path) -> u64 {
-    read_receipts(directory)
-        .iter()
-        .map(|receipt| serde_json::to_vec(receipt).map_or(0, |line| line.len() as u64 + 1))
-        .sum()
+    // A plausible offset inside a record is not a commit boundary. A
+    // complete extra record could have lost its receipt and its evidence.
+    fn check_recovery(&self, directory: &Path, open: bool) -> io::Result<()> {
+        let length = self.check_payload(directory, open)?;
+        if length > FILE_MAX as u64 {
+            return Err(io::Error::other("oversized browser payload"));
+        }
+        let pages = fs::read(directory.join(super::PAGES_FILENAME))?;
+        if pages.len() as u64 != length
+            || self
+                .lines
+                .iter()
+                .any(|r| pages[r.end as usize - 1] != b'\n')
+            || pages[self.end() as usize..].contains(&b'\n')
+        {
+            return Err(io::Error::other("unproven browser record boundary"));
+        }
+        Ok(())
+    }
+
+    fn trim_tail(&self, directory: &Path) -> io::Result<()> {
+        let len = self.check_payload(directory, true)?;
+        if len > self.end() {
+            let file = OpenOptions::new()
+                .write(true)
+                .open(directory.join(super::PAGES_FILENAME))?;
+            file.set_len(self.end())?;
+            file.sync_data()?;
+        }
+        if self.torn {
+            let file = OpenOptions::new()
+                .write(true)
+                .open(directory.join(RECEIPTS_FILE))?;
+            file.set_len(self.offset)?;
+            file.sync_data()?;
+        }
+        Ok(())
+    }
 }
 
 fn snapshot_contexts(pages: &Path) -> HashSet<(String, String)> {
@@ -1113,10 +1203,6 @@ fn sorted_dirs(root: &Path) -> Vec<PathBuf> {
 
 fn file_len(path: &Path) -> u64 {
     fs::metadata(path).map_or(0, |meta| meta.len())
-}
-
-fn last_accepted_ms(directory: &Path) -> Option<u64> {
-    read_receipts(directory).last().map(|line| line.at_ms)
 }
 
 fn modified_ms(path: &Path) -> Option<u64> {
@@ -1212,32 +1298,52 @@ fn remove_dir_all_if_present(path: &Path) -> io::Result<()> {
     }
 }
 
+fn check_period_files(directory: &Path) -> io::Result<()> {
+    if !fs::symlink_metadata(directory)?.is_dir() {
+        return Err(io::Error::other("invalid browser directory"));
+    }
+    for entry in fs::read_dir(directory)? {
+        let entry = entry?;
+        let name = entry.file_name();
+        if !entry.file_type()?.is_file()
+            || (name != super::PAGES_FILENAME
+                && !name.to_str().is_some_and(crate::sync::is_bookkeeping_file))
+        {
+            return Err(io::Error::other("unexpected file in a browser period"));
+        }
+    }
+    Ok(())
+}
+
 fn remove_tombstoned_directory(directory: &Path) -> io::Result<()> {
+    check_period_files(directory)?;
     let receipts = directory.join(RECEIPTS_FILE);
     match fs::remove_file(directory.join(super::PAGES_FILENAME)) {
         Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
         _ => {}
     }
+    sync_dir(directory)?;
     for entry in fs::read_dir(directory)? {
         let entry = entry?;
         let path = entry.path();
         if path == receipts {
             continue;
         }
-        if entry.file_type()?.is_dir() {
-            fs::remove_dir_all(path)?;
-        } else {
-            match fs::remove_file(path) {
-                Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
-                _ => {}
-            }
+        if !entry
+            .file_name()
+            .to_str()
+            .is_some_and(crate::sync::is_bookkeeping_file)
+        {
+            return Err(io::Error::other("browser files changed during removal"));
         }
+        fs::remove_file(path)?;
     }
+    sync_dir(directory)?;
     match fs::remove_file(receipts) {
         Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
         _ => {}
     }
-    remove_dir_all_if_present(directory)
+    fs::remove_dir(directory)
 }
 
 #[cfg(test)]
@@ -1550,10 +1656,14 @@ mod tests {
         accepted(custody.accept(&first, now));
         custody.evidence_fault = Some(crate::private_file::DurableWriteStage::DirSync);
         assert!(custody.discard_pending().is_err());
+        assert!(custody.discard_pending().is_err());
         let next = batch(&custody, 206, snapshot("c1", "fresh-after-dir-sync"), now);
         assert_eq!(custody.accept(&next, now).0, reject("queue_full"));
         custody.tick(now + jiff::SignedDuration::from_mins(6));
         assert!(segment_files(&custody.layout.captures).is_empty());
+        custody.evidence_fault = None;
+        custody.discard_pending().unwrap();
+        assert_eq!(held_bytes(&custody.layout), 0);
     }
 
     #[test]
@@ -1894,7 +2004,7 @@ mod tests {
     }
 
     #[test]
-    fn a_receipt_for_bytes_that_are_not_there_is_ignored() {
+    fn a_complete_receipt_past_the_payload_holds_the_period() {
         let temp = tempfile::tempdir().unwrap();
         let now = at(10, 1, 0);
         let mut custody = Custody::open(layout(&temp), now).unwrap();
@@ -1916,9 +2026,10 @@ mod tests {
             .unwrap()
             .write_all(&line)
             .unwrap();
-        let mut custody = Custody::open(layout(&temp), now).unwrap();
-        // The text of batch 2 never reached disk, so it is not a duplicate.
-        accepted(custody.accept(&batch(&custody, 2, delta("c1", "second"), now), now));
+        let pages = directory.join(super::super::PAGES_FILENAME);
+        let before = fs::read(&pages).unwrap();
+        assert!(Custody::open(layout(&temp), now).is_err());
+        assert_eq!(fs::read(pages).unwrap(), before);
     }
 
     fn segment_names(captures: &Path) -> Vec<String> {
@@ -2000,23 +2111,14 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let captures = temp.path().join("captures");
         let opened = at(10, 1, 0);
-        let custody = Custody::open(layout(&temp), opened).unwrap();
-        let mut period = new_period(&opened);
-        period.has_dir = true;
-        let directory = custody.layout.open().join(&period.id);
-        create_private_dir(&directory).unwrap();
-        let payload = "{}\n";
-        fs::write(directory.join(crate::browser::PAGES_FILENAME), payload).unwrap();
-        let receipt = serde_json::to_string(&ReceiptLine {
-            inst: "inst-a".into(),
-            batch_id: "b".into(),
-            end: payload.len() as u64,
-            at_ms: now_ms(&opened),
-        })
-        .unwrap();
-        fs::write(directory.join(RECEIPTS_FILE), receipt + "\n").unwrap();
+        let mut custody = Custody::open(layout(&temp), opened).unwrap();
+        accepted(custody.accept(
+            &batch(&custody, 1, snapshot("test", "page"), opened),
+            opened,
+        ));
+        let mut period = custody.period.take().unwrap();
         // Recovery falls back to the time it runs when nothing else is known.
-        custody.finalize(&period, at(18, 0, 0)).unwrap();
+        custody.finalize(&mut period, at(18, 0, 0)).unwrap();
         let names = segment_names(&captures);
         assert_eq!(names, ["100100_240"]);
         assert_lengths_within_ceiling(&names);
@@ -2076,5 +2178,157 @@ mod tests {
             custody.next_tick_due_ms(),
             at(10, 1, 1).as_millisecond(),
         ));
+    }
+
+    #[test]
+    fn failed_receipt_read_preserves_pages() {
+        let temp = tempfile::tempdir().unwrap();
+        let now = at(10, 1, 0);
+        let mut c = Custody::open(layout(&temp), now).unwrap();
+        let id = accepted(c.accept(&batch(&c, 1, snapshot("c1", "alpha"), now), now));
+        let d = layout(&temp).open().join(id);
+        drop(c);
+        let r = d.join(RECEIPTS_FILE);
+        let p = d.join(super::super::PAGES_FILENAME);
+        let before = fs::metadata(&p).unwrap().len();
+        assert!(before > 0);
+        let hidden = d.join("unreadable");
+        fs::rename(&r, &hidden).unwrap();
+        fs::create_dir(&r).unwrap();
+        assert!(Custody::open(layout(&temp), now).is_err());
+        fs::remove_dir(&r).unwrap();
+        assert!(Custody::open(layout(&temp), now).is_err());
+        assert_eq!(fs::metadata(&p).unwrap().len(), before);
+        fs::rename(hidden, r).unwrap();
+        assert!(Custody::open(layout(&temp), now).is_ok());
+    }
+
+    #[test]
+    fn all_accepted_identities_must_survive_before_trimming_or_discard() {
+        for tail in [&b""[..], b"{", b"{\n"] {
+            let temp = tempfile::tempdir().unwrap();
+            let now = at(10, 1, 0);
+            let mut c = Custody::open(layout(&temp), now).unwrap();
+            let id = accepted(c.accept(&batch(&c, 1, snapshot("c", "one"), now), now));
+            let d = c.layout.open().join(id);
+            let r = d.join(RECEIPTS_FILE);
+            let mut damaged = fs::read(&r).unwrap();
+            accepted(c.accept(&batch(&c, 2, delta("c", "two"), now), now));
+            let p = d.join(crate::browser::PAGES_FILENAME);
+            let before = fs::read(&p).unwrap();
+            damaged.extend_from_slice(tail);
+            fs::write(&r, &damaged).unwrap();
+            assert!(c.discard_pending().is_err());
+            c.tick(at(10, 6, 0));
+            assert!(d.is_dir());
+            drop(c);
+            assert!(Custody::open(layout(&temp), now).is_err());
+            assert_eq!(fs::read(p).unwrap(), before);
+            assert_eq!(fs::read(r).unwrap(), damaged);
+        }
+    }
+
+    #[test]
+    fn restart_appends_after_the_actual_receipt_offset_and_keeps_both_batches() {
+        let temp = tempfile::tempdir().unwrap();
+        let now = at(10, 1, 0);
+        let mut c = Custody::open(layout(&temp), now).unwrap();
+        let first = batch(&c, 1, snapshot("c", "one"), now);
+        let second = batch(&c, 2, delta("c", "two"), now);
+        let id = accepted(c.accept(&first, now));
+        let d = c.layout.open().join(id);
+        let path = d.join(RECEIPTS_FILE);
+        let bytes = fs::read(&path).unwrap();
+        fs::write(&path, [b"   ".as_slice(), &bytes, b"{\"inst\":"].concat()).unwrap();
+        drop(c);
+        let mut c = Custody::open(layout(&temp), now).unwrap();
+        accepted(c.accept(&second, now));
+        drop(c);
+        let mut c = Custody::open(layout(&temp), now).unwrap();
+        for b in [first, second] {
+            assert!(matches!(c.accept(&b, now).0, Outcome::Duplicate { .. }));
+        }
+        assert_eq!(Proof::read(&d).unwrap().lines.len(), 2);
+    }
+
+    #[test]
+    fn an_offset_inside_an_accepted_record_cannot_shorten_it() {
+        let temp = tempfile::tempdir().unwrap();
+        let now = at(10, 1, 0);
+        let mut c = Custody::open(layout(&temp), now).unwrap();
+        let id = accepted(c.accept(&batch(&c, 1, snapshot("c", "original"), now), now));
+        let d = c.layout.open().join(id);
+        let p = d.join(crate::browser::PAGES_FILENAME);
+        let before = fs::read(&p).unwrap();
+        let r = d.join(RECEIPTS_FILE);
+        let mut receipt = Proof::read(&d).unwrap().lines.remove(0);
+        receipt.end = 1;
+        let bad = serde_json::to_string(&receipt).unwrap() + "\n";
+        fs::write(&r, &bad).unwrap();
+        drop(c);
+        assert!(Custody::open(layout(&temp), now).is_err());
+        assert_eq!(fs::read_to_string(r).unwrap(), bad);
+        assert_eq!(fs::read(p).unwrap(), before);
+    }
+
+    #[test]
+    fn substituted_receipt_cannot_authorize_upload_or_removal() {
+        let temp = tempfile::tempdir().unwrap();
+        let now = at(10, 1, 0);
+        let mut c = Custody::open(layout(&temp), now).unwrap();
+        let first = batch(&c, 1, snapshot("c", "original"), now);
+        accepted(c.accept(&first, now));
+        c.tick(at(10, 5, 0));
+        let d = browser_segments(&c.layout.captures).remove(0);
+        let r = d.join(RECEIPTS_FILE);
+        let original = fs::read_to_string(&r).unwrap();
+        fs::write(
+            &r,
+            original.replace(&format!("{:032x}", 1), &format!("{:032x}", 2)),
+        )
+        .unwrap();
+        assert!(!c.reserve_upload(&d));
+        assert!(c.discard_pending().is_err());
+        assert!(c.remove_confirmed_segment(&d).is_err());
+        fs::write(r, original).unwrap();
+        assert!(c.reserve_upload(&d));
+        c.remove_confirmed_segment(&d).unwrap();
+        drop(c);
+        let mut c = Custody::open(layout(&temp), now).unwrap();
+        assert!(matches!(c.accept(&first, now).0, Outcome::Duplicate { .. }));
+    }
+
+    #[test]
+    fn a_removed_neighbors_receipt_cannot_erase_an_accepted_page() {
+        let temp = tempfile::tempdir().unwrap();
+        let now = at(10, 1, 0);
+        let mut c = Custody::open(layout(&temp), now).unwrap();
+        let id = accepted(c.accept(&batch(&c, 1, snapshot("c", "removed"), now), now));
+        let receipt = fs::read(c.layout.open().join(id).join(RECEIPTS_FILE)).unwrap();
+        c.discard_pending().unwrap();
+        let id = accepted(c.accept(&batch(&c, 2, snapshot("c", "pending"), now), now));
+        let d = c.layout.open().join(id);
+        let r = d.join(RECEIPTS_FILE);
+        let good = fs::read(&r).unwrap();
+        fs::write(&r, receipt).unwrap();
+        assert!(c.discard_pending().is_err());
+        drop(c);
+        assert!(Custody::open(layout(&temp), now).is_err());
+        assert!(d.join(crate::browser::PAGES_FILENAME).exists());
+        fs::write(r, good).unwrap();
+        assert!(Custody::open(layout(&temp), now).is_ok());
+    }
+
+    #[test]
+    fn unexpected_contents_prevent_browser_removal() {
+        let temp = tempfile::tempdir().unwrap();
+        let now = at(10, 1, 0);
+        let mut c = Custody::open(layout(&temp), now).unwrap();
+        let id = accepted(c.accept(&batch(&c, 1, snapshot("c", "original"), now), now));
+        let d = c.layout.open().join(id);
+        fs::create_dir(d.join("other")).unwrap();
+        assert!(c.discard_pending().is_err());
+        assert!(d.join(crate::browser::PAGES_FILENAME).exists());
+        assert!(!c.removed(&Proof::read(&d).unwrap()));
     }
 }

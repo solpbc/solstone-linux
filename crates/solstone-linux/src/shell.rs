@@ -100,13 +100,12 @@ impl CommandSender {
 }
 
 impl ObserverCommands for CommandSender {
-    fn pause(&self, duration: Option<u64>) {
-        let command = duration.map_or(TrayCommand::PauseIndefinite, TrayCommand::Pause);
-        let _ = self.sender.send(command);
+    fn pause(&self, duration: Option<u64>) -> bool {
+        crate::tray::Control::request(&self.sender, Some(duration.unwrap_or(0)))
     }
 
-    fn resume(&self) {
-        let _ = self.sender.send(TrayCommand::Resume);
+    fn resume(&self) -> bool {
+        crate::tray::Control::request(&self.sender, None)
     }
 
     fn retry_screen(&self) {
@@ -1222,17 +1221,25 @@ mod tests {
     fn command_adapter_preserves_pause_variants() {
         let (sender, receiver) = std::sync::mpsc::channel();
         let commands = CommandSender::new(sender);
-        for seconds in [900, 1800, 3600] {
-            commands.pause(Some(seconds));
-            assert_eq!(
-                receiver.recv_timeout(Duration::from_millis(10)).unwrap(),
-                TrayCommand::Pause(seconds)
-            );
-        }
-        commands.pause(clamp_pause(0));
-        commands.pause(clamp_pause(-1));
-        assert_eq!(receiver.recv().unwrap(), TrayCommand::PauseIndefinite);
-        assert_eq!(receiver.recv().unwrap(), TrayCommand::PauseIndefinite);
+        std::thread::scope(|scope| {
+            let caller = scope.spawn(|| {
+                for seconds in [900, 1800, 3600, 0, -1] {
+                    assert!(commands.pause(clamp_pause(seconds)));
+                }
+                assert!(!commands.resume());
+            });
+            for expected in [Some(900), Some(1800), Some(3600), Some(0), Some(0), None] {
+                let TrayCommand::Control(control) = receiver.recv().unwrap() else {
+                    panic!()
+                };
+                assert_eq!(control.pause, expected);
+                control.apply(|pause| pause.is_some());
+            }
+            caller.join().unwrap();
+        });
+        drop(receiver);
+        assert!(!commands.pause(None));
+        assert!(!commands.resume());
     }
 
     #[test]
