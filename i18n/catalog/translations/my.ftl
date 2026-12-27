@@ -3273,7 +3273,7 @@ linux.pill.waitingcount = { $count ->
    *[other] { $count } ခု စောင့်နေသည်
     }
 
-linux.service.loginstartunchanged = စနစ်ထဲဝင်ချိန် စတင်ခြင်းကို ပြောင်းမရပါ။ ထပ်စမ်းပါ။
+linux.service.loginstartunchanged = စနစ်ထဲဝင်ချိန် စတင်ခြင်းကို ပြောင်းမရပါ။
 
 linux.shell.pauseminutesleft = { $count ->
    *[other] ခဏရပ်ထားသည်၊ { $count } မိနစ် ကျန်သည်
@@ -3392,3 +3392,47 @@ linux.window.exitfullscreen = မျက်နှာပြင်အပြည့�
 linux.technical.delete = ဖျက်
 
 linux.shell.lateafternoon = နေ့လယ်ခင်း မင်္ဂလာပါ
+
+linux.doctor.label.windows = အက်ပ်ဝင်းဒိုးများ
+
+linux.doctor.windows.ok = glow၊ tiles နှင့် ဂျာနယ်ဝင်းဒိုးအတွက် စစ်ဆေးချက်များ အောင်မြင်သည်
+
+linux.doctor.windows.other = glow၊ tiles နှင့် ဂျာနယ်ဝင်းဒိုးတို့ ဖွင့်နိုင်မနိုင် doctor က မသိနိုင်ခဲ့ပါ။ အကူအညီအတွက် { $url } သို့ ဝင်ရောက်ကြည့်ရှုပါ
+
+linux.doctor.windows.otherjournal = ဂျာနယ်ဝင်းဒိုး ဖွင့်နိုင်မနိုင် doctor က မသိနိုင်ခဲ့ပါ။ အကူအညီအတွက် { $url } သို့ ဝင်ရောက်ကြည့်ရှုပါ
+
+linux.doctor.windows.othertiles = glow နှင့် tiles တို့ ဖွင့်နိုင်မနိုင် doctor က မသိနိုင်ခဲ့ပါ။ အကူအညီအတွက် { $url } သို့ ဝင်ရောက်ကြည့်ရှုပါ
+
+linux.glow.state.cantopenhere = glow ကို ဤကွန်ပျူတာတွင် ဖွင့်မရသေးပါ။ ပြင်ဆင်နည်းကို ကြည့်ပါ
+
+linux.pill.refusedwaitingcount = { $count ->
+   *[other] ပြန်တွဲချိတ် · { $count } ခု စောင့်နေသည်
+    }
+
+linux.service.loginstartunchangeddetail = စနစ်ထဲဝင်ချိန် စတင်ခြင်းကို ပြောင်းမရပါ: { $error }။ { $literal1 } ဖြင့် စစ်ဆေးပါ သို့မဟုတ် { $literal2 } သို့ ဝင်ရောက်ကြည့်ရှုပါ။
+
+linux.terminal.control.couldntusefoldererror = { $ws1 }{ $folder } ကို သုံးမရခဲ့ပါ: { $error } (အသေးစိတ်: { $record }၊ အကူအညီ: { $literal1 })
+
+linux.terminal.reason.httpstatuscode = ဂျာနယ်က အမှား { $code } ပြန်ပေးသည်
+
+linux.terminal.reason.unknowncode = မသိရသေးသည့် အကြောင်းရင်း ({ $code })
+
+linux.welcome.saveretrying = ဤစက်သည် သင့်ရွေးချယ်မှုကို မသိမ်းနိုင်သေးပါ။ solstone အက်ပ် လည်ပတ်နေစဉ်အတွင်း ယင်း အကျုံးဝင်နေပြီး solstone အက်ပ်က သိမ်းရန် ဆက်လက် ကြိုးစားနေသည်။
+
+linux.window.keptpartial = { $size } (တစ်စိတ်တစ်ပိုင်း)
+
+linux.windows.blocked = ဝဘ်အကြောင်းအရာကို အက်ပ်၏ ကျန်အပိုင်းများနှင့် ခွဲထားသည့် sandbox ကို အက်ပ်က စတင်မရပါ။ လက်ရှိ ထည့်သွင်းထားမှုကို ဆက်သိမ်းထားပါ။ အကူအညီအတွက် support.solstone.app သို့ ဝင်ရောက်ကြည့်ရှုပါ။
+
+linux.windows.cantopen = glow နှင့် tiles တို့ ဖွင့်မရသေးဘဲ သင့်ဂျာနယ်သည် ကိုယ်ပိုင်ဝင်းဒိုးအစား ဘရောက်ဇာတွင် ပွင့်သည်။
+
+linux.windows.fix = ပြင်ဆင်ရန် တာမီနယ်တွင် ဤကွန်မန်းကို လုပ်ဆောင်ပါ:
+
+linux.windows.glowandtiles = glow နှင့် tiles တို့ ဖွင့်မရသေးပါ။
+
+linux.windows.journalonly = သင့်ဂျာနယ်သည် ကိုယ်ပိုင်ဝင်းဒိုးအစား ဘရောက်ဇာတွင် ပွင့်သည်။
+
+linux.windows.missing = ဤကွန်ပျူတာတွင် မရှိပါ: { $names }
+
+linux.windows.notice = glow နှင့် tiles တို့ ယခု ဖွင့်မရပါ။ အသေးစိတ်အတွက် တာမီနယ်တွင် { $command } ကို လုပ်ဆောင်ပါ။
+
+linux.windows.unknownpackage = ပြင်ဆင်ရန် ပက်ကေ့ချ် စီမံကိရိယာဖြင့် မရှိသည့်အရာများ ပါဝင်သော ပက်ကေ့ချ်များကို ထည့်သွင်းပါ။

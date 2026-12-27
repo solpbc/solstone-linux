@@ -2470,7 +2470,7 @@ linux.service.homeisnotsetcannotlocateuserservicefiles = HOME não está definid
 
 linux.service.invalidservicepid = PID de serviço inválido
 
-linux.service.loginstartunchanged = não foi possível mudar a opção abrir ao entrar. tente novamente.
+linux.service.loginstartunchanged = não foi possível mudar a opção abrir ao entrar.
 
 linux.service.removed = Removido { $value1 }
 
@@ -4021,3 +4021,49 @@ linux.window.exitfullscreen = sair da tela cheia
 linux.technical.delete = excluir
 
 linux.shell.lateafternoon = boa tarde
+
+linux.doctor.label.windows = janelas do app
+
+linux.doctor.windows.ok = as verificações de glow, tiles e da janela do diário passaram
+
+linux.doctor.windows.other = o doctor não conseguiu saber se glow, tiles e a janela do diário podem abrir. para ajuda, visite { $url }
+
+linux.doctor.windows.otherjournal = o doctor não conseguiu saber se a janela do diário pode abrir. para ajuda, visite { $url }
+
+linux.doctor.windows.othertiles = o doctor não conseguiu saber se glow e tiles podem abrir. para ajuda, visite { $url }
+
+linux.glow.state.cantopenhere = o glow ainda não pode abrir neste computador. veja como corrigir
+
+linux.pill.refusedwaitingcount = { $count ->
+    [one] parear de novo · { $count } aguardando
+    [many] parear de novo · { $count } aguardando
+   *[other] parear de novo · { $count } aguardando
+    }
+
+linux.service.loginstartunchangeddetail = não foi possível mudar a opção abrir ao entrar: { $error }. verifique com { $literal1 } ou visite { $literal2 }.
+
+linux.terminal.control.couldntusefoldererror = { $ws1 }não foi possível usar { $folder }: { $error } (detalhes em { $record }; ajuda: { $literal1 })
+
+linux.terminal.reason.httpstatuscode = o diário retornou erro { $code }
+
+linux.terminal.reason.unknowncode = motivo desconhecido ({ $code })
+
+linux.welcome.saveretrying = este dispositivo não conseguiu salvar sua escolha ainda. ela continua ativa enquanto o app solstone estiver em execução, e o app solstone continua tentando salvá-la.
+
+linux.window.keptpartial = { $size } (parcial)
+
+linux.windows.blocked = o app não conseguiu iniciar o sandbox que mantém o conteúdo web separado do resto do app. mantenha sua instalação atual. para ajuda, visite support.solstone.app.
+
+linux.windows.cantopen = o glow e os tiles ainda não podem abrir, e o seu diário abre no navegador em vez da própria janela.
+
+linux.windows.fix = para corrigir, execute isto em um terminal:
+
+linux.windows.glowandtiles = o glow e os tiles ainda não podem abrir.
+
+linux.windows.journalonly = o seu diário abre no navegador em vez da própria janela.
+
+linux.windows.missing = ausente neste computador: { $names }
+
+linux.windows.notice = o glow e os tiles não podem abrir agora. execute { $command } em um terminal para ver detalhes.
+
+linux.windows.unknownpackage = para corrigir, use seu gerenciador de pacotes para instalar os pacotes que incluem o que está faltando.

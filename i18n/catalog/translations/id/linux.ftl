@@ -2214,7 +2214,7 @@ linux.service.invalidservicepid = PID layanan tidak valid
 
 linux.service.keepsrunningafterlogout = aplikasi solstone tetap berjalan setelah Anda keluar dari sesi, dan ikut mulai saat komputer ini dinyalakan. untuk itu, aplikasi mengaktifkan lingering bagi akun Anda, sehingga layanan latar belakang Anda yang lain juga tetap berjalan. untuk menonaktifkan lingering: { $literal1 }
 
-linux.service.loginstartunchanged = tidak dapat mengubah pengaturan buka saat masuk. coba lagi.
+linux.service.loginstartunchanged = tidak dapat mengubah pengaturan buka saat masuk.
 
 linux.service.removed = { $value1 } dihapus
 
@@ -3359,3 +3359,47 @@ linux.window.yourjournal.vc43fd4d5 = jurnal · Anda
 linux.technical.delete = hapus
 
 linux.shell.lateafternoon = selamat sore
+
+linux.doctor.label.windows = jendela aplikasi
+
+linux.doctor.windows.ok = pemeriksaan untuk glow, petak, dan jendela jurnal lolos
+
+linux.doctor.windows.other = doctor tidak dapat memastikan apakah glow, petak, dan jendela jurnal dapat dibuka. untuk bantuan, kunjungi { $url }
+
+linux.doctor.windows.otherjournal = doctor tidak dapat memastikan apakah jendela jurnal dapat dibuka. untuk bantuan, kunjungi { $url }
+
+linux.doctor.windows.othertiles = doctor tidak dapat memastikan apakah glow dan petak dapat dibuka. untuk bantuan, kunjungi { $url }
+
+linux.glow.state.cantopenhere = glow belum dapat dibuka di komputer ini. lihat cara memperbaikinya
+
+linux.pill.refusedwaitingcount = { $count ->
+   *[other] pasangkan lagi · { $count } menunggu
+}
+
+linux.service.loginstartunchangeddetail = tidak dapat mengubah pengaturan buka saat masuk: { $error }. periksa dengan { $literal1 } atau kunjungi { $literal2 }.
+
+linux.terminal.control.couldntusefoldererror = { $ws1 }tidak dapat menggunakan { $folder }: { $error } (detail di { $record }; bantuan: { $literal1 })
+
+linux.terminal.reason.httpstatuscode = jurnal mengembalikan kesalahan { $code }
+
+linux.terminal.reason.unknowncode = alasan tidak dikenal ({ $code })
+
+linux.welcome.saveretrying = perangkat ini belum dapat menyimpan pilihan Anda. pilihan tetap aktif selama aplikasi solstone berjalan, dan aplikasi solstone terus mencoba menyimpannya.
+
+linux.window.keptpartial = { $size } (sebagian)
+
+linux.windows.blocked = aplikasi tidak dapat memulai sandbox yang memisahkan konten web dari bagian lain aplikasi. pertahankan instalasi Anda saat ini. untuk bantuan, kunjungi support.solstone.app.
+
+linux.windows.cantopen = glow dan petak belum dapat dibuka, dan jurnal Anda terbuka di browser, bukan di jendelanya sendiri.
+
+linux.windows.fix = untuk memperbaikinya, jalankan ini di terminal:
+
+linux.windows.glowandtiles = glow dan petak belum dapat dibuka.
+
+linux.windows.journalonly = jurnal Anda terbuka di browser, bukan di jendelanya sendiri.
+
+linux.windows.missing = tidak ada di komputer ini: { $names }
+
+linux.windows.notice = glow dan petak tidak dapat dibuka saat ini. jalankan { $command } di terminal untuk detailnya.
+
+linux.windows.unknownpackage = untuk memperbaikinya, gunakan pengelola paket Anda untuk menginstal paket yang berisi komponen yang tidak ada.

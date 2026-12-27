@@ -3263,7 +3263,7 @@ linux.pill.waitingcount = { $count ->
    *[other] { $count } 项等待
     }
 
-linux.service.loginstartunchanged = 无法更改登录时启动设置。重试。
+linux.service.loginstartunchanged = 无法更改登录时启动设置。
 
 linux.shell.pauseminutesleft = { $count ->
    *[other] 已暂停，剩余 { $count } 分钟
@@ -3382,3 +3382,47 @@ linux.window.exitfullscreen = 退出全屏
 linux.technical.delete = 删除
 
 linux.shell.lateafternoon = 下午好
+
+linux.doctor.label.windows = 应用窗口
+
+linux.doctor.windows.ok = glow、卡片和 journal 窗口的检查均已通过
+
+linux.doctor.windows.other = doctor 无法判断 glow、卡片和 journal 窗口能否打开。如需帮助，访问 { $url }
+
+linux.doctor.windows.otherjournal = doctor 无法判断 journal 窗口能否打开。如需帮助，访问 { $url }
+
+linux.doctor.windows.othertiles = doctor 无法判断 glow 和卡片能否打开。如需帮助，访问 { $url }
+
+linux.glow.state.cantopenhere = glow 暂时无法在这台电脑上打开。查看解决方法
+
+linux.pill.refusedwaitingcount = { $count ->
+   *[other] 重新配对 · { $count } 项等待
+}
+
+linux.service.loginstartunchangeddetail = 无法更改登录时启动设置：{ $error }。用 { $literal1 } 检查，或访问 { $literal2 }。
+
+linux.terminal.control.couldntusefoldererror = { $ws1 }无法使用 { $folder }：{ $error }（详细信息见 { $record }；帮助：{ $literal1 }）
+
+linux.terminal.reason.httpstatuscode = journal 返回了错误 { $code }
+
+linux.terminal.reason.unknowncode = 未知原因（{ $code }）
+
+linux.welcome.saveretrying = 这台设备暂时无法保存你的选择。solstone 应用运行期间该选择仍会生效，solstone 应用会继续尝试保存它。
+
+linux.window.keptpartial = { $size }（部分）
+
+linux.windows.blocked = 应用无法启动用来隔离网页内容与应用其余部分的沙盒。保留你当前的安装。如需帮助，访问 support.solstone.app。
+
+linux.windows.cantopen = glow 和卡片暂时无法打开，你的 journal 会在浏览器中打开，而不是在独立窗口中打开。
+
+linux.windows.fix = 要修复此问题，在终端中运行以下命令：
+
+linux.windows.glowandtiles = glow 和卡片暂时无法打开。
+
+linux.windows.journalonly = 你的 journal 会在浏览器中打开，而不是在独立窗口中打开。
+
+linux.windows.missing = 这台电脑缺少：{ $names }
+
+linux.windows.notice = glow 和卡片目前无法打开。在终端中运行 { $command } 查看详细信息。
+
+linux.windows.unknownpackage = 要修复此问题，使用包管理器安装包含缺失内容的软件包。

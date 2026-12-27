@@ -3379,7 +3379,7 @@ linux.pill.waitingcount = { $count ->
    *[other] { $count } వేచి ఉన్నాయి
     }
 
-linux.service.loginstartunchanged = లాగిన్ అయినప్పుడు స్టార్ట్ అయ్యే సెట్టింగ్‌ను మార్చడం సాధ్యం కాలేదు. మళ్ళీ ప్రయత్నించండి.
+linux.service.loginstartunchanged = లాగిన్ అయినప్పుడు స్టార్ట్ అయ్యే సెట్టింగ్‌ను మార్చడం సాధ్యం కాలేదు.
 
 linux.shell.pauseminutesleft = { $count ->
     [one] పాజ్ అయి ఉంది, { $count } ని మిగిలి ఉంది
@@ -3508,3 +3508,48 @@ linux.window.exitfullscreen = పూర్తి స్క్రీన్ ను
 linux.technical.delete = తొలగించండి
 
 linux.shell.lateafternoon = శుభ మధ్యాహ్నం
+
+linux.doctor.label.windows = యాప్ విండోలు
+
+linux.doctor.windows.ok = గ్లో, టైల్‌లు, జర్నల్ విండో తనిఖీలు విజయవంతమయ్యాయి
+
+linux.doctor.windows.other = గ్లో, టైల్‌లు, జర్నల్ విండో తెరుచుకోగలవో లేదో doctor నిర్ధారించలేకపోయింది. సహాయం కోసం { $url } సందర్శించండి
+
+linux.doctor.windows.otherjournal = జర్నల్ విండో తెరుచుకోగలదో లేదో doctor నిర్ధారించలేకపోయింది. సహాయం కోసం { $url } సందర్శించండి
+
+linux.doctor.windows.othertiles = గ్లో, టైల్‌లు తెరుచుకోగలవో లేదో doctor నిర్ధారించలేకపోయింది. సహాయం కోసం { $url } సందర్శించండి
+
+linux.glow.state.cantopenhere = ఈ కంప్యూటర్‌లో గ్లో ఇంకా తెరవలేము. ఎలా సరిచేయాలో చూడండి
+
+linux.pill.refusedwaitingcount = { $count ->
+    [one] మళ్ళీ పెయిరింగ్ చేయండి · { $count } వేచి ఉంది
+   *[other] మళ్ళీ పెయిరింగ్ చేయండి · { $count } వేచి ఉన్నాయి
+}
+
+linux.service.loginstartunchangeddetail = లాగిన్ అయినప్పుడు స్టార్ట్ అయ్యే సెట్టింగ్‌ను మార్చడం సాధ్యం కాలేదు: { $error }. { $literal1 } తో తనిఖీ చేయండి లేదా { $literal2 } సందర్శించండి.
+
+linux.terminal.control.couldntusefoldererror = { $ws1 }{ $folder } ఫోల్డర్‌ను ఉపయోగించడం సాధ్యం కాలేదు: { $error } (వివరాలు { $record } ఫైల్‌లో; సహాయం: { $literal1 })
+
+linux.terminal.reason.httpstatuscode = జర్నల్ లోపం { $code } పంపింది
+
+linux.terminal.reason.unknowncode = తెలియని కారణం ({ $code })
+
+linux.welcome.saveretrying = ఈ పరికరం మీ ఎంపికను ఇంకా సేవ్ చేయలేకపోయింది. solstone యాప్ నడుస్తున్నంత వరకు అది అమలులో ఉంటుంది, solstone యాప్ దాన్ని సేవ్ చేయడానికి ప్రయత్నిస్తూనే ఉంటుంది.
+
+linux.window.keptpartial = { $size } (పాక్షికం)
+
+linux.windows.blocked = మిగిలిన యాప్ నుండి వెబ్ కంటెంట్‌ను వేరుగా ఉంచే శాండ్‌బాక్స్‌ను యాప్ స్టార్ట్ చేయలేకపోయింది. మీ ప్రస్తుత ఇన్‌స్టాలేషన్‌ను అలాగే ఉంచండి. సహాయం కోసం support.solstone.app సందర్శించండి.
+
+linux.windows.cantopen = గ్లో, టైల్‌లు ఇంకా తెరవలేవు; మీ జర్నల్ సొంత విండోలో కాకుండా బ్రౌజర్‌లో తెరుచుకుంటుంది.
+
+linux.windows.fix = సరిచేయడానికి, టర్మినల్‌లో దీన్ని రన్ చేయండి:
+
+linux.windows.glowandtiles = గ్లో, టైల్‌లు ఇంకా తెరవలేవు.
+
+linux.windows.journalonly = మీ జర్నల్ సొంత విండోలో కాకుండా బ్రౌజర్‌లో తెరుచుకుంటుంది.
+
+linux.windows.missing = ఈ కంప్యూటర్‌లో లేనివి: { $names }
+
+linux.windows.notice = గ్లో, టైల్‌లు ప్రస్తుతం తెరవలేవు. వివరాల కోసం టర్మినల్‌లో { $command } రన్ చేయండి.
+
+linux.windows.unknownpackage = సరిచేయడానికి, లేని వాటిని కలిగి ఉన్న ప్యాకేజీలను మీ ప్యాకేజీ మేనేజర్‌తో ఇన్‌స్టాల్ చేయండి.

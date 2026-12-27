@@ -3364,7 +3364,7 @@ linux.pill.waitingcount = { $count ->
    *[other] { $count } warten
     }
 
-linux.service.loginstartunchanged = der Start bei der Anmeldung konnte nicht geändert werden. versuch es noch einmal.
+linux.service.loginstartunchanged = der Start bei der Anmeldung konnte nicht geändert werden.
 
 linux.shell.pauseminutesleft = { $count ->
     [one] pausiert, noch { $count } min
@@ -3493,3 +3493,48 @@ linux.window.exitfullscreen = Vollbild verlassen
 linux.technical.delete = löschen
 
 linux.shell.lateafternoon = guten Tag
+
+linux.doctor.label.windows = App-Fenster
+
+linux.doctor.windows.ok = die Prüfungen für Glow, Kacheln und das Journal-Fenster waren erfolgreich
+
+linux.doctor.windows.other = doctor konnte nicht feststellen, ob Glow, Kacheln und das Journal-Fenster geöffnet werden können. Hilfe findest du unter { $url }
+
+linux.doctor.windows.otherjournal = doctor konnte nicht feststellen, ob das Journal-Fenster geöffnet werden kann. Hilfe findest du unter { $url }
+
+linux.doctor.windows.othertiles = doctor konnte nicht feststellen, ob Glow und Kacheln geöffnet werden können. Hilfe findest du unter { $url }
+
+linux.glow.state.cantopenhere = Glow lässt sich auf diesem Computer noch nicht öffnen. Behebung anzeigen
+
+linux.pill.refusedwaitingcount = { $count ->
+    [one] erneut koppeln · { $count } wartet
+   *[other] erneut koppeln · { $count } warten
+}
+
+linux.service.loginstartunchangeddetail = der Start bei der Anmeldung konnte nicht geändert werden: { $error }. prüfe mit { $literal1 } oder besuche { $literal2 }.
+
+linux.terminal.control.couldntusefoldererror = { $ws1 }{ $folder } konnte nicht verwendet werden: { $error } (Details in { $record }; Hilfe: { $literal1 })
+
+linux.terminal.reason.httpstatuscode = Journal lieferte Fehler { $code }
+
+linux.terminal.reason.unknowncode = unbekannter Grund ({ $code })
+
+linux.welcome.saveretrying = dieses Gerät konnte deine Auswahl noch nicht speichern. sie bleibt aktiv, solange die solstone-App läuft, und die solstone-App versucht weiter, sie zu speichern.
+
+linux.window.keptpartial = { $size } (teilweise)
+
+linux.windows.blocked = die App konnte die Sandbox nicht starten, die Webinhalte vom Rest der App trennt. behalte deine aktuelle Installation. Hilfe findest du unter support.solstone.app.
+
+linux.windows.cantopen = Glow und Kacheln lassen sich noch nicht öffnen, und dein Journal öffnet sich im Browser statt in einem eigenen Fenster.
+
+linux.windows.fix = zur Behebung führe das im Terminal aus:
+
+linux.windows.glowandtiles = Glow und Kacheln lassen sich noch nicht öffnen.
+
+linux.windows.journalonly = dein Journal öffnet sich im Browser statt in einem eigenen Fenster.
+
+linux.windows.missing = fehlt auf diesem Computer: { $names }
+
+linux.windows.notice = Glow und Kacheln lassen sich gerade nicht öffnen. führe { $command } für Details im Terminal aus.
+
+linux.windows.unknownpackage = zur Behebung installiere über deine Paketverwaltung die Pakete, die das Fehlende enthalten.

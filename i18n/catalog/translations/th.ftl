@@ -3232,7 +3232,7 @@ linux.pill.waitingcount = { $count ->
    *[other] รออยู่ { $count } รายการ
     }
 
-linux.service.loginstartunchanged = เปลี่ยนการเริ่มเมื่อลงชื่อเข้าใช้ไม่ได้ ลองอีกครั้ง
+linux.service.loginstartunchanged = เปลี่ยนการเริ่มเมื่อลงชื่อเข้าใช้ไม่ได้
 
 linux.shell.pauseminutesleft = { $count ->
    *[other] พักอยู่ เหลือ { $count } นาที
@@ -3351,3 +3351,47 @@ linux.window.exitfullscreen = ออกจากโหมดเต็มหน�
 linux.technical.delete = ลบ
 
 linux.shell.lateafternoon = สวัสดีตอนบ่าย
+
+linux.doctor.label.windows = หน้าต่างแอป
+
+linux.doctor.windows.ok = การตรวจสอบสำหรับ glow ไทล์ และหน้าต่าง journal ผ่านแล้ว
+
+linux.doctor.windows.other = doctor ระบุไม่ได้ว่าจะเปิด glow ไทล์ และหน้าต่าง journal ได้หรือไม่ ดูความช่วยเหลือได้ที่ { $url }
+
+linux.doctor.windows.otherjournal = doctor ระบุไม่ได้ว่าจะเปิดหน้าต่าง journal ได้หรือไม่ ดูความช่วยเหลือได้ที่ { $url }
+
+linux.doctor.windows.othertiles = doctor ระบุไม่ได้ว่าจะเปิด glow และไทล์ได้หรือไม่ ดูความช่วยเหลือได้ที่ { $url }
+
+linux.glow.state.cantopenhere = ยังเปิด glow บนคอมพิวเตอร์เครื่องนี้ไม่ได้ ดูวิธีแก้ไข
+
+linux.pill.refusedwaitingcount = { $count ->
+   *[other] จับคู่อีกครั้ง · รอ { $count } รายการ
+}
+
+linux.service.loginstartunchangeddetail = เปลี่ยนการเริ่มเมื่อลงชื่อเข้าใช้ไม่ได้: { $error } ตรวจสอบด้วย { $literal1 } หรือไปที่ { $literal2 }
+
+linux.terminal.control.couldntusefoldererror = { $ws1 }ใช้ { $folder } ไม่ได้: { $error } (รายละเอียดอยู่ใน { $record } วิธีใช้: { $literal1 })
+
+linux.terminal.reason.httpstatuscode = journal ส่งกลับข้อผิดพลาด { $code }
+
+linux.terminal.reason.unknowncode = ไม่ทราบเหตุผล ({ $code })
+
+linux.welcome.saveretrying = อุปกรณ์นี้ยังบันทึกตัวเลือกของคุณไม่ได้ ตัวเลือกนี้ยังมีผลระหว่างที่แอป solstone ทำงาน และแอป solstone กำลังลองบันทึกต่อเรื่อย ๆ
+
+linux.window.keptpartial = { $size } (บางส่วน)
+
+linux.windows.blocked = แอปเริ่มแซนด์บ็อกซ์ที่แยกเนื้อหาเว็บออกจากส่วนอื่นของแอปไม่ได้ ใช้การติดตั้งปัจจุบันต่อไปได้ ดูความช่วยเหลือได้ที่ support.solstone.app
+
+linux.windows.cantopen = ยังเปิด glow และไทล์ไม่ได้ และ journal ของคุณจะเปิดในเบราว์เซอร์แทนที่จะเปิดในหน้าต่างแยกของตัวเอง
+
+linux.windows.fix = วิธีแก้ไข ให้รันคำสั่งนี้ในเทอร์มินัล:
+
+linux.windows.glowandtiles = ยังเปิด glow และไทล์ไม่ได้
+
+linux.windows.journalonly = journal ของคุณจะเปิดในเบราว์เซอร์แทนที่จะเปิดในหน้าต่างแยกของตัวเอง
+
+linux.windows.missing = สิ่งที่ขาดไปจากคอมพิวเตอร์เครื่องนี้: { $names }
+
+linux.windows.notice = ตอนนี้เปิด glow และไทล์ไม่ได้ รัน { $command } ในเทอร์มินัลเพื่อดูรายละเอียด
+
+linux.windows.unknownpackage = วิธีแก้ไข ให้ใช้ตัวจัดการแพ็กเกจติดตั้งแพ็กเกจที่มีไฟล์ที่ขาดไป

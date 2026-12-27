@@ -3360,7 +3360,7 @@ linux.pill.waitingcount = { $count ->
    *[other] { $count } प्रतीक्षा में
     }
 
-linux.service.loginstartunchanged = लॉगिन पर शुरू करने की सेटिंग बदली नहीं जा सकी। फिर कोशिश करें।
+linux.service.loginstartunchanged = लॉगिन पर शुरू करने की सेटिंग बदली नहीं जा सकी।
 
 linux.shell.pauseminutesleft = { $count ->
     [one] रुका है, { $count } मिनट बाकी
@@ -3489,3 +3489,48 @@ linux.window.exitfullscreen = फ़ुल स्क्रीन से बा�
 linux.technical.delete = मिटाएँ
 
 linux.shell.lateafternoon = शुभ दोपहर
+
+linux.doctor.label.windows = ऐप विंडो
+
+linux.doctor.windows.ok = ग्लो, टाइलें और जर्नल विंडो की जाँच पूरी हो गई
+
+linux.doctor.windows.other = doctor यह पता नहीं लगा सका कि ग्लो, टाइलें और जर्नल विंडो खुल सकती हैं या नहीं। मदद के लिए { $url } पर जाएँ
+
+linux.doctor.windows.otherjournal = doctor यह पता नहीं लगा सका कि जर्नल विंडो खुल सकती है या नहीं। मदद के लिए { $url } पर जाएँ
+
+linux.doctor.windows.othertiles = doctor यह पता नहीं लगा सका कि ग्लो और टाइलें खुल सकती हैं या नहीं। मदद के लिए { $url } पर जाएँ
+
+linux.glow.state.cantopenhere = इस कंप्यूटर पर ग्लो अभी खुल नहीं सकता। इसे ठीक करने का तरीका देखें
+
+linux.pill.refusedwaitingcount = { $count ->
+    [one] फिर जोड़ी बनाएँ · { $count } प्रतीक्षा में
+   *[other] फिर जोड़ी बनाएँ · { $count } प्रतीक्षा में
+}
+
+linux.service.loginstartunchangeddetail = लॉगिन पर शुरू करने की सेटिंग बदली नहीं जा सकी: { $error }। { $literal1 } से जाँचें या { $literal2 } पर जाएँ।
+
+linux.terminal.control.couldntusefoldererror = { $ws1 }{ $folder } का इस्तेमाल नहीं हो सका: { $error } (विवरण: { $record }; मदद: { $literal1 })
+
+linux.terminal.reason.httpstatuscode = जर्नल ने त्रुटि { $code } लौटाई
+
+linux.terminal.reason.unknowncode = अज्ञात कारण ({ $code })
+
+linux.welcome.saveretrying = यह डिवाइस अभी आपका चुनाव सहेज नहीं सका। solstone ऐप के चलने तक यह सक्रिय रहता है, और solstone ऐप इसे सहेजने की कोशिश करता रहता है।
+
+linux.window.keptpartial = { $size } (आंशिक)
+
+linux.windows.blocked = ऐप उस सैंडबॉक्स को शुरू नहीं कर सका जो वेब सामग्री को बाकी ऐप से अलग रखता है। अपना मौजूदा इंस्टॉलेशन बनाए रखें। मदद के लिए support.solstone.app पर जाएँ।
+
+linux.windows.cantopen = ग्लो और टाइलें अभी खुल नहीं सकतीं, और आपका जर्नल अपनी विंडो के बजाय ब्राउज़र में खुलता है।
+
+linux.windows.fix = इसे ठीक करने के लिए टर्मिनल में यह चलाएँ:
+
+linux.windows.glowandtiles = ग्लो और टाइलें अभी खुल नहीं सकतीं।
+
+linux.windows.journalonly = आपका जर्नल अपनी विंडो के बजाय ब्राउज़र में खुलता है।
+
+linux.windows.missing = इस कंप्यूटर पर मौजूद नहीं: { $names }
+
+linux.windows.notice = ग्लो और टाइलें अभी खुल नहीं सकतीं। विवरण के लिए टर्मिनल में { $command } चलाएँ।
+
+linux.windows.unknownpackage = इसे ठीक करने के लिए अपने पैकेज मैनेजर से वे पैकेज इंस्टॉल करें जिनमें गुम फ़ाइलें शामिल हैं।

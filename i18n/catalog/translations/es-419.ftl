@@ -3488,7 +3488,7 @@ linux.pill.waitingcount = { $count ->
    *[other] { $count } en espera
     }
 
-linux.service.loginstartunchanged = no se pudo cambiar el inicio al iniciar sesión. vuelve a intentarlo.
+linux.service.loginstartunchanged = no se pudo cambiar el inicio al iniciar sesión.
 
 linux.shell.pauseminutesleft = { $count ->
     [one] en pausa, queda { $count } min
@@ -3627,3 +3627,49 @@ linux.window.exitfullscreen = salir de pantalla completa
 linux.technical.delete = eliminar
 
 linux.shell.lateafternoon = buenas tardes
+
+linux.doctor.label.windows = ventanas de la app
+
+linux.doctor.windows.ok = pasaron las revisiones de glow, mosaicos y la ventana del diario
+
+linux.doctor.windows.other = doctor no pudo determinar si glow, mosaicos y la ventana del diario pueden abrirse. para ayuda, visita { $url }
+
+linux.doctor.windows.otherjournal = doctor no pudo determinar si la ventana del diario puede abrirse. para ayuda, visita { $url }
+
+linux.doctor.windows.othertiles = doctor no pudo determinar si glow y mosaicos pueden abrirse. para ayuda, visita { $url }
+
+linux.glow.state.cantopenhere = glow todavía no puede abrirse en esta computadora. mira cómo solucionarlo
+
+linux.pill.refusedwaitingcount = { $count ->
+    [one] vincular de nuevo · { $count } en espera
+    [many] vincular de nuevo · { $count } en espera
+   *[other] vincular de nuevo · { $count } en espera
+}
+
+linux.service.loginstartunchangeddetail = no se pudo cambiar el inicio al iniciar sesión: { $error }. revisa con { $literal1 } o visita { $literal2 }.
+
+linux.terminal.control.couldntusefoldererror = { $ws1 }no se pudo usar { $folder }: { $error } (detalles en { $record }; ayuda: { $literal1 })
+
+linux.terminal.reason.httpstatuscode = el diario devolvió el error { $code }
+
+linux.terminal.reason.unknowncode = motivo desconocido ({ $code })
+
+linux.welcome.saveretrying = este dispositivo todavía no pudo guardar tu elección. sigue activa mientras la app de solstone esté en ejecución, y la app de solstone sigue intentando guardarla.
+
+linux.window.keptpartial = { $size } (parcial)
+
+linux.windows.blocked = la app no pudo iniciar el entorno aislado que mantiene el contenido web separado del resto de la app. conserva tu instalación actual. para ayuda, visita support.solstone.app.
+
+linux.windows.cantopen = glow y mosaicos todavía no pueden abrirse, y tu diario se abre en el navegador en lugar de en su propia ventana.
+
+linux.windows.fix = para solucionarlo, ejecuta esto en una terminal:
+
+linux.windows.glowandtiles = glow y mosaicos todavía no pueden abrirse.
+
+linux.windows.journalonly = tu diario se abre en el navegador en lugar de en su propia ventana.
+
+linux.windows.missing = falta en esta computadora: { $names }
+
+linux.windows.notice = glow y mosaicos no pueden abrirse ahora mismo. ejecuta { $command } en una terminal para ver detalles.
+
+linux.windows.unknownpackage = para solucionarlo, usa tu gestor de paquetes para instalar los paquetes que incluyen lo que falta.

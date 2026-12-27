@@ -3498,7 +3498,7 @@ linux.pill.waitingcount = { $count ->
    *[other] { $count } en attente
     }
 
-linux.service.loginstartunchanged = impossible de modifier le démarrage à l’ouverture de session. réessaie.
+linux.service.loginstartunchanged = impossible de modifier le démarrage à l’ouverture de session.
 
 linux.shell.pauseminutesleft = { $count ->
     [one] en pause, encore { $count } min
@@ -3637,3 +3637,49 @@ linux.window.exitfullscreen = quitter le mode plein écran
 linux.technical.delete = supprimer
 
 linux.shell.lateafternoon = bonjour
+
+linux.doctor.label.windows = fenêtres de l’app
+
+linux.doctor.windows.ok = les vérifications pour lueur, tuiles et la fenêtre du journal ont réussi
+
+linux.doctor.windows.other = doctor n’a pas pu déterminer si lueur, tuiles et la fenêtre du journal peuvent s’ouvrir. pour obtenir de l’aide, consulte { $url }
+
+linux.doctor.windows.otherjournal = doctor n’a pas pu déterminer si la fenêtre du journal peut s’ouvrir. pour obtenir de l’aide, consulte { $url }
+
+linux.doctor.windows.othertiles = doctor n’a pas pu déterminer si lueur et tuiles peuvent s’ouvrir. pour obtenir de l’aide, consulte { $url }
+
+linux.glow.state.cantopenhere = lueur ne peut pas encore s’ouvrir sur cet ordinateur. voir comment résoudre le problème
+
+linux.pill.refusedwaitingcount = { $count ->
+    [one] associer à nouveau · { $count } en attente
+    [many] associer à nouveau · { $count } en attente
+   *[other] associer à nouveau · { $count } en attente
+    }
+
+linux.service.loginstartunchangeddetail = impossible de modifier le démarrage à l’ouverture de session : { $error }. vérifie avec { $literal1 } ou consulte { $literal2 }.
+
+linux.terminal.control.couldntusefoldererror = { $ws1 }impossible d’utiliser { $folder } : { $error } (détails dans { $record } ; aide : { $literal1 })
+
+linux.terminal.reason.httpstatuscode = le journal a renvoyé une erreur { $code }
+
+linux.terminal.reason.unknowncode = raison inconnue ({ $code })
+
+linux.welcome.saveretrying = cet appareil n’a pas encore pu enregistrer ton choix. il reste actif tant que l’app solstone fonctionne, et l’app solstone continue d’essayer de l’enregistrer.
+
+linux.window.keptpartial = { $size } (partiel)
+
+linux.windows.blocked = l’app n’a pas pu démarrer le bac à sable qui sépare le contenu web du reste de l’app. conserve ton installation actuelle. pour obtenir de l’aide, consulte support.solstone.app.
+
+linux.windows.cantopen = lueur et tuiles ne peuvent pas encore s’ouvrir, et ton journal s’ouvre dans le navigateur au lieu de sa propre fenêtre.
+
+linux.windows.fix = pour résoudre le problème, exécute ceci dans un terminal :
+
+linux.windows.glowandtiles = lueur et tuiles ne peuvent pas encore s’ouvrir.
+
+linux.windows.journalonly = ton journal s’ouvre dans le navigateur au lieu de sa propre fenêtre.
+
+linux.windows.missing = manque sur cet ordinateur : { $names }
+
+linux.windows.notice = lueur et tuiles ne peuvent pas s’ouvrir pour l’instant. exécute { $command } dans un terminal pour voir les détails.
+
+linux.windows.unknownpackage = pour résoudre le problème, utilise ton gestionnaire de paquets pour installer les paquets qui contiennent ce qui manque.

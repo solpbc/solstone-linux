@@ -3498,7 +3498,7 @@ linux.pill.waitingcount = { $count ->
    *[other] { $count } in attesa
     }
 
-linux.service.loginstartunchanged = non è stato possibile modificare l'avvio all'accesso. riprova.
+linux.service.loginstartunchanged = non è stato possibile modificare l'avvio all'accesso.
 
 linux.shell.pauseminutesleft = { $count ->
     [one] in pausa, { $count } min rimasto
@@ -3637,3 +3637,49 @@ linux.window.exitfullscreen = esci da schermo intero
 linux.technical.delete = elimina
 
 linux.shell.lateafternoon = buon pomeriggio
+
+linux.doctor.label.windows = finestre dell'app
+
+linux.doctor.windows.ok = i controlli per glow, i riquadri e la finestra del diario sono riusciti
+
+linux.doctor.windows.other = doctor non è riuscito a determinare se glow, i riquadri e la finestra del diario possono aprirsi. per aiuto, visita { $url }
+
+linux.doctor.windows.otherjournal = doctor non è riuscito a determinare se la finestra del diario può aprirsi. per aiuto, visita { $url }
+
+linux.doctor.windows.othertiles = doctor non è riuscito a determinare se glow e i riquadri possono aprirsi. per aiuto, visita { $url }
+
+linux.glow.state.cantopenhere = glow non può ancora aprirsi su questo computer. vedi come risolvere
+
+linux.pill.refusedwaitingcount = { $count ->
+    [one] abbina di nuovo · { $count } in attesa
+    [many] abbina di nuovo · { $count } in attesa
+   *[other] abbina di nuovo · { $count } in attesa
+}
+
+linux.service.loginstartunchangeddetail = non è stato possibile modificare l'avvio all'accesso: { $error }. controlla con { $literal1 } oppure visita { $literal2 }.
+
+linux.terminal.control.couldntusefoldererror = { $ws1 }non è stato possibile usare { $folder }: { $error } (dettagli in { $record }; aiuto: { $literal1 })
+
+linux.terminal.reason.httpstatuscode = il diario ha restituito l'errore { $code }
+
+linux.terminal.reason.unknowncode = motivo sconosciuto ({ $code })
+
+linux.welcome.saveretrying = questo dispositivo non ha ancora potuto salvare la tua scelta. resta attiva mentre l'app di solstone è in esecuzione, e l'app di solstone continua a provare a salvarla.
+
+linux.window.keptpartial = { $size } (parziale)
+
+linux.windows.blocked = l'app non è riuscita ad avviare la sandbox che tiene separati i contenuti web dal resto dell'app. mantieni la tua installazione attuale. per aiuto, visita support.solstone.app.
+
+linux.windows.cantopen = glow e i riquadri non possono ancora aprirsi, e il tuo diario si apre nel browser invece che nella propria finestra.
+
+linux.windows.fix = per risolvere, esegui questo in un terminale:
+
+linux.windows.glowandtiles = glow e i riquadri non possono ancora aprirsi.
+
+linux.windows.journalonly = il tuo diario si apre nel browser invece che nella propria finestra.
+
+linux.windows.missing = mancano su questo computer: { $names }
+
+linux.windows.notice = glow e i riquadri non possono aprirsi in questo momento. esegui { $command } in un terminale per i dettagli.
+
+linux.windows.unknownpackage = per risolvere, usa il tuo gestore di pacchetti per installare i pacchetti che contengono ciò che manca.
