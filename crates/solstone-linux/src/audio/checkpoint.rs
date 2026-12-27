@@ -45,7 +45,11 @@ impl Checkpoint {
         // A previous write could have stopped partway through. Retry from
         // the last synced offset, including when shutdown follows an error.
         file.set_len(self.bytes)?;
-        file.write_all(&block)?;
+        if let Err(error) = file.write_all(&block) {
+            // Leave the remaining space available for compressed output.
+            let _ = file.set_len(self.bytes);
+            return Err(error);
+        }
         file.sync_data()?;
         if self.bytes == 0 {
             for name in [".metadata", ".capture_zone"] {
@@ -71,7 +75,11 @@ impl Checkpoint {
 pub(crate) fn retire(dir: &Path) -> io::Result<()> {
     let directory = File::open(dir)?;
     directory.sync_all()?;
-    fs::remove_file(dir.join(NAME))?;
+    // The first checkpoint may have failed before creating a file.
+    match fs::remove_file(dir.join(NAME)) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+        result => result?,
+    }
     directory.sync_all()
 }
 
@@ -113,6 +121,9 @@ pub(crate) fn read(bytes: &[u8]) -> (bool, Vec<i16>) {
 // Only called after startup has checked every directory entry. Rebuild
 // both legs even when a previous close finished just one of them.
 pub(crate) fn recover(dir: &Path) -> io::Result<bool> {
+    if super::writer::publish_ready(dir)? {
+        return Ok(true);
+    }
     let path = dir.join(NAME);
     if !path.try_exists()? {
         return Ok(false);
@@ -120,8 +131,9 @@ pub(crate) fn recover(dir: &Path) -> io::Result<bool> {
     let (muted, samples) = read(&fs::read(path)?);
     if !samples.is_empty() {
         encode(&samples, &audio_output_plan(muted), dir).map_err(io::Error::other)?;
+    } else {
+        retire(dir)?;
     }
-    retire(dir)?;
     Ok(true)
 }
 
@@ -192,6 +204,52 @@ mod tests {
                 assert_eq!(decoded("audio.flac"), [a, b, c, d, e, f]);
             }
         }
+    }
+
+    #[test]
+    fn interrupted_publication_keeps_longer_flac_over_older_checkpoint() {
+        for muted in [false, true] {
+            let root = tempfile::tempdir().unwrap();
+            let dir = root.path();
+            let plan = audio_output_plan(muted);
+            let frames = [0.1, 0.2, 0.3, 0.4];
+            encode(&frames.map(to_i16), &plan, dir).unwrap();
+            let last = plan.files.last().unwrap().filename;
+            let ready = dir.join(format!(".{last}.ready"));
+            fs::rename(dir.join(last), ready).unwrap();
+            Checkpoint::default()
+                .save(dir, &frames[..2], muted)
+                .unwrap();
+            assert!(recover(dir).unwrap());
+            assert!(!recover(dir).unwrap());
+            for file in &plan.files {
+                let reader = claxon::FlacReader::open(dir.join(file.filename)).unwrap();
+                assert_eq!(reader.streaminfo().samples, Some(2));
+            }
+        }
+    }
+
+    #[test]
+    fn failed_second_leg_without_checkpoint_never_queues_the_first() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("20260101/desk/120000.incomplete");
+        fs::create_dir_all(&dir).unwrap();
+        write_segment_metadata(&dir, 1.);
+        let blocked = dir.join(".sys_audio.flac.pending");
+        fs::create_dir(&blocked).unwrap();
+        assert!(encode(&[1, 2, 3, 4], &audio_output_plan(true), &dir).is_err());
+        fs::remove_dir(blocked).unwrap();
+        assert!(!dir.join("mic_audio.flac").exists());
+        assert_eq!(
+            recover_incomplete_segments(root.path(), 300, 1000., &ClaxonMediaDurationProbe),
+            0
+        );
+        assert_eq!(
+            collect_waiting_segments(root.path(), None, None)
+                .unwrap()
+                .total,
+            0
+        );
     }
 
     #[test]

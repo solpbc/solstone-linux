@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
-use std::path::Path;
+use std::{fs, io, path::Path};
 
 use flac_bound::FlacEncoder;
 
@@ -48,7 +48,6 @@ pub(super) fn encode(
                 .map(|frame| i32::from(frame[1]))
                 .collect(),
         };
-        let output = directory.join(file.filename);
         let temp = directory.join(format!(".{}.pending", file.filename));
         // Never truncate a linked file left next to interrupted audio.
         match std::fs::remove_file(&temp) {
@@ -80,12 +79,48 @@ pub(super) fn encode(
         {
             return Err("incomplete FLAC output".into());
         }
-        std::fs::File::open(&temp)
+        fs::File::open(&temp)
             .and_then(|f| f.sync_all())
-            .and_then(|()| std::fs::rename(&temp, output))
             .map_err(|e| e.to_string())?;
     }
+    // Publish only after every output is verified and durable. The last
+    // file's name records that the whole set is ready, even if the PCM
+    // checkpoint ran out of space and is shorter than the FLACs.
+    let last = plan.files.last().unwrap().filename;
+    fs::File::open(directory)
+        .and_then(|d| d.sync_all())
+        .and_then(|()| {
+            fs::rename(
+                directory.join(format!(".{last}.pending")),
+                directory.join(format!(".{last}.ready")),
+            )
+        })
+        .and_then(|()| publish_ready(directory))
+        .map_err(|e| e.to_string())?;
     Ok(())
+}
+
+pub(super) fn publish_ready(dir: &Path) -> io::Result<bool> {
+    for last in ["audio.flac", "sys_audio.flac"] {
+        let ready = dir.join(format!(".{last}.ready"));
+        if !ready.try_exists()? {
+            continue;
+        }
+        if last == "sys_audio.flac" {
+            let mic = dir.join(".mic_audio.flac.pending");
+            if mic.try_exists()? {
+                fs::rename(mic, dir.join("mic_audio.flac"))?;
+            } else if !dir.join("mic_audio.flac").is_file() {
+                return Err(io::Error::other("missing microphone recording"));
+            }
+        }
+        // Sync the ready name and any first leg before dropping PCM.
+        super::checkpoint::retire(dir)?;
+        fs::rename(ready, dir.join(last))?;
+        fs::File::open(dir)?.sync_all()?;
+        return Ok(true);
+    }
+    Ok(false)
 }
 
 #[cfg(test)]

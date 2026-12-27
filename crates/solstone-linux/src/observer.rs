@@ -331,6 +331,7 @@ pub struct ObserverState {
     pub hit_gate: HitGate,
     pub frames: Vec<f32>,
     checkpoint: crate::audio::checkpoint::Checkpoint,
+    checkpoint_failed: bool,
     // A video segment has one audio timeline. Fill gaps only when Audio
     // resumes inside it, excluding that silence from the intake counter.
     audio_padding: usize,
@@ -448,6 +449,7 @@ where
                 hit_gate: HitGate::default(),
                 frames: vec![],
                 checkpoint: Default::default(),
+                checkpoint_failed: false,
                 audio_padding: 0,
                 audio_resuming: false,
                 audio_start_pending: false,
@@ -808,7 +810,7 @@ where
                 self.state.audio_resuming = false;
             }
             self.append_audio(&chunk);
-            self.save_audio()?;
+            self.save_audio();
             self.state.hit_gate.observe(&chunk);
         }
         let elapsed = now - self.state.segment_start_mono;
@@ -855,7 +857,7 @@ where
         if self.state.mode == Mode::Screencast && !self.config.activity_only {
             self.stop_video()?;
         }
-        self.save_audio()?;
+        self.save_audio();
         self.finalize_segment_at(end_ms)?;
         self.state.segment_is_muted = self.state.cached_is_muted;
         self.state.mode = target;
@@ -885,7 +887,7 @@ where
             Ok(())
         };
         if !self.config.activity_only {
-            self.save_audio()?;
+            self.save_audio();
         }
         video?;
         let activity_result = self.finalize_segment();
@@ -948,7 +950,7 @@ where
         // A segment boundary would tear down the owner's granted portal
         // session. Keep the video and activity timelines intact.
         if !screen_changed && screen {
-            self.save_audio()?;
+            self.save_audio();
             self.state.audio_start_pending =
                 audio && !self.config.activity_only && self.state.segment_dir.is_some();
             // Audio starts now too, not at the next tick.
@@ -1059,7 +1061,7 @@ where
             self.stop_video()?
         }
         if !self.config.activity_only {
-            self.save_audio()?;
+            self.save_audio();
         }
         self.finalize_segment()
     }
@@ -1099,16 +1101,24 @@ where
         self.state.hit_gate = HitGate::default();
     }
 
-    fn save_audio(&mut self) -> Result<(), ObserverError> {
+    // Checkpoints are extra protection between closes. A full disk must
+    // not end the recording. Keep the unsaved suffix in memory and still
+    // try the smaller FLAC at close even when the PCM would not fit.
+    fn save_audio(&mut self) {
         if self.state.frames.len() > self.state.audio_padding
             && let Some(dir) = self.state.segment_dir.as_deref()
         {
-            self.state
-                .checkpoint
-                .save(dir, &self.state.frames, self.state.segment_is_muted)
-                .map_err(|e| ObserverError::AudioWrite(e.to_string()))?;
+            let result =
+                self.state
+                    .checkpoint
+                    .save(dir, &self.state.frames, self.state.segment_is_muted);
+            if !self.state.checkpoint_failed
+                && let Err(error) = &result
+            {
+                tracing::warn!(%error, "Could not checkpoint audio; retaining samples in memory");
+            }
+            self.state.checkpoint_failed = result.is_err();
         }
-        Ok(())
     }
 
     fn write_audio(&mut self) -> Result<(), ObserverError> {
@@ -1123,7 +1133,6 @@ where
                     directory,
                 )
                 .map_err(ObserverError::AudioWrite)?;
-            crate::audio::checkpoint::retire(directory)?;
             let seconds = crate::source_intake::audio_seconds(
                 self.state
                     .frames
@@ -1435,7 +1444,7 @@ where
         } else {
             Ok(())
         };
-        self.save_audio()?;
+        self.save_audio();
         if let Err(error) = video {
             // Pause already closed Pulse. Finish its last drain even if
             // the screen prevents this segment from closing.
@@ -2045,7 +2054,7 @@ pub(crate) mod tests {
                 let path = d.join(f.filename);
                 fs::write(&path, b"flac").unwrap();
             }
-            Ok(())
+            crate::audio::checkpoint::retire(d).map_err(|e| e.to_string())
         }
     }
     #[derive(Clone, Default)]
@@ -4998,11 +5007,49 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn failed_drains_keep_recording_and_retry_without_new_samples() {
+        let mut f = fixture(false);
+        f.writes.2.set(true);
+        initialize(&mut f);
+        let dir = f.observer.state.segment_dir.clone().unwrap();
+        let path = dir.join(crate::audio::checkpoint::NAME);
+        f.observer.backends.audio.chunks.push_back(chunk(0.002));
+        f.observer.tick().unwrap();
+        let saved = dir.join("saved");
+        fs::rename(&path, &saved).unwrap();
+        fs::create_dir(&path).unwrap();
+        let mut expected = marker(0.002);
+        for i in 1..=6 {
+            f.mono.set(f.mono.get() + 5.);
+            let level = i as f32 / 100.;
+            expected.extend(marker(level));
+            f.observer.backends.audio.chunks.push_back(chunk(level));
+            f.observer.tick().unwrap();
+            assert!(f.observer.state.checkpoint_failed);
+            assert_eq!(f.observer.state.segment_dir.as_ref(), Some(&dir));
+            assert_eq!(f.stops.get(), 0);
+        }
+        fs::remove_dir(&path).unwrap();
+        fs::rename(saved, &path).unwrap();
+        f.observer.tick().unwrap();
+        assert!(!f.observer.state.checkpoint_failed);
+        assert_eq!(
+            crate::audio::checkpoint::read(&fs::read(path).unwrap()).1,
+            expected
+        );
+        f.observer.shutdown().unwrap();
+        assert_eq!(
+            decoded_audio(&f.observer.config.captures_dir()),
+            vec![expected]
+        );
+    }
+
+    #[test]
     fn leaving_session_discards_tail_even_when_screen_close_fails() {
         let mut f = fixture(false);
         initialize(&mut f);
         f.observer.append_audio(&chunk(0.002));
-        f.observer.save_audio().unwrap();
+        f.observer.save_audio();
         f.observer.backends.video.fail_stop = true;
         f.observer.backends.activity.0.push_back(Ok(away()));
         f.observer.backends.audio.chunks.push_back(chunk(0.5));

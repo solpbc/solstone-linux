@@ -16,7 +16,12 @@ pub(crate) const METADATA_FILENAME: &str = ".metadata";
 pub(crate) const CAPTURE_ZONE_FILENAME: &str = ".capture_zone";
 
 pub(crate) fn is_segment_sidecar(name: &OsStr) -> bool {
-    name == METADATA_FILENAME || name == CAPTURE_ZONE_FILENAME
+    name == METADATA_FILENAME
+        || name == CAPTURE_ZONE_FILENAME
+        || matches!(
+            name.to_str(),
+            Some(".audio.flac.pending" | ".mic_audio.flac.pending" | ".sys_audio.flac.pending")
+        )
 }
 
 pub trait MediaDurationProbe {
