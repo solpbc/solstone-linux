@@ -1338,12 +1338,13 @@ impl Engine {
         self.supported_gen = self.supported_gen.wrapping_add(1);
         let mut changed = false;
         for folder in &mut self.ledger.folders {
-            if folder.limited_mount {
-                continue;
-            }
             for event in &mut folder.pending {
+                // Text that waits with its change is told by itself: the file may be different now.
+                let has_text = event.note_payload.is_some();
                 if !matches!(event.kind, FileKind::Other | FileKind::Note)
-                    || !matches!(event.verb, ActivityVerb::Added | ActivityVerb::Edited)
+                    || (!has_text
+                        && (folder.limited_mount
+                            || !matches!(event.verb, ActivityVerb::Added | ActivityVerb::Edited)))
                 {
                     continue;
                 }
@@ -1353,6 +1354,39 @@ impl Engine {
                 if !self.supported.document_extensions.contains(ext)
                     && !self.supported.transcript_extensions.contains(ext)
                 {
+                    continue;
+                }
+                if let Some(text) = &event.note_payload {
+                    let (kind, delivery) = classify_file(
+                        Some(ext),
+                        text.len() as u64,
+                        false,
+                        Some(text.as_bytes()),
+                        folder.kinds,
+                        &self.supported,
+                    );
+                    if !matches!(kind, FileKind::Transcript | FileKind::Document) {
+                        continue;
+                    }
+                    let is_latest =
+                        |file: &&mut TrackedFile| file.content_hash == event.content_hash;
+                    if let Some(file) = folder.files.get_mut(&event.rel_path).filter(is_latest) {
+                        file.kind = kind;
+                        file.delivery = delivery;
+                        if delivery != DeliveryMode::Content {
+                            file.content_hash = None;
+                        }
+                    }
+                    event.kind = kind;
+                    event.delivery = delivery;
+                    if delivery != DeliveryMode::Content {
+                        event.content_hash = None;
+                        event.note_payload = None;
+                        if event.verb == ActivityVerb::Renamed {
+                            event.delivery = DeliveryMode::MetadataOnly;
+                        }
+                    }
+                    changed = true;
                     continue;
                 }
                 let path = Path::new(&event.rel_path);
@@ -1409,8 +1443,6 @@ impl Engine {
                 event.kind = kind;
                 event.delivery = delivery;
                 event.content_hash = hash.clone();
-                event.note_payload = None;
-                event.note_is_diff = false;
                 if let Some(file) = folder.files.get_mut(&event.rel_path) {
                     file.kind = kind;
                     file.delivery = delivery;
@@ -3367,7 +3399,7 @@ impl Engine {
                         if ev.rel_path != old_rel || ev.verb == ActivityVerb::Removed {
                             return true;
                         }
-                        let has_text = ev.kind == FileKind::Note
+                        let has_text = has_turn(ev)
                             && ev.delivery == DeliveryMode::Content
                             && ev.note_payload.is_some();
                         if has_text {
@@ -3434,6 +3466,7 @@ impl Engine {
                             now_ms,
                             NoteChange {
                                 rel_path: cand.rel_path.clone(),
+                                kind: held.kind,
                                 text: held.note_payload,
                                 content_hash: held.content_hash,
                                 metadata: cand.metadata.clone(),
@@ -4022,6 +4055,7 @@ impl Engine {
                         now_ms,
                         NoteChange {
                             rel_path: file.rel_path,
+                            kind,
                             text: note_bytes.and_then(|bytes| String::from_utf8(bytes).ok()),
                             content_hash: new_hash,
                             metadata: file.metadata,
@@ -4622,6 +4656,7 @@ impl Engine {
                 now_ms,
                 NoteChange {
                     rel_path: candidate.rel_path.clone(),
+                    kind,
                     text: note_bytes.and_then(|bytes| String::from_utf8(bytes).ok()),
                     content_hash: new_hash.clone(),
                     metadata,
@@ -4855,7 +4890,7 @@ impl Engine {
             if selected_events.len() >= 500 {
                 break;
             }
-            if (ev.kind == FileKind::Note || follows_a_note(&ev))
+            if (has_turn(&ev) || follows_a_note(&ev))
                 && note_paths(&ev).any(|path| waiting.contains(path))
             {
                 waiting.extend(note_paths(&ev).map(str::to_owned));
@@ -4893,7 +4928,7 @@ impl Engine {
                             held.retry_at_ms = Some(now_ms.saturating_add(RETRY_MS[0]));
                             dirty = true;
                         }
-                        if ev.kind == FileKind::Note {
+                        if has_turn(&ev) {
                             waiting.extend(note_paths(&ev).map(str::to_owned));
                         }
                         continue;
@@ -4905,12 +4940,12 @@ impl Engine {
                 continue;
             }
             if staged_files.len() >= MAX_UPLOAD_CONTENT_PARTS {
-                if ev.kind == FileKind::Note {
+                if has_turn(&ev) {
                     waiting.extend(note_paths(&ev).map(str::to_owned));
                 }
                 continue;
             }
-            let staged_path = if ev.from_mount_read && ev.kind != FileKind::Note {
+            let staged_path = if ev.from_mount_read && !has_turn(&ev) {
                 let candidate_path = ev
                     .staged_file
                     .as_deref()
@@ -4982,9 +5017,7 @@ impl Engine {
                         && let Some(moved_to) = folder
                             .files
                             .values()
-                            .filter(|t| {
-                                t.kind == FileKind::Note && t.content_hash == held.content_hash
-                            })
+                            .filter(|t| is_text(t.kind) && t.content_hash == held.content_hash)
                             // Not a copy of it that has already gone.
                             .min_by_key(|t| t.last_sent_hash == t.content_hash)
                             .map(|t| t.rel_path.clone())
@@ -4996,6 +5029,7 @@ impl Engine {
                             now_ms,
                             NoteChange {
                                 rel_path: moved_to,
+                                kind: held.kind,
                                 text: held.note_payload,
                                 content_hash: held.content_hash,
                                 metadata: held.metadata,
@@ -5129,7 +5163,8 @@ impl Engine {
                         if ev.delivery == DeliveryMode::Content
                             && (ev.note_payload.is_some() || ev.kind != FileKind::Note)
                         {
-                            tracked.last_note_text.clone_from(&ev.note_payload);
+                            let is_note = ev.kind == FileKind::Note;
+                            tracked.last_note_text = ev.note_payload.clone().filter(|_| is_note);
                         }
                     }
                 }
@@ -6179,6 +6214,8 @@ fn drop_unreadable(folder: &mut FolderRecord, rel_path: &str) -> bool {
 /// A note's text as it is on disk now.
 struct NoteChange {
     rel_path: String,
+    /// A note, unless the text waited as one and turned out to be something else.
+    kind: FileKind,
     text: Option<String>,
     content_hash: Option<String>,
     metadata: PlatformMetadata,
@@ -6289,7 +6326,7 @@ fn queue_note_change(
             DeliveryMode::MetadataOnly
         };
         if carries_text {
-            rename.kind = FileKind::Note;
+            rename.kind = change.kind;
         }
         rename.observed_ms = now_ms;
         rename.metadata = change.metadata;
@@ -6308,7 +6345,7 @@ fn queue_note_change(
         rel_path,
         previous_path: None,
         verb,
-        kind: FileKind::Note,
+        kind: change.kind,
         delivery: DeliveryMode::Content,
         event_ms,
         observed_ms: now_ms,
@@ -6328,8 +6365,14 @@ fn queue_note_change(
     });
 }
 
+/// Whether a change is a note's, or holds text that was queued as one. That keeps its
+/// turn whatever kind it turns out to be.
+fn has_turn(ev: &PendingEvent) -> bool {
+    ev.kind == FileKind::Note || ev.note_payload.is_some()
+}
+
 fn is_ordered(ev: &PendingEvent) -> bool {
-    ev.kind == FileKind::Note || matches!(ev.verb, ActivityVerb::Removed | ActivityVerb::Renamed)
+    has_turn(ev) || matches!(ev.verb, ActivityVerb::Removed | ActivityVerb::Renamed)
 }
 
 /// A document's content replaces the note that had its name, so it goes after any
@@ -7356,6 +7399,49 @@ mod tests {
             went.sort_by_key(|(name, _, text)| (text == CHAT, name.clone()));
             assert_eq!(went, expected, "transcripts {transcripts}, other {other}");
             assert_eq!(renames, ["was.txt"], "the rename keeps its place");
+        }
+    }
+
+    #[test]
+    fn a_waiting_chat_renamed_after_the_journals_kinds_arrive_stays_a_chat() {
+        const CHAT: &str = "user: hello\nassistant: hi\n";
+        let mut rules = SupportedList::default();
+        rules.transcript_extensions.insert("txt".into());
+        for stays_on in [true, false] {
+            let mut f = NoteFolder::new("one\n");
+            f.save("was.txt", "a note\n");
+            f.take();
+            let id = f.engine.ledger.folders[0].id.clone();
+            let mut kinds = FolderKinds {
+                transcripts: true,
+                ..FolderKinds::default()
+            };
+            f.engine.set_kinds(&id, kinds);
+            f.save("chat.txt", CHAT);
+            f.rename("was.txt", "now.txt");
+            f.save("now.txt", CHAT);
+            f.engine.set_supported_list(rules.clone());
+
+            f.rename("chat.txt", "talk.txt");
+            f.rename("now.txt", "end.txt");
+            f.look();
+            kinds.transcripts = stays_on;
+            f.engine.set_kinds(&id, kinds);
+            f.next_window();
+            let mut went = Vec::new();
+            while let Some(segment) = f.engine.next_delivery(false) {
+                went.extend(
+                    segment
+                        .content_files
+                        .iter()
+                        .map(|file| (file.rel_path.clone(), file.kind)),
+                );
+                f.engine
+                    .record_outcome(&segment, DeliveryOutcome::Delivered);
+            }
+            went.sort_by_key(|(name, _)| name.clone());
+            let chats = ["end.txt", "talk.txt"].map(|name| (name.to_owned(), FileKind::Transcript));
+            assert_eq!(went, if stays_on { chats.to_vec() } else { Vec::new() });
         }
     }
 
