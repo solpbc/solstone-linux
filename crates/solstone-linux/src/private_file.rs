@@ -159,7 +159,7 @@ pub(crate) fn open_regular_readonly(path: &Path) -> Result<File, PrivateFileErro
     open_regular_readonly_at(rustix::fs::CWD, path)
 }
 
-fn open_regular_readonly_at<Fd: AsFd>(
+pub(crate) fn open_regular_readonly_at<Fd: AsFd>(
     directory: Fd,
     path: &Path,
 ) -> Result<File, PrivateFileError> {
@@ -261,7 +261,10 @@ fn open_directory(path: &Path) -> Result<File, PrivateFileError> {
     open_directory_at(rustix::fs::CWD, path)
 }
 
-fn open_directory_at<Fd: AsFd>(parent: Fd, path: &Path) -> Result<File, PrivateFileError> {
+pub(crate) fn open_directory_at<Fd: AsFd>(
+    parent: Fd,
+    path: &Path,
+) -> Result<File, PrivateFileError> {
     rustix::fs::openat(
         parent,
         path,

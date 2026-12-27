@@ -454,3 +454,88 @@ fn legacy_day_names_must_be_calendar_dates() {
     assert_eq!(listing.segments[0].day, "20260701");
     assert!(listing.problems.is_empty());
 }
+
+#[test]
+fn legacy_sessions_round_trip_only_the_writers_names() {
+    use solstone_terminal::name::derive_component;
+    let temp = TestDirectory::new("legacy-names");
+    let root = temp.path();
+    let stream = root.join("captures/20260701/host.tmux");
+    let dir = stream.join("120000_300");
+    fs::create_dir_all(&dir).unwrap();
+    let mut expected = vec!["120000_desktop_activity.jsonl".to_owned()];
+    for raw in ["main", "Main", "é", "two words", "a~b", &"a".repeat(200)] {
+        expected.push(derive_component(raw).unwrap().session_filename());
+    }
+    for name in &expected {
+        fs::write(dir.join(name), b"{}\n").unwrap();
+    }
+    expected.sort();
+    assert!(expected.contains(&"tmux_Main~4d61696e_screen.jsonl".to_owned()));
+    let bad = [
+        "Main",
+        "main~6d61696e",
+        "Main~4D61696E",
+        "Main~4d61696",
+        "Main~4d61696g",
+        "wrong~4d61696e",
+        "_~ff",
+        "_~00",
+        "..~2e2e",
+        "_x~2f78",
+        "a_.._b~612f2e2e2f62",
+        "x~~78",
+        "",
+        &"a".repeat(201),
+    ];
+    for (i, name) in bad.iter().enumerate() {
+        let sibling = stream.join(format!("1210{i:02}_300"));
+        fs::create_dir(&sibling).unwrap();
+        fs::write(sibling.join("tmux_good_screen.jsonl"), b"good").unwrap();
+        fs::write(sibling.join(format!("tmux_{name}_screen.jsonl")), b"bad").unwrap();
+    }
+    let listing = open(root).unwrap().segments().unwrap();
+    assert_eq!(listing.segments.len(), 1, "{listing:?}");
+    assert_eq!(listing.segments[0].files, expected);
+    assert_eq!(listing.held.len(), bad.len());
+    assert!(
+        listing
+            .held
+            .iter()
+            .all(|entry| entry.reason == HeldReason::Invalid)
+    );
+}
+
+#[test]
+fn recovered_session_uses_the_original_encoded_filename() {
+    let temp = TestDirectory::new("legacy-recovered-name");
+    let stream = temp.path().join("captures/20260701/host.tmux");
+    setup_incomplete_fixture(&stream, 45);
+    let meta = stream.join("164204.incomplete.meta");
+    let mut data: SegmentMetadata = serde_json::from_slice(&fs::read(&meta).unwrap()).unwrap();
+    let mut session = data.sessions.remove("synthetic").unwrap();
+    let dir = stream.join("164204.incomplete");
+    let name = "tmux_Main~4d61696e_screen.jsonl";
+    fs::rename(dir.join(&session.filename), dir.join(name)).unwrap();
+    session.session = "Main".to_owned();
+    session.filename = name.to_owned();
+    data.sessions.insert(session.session.clone(), session);
+    fs::write(meta, data.to_bytes().unwrap()).unwrap();
+    let guard = open(temp.path()).unwrap();
+    assert_eq!(guard.recover(300).unwrap(), LegacyRecovery::default());
+    assert_eq!(guard.segments().unwrap().segments[0].files, [name]);
+}
+
+#[test]
+fn missing_root_guard_cannot_touch_a_tree_created_later() {
+    let temp = TestDirectory::new("legacy-absent");
+    let root = temp.path().join("later");
+    let guard = open(&root).unwrap();
+    let stream = root.join("captures/20260701/host.tmux");
+    setup_incomplete_fixture(&stream, 45);
+    fs::create_dir(stream.join("120000_300")).unwrap();
+    guard.recover(300).unwrap();
+    assert!(guard.segments().unwrap().segments.is_empty());
+    assert!(stream.join("120000_300").exists());
+    assert!(stream.join("164204.incomplete").exists());
+}

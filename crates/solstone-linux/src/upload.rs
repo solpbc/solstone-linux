@@ -20,6 +20,7 @@ use std::{
     },
     time::Duration,
 };
+use tokio_util::bytes::Bytes;
 use tokio_util::sync::CancellationToken;
 
 #[cfg(test)]
@@ -492,6 +493,24 @@ impl UploadClient {
             .await
     }
 
+    /// Retries must send the same bytes even if the old spool changes.
+    pub(crate) async fn upload_legacy_terminal(
+        &self,
+        day: &str,
+        segment: &str,
+        files: &[(PathBuf, Bytes)],
+        meta: Option<&crate::recovery::CaptureZone>,
+    ) -> UploadResult {
+        self.upload_described(
+            day,
+            segment,
+            files,
+            meta.map(EnvelopeMeta::Zone),
+            Some(crate::terminal::SOURCE),
+        )
+        .await
+    }
+
     /// Upload one screenshot under the `screenshots` source, with its `meta.screenshot`.
     pub async fn upload_screenshot(
         &self,
@@ -700,7 +719,7 @@ impl UploadClient {
         &self,
         day: &str,
         segment: &str,
-        files: &[PathBuf],
+        files: &[impl MultipartInput],
         meta: Option<EnvelopeMeta<'_>>,
         source: Option<&str>,
     ) -> UploadResult {
@@ -730,7 +749,7 @@ impl UploadClient {
         &self,
         day: &str,
         segment: &str,
-        files: &[PathBuf],
+        files: &[impl MultipartInput],
         meta: Option<EnvelopeMeta<'_>>,
         source: Option<&str>,
         captured: &CapturedCapability,
@@ -1272,8 +1291,25 @@ fn retry_delay(delays: &[i64], attempt: usize) -> Duration {
     Duration::from_secs(delays[attempt.min(delays.len() - 1)].max(0) as u64)
 }
 
+trait MultipartInput {
+    fn input(&self) -> (&Path, Option<&Bytes>);
+}
+
+impl MultipartInput for PathBuf {
+    fn input(&self) -> (&Path, Option<&Bytes>) {
+        (self, None)
+    }
+}
+
+impl MultipartInput for (PathBuf, Bytes) {
+    fn input(&self) -> (&Path, Option<&Bytes>) {
+        (&self.0, Some(&self.1))
+    }
+}
+
 async fn multipart_part(
     path: &Path,
+    snapshot: Option<&Bytes>,
 ) -> Result<(multipart::Part, u64, String, &'static str), std::io::Error> {
     let content_type = match path.extension().and_then(|value| value.to_str()) {
         Some(extension) if extension.eq_ignore_ascii_case("flac") => "audio/flac",
@@ -1295,9 +1331,15 @@ async fn multipart_part(
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
         .unwrap_or_default();
-    let file = tokio::fs::File::open(path).await?;
-    let length = file.metadata().await?.len();
-    let part = multipart::Part::stream_with_length(file, length)
+    let (part, length) = if let Some(bytes) = snapshot {
+        let len = bytes.len() as u64;
+        (multipart::Part::stream_with_length(bytes.clone(), len), len)
+    } else {
+        let file = tokio::fs::File::open(path).await?;
+        let len = file.metadata().await?.len();
+        (multipart::Part::stream_with_length(file, len), len)
+    };
+    let part = part
         .file_name(file_name.clone())
         .mime_str(content_type)
         .map_err(std::io::Error::other)?;
@@ -1649,7 +1691,7 @@ fn multipart_field_length(
 async fn build_multipart_form(
     day: &str,
     segment: &str,
-    files: &[PathBuf],
+    files: &[impl MultipartInput],
     meta: Option<EnvelopeMeta<'_>>,
     source: Option<&str>,
 ) -> Result<(multipart::Form, u64), MultipartBuildError> {
@@ -1657,14 +1699,14 @@ async fn build_multipart_form(
     let boundary = form.boundary().to_owned();
     let mut prepared = Vec::with_capacity(files.len());
     let mut submitted = Vec::with_capacity(files.len());
-    for path in files {
-        let (part, file_length, filename, content_type) =
-            multipart_part(path)
-                .await
-                .map_err(|error| MultipartBuildError::File {
-                    path: path.clone(),
-                    error,
-                })?;
+    for input in files {
+        let (path, snapshot) = input.input();
+        let (part, file_length, filename, content_type) = multipart_part(path, snapshot)
+            .await
+            .map_err(|error| MultipartBuildError::File {
+                path: path.to_owned(),
+                error,
+            })?;
         if file_length > MAX_MULTIPART_PART_BYTES {
             return Err(MultipartBuildError::PartTooLarge);
         }

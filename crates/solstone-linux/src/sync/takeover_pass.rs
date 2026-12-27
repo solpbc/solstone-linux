@@ -4,8 +4,11 @@
 //! Sync's part of moving an old terminal install in: settling how the terminal
 //! history continues, then delivering what the old spool still holds.
 //!
-//! The old spool is read through a guard held only while it is listed, and nothing
-//! is ever written inside it. A segment leaves only once the journal holds it.
+//! Listing, reading and disposal each require the old spool lock. Network
+//! calls run without it, against an immutable copy of one segment.
+
+mod spool;
+use spool::{Payload, Pending, Spool};
 
 use std::collections::HashMap;
 use std::fs;
@@ -15,7 +18,8 @@ use std::time::{Duration, Instant};
 use solstone_terminal::legacy::{self, LegacySegment};
 use spl_transport::credential::Credential;
 
-use super::{SyncWorker, segment_custody_proven, sha256_file, verify_receipt};
+use super::{SyncWorker, unique_listing_file, verify_receipt};
+use crate::private_file::FileStamp;
 use crate::private_link::{MigrationReply, compute_pairing_id};
 use crate::recovery::CaptureZone;
 use crate::terminal::takeover_continuity::{self as continuity, MigrationAnswer};
@@ -133,8 +137,13 @@ impl SyncWorker {
             if !usable {
                 continue;
             }
-            // The guard is dropped before anything crosses the network.
-            let Ok(listing) = legacy::open(root).and_then(|guard| guard.segments()) else {
+            let Ok(guard) = legacy::open(root) else {
+                continue;
+            };
+            let Some(spool) = Spool::new(root, &guard) else {
+                continue;
+            };
+            let Ok(listing) = guard.segments() else {
                 continue;
             };
             let waiting = listing.segments.len();
@@ -151,50 +160,70 @@ impl SyncWorker {
                     let record = stored.roots.entry(root.clone()).or_default();
                     record.waiting = waiting;
                     record.held = held;
-                    record.problem_paths = problem_paths;
+                    record.problem_paths = problem_paths.clone();
                 });
             }
-            if !self
-                .deliver_legacy_listing(listing.segments, Some(deadline))
-                .await
-            {
+            let pending: Vec<_> = listing
+                .segments
+                .into_iter()
+                .filter_map(|segment| Pending::new(&guard, segment))
+                .collect();
+            let ledger = root.join("sync-ledger");
+            let ledger_stamp = ledger
+                .symlink_metadata()
+                .ok()
+                .filter(|m| m.is_dir())
+                .map(|m| FileStamp::from_metadata(&m));
+            drop(guard);
+            let Some(removed) = self.deliver_legacy_listing(&spool, pending, deadline).await else {
                 return;
+            };
+            if removed == waiting
+                && held == 0
+                && problem_paths.is_empty()
+                && let Some(stamp) = ledger_stamp
+                && let Some(guard) = spool.reopen()
+                && guard.is_drained()
+            {
+                self.client.with_association_current(&self.association, || {
+                    if ledger
+                        .symlink_metadata()
+                        .is_ok_and(|m| FileStamp::from_metadata(&m) == stamp)
+                    {
+                        let _ = fs::remove_dir_all(&ledger);
+                    }
+                });
             }
-            self.remove_finished_ledger(root);
-        }
-    }
-
-    fn remove_finished_ledger(&self, root: &Path) {
-        let empty = legacy::open(root)
-            .and_then(|guard| guard.segments())
-            .is_ok_and(|listing| listing.segments.is_empty());
-        if empty {
-            let _ = fs::remove_dir_all(root.join("sync-ledger"));
         }
     }
 
     /// Delivers one root's finished segments, newest day first as sync does.
-    /// `false` stops the pass.
+    /// Return how many were removed. None stops the pass.
     async fn deliver_legacy_listing(
         &mut self,
-        segments: Vec<LegacySegment>,
-        deadline: Option<Instant>,
-    ) -> bool {
-        let mut by_day: HashMap<String, Vec<LegacySegment>> = HashMap::new();
-        for segment in segments {
-            by_day.entry(segment.day.clone()).or_default().push(segment);
+        spool: &Spool<'_>,
+        segments: Vec<Pending>,
+        deadline: Instant,
+    ) -> Option<usize> {
+        let mut removed = 0;
+        let mut by_day: HashMap<String, Vec<Pending>> = HashMap::new();
+        for pending in segments {
+            by_day
+                .entry(pending.segment.day.clone())
+                .or_default()
+                .push(pending);
         }
         let mut days: Vec<String> = by_day.keys().cloned().collect();
         days.sort_by(|a, b| b.cmp(a));
         for day in days {
             let now = self.clock.wall_seconds();
-            let due: Vec<LegacySegment> = by_day
+            let due: Vec<Pending> = by_day
                 .remove(&day)
                 .unwrap_or_default()
                 .into_iter()
-                .filter(|segment| {
+                .filter(|pending| {
                     self.legacy_retry
-                        .get(&segment.dir)
+                        .get(&pending.segment.dir)
                         .is_none_or(|at| now >= *at)
                 })
                 .collect();
@@ -202,50 +231,70 @@ impl SyncWorker {
                 continue;
             }
             if !self.is_active() || self.circuit_open {
-                return false;
+                return None;
             }
             let custody = self
                 .client
                 .fetch_source_day_custody(&day, Some(crate::terminal::SOURCE))
                 .await;
             if !self.association_is_current() {
-                return false;
+                return None;
             }
             // Without the journal's list a segment can't be proven absent.
             if custody.error_type.is_some() {
-                return false;
+                return None;
             }
-            for segment in due {
-                if !self.is_running() || deadline.is_some_and(|at| Instant::now() >= at) {
-                    return false;
+            for pending in due {
+                if !self.is_running()
+                    || !self.association_is_current()
+                    || Instant::now() >= deadline
+                {
+                    return None;
                 }
-                if journal_holds_all_of(&custody.items, &segment) {
-                    remove_legacy_segment(&segment);
+                let segment = &pending.segment;
+                if pending.oversized() {
+                    self.delay_legacy_segment(segment, true);
                     continue;
                 }
-                if !self.upload_legacy_segment(&segment).await {
-                    return false;
+                let Some(payload) = pending.prepare(spool) else {
+                    continue;
+                };
+                if !self.association_is_current() {
+                    return None;
+                }
+                if !journal_holds_all_of(&custody.items, segment, &payload)
+                    && !self.upload_legacy_segment(segment, &payload).await?
+                {
+                    continue;
+                }
+                let Some(guard) = spool.reopen() else {
+                    continue;
+                };
+                if self
+                    .client
+                    .with_association_current(&self.association, || {
+                        pending.remove(&guard, &payload)
+                    })?
+                    .is_some()
+                {
+                    removed += 1;
+                    self.legacy_retry.remove(&segment.dir);
+                    self.legacy_refused
+                        .lock()
+                        .unwrap_or_else(|p| p.into_inner())
+                        .remove(&segment.dir);
                 }
             }
         }
-        true
+        Some(removed)
     }
 
-    /// `false` stops the pass; the segment is tried again on a later one.
-    async fn upload_legacy_segment(&mut self, segment: &LegacySegment) -> bool {
-        let files: Vec<PathBuf> = segment
-            .files
-            .iter()
-            .map(|name| segment.dir.join(name))
-            .collect();
-        let mut precomputed = Vec::with_capacity(files.len());
-        for (name, path) in segment.files.iter().zip(&files) {
-            let (Ok(metadata), Ok(sha)) = (fs::metadata(path), sha256_file(path)) else {
-                self.delay_legacy_segment(segment, true);
-                return true;
-            };
-            precomputed.push((name.clone(), metadata.len(), sha));
-        }
+    /// Some(true) confirms this snapshot. None stops the pass.
+    async fn upload_legacy_segment(
+        &mut self,
+        segment: &LegacySegment,
+        payload: &Payload,
+    ) -> Option<bool> {
         let zone = segment.zone.as_ref().map(|time| CaptureZone {
             tz: time.tz.clone(),
             utc_offset_seconds: time.utc_offset_seconds,
@@ -253,24 +302,23 @@ impl SyncWorker {
         self.terminal
             .set_activity(crate::terminal::SyncActivity::Working);
         let result = self
-            .keep_hearing(self.client.upload_source_segment(
+            .keep_hearing(self.client.upload_legacy_terminal(
                 &segment.day,
                 &segment.segment,
-                &files,
+                &payload.files,
                 zone.as_ref(),
-                Some(crate::terminal::SOURCE),
             ))
             .await;
         self.terminal
             .set_activity(crate::terminal::SyncActivity::Idle);
         if result.stale_capability || !self.association_is_current() {
-            return false;
+            return None;
         }
         let received = result.success
-            && result
-                .file_descriptors
-                .as_ref()
-                .is_some_and(|descriptors| verify_receipt(&files, &precomputed, descriptors));
+            && result.file_descriptors.as_ref().is_some_and(|descriptors| {
+                let paths: Vec<_> = payload.files.iter().map(|(path, _)| path.clone()).collect();
+                verify_receipt(&paths, &payload.proof, descriptors)
+            });
         // The journal answered, but not with a receipt: this one waits, the rest go.
         let answered_without_receipt = result.success && !received;
         let removed_there = result.status_code == Some(500)
@@ -278,13 +326,7 @@ impl SyncWorker {
         if received || removed_there {
             self.record_contact(false);
             self.reset_failures();
-            remove_legacy_segment(segment);
-            self.legacy_retry.remove(&segment.dir);
-            self.legacy_refused
-                .lock()
-                .unwrap_or_else(|p| p.into_inner())
-                .remove(&segment.dir);
-            return true;
+            return Some(true);
         }
         let bounded = matches!(result.status_code, Some(400..=499))
             || (result.status_code.is_some_and(|status| status >= 500)
@@ -296,10 +338,10 @@ impl SyncWorker {
                     Some(code) if (400..=499).contains(&code) && !matches!(code, 401 | 403 | 408 | 425 | 429)
                 );
             self.delay_legacy_segment(segment, refused);
-            return true;
+            return Some(false);
         }
         // Anything else is the link or the journal: try again next pass.
-        false
+        None
     }
 
     fn delay_legacy_segment(&mut self, segment: &LegacySegment, refused: bool) {
@@ -317,7 +359,11 @@ impl SyncWorker {
 /// Only when one listed row accounts for every file here, byte for byte, may the
 /// segment go without being sent. Anything less is sent, and the journal sorts out
 /// what it already has.
-fn journal_holds_all_of(items: &[crate::upload::ListingEntry], segment: &LegacySegment) -> bool {
+fn journal_holds_all_of(
+    items: &[crate::upload::ListingEntry],
+    segment: &LegacySegment,
+    payload: &Payload,
+) -> bool {
     let mut rows = items.iter().filter(|entry| {
         entry.segment.as_deref() == Some(&segment.segment)
             || entry.key.as_deref() == Some(&segment.segment)
@@ -325,15 +371,16 @@ fn journal_holds_all_of(items: &[crate::upload::ListingEntry], segment: &LegacyS
     let (Some(row), None) = (rows.next(), rows.next()) else {
         return false;
     };
-    segment_custody_proven(&segment.dir, row).unwrap_or(false)
-}
-
-fn remove_legacy_segment(segment: &LegacySegment) {
-    if let Err(error) = fs::remove_dir_all(&segment.dir) {
-        tracing::warn!(%error, path = %segment.dir.display(), "could not remove a delivered segment");
-        return;
-    }
-    let _ = crate::terminal::layout::remove_zone(&segment.dir);
+    payload.proof.iter().all(|(name, len, sha)| {
+        unique_listing_file(row, name).is_some_and(|remote| {
+            matches!(remote.status.as_deref(), Some("present" | "processed"))
+                && remote.size == Some(*len)
+                && remote
+                    .sha256
+                    .as_ref()
+                    .is_some_and(|hash| hash.eq_ignore_ascii_case(sha))
+        })
+    })
 }
 
 #[cfg(test)]
@@ -988,6 +1035,293 @@ mod tests {
         assert_eq!(exact_requests(&server, INGEST), 2);
         assert!(fixture.segment_dir().exists(), "the refused one waits");
         assert!(!later.exists(), "the next one still went");
+    }
+
+    #[cfg(feature = "full-tests")]
+    fn proven(receipt: &Value) -> Value {
+        let file = &receipt["file_descriptors"][0];
+        json!({"protocol_version":3, "total":1, "items":[{"key":SEGMENT,
+            "files":[{"name":file["submitted"],"size":file["size"],"sha256":file["sha256"],"status":"present"}]}]})
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[tokio::test]
+    async fn changes_while_waiting_survive_every_confirmation_and_ledger_cleanup() {
+        use std::os::unix::fs::symlink;
+        for route in ["custody", "receipt", "removed"] {
+            for change in [
+                "hidden",
+                "directory",
+                "added",
+                "bytes",
+                "link",
+                "parent",
+                "day",
+                "zone",
+                "empty",
+                "reused",
+                "locked",
+                "unlocked",
+                "relocked",
+                "pairing",
+            ] {
+                let fixture = Fixture::new();
+                let receipt = fixture.write_legacy_segment();
+                let dir = fixture.segment_dir();
+                let file = dir.join("tmux_main_screen.jsonl");
+                let zone = dir.with_file_name(format!("{SEGMENT}.zone.json"));
+                let root = fixture.legacy_data();
+                let ledger = root.join("sync-ledger");
+                fs::create_dir(&ledger).unwrap();
+                let (server, mut worker) = test_worker(&fixture.temp, vec![]).await;
+                fixture.write_state(&worker);
+                fs::create_dir_all(fixture.legacy_config()).unwrap();
+                let gate = Arc::new(Notify::new());
+                if route != "custody" {
+                    server.enqueue_response(200, custody_empty().to_string());
+                }
+                let saved = proven(&receipt);
+                let (status, response) = match route {
+                    "custody" => (200, proven(&receipt)),
+                    "receipt" => (200, receipt),
+                    _ => (500, json!({"reason_code":"segment_removed"})),
+                };
+                server.enqueue_gated_response(status, response.to_string(), gate.clone());
+                let client = worker.client.clone();
+                let mut task = Box::pin(run_takeover(&mut worker));
+                tokio::select! {
+                    () = &mut task => panic!("did not wait for {route}"),
+                    () = async {
+                        while server.requests().len() < if route == "custody" {1} else {2} {
+                            tokio::task::yield_now().await;
+                        }
+                    } => {}
+                }
+                let outside = fixture.temp.path().join("original");
+                let mut lock = None;
+                match change {
+                    "hidden" => fs::write(dir.join(".notes"), b"new").unwrap(),
+                    "directory" => fs::create_dir(dir.join("more")).unwrap(),
+                    "added" => fs::write(dir.join("tmux_extra_screen.jsonl"), b"new").unwrap(),
+                    "bytes" => fs::write(&file, b"terminal changed").unwrap(),
+                    "link" => {
+                        fs::rename(&file, &outside).unwrap();
+                        symlink(&outside, &file).unwrap();
+                    }
+                    "day" => {
+                        let day = root.join("captures").join(DAY);
+                        fs::rename(&day, &outside).unwrap();
+                        fs::create_dir(&day).unwrap();
+                        fs::rename(outside.join("host.tmux"), day.join("host.tmux")).unwrap();
+                    }
+                    "parent" => {
+                        fs::rename(dir.parent().unwrap(), &outside).unwrap();
+                        symlink(&outside, dir.parent().unwrap()).unwrap();
+                    }
+                    "zone" => {
+                        fs::remove_file(&zone).unwrap();
+                        symlink(&file, &zone).unwrap();
+                    }
+                    "empty" => {
+                        fs::remove_file(&file).unwrap();
+                        fs::write(&zone, b"new").unwrap();
+                    }
+                    "reused" => {
+                        fs::rename(&dir, &outside).unwrap();
+                        fixture.write_legacy_segment();
+                    }
+                    "locked" => lock = Some(legacy::open(&root).unwrap()),
+                    "unlocked" => {
+                        fs::remove_file(root.join(solstone_terminal::instance_lock::LOCK_FILENAME))
+                            .unwrap()
+                    }
+                    "relocked" => {
+                        let path = root.join(solstone_terminal::instance_lock::LOCK_FILENAME);
+                        fs::remove_file(&path).unwrap();
+                        fs::write(path, b"replacement").unwrap();
+                    }
+                    "pairing" => {
+                        client.prepare_new_owner();
+                        client.install_capability(server.capability());
+                    }
+                    _ => unreachable!(),
+                }
+                gate.notify_one();
+                task.await;
+                assert!(
+                    dir.is_dir() && zone.symlink_metadata().is_ok() && ledger.is_dir(),
+                    "{route} {change}"
+                );
+                if route == "custody" {
+                    assert_eq!(exact_requests(&server, INGEST), 0, "{change}");
+                }
+                if change != "empty" {
+                    assert!(file.is_file(), "{route} {change}");
+                }
+                if change == "unlocked" {
+                    assert!(
+                        !root
+                            .join(solstone_terminal::instance_lock::LOCK_FILENAME)
+                            .exists()
+                    );
+                }
+                if change == "relocked" {
+                    assert_eq!(
+                        fs::read(root.join(solstone_terminal::instance_lock::LOCK_FILENAME))
+                            .unwrap(),
+                        b"replacement"
+                    );
+                }
+                if change == "locked" {
+                    drop(lock);
+                    let (next, mut resumed) = test_worker(&fixture.temp, vec![(200, saved)]).await;
+                    run_takeover(&mut resumed).await;
+                    assert_eq!(exact_requests(&next, INGEST), 0);
+                    assert!(!dir.exists() && !ledger.exists());
+                }
+            }
+        }
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[tokio::test]
+    async fn retry_uses_original_encoded_session_and_bytes() {
+        let fixture = Fixture::new();
+        let mut receipt = fixture.write_legacy_segment();
+        let name = "tmux_Main~4d61696e_screen.jsonl";
+        let dir = fixture.segment_dir();
+        let file = dir.join(name);
+        fs::rename(dir.join("tmux_main_screen.jsonl"), &file).unwrap();
+        receipt["file_descriptors"][0]["submitted"] = json!(name);
+        receipt["file_descriptors"][0]["written"] = json!(name);
+        let (server, mut worker) = test_worker(&fixture.temp, vec![(200, custody_empty())]).await;
+        let mut config = worker.config.clone();
+        config.sync_max_retries = 2;
+        worker.client = Arc::new(UploadClient::new(
+            &config,
+            server.capability(),
+            worker.clock.clone(),
+        ));
+        worker.association = worker.client.capture_association();
+        fixture.write_state(&worker);
+        fs::create_dir_all(fixture.legacy_config()).unwrap();
+        let gate = Arc::new(Notify::new());
+        server.enqueue_gated_response(503, b"{}".to_vec(), gate.clone());
+        server.enqueue_response(200, receipt.to_string());
+        let mut task = Box::pin(run_takeover(&mut worker));
+        tokio::select! {
+            () = &mut task => panic!("missing first upload"),
+            () = async { while exact_requests(&server, INGEST) == 0 { tokio::task::yield_now().await; } } => {}
+        }
+        fs::write(&file, b"terminal changed").unwrap();
+        gate.notify_one();
+        task.await;
+        assert_eq!(exact_requests(&server, INGEST), 2);
+        for request in server.requests().into_iter().filter(|r| r.uri == INGEST) {
+            let body = String::from_utf8_lossy(&request.body);
+            assert!(
+                body.contains(name)
+                    && body.contains("terminal capture")
+                    && !body.contains("terminal changed")
+            );
+        }
+        assert_eq!(fs::read(file).unwrap(), b"terminal changed");
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[tokio::test]
+    async fn only_a_confirmed_segment_leaves_on_a_repeated_clock_key() {
+        for (status, reason, removed) in [
+            (500, "segment_removed", true),
+            (409, "segment_removed", false),
+            (500, "other", false),
+            (200, "incomplete_receipt", false),
+            (400, "multipart_filename_too_long", false),
+        ] {
+            let fixture = Fixture::new();
+            let receipt = fixture.write_legacy_segment();
+            let dir = fixture.segment_dir();
+            if status == 400 {
+                fs::rename(
+                    dir.join("tmux_main_screen.jsonl"),
+                    dir.join(format!("tmux_{}_screen.jsonl", "a".repeat(200))),
+                )
+                .unwrap();
+            }
+            let mut custody = proven(&receipt);
+            let mut second = custody["items"][0].clone();
+            second["key"] = json!("later");
+            second["segment"] = json!(SEGMENT);
+            second["stream"] = json!("host.tmux");
+            custody["items"].as_array_mut().unwrap().push(second);
+            custody["total"] = json!(2);
+            let reply = json!({"status":"ok","reason_code":reason, "file_descriptors":[]});
+            let (server, mut worker) =
+                test_worker(&fixture.temp, vec![(200, custody), (status, reply)]).await;
+            fixture.write_state(&worker);
+            fs::create_dir_all(fixture.legacy_config()).unwrap();
+            run_takeover(&mut worker).await;
+            assert_eq!(exact_requests(&server, INGEST), 1);
+            assert_eq!(!dir.exists(), removed, "{status} {reason}");
+            assert_eq!(
+                !dir.with_file_name(format!("{SEGMENT}.zone.json")).exists(),
+                removed
+            );
+        }
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[tokio::test]
+    async fn custody_clears_a_refusal_but_keeps_the_ledger_for_held_or_unreadable_neighbors() {
+        use std::os::unix::fs::symlink;
+        for problem in [false, true] {
+            let fixture = Fixture::new();
+            let receipt = fixture.write_legacy_segment();
+            let dir = fixture.segment_dir();
+            let ledger = fixture.legacy_data().join("sync-ledger");
+            fs::create_dir(&ledger).unwrap();
+            let sibling = dir.with_file_name("101600_300");
+            if problem {
+                symlink(&dir, &sibling).unwrap();
+            } else {
+                fs::create_dir(&sibling).unwrap();
+                fs::write(sibling.join(".hold"), b"keep").unwrap();
+            }
+            let (server, mut worker) =
+                test_worker(&fixture.temp, vec![(200, proven(&receipt))]).await;
+            fixture.write_state(&worker);
+            fs::create_dir_all(fixture.legacy_config()).unwrap();
+            worker.legacy_refused.lock().unwrap().insert(dir.clone());
+            worker.legacy_retry.insert(dir.clone(), 0.);
+            run_takeover(&mut worker).await;
+            assert_eq!(exact_requests(&server, INGEST), 0);
+            assert!(!dir.exists() && ledger.is_dir() && sibling.symlink_metadata().is_ok());
+            assert!(!worker.legacy_retry.contains_key(&dir));
+            assert!(!worker.legacy_refused.lock().unwrap().contains(&dir));
+        }
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[tokio::test]
+    async fn an_oversized_session_backs_off_and_its_neighbor_goes() {
+        let fixture = Fixture::new();
+        let receipt = fixture.write_legacy_segment();
+        let dir = fixture.segment_dir();
+        let large = dir.with_file_name("101400_300");
+        fs::create_dir(&large).unwrap();
+        fs::File::create(large.join("tmux_large_screen.jsonl"))
+            .unwrap()
+            .set_len(crate::upload::MAX_MULTIPART_PART_BYTES + 1)
+            .unwrap();
+        let (server, mut worker) =
+            test_worker(&fixture.temp, vec![(200, custody_empty()), (200, receipt)]).await;
+        fixture.write_state(&worker);
+        fs::create_dir_all(fixture.legacy_config()).unwrap();
+        run_takeover(&mut worker).await;
+        assert_eq!(exact_requests(&server, INGEST), 1);
+        assert!(!dir.exists() && large.exists());
+        assert!(worker.legacy_refused.lock().unwrap().contains(&large));
+        assert!(worker.legacy_retry[&large] > worker.clock.wall_seconds());
     }
 
     fn custody_response(fixture: Value) -> (u16, Value) {

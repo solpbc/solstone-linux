@@ -9,7 +9,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 
 use crate::instance_lock::{InstanceLock, InstanceLockError, LOCK_FILENAME};
-use crate::name::{DerivedName, derive_component, valid_activity_filename};
+use crate::name::{MAX_COMPONENT_BYTES, derive_component, valid_activity_filename};
 use crate::recovery::{RecoveryAction, RecoveryOptions, recover_stream_inner, valid_date_name};
 use crate::storage::{CaptureTime, CaptureTimeLoad, capture_time_path, load_capture_time};
 
@@ -107,6 +107,24 @@ pub fn open(legacy_data_root: &Path) -> Result<Guard, LegacyError> {
 }
 
 impl Guard {
+    /// Revisit an existing spool after a network call. Never create a lock here.
+    pub fn reopen(root: &Path) -> Option<Self> {
+        Some(Self {
+            root: root.to_owned(),
+            lock: Some(InstanceLock::acquire_existing(root).ok()??),
+        })
+    }
+
+    /// A final inventory must not prune an emptied or replaced segment.
+    pub fn is_drained(&self) -> bool {
+        self.lock.is_some()
+            && self.list(false).is_ok_and(|listing| {
+                listing.segments.is_empty()
+                    && listing.held.is_empty()
+                    && listing.problems.is_empty()
+            })
+    }
+
     pub fn root(&self) -> &Path {
         &self.root
     }
@@ -169,13 +187,17 @@ impl Guard {
     /// Lists the spool with 2.0.28's sync enumeration and per-segment
     /// classification. Empty segments are removed with their zone sibling.
     pub fn segments(&self) -> Result<LegacyListing, LegacyError> {
+        self.list(true)
+    }
+
+    fn list(&self, prune: bool) -> Result<LegacyListing, LegacyError> {
         let mut listing = LegacyListing::default();
         let Some(days) = self.capture_days(&mut listing.problems)? else {
             return Ok(listing);
         };
         for (day, day_path) in days {
             for stream_dir in stream_directories(&day_path, &mut listing.problems) {
-                self.scan_stream_directory(&day, &stream_dir, &mut listing);
+                self.scan_stream_directory(&day, &stream_dir, &mut listing, prune);
             }
         }
         Ok(listing)
@@ -187,6 +209,9 @@ impl Guard {
         &self,
         problems: &mut Vec<Problem>,
     ) -> Result<Option<Vec<(String, PathBuf)>>, LegacyError> {
+        if self.lock.is_none() {
+            return Ok(None);
+        }
         let captures = self.root.join("captures");
         match fs::symlink_metadata(&captures) {
             Ok(metadata) if metadata.file_type().is_symlink() || !metadata.is_dir() => {
@@ -238,7 +263,13 @@ impl Guard {
         Ok(Some(days))
     }
 
-    fn scan_stream_directory(&self, day: &str, stream_dir: &Path, listing: &mut LegacyListing) {
+    fn scan_stream_directory(
+        &self,
+        day: &str,
+        stream_dir: &Path,
+        listing: &mut LegacyListing,
+        prune: bool,
+    ) {
         let entries = match fs::read_dir(stream_dir) {
             Ok(entries) => entries,
             Err(source) => {
@@ -317,7 +348,7 @@ impl Guard {
                         zone,
                     });
                 }
-                ResolvedFiles::Empty => match fs::remove_dir(&path) {
+                ResolvedFiles::Empty if prune => match fs::remove_dir(&path) {
                     // As 2.0.28: the zone sibling goes only once the directory is gone.
                     Ok(()) => {
                         let _ = fs::remove_file(capture_time_path(stream_dir, &name));
@@ -330,7 +361,7 @@ impl Guard {
                         reason: format!("could not remove the empty segment: {source}"),
                     }),
                 },
-                ResolvedFiles::Invalid => {
+                ResolvedFiles::Empty | ResolvedFiles::Invalid => {
                     listing.held.push(HeldEntry {
                         day: day.to_owned(),
                         segment: name,
@@ -463,13 +494,32 @@ fn valid_capture_filename(value: &str) -> bool {
     else {
         return false;
     };
-    exact_component(value).is_some() && exact_component(session).is_some()
-}
-
-fn exact_component(value: &str) -> Option<DerivedName> {
-    derive_component(value)
-        .ok()
-        .filter(|component| component.as_str() == value)
+    // The writer limits the derived session before adding the filename wrapper.
+    // Decode its suffix, then require the writer to reproduce the whole name.
+    if session.len() > MAX_COMPONENT_BYTES {
+        return false;
+    }
+    let decoded;
+    let raw = if let Some((_, hex)) = session.split_once('~') {
+        if !hex.len().is_multiple_of(2) || !hex.is_ascii() {
+            return false;
+        }
+        let Ok(bytes) = (0..hex.len())
+            .step_by(2)
+            .map(|i| u8::from_str_radix(&hex[i..i + 2], 16))
+            .collect::<Result<Vec<_>, _>>()
+        else {
+            return false;
+        };
+        decoded = bytes;
+        let Ok(raw) = std::str::from_utf8(&decoded) else {
+            return false;
+        };
+        raw
+    } else {
+        session
+    };
+    derive_component(raw).is_ok_and(|name| name.as_str() == session)
 }
 
 pub(crate) fn valid_segment_name(value: &str) -> bool {
