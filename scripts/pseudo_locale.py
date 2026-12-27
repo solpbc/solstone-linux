@@ -218,6 +218,12 @@ def check_text(
     active_allow = set(EXPLICIT_ALLOWLIST)
     if allow_cli_help:
         active_allow |= CLI_HELP_ALLOWLIST
+        # Keep "update" in ordinary help prose subject to the translation check.
+        if label.startswith("cli:--help:stdout:"):
+            stripped = re.sub(r"^  update(?=  )", "", stripped)
+        elif label.startswith("cli:update --help:stdout:"):
+            stripped = stripped.replace("solstone-linux update ", "solstone-linux ")
+            stripped = stripped.replace("--automatic <AUTOMATIC>", " ")
     if allow_doctor:
         active_allow |= DOCTOR_ALLOWLIST
 
@@ -426,6 +432,7 @@ def cli_invocations() -> list[list[str]]:
         ["setup", "--help"],
         ["confirm", "--help"],
         ["doctor", "--help"],
+        ["update", "--help"],
         ["settings", "--help"],
         ["pause", "--help"],
         ["resume", "--help"],
