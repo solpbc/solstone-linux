@@ -7,6 +7,8 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ### Fixed
 
+- after a lot of browsing, new pages could stop reaching your journal even when no pages were waiting to sync.
+
 - security fix. sound from a pause could turn up in your journal after you resumed. if you resumed quickly, part of your screen could too. pause now stops both before the app says it's paused.
 - security fix. the solstone extension could keep taking in pages for your journal while your screen was locked or someone else was signed in. this could happen at startup or with "activity only" on and desktop activity off or paused.
 - security fix. if you turned terminal off while moving from solstone for tmux, the move could turn it back on. it now stays off.

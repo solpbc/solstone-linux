@@ -1346,4 +1346,53 @@ mod tests {
         }
         panic!("no unlocked state");
     }
+
+    #[cfg(feature = "full-tests")]
+    #[tokio::test(flavor = "multi_thread")]
+    async fn refresh_unblocks_a_full_upgraded_browser_without_an_acceptance() {
+        let rig = rig(Some("journal-a"), false);
+        let shared = &rig.handle.shared;
+        let now = jiff::Timestamp::now();
+        let mut history = String::new();
+        for id in 0..2100 {
+            for kind in ["accepted", "removed"] {
+                history.push_str(
+                    &json!({"inst":"inst-a","batch_id":format!("{id:032x}"),"kind":kind})
+                        .to_string(),
+                );
+                history.push('\n');
+            }
+        }
+        {
+            let mut guard = shared.custody.lock().unwrap();
+            fs::write(shared.layout.evidence(), history).unwrap();
+            let upgraded = Custody::open(shared.layout.clone(), now).unwrap();
+            *guard = upgraded.with_bound(fs::metadata(shared.layout.evidence()).unwrap().len());
+        }
+        assert!(shared.facts().full);
+        let deadline = now + jiff::SignedDuration::from_mins(20);
+        shared.clock_step_at(true, Some(deadline)).await;
+        assert!(shared.facts().full);
+        shared
+            .clock_step_at(true, Some(deadline + jiff::SignedDuration::from_millis(1)))
+            .await;
+        assert!(!shared.facts().full);
+        let mut stream = connect(&rig, "chromium", "production", "edge").await;
+        let ack = read(&mut stream).await;
+        assert_eq!(ack["capture"], "permitted");
+        for (id, result) in [(2099, "duplicate"), (2100, "accepted")] {
+            let page = json!({"type":"batch","destination_generation":ack["destination_generation"],
+                "inst":"inst-a","batch_id":format!("{id:032x}"),"queued_at_ms":now.as_millisecond(),
+                "records":[{"t":"segment_start","ts":1,"ctx":"c1","inst":"inst-a","blocks":[{"id":"b","text":"next"}]}]});
+            frame(&mut stream, &encode(&page).unwrap()).await;
+            let answer = tokio::time::timeout(
+                std::time::Duration::from_secs(5),
+                read_type(&mut stream, "accepted"),
+            )
+            .await
+            .unwrap();
+            assert_eq!(answer["result"], result);
+        }
+        rig.handle.shutdown().await;
+    }
 }

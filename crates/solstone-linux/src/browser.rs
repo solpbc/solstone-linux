@@ -129,6 +129,10 @@ pub fn discard_waiting_at(base_dir: &Path, endpoint: &Path, uid: u32) -> io::Res
             }
         }
         Err(Connect::Unavailable) => {
+            // The daemon can already own the store before its socket is ready.
+            let _lock = crate::private_link::CaptureRootLock::try_acquire(base_dir)
+                .map_err(io::Error::other)?
+                .ok_or(io::ErrorKind::WouldBlock)?;
             let layout = Layout::new(base_dir);
             let mut custody = Custody::open(layout, jiff::Timestamp::now())?;
             custody.discard_pending()

@@ -55,6 +55,20 @@ impl Layout {
     fn open(&self) -> PathBuf {
         self.root.join("open")
     }
+    // A skipped directory can still contain the receipts for an
+    // interrupted unlink. Never infer completion from a failed listing.
+    fn periods(&self) -> io::Result<Vec<PathBuf>> {
+        let mut dirs = read_dirs(&self.open())?;
+        for day in read_dirs(&self.captures)? {
+            dirs.extend(
+                read_dirs(&day.join(super::STREAM_DIR))?
+                    .into_iter()
+                    .filter(|p| is_segment(p)),
+            );
+        }
+        Ok(dirs)
+    }
+
     pub fn evidence(&self) -> PathBuf {
         self.root.join(EVIDENCE_FILE)
     }
@@ -86,6 +100,17 @@ struct EvidenceLine {
     inst: String,
     batch_id: String,
     kind: EvidenceKind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    at_ms: Option<u64>,
+}
+
+type Identity = (String, String);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum State {
+    Pending,
+    Removing,
+    Removed,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -138,7 +163,8 @@ struct Period {
 
 #[derive(Clone, Debug)]
 struct Receipt {
-    period_id: String,
+    state: State,
+    period_id: Option<String>,
     at_ms: u64,
 }
 
@@ -169,12 +195,12 @@ pub struct Custody {
     pub(crate) on_sealed: Option<Box<dyn Fn() + Send + Sync>>,
     layout: Layout,
     period: Option<Period>,
-    receipts: HashMap<(String, String), Receipt>,
-    // Pending receipts stay bound to their period until removal, independent
-    // of the cache used to answer replays.
+    // Pending proof remains bound to the whole period through removal.
     pending: HashMap<String, Vec<ReceiptLine>>,
-    evidence: HashMap<(String, String), EvidenceKind>,
-    evidence_lines: Vec<EvidenceLine>,
+    evidence: HashMap<Identity, Receipt>,
+    order: Vec<Identity>,
+    needs_rewrite: bool,
+    next_expiry: u64,
     reserved_uploads: HashSet<PathBuf>,
     /// Finished periods that could not yet be turned into segments; retried each tick.
     unfinished: Vec<(Period, Timestamp)>,
@@ -211,10 +237,11 @@ impl Custody {
             on_sealed: None,
             layout,
             period: None,
-            receipts: HashMap::new(),
             pending: HashMap::new(),
             evidence: HashMap::new(),
-            evidence_lines: Vec::new(),
+            order: Vec::new(),
+            needs_rewrite: false,
+            next_expiry: 0,
             reserved_uploads: HashSet::new(),
             unfinished: Vec::new(),
             held_bytes: 0,
@@ -228,9 +255,13 @@ impl Custody {
             #[cfg(test)]
             tick_calls: 0,
         };
-        custody.load_evidence()?;
+        custody.load_evidence(now_ms(&now))?;
         // Account for every accepted identity before shortening even one file.
         let pending = custody.reconcile_evidence()?;
+        // Fence a previous replacement whose parent sync was interrupted
+        // before allowing reuse of an identity absent from this snapshot.
+        sync_dir(&custody.layout.root)?;
+        custody.compact(now_ms(&now))?;
         custody.recover_open(now, pending)?;
         if custody.period.is_none() {
             custody.period = Some(new_period(&now));
@@ -240,7 +271,7 @@ impl Custody {
     }
 
     #[cfg(test)]
-    fn with_bound(mut self, bound: u64) -> Self {
+    pub(super) fn with_bound(mut self, bound: u64) -> Self {
         self.bound = bound;
         self
     }
@@ -327,6 +358,9 @@ impl Custody {
             .as_ref()
             .is_some_and(|period| period.bucket == bucket)
         {
+            if self.storage_bytes() >= self.bound {
+                self.try_compact(now_ms(&now));
+            }
             return None;
         }
         self.rotate(now)
@@ -339,7 +373,7 @@ impl Custody {
             tracing::warn!(%error, "Could not finish a browser period yet; it stays held");
             self.unfinished.push((period, now));
         }
-        self.prune_receipts(now_ms(&now));
+        self.try_compact(now_ms(&now));
         let period = new_period(&now);
         let id = period.id.clone();
         self.period = Some(period);
@@ -353,14 +387,12 @@ impl Custody {
         let field = |name: &str| batch.get(name).and_then(Value::as_str).unwrap_or_default();
         let (inst, batch_id) = (field("inst"), field("batch_id"));
         let key = (inst.to_owned(), batch_id.to_owned());
-        if self.evidence.contains_key(&key) || self.receipts.contains_key(&key) {
+        if let Some(receipt) = self.evidence.get(&key) {
             return (
                 Outcome::Duplicate {
-                    period_id: self
-                        .receipts
-                        .get(&key)
-                        .map(|receipt| receipt.period_id.clone())
-                        .or_else(|| self.period_for_identity(&key))
+                    period_id: receipt
+                        .period_id
+                        .clone()
                         .or_else(|| self.period_id().map(str::to_owned))
                         .unwrap_or_default(),
                 },
@@ -426,9 +458,10 @@ impl Custody {
             inst: inst.to_owned(),
             batch_id: batch_id.to_owned(),
             kind: EvidenceKind::Accepted,
+            at_ms: Some(now_ms),
         };
-        let evidence_growth =
-            serde_json::to_vec(&evidence_line).map_or(0, |line| line.len() as u64 + 1);
+        let mut line = serde_json::to_vec(&evidence_line).expect("serializable browser identity");
+        line.push(b'\n');
         let receipt_growth = self
             .period
             .as_ref()
@@ -453,27 +486,32 @@ impl Custody {
                 .map_or(0, |line| line.len() as u64)
             }
         });
-        if self.storage_bytes() + bytes + evidence_growth + receipt_growth + period_growth
-            > self.bound
-        {
-            return (reject("queue_full"), rotated);
+        let growth = bytes + line.len() as u64 + receipt_growth + period_growth;
+        if self.needs_rewrite || self.storage_bytes() + growth > self.bound {
+            self.try_compact(now_ms);
+            if self.needs_rewrite || self.storage_bytes() + growth > self.bound {
+                return (reject("queue_full"), rotated);
+            }
         }
         match self.commit(&payload, inst, batch_id, now_ms) {
             Ok(period_id) => {
-                if let Err(error) = self.write_evidence(std::slice::from_ref(&evidence_line), false)
-                {
+                // The period receipt already commits the batch. Repair a failed
+                // append before another write, or from that receipt on restart.
+                if let Err(error) = self.append_acceptance(&line) {
                     tracing::warn!(%error, "Could not record a browser batch identity");
-                    self.evidence.insert(key.clone(), EvidenceKind::Accepted);
-                    self.evidence_lines.push(evidence_line.clone());
+                    self.needs_rewrite = true;
                 }
                 let period = self.period.as_mut().expect("committed into a period");
                 if snapshot {
                     period.contexts.insert(context);
                 }
-                self.receipts.insert(
+                self.next_expiry = 0;
+                self.order.push(key.clone());
+                self.evidence.insert(
                     key,
                     Receipt {
-                        period_id: period_id.clone(),
+                        state: State::Pending,
+                        period_id: Some(period_id.clone()),
                         at_ms: now_ms,
                     },
                 );
@@ -641,15 +679,58 @@ impl Custody {
         Ok(())
     }
 
-    fn prune_receipts(&mut self, now_ms: u64) {
-        // Keep receipts of the open period, and finished ones for at least the
-        // contract's retention, so a replay after a lost reply is still a duplicate.
-        let open = self.period_id().map(str::to_owned);
-        self.receipts.retain(|key, receipt| {
-            self.evidence.get(key) == Some(&EvidenceKind::Removed)
-                || Some(&receipt.period_id) == open.as_ref()
-                || now_ms.saturating_sub(receipt.at_ms) < 3 * ACCEPTED_RETENTION_MS_MIN
-        });
+    fn try_compact(&mut self, now: u64) {
+        if let Err(error) = self.compact(now) {
+            tracing::warn!(%error, "Could not shorten browser replay history");
+        }
+    }
+
+    fn compact(&mut self, now: u64) -> io::Result<()> {
+        if !self.needs_rewrite && now < self.next_expiry {
+            return Ok(());
+        }
+        // A browser retries its oldest unanswered batch first, even after
+        // a long absence. Rank distinct acceptances, never removal retries
+        // or wall-clock times, and protect each installation separately.
+        let mut newer = HashMap::new();
+        for (inst, _) in &self.order {
+            newer.insert(inst.as_str(), 0usize);
+        }
+        let keep = (8192 / newer.len().max(1)).clamp(1, 2048);
+        let mut expired = vec![false; self.order.len()];
+        let mut next = u64::MAX;
+        for (i, key) in self.order.iter().enumerate().rev() {
+            let receipt = &self.evidence[key];
+            let count = newer.get_mut(key.0.as_str()).unwrap();
+            if *count >= keep && receipt.state == State::Removed {
+                let deadline = receipt.at_ms.saturating_add(ACCEPTED_RETENTION_MS_MIN);
+                if now > deadline {
+                    expired[i] = true;
+                } else {
+                    next = next.min(deadline.saturating_add(1));
+                }
+            }
+            *count += 1;
+        }
+        if expired.contains(&true) || self.needs_rewrite {
+            // Keep answering duplicate until even the rename is durable.
+            self.replace_evidence(&expired).map_err(io::Error::other)?;
+            let mut flags = expired.into_iter();
+            self.order.retain(|key| {
+                if flags.next().unwrap() {
+                    self.evidence.remove(key);
+                    false
+                } else {
+                    true
+                }
+            });
+            self.order.shrink_to_fit();
+            self.evidence.shrink_to_fit();
+        }
+        // A full upgraded store can have millions of rows. Skip scanning
+        // again until the first deadline or a change in rank or removal.
+        self.next_expiry = next;
+        Ok(())
     }
 
     /// Recount what is held for the journal: open periods plus finished browser
@@ -667,93 +748,115 @@ impl Custody {
         self.held_bytes + file_len(&self.layout.evidence())
     }
 
-    fn period_for_identity(&self, key: &(String, String)) -> Option<String> {
-        sorted_dirs(&self.layout.open())
-            .into_iter()
-            .chain(browser_segments(&self.layout.captures))
-            .find_map(|directory| {
-                Proof::read(&directory)
-                    .ok()?
-                    .lines
-                    .iter()
-                    .any(|receipt| (&receipt.inst, &receipt.batch_id) == (&key.0, &key.1))
-                    .then(|| read_period(&directory).map(|record| record.period_id))
-                    .flatten()
-            })
-    }
-
-    fn load_evidence(&mut self) -> io::Result<()> {
-        let path = self.layout.evidence();
-        let bytes = match fs::read(path) {
-            Ok(bytes) => bytes,
+    fn load_evidence(&mut self, now: u64) -> io::Result<()> {
+        let file = match File::open(self.layout.evidence()) {
+            Ok(file) => file,
             Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
             Err(error) => return Err(error),
         };
-        for line in bytes.split_inclusive(|byte| *byte == b'\n') {
+        let mut reader = BufReader::new(file);
+        let mut line = Vec::new();
+        while reader.read_until(b'\n', &mut line)? != 0 {
             if line.last() != Some(&b'\n') {
+                self.needs_rewrite = true;
                 break;
             }
-            let record: EvidenceLine = serde_json::from_slice(&line[..line.len() - 1])
-                .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
-            let key = (record.inst.clone(), record.batch_id.clone());
-            self.evidence.insert(key, record.kind);
-            self.evidence_lines.push(record);
+            let row: EvidenceLine = serde_json::from_slice(&line)?;
+            if row.inst.is_empty() || row.batch_id.is_empty() {
+                return Err(io::Error::other("invalid browser identity"));
+            }
+            let key = (row.inst, row.batch_id);
+            match row.kind {
+                EvidenceKind::Accepted => {
+                    if let Some(previous) = self.evidence.get(&key) {
+                        if previous.state != State::Pending {
+                            return Err(io::Error::other("acceptance after browser removal"));
+                        }
+                    } else {
+                        // Old evidence has no date. Start its protection on
+                        // first observation and persist that across restarts.
+                        self.needs_rewrite |= row.at_ms.is_none();
+                        self.order.push(key.clone());
+                        self.evidence.insert(
+                            key,
+                            Receipt {
+                                period_id: None,
+                                at_ms: row.at_ms.unwrap_or(now),
+                                state: State::Pending,
+                            },
+                        );
+                    }
+                }
+                EvidenceKind::Removed => {
+                    let receipt = self
+                        .evidence
+                        .get_mut(&key)
+                        .ok_or_else(|| io::Error::other("missing browser acceptance"))?;
+                    // Reconciliation completes outstanding unlinks before pruning.
+                    receipt.state = State::Removed;
+                }
+            }
+            line.clear();
         }
         Ok(())
     }
 
-    fn write_evidence(&mut self, lines: &[EvidenceLine], removal: bool) -> io::Result<()> {
-        if lines.is_empty() {
-            return Ok(());
+    fn append_acceptance(&self, line: &[u8]) -> io::Result<()> {
+        let mut file = OpenOptions::new()
+            .create(true)
+            .append(true)
+            .custom_flags(rustix::fs::OFlags::NOFOLLOW.bits() as i32)
+            .mode(0o600)
+            .open(self.layout.evidence())?;
+        #[cfg(test)]
+        if self.evidence_fault == Some(crate::private_file::DurableWriteStage::Write) {
+            file.write_all(&line[..line.len() / 2])?;
+            return Err(io::Error::other("interrupted acceptance append"));
         }
-        let mut next = self.evidence_lines.clone();
-        next.extend_from_slice(lines);
+        file.write_all(line)?;
+        file.sync_data()?;
+        if self.order.is_empty() {
+            sync_dir(&self.layout.root)?;
+        }
+        Ok(())
+    }
+
+    // Snapshot the whole removal in one rename. A partial set of removal
+    // lines must never become permission to erase part of a period.
+    fn replace_evidence(
+        &mut self,
+        expired: &[bool],
+    ) -> Result<(), crate::private_file::PrivateFileError> {
         let mut bytes = Vec::new();
-        for line in &next {
-            serde_json::to_writer(&mut bytes, line).map_err(io::Error::other)?;
+        for (i, key) in self.order.iter().enumerate() {
+            if expired.get(i) == Some(&true) {
+                continue;
+            }
+            let receipt = &self.evidence[key];
+            let mut row = EvidenceLine {
+                inst: key.0.clone(),
+                batch_id: key.1.clone(),
+                kind: EvidenceKind::Accepted,
+                at_ms: Some(receipt.at_ms),
+            };
+            serde_json::to_writer(&mut bytes, &row).expect("serializable browser identity");
             bytes.push(b'\n');
+            if receipt.state != State::Pending {
+                row.kind = EvidenceKind::Removed;
+                row.at_ms = None;
+                serde_json::to_writer(&mut bytes, &row).expect("serializable browser identity");
+                bytes.push(b'\n');
+            }
         }
-        let result = if removal {
-            #[cfg(test)]
-            {
-                let write = if let Some(stage) = self.evidence_fault {
-                    crate::private_file::atomic_write_bytes_with_fault(
-                        &self.layout.evidence(),
-                        &bytes,
-                        &EvidenceWriteFault(stage),
-                    )
-                } else {
-                    crate::private_file::atomic_write_bytes_with_fault(
-                        &self.layout.evidence(),
-                        &bytes,
-                        &crate::private_file::NoWriteFault,
-                    )
-                };
-                write.map_err(io::Error::other)
-            }
-            #[cfg(not(test))]
-            {
-                crate::private_file::atomic_write_bytes_with_fault(
-                    &self.layout.evidence(),
-                    &bytes,
-                    &crate::private_file::NoWriteFault,
-                )
-                .map_err(io::Error::other)
-            }
-        } else {
-            crate::private_file::atomic_write_bytes(&self.layout.evidence(), &bytes)
-                .map_err(io::Error::other)
-        };
-        if result.is_ok()
-            || fs::read(self.layout.evidence()).is_ok_and(|observed| observed == bytes)
-        {
-            for line in lines {
-                self.evidence
-                    .insert((line.inst.clone(), line.batch_id.clone()), line.kind);
-            }
-            self.evidence_lines = next;
-        }
-        result
+        let fault: &dyn crate::private_file::DurableWriteFault = &crate::private_file::NoWriteFault;
+        #[cfg(test)]
+        let injected = self.evidence_fault.map(EvidenceWriteFault);
+        #[cfg(test)]
+        let fault = injected.as_ref().map_or(fault, |f| f as _);
+        self.needs_rewrite = true;
+        crate::private_file::atomic_write_bytes_with_fault(&self.layout.evidence(), &bytes, fault)?;
+        self.needs_rewrite = false;
+        Ok(())
     }
 
     fn matches_pending(&self, directory: &Path, proof: &Proof) -> bool {
@@ -763,11 +866,13 @@ impl Custody {
 
     fn removed(&self, proof: &Proof) -> bool {
         proof.lines.iter().any(|r| {
-            self.evidence.get(&(r.inst.clone(), r.batch_id.clone())) == Some(&EvidenceKind::Removed)
+            self.evidence
+                .get(&(r.inst.clone(), r.batch_id.clone()))
+                .is_some_and(|entry| entry.state != State::Pending)
         })
     }
 
-    fn tombstone_directory(&mut self, directory: &Path) -> io::Result<()> {
+    fn tombstone_directory(&mut self, directory: &Path) -> io::Result<Vec<Identity>> {
         let proof = Proof::read(directory)?;
         check_period_files(directory)?;
         // A retry may find just the receipts after an interrupted unlink.
@@ -779,7 +884,8 @@ impl Custody {
         {
             return Err(io::Error::other("browser period proof changed"));
         }
-        if proof.torn || !self.all_removed(&proof) {
+        let retry = self.all_removed(&proof);
+        if proof.torn || !retry {
             proof.check_payload(directory, false)?;
             if !self.matches_pending(directory, &proof) {
                 return Err(io::Error::other("browser period proof changed"));
@@ -791,33 +897,56 @@ impl Custody {
         let identities: Vec<_> = proof
             .lines
             .into_iter()
-            .map(|r| EvidenceLine {
-                inst: r.inst,
-                batch_id: r.batch_id,
-                kind: EvidenceKind::Removed,
-            })
+            .map(|r| (r.inst, r.batch_id))
             .collect();
-        // A prior rename may have succeeded but failed to sync the parent.
-        // Repeat the durable write even if these identities are in memory.
-        self.write_evidence(&identities, true)?;
+        for key in &identities {
+            self.evidence.get_mut(key).expect("verified identity").state = State::Removing;
+        }
+        // Even if the parent sync fails after rename, the visible tombstone
+        // must block further upload. Retry the whole commit before unlink.
+        if let Err(error) = self.replace_evidence(&[]) {
+            if !retry
+                && !matches!(
+                    error,
+                    crate::private_file::PrivateFileError::Io {
+                        target: "directory",
+                        operation: "fsync",
+                        ..
+                    }
+                )
+            {
+                for key in &identities {
+                    self.evidence.get_mut(key).unwrap().state = State::Pending;
+                }
+            }
+            return Err(io::Error::other(error));
+        }
         if let Some(record) = record {
             self.pending.remove(&record.period_id);
         }
-        Ok(())
+        Ok(identities)
     }
 
     fn all_removed(&self, proof: &Proof) -> bool {
         proof.lines.iter().all(|r| {
-            self.evidence.get(&(r.inst.clone(), r.batch_id.clone())) == Some(&EvidenceKind::Removed)
+            self.evidence
+                .get(&(r.inst.clone(), r.batch_id.clone()))
+                .is_some_and(|entry| entry.state != State::Pending)
         })
     }
 
-    fn remove_discard_directory(&self, directory: &Path) -> io::Result<()> {
+    fn remove_period(&mut self, directory: &Path) -> io::Result<()> {
+        let identities = self.tombstone_directory(directory)?;
         #[cfg(test)]
         if self.discard_remove_fault.as_deref() == Some(directory) {
             return Err(io::Error::other("injected browser directory removal fault"));
         }
-        remove_tombstoned_directory(directory)
+        remove_tombstoned_directory(directory)?;
+        self.next_expiry = 0;
+        for key in identities {
+            self.evidence.get_mut(&key).unwrap().state = State::Removed;
+        }
+        Ok(())
     }
 
     /// Reserve a finalized browser segment while sync reads and uploads it.
@@ -837,25 +966,17 @@ impl Custody {
     }
 
     pub fn remove_confirmed_segment(&mut self, path: &Path) -> io::Result<()> {
-        self.tombstone_directory(path)?;
-        let result = remove_tombstoned_directory(path);
+        let result = self.remove_period(path);
         self.refresh_held();
         result
     }
 
     pub fn discard_pending(&mut self) -> io::Result<()> {
-        for directory in sorted_dirs(&self.layout.open())
-            .into_iter()
-            .chain(browser_segments(&self.layout.captures))
-        {
+        for directory in self.layout.periods()? {
             if self.reserved_uploads.contains(&directory) {
                 continue;
             }
-            if let Err(error) = self.tombstone_directory(&directory) {
-                self.refresh_held();
-                return Err(error);
-            }
-            if let Err(error) = self.remove_discard_directory(&directory) {
+            if let Err(error) = self.remove_period(&directory) {
                 self.refresh_held();
                 return Err(error);
             }
@@ -877,14 +998,14 @@ impl Custody {
     fn reconcile_evidence(&mut self) -> io::Result<Vec<(PathBuf, PeriodRecord, Proof)>> {
         let mut pending = Vec::new();
         let mut unlinks = Vec::new();
-        let mut missing = Vec::new();
+        let mut empty = Vec::new();
         let mut found = HashSet::new();
-        for directory in sorted_dirs(&self.layout.open())
-            .into_iter()
-            .chain(browser_segments(&self.layout.captures))
-        {
-            if fs::read_dir(&directory)?.next().is_none() {
-                fs::remove_dir(&directory)?;
+        for directory in self.layout.periods()? {
+            let open = directory.parent() == Some(self.layout.open().as_path());
+            if fs::read_dir(&directory)?.next().transpose()?.is_none()
+                || (open && empty_setup(&directory)?)
+            {
+                empty.push(directory);
                 continue;
             }
             let proof = Proof::read(&directory)?;
@@ -892,7 +1013,6 @@ impl Custody {
                 unlinks.push(directory);
                 continue;
             }
-            let open = directory.parent() == Some(self.layout.open().as_path());
             proof.check_recovery(&directory, open)?;
             if self.removed(&proof) {
                 return Err(io::Error::other("mixed browser removal proof"));
@@ -911,22 +1031,16 @@ impl Custody {
                 if !found.insert(key.clone()) {
                     return Err(io::Error::other("duplicate pending browser receipt"));
                 }
-                if let Some(record) = &record {
-                    self.receipts.insert(
-                        key.clone(),
-                        Receipt {
-                            period_id: record.period_id.clone(),
-                            at_ms: receipt.at_ms,
-                        },
-                    );
-                }
-                if !self.evidence.contains_key(&key) {
-                    missing.push(EvidenceLine {
-                        inst: receipt.inst.clone(),
-                        batch_id: receipt.batch_id.clone(),
-                        kind: EvidenceKind::Accepted,
-                    });
-                }
+                let entry = self.evidence.entry(key.clone()).or_insert_with(|| {
+                    self.order.push(key);
+                    self.needs_rewrite = true;
+                    Receipt {
+                        state: State::Pending,
+                        period_id: None,
+                        at_ms: receipt.at_ms,
+                    }
+                });
+                entry.period_id = record.as_ref().map(|r| r.period_id.clone());
             }
             if open {
                 let record = record.ok_or_else(|| io::Error::other("missing browser period"))?;
@@ -939,7 +1053,7 @@ impl Custody {
         if self
             .evidence
             .iter()
-            .any(|(key, kind)| *kind == EvidenceKind::Accepted && !found.contains(key))
+            .any(|(key, entry)| entry.state == State::Pending && !found.contains(key))
         {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
@@ -954,7 +1068,19 @@ impl Custody {
                 remove_tombstoned_directory(&directory)?;
             }
         }
-        self.write_evidence(&missing, false)?;
+        for directory in empty {
+            // Keep the setup marker until both empty files are durably
+            // gone, so another interruption still leaves a known state.
+            for name in [super::PAGES_FILENAME, RECEIPTS_FILE, PERIOD_FILE] {
+                match fs::remove_file(directory.join(name)) {
+                    Ok(()) => sync_dir(&directory)?,
+                    Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+                    Err(error) => return Err(error),
+                }
+            }
+            fs::remove_dir(&directory)?;
+            sync_dir(directory.parent().unwrap())?;
+        }
         Ok(pending)
     }
 }
@@ -1181,24 +1307,53 @@ fn browser_segments(captures: &Path) -> Vec<PathBuf> {
     sorted_dirs(captures)
         .into_iter()
         .flat_map(|day| sorted_dirs(&day.join(super::STREAM_DIR)))
-        .filter(|segment| {
-            let name = segment.file_name().unwrap_or_default().to_string_lossy();
-            !name.ends_with(".incomplete") && !name.ends_with(".failed")
-        })
+        .filter(|p| is_segment(p))
         .collect()
 }
 
+fn is_segment(path: &Path) -> bool {
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    !name.ends_with(".incomplete") && !name.ends_with(".failed")
+}
+
 fn sorted_dirs(root: &Path) -> Vec<PathBuf> {
-    let Ok(entries) = fs::read_dir(root) else {
-        return Vec::new();
+    read_dirs(root).unwrap_or_default()
+}
+
+fn read_dirs(root: &Path) -> io::Result<Vec<PathBuf>> {
+    let entries = match fs::read_dir(root) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) => return Err(error),
     };
-    let mut paths: Vec<_> = entries
-        .filter_map(Result::ok)
-        .map(|entry| entry.path())
-        .filter(|path| fs::symlink_metadata(path).is_ok_and(|meta| meta.is_dir()))
-        .collect();
+    let mut paths = Vec::new();
+    for entry in entries {
+        let entry = entry?;
+        if entry.file_type()?.is_dir() {
+            paths.push(entry.path());
+        }
+    }
     paths.sort();
-    paths
+    Ok(paths)
+}
+
+// Metadata is durable before the first page is written. Once there are
+// any bytes, missing proof is ambiguous and normal validation must apply.
+fn empty_setup(directory: &Path) -> io::Result<bool> {
+    for entry in fs::read_dir(directory)? {
+        let entry = entry?;
+        if !entry.file_type()?.is_file() {
+            return Ok(false);
+        }
+        if entry.file_name() != PERIOD_FILE
+            && ((entry.file_name() != super::PAGES_FILENAME && entry.file_name() != RECEIPTS_FILE)
+                || entry.metadata()?.len() != 0)
+        {
+            return Ok(false);
+        }
+    }
+    Ok(read_period(directory)
+        .is_some_and(|record| directory.file_name() == Some(record.period_id.as_ref())))
 }
 
 fn file_len(path: &Path) -> u64 {
@@ -1343,7 +1498,8 @@ fn remove_tombstoned_directory(directory: &Path) -> io::Result<()> {
         Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
         _ => {}
     }
-    fs::remove_dir(directory)
+    fs::remove_dir(directory)?;
+    sync_dir(directory.parent().expect("period has a parent"))
 }
 
 #[cfg(test)]
@@ -1451,7 +1607,7 @@ mod tests {
         let period = accepted(custody.accept(&old_shape, now));
         custody.tick(at(10, 5, 0));
         let later = at(12, 2, 0);
-        custody.prune_receipts(now_ms(&later));
+        custody.tick(later);
         let mut replay = old_shape;
         replay["destination_generation"] = json!("generation-from-journal-b");
         assert_eq!(
@@ -1510,7 +1666,7 @@ mod tests {
             custody
                 .evidence
                 .values()
-                .any(|kind| *kind == EvidenceKind::Removed)
+                .any(|entry| entry.state == State::Removed)
         );
     }
 
@@ -1726,7 +1882,7 @@ mod tests {
             drop(custody);
 
             let mut recovered = Custody::open(layout(&temp), at(12, 2, 0)).unwrap();
-            let evidence: Vec<EvidenceLine> = recovered.evidence_lines.clone();
+
             let still_held = sorted_dirs(&recovered.layout.open())
                 .into_iter()
                 .chain(browser_segments(&recovered.layout.captures))
@@ -1736,9 +1892,10 @@ mod tests {
                 });
             if !still_held {
                 assert!(
-                    evidence.iter().any(|line| {
-                        line.batch_id == format!("{:032x}", 7) && line.kind == EvidenceKind::Removed
-                    }),
+                    recovered
+                        .evidence
+                        .get(&("inst-a".into(), format!("{:032x}", 7)))
+                        .is_some_and(|entry| entry.state == State::Removed),
                     "{stage:?}: payload gone without tombstone"
                 );
             }
@@ -2330,5 +2487,353 @@ mod tests {
         assert!(c.discard_pending().is_err());
         assert!(d.join(crate::browser::PAGES_FILENAME).exists());
         assert!(!c.removed(&Proof::read(&d).unwrap()));
+    }
+
+    fn history(layout: &Layout, installs: usize, count: usize, time: Option<u64>) {
+        create_private_dir(&layout.root).unwrap();
+        let mut file = io::BufWriter::new(File::create(layout.evidence()).unwrap());
+        for i in 0..count {
+            for inst in 0..installs {
+                for kind in ["accepted", "removed"] {
+                    let mut line = json!({"inst": format!("i{inst}"), "batch_id":format!("{i:032x}"), "kind":kind});
+                    if let Some(ms) = time
+                        && kind == "accepted"
+                    {
+                        line["at_ms"] = json!(ms);
+                    }
+                    writeln!(file, "{line}").unwrap();
+                }
+            }
+        }
+        file.flush().unwrap();
+    }
+
+    #[test]
+    fn full_undated_history_recovers_without_new_intake() {
+        let temp = tempfile::tempdir().unwrap();
+        let layout = layout(&temp);
+        let now = at(10, 0, 0);
+        history(&layout, 1, 4096, None);
+        let bound = file_len(&layout.evidence());
+        let mut custody = Custody::open(layout.clone(), now)
+            .unwrap()
+            .with_bound(bound);
+        let new = batch(&custody, 2, snapshot("c", "new"), now);
+        assert!(custody.facts(Some("g"), false).full);
+        assert_eq!(custody.accept(&new, now).0, reject("queue_full"));
+        drop(custody);
+        let mut custody = Custody::open(layout.clone(), at(10, 10, 0))
+            .unwrap()
+            .with_bound(bound);
+        custody.tick(at(10, 20, 0));
+        assert!(custody.facts(Some("g"), false).full);
+        custody.tick(at(10, 25, 0));
+        assert!(!custody.facts(Some("g"), false).full);
+        assert_eq!(custody.evidence.len(), 2048);
+        accepted(custody.accept(&new, at(10, 25, 0)));
+    }
+
+    #[test]
+    fn only_empty_first_setup_recovers() {
+        for (payload, receipts) in [
+            (None, None),
+            (Some(""), None),
+            (Some(""), Some("")),
+            (None, Some("")),
+            (Some("partial"), None),
+            (Some("{}\n"), None),
+            (None, Some("{")),
+        ] {
+            let temp = tempfile::tempdir().unwrap();
+            let layout = layout(&temp);
+            let dir = layout.open().join("period");
+            create_private_dir(&dir).unwrap();
+            let now = at(10, 0, 0);
+            fs::write(
+                dir.join(PERIOD_FILE),
+                json!({"period_id":"period","created_at_ms":now_ms(&now)}).to_string(),
+            )
+            .unwrap();
+            let pages = dir.join(super::super::PAGES_FILENAME);
+            if let Some(bytes) = payload {
+                fs::write(&pages, bytes).unwrap();
+            }
+            if let Some(bytes) = receipts {
+                fs::write(dir.join(RECEIPTS_FILE), bytes).unwrap();
+            }
+            let opened = Custody::open(layout, now);
+            if let Some(bytes) = receipts.filter(|r| !r.is_empty()) {
+                assert!(opened.is_err());
+                assert_eq!(fs::read(dir.join(RECEIPTS_FILE)).unwrap(), bytes.as_bytes());
+            } else if let Some(bytes) = payload.filter(|p| !p.is_empty()) {
+                assert!(opened.is_err());
+                assert_eq!(fs::read(&pages).unwrap(), bytes.as_bytes());
+            } else {
+                let mut custody = opened.unwrap();
+                let new = batch(&custody, 2, snapshot("c", "new"), now);
+                accepted(custody.accept(&new, now));
+                assert!(!dir.exists());
+            }
+        }
+    }
+
+    fn replay(c: &Custody, install: usize, id: usize, now: Timestamp) -> Value {
+        let mut page = batch(c, 0, snapshot("c", "page"), now);
+        page["inst"] = json!(format!("i{install}"));
+        page["batch_id"] = json!(format!("{id:032x}"));
+        page
+    }
+
+    #[test]
+    fn each_install_keeps_its_own_recent_acceptances_in_insertion_order() {
+        for (installs, keep) in [(2, 2048), (5, 1638)] {
+            let temp = tempfile::tempdir().unwrap();
+            let layout = layout(&temp);
+            let now = at(10, 0, 0);
+            history(&layout, installs, keep, Some(now_ms(&now)));
+            let mut store = Custody::open(layout.clone(), now).unwrap();
+            let newer = replay(&store, 0, keep, now);
+            // Later insertion with an earlier wall clock, still pending.
+            accepted(store.accept(&newer, at(9, 59, 59)));
+            let before = store.storage_bytes();
+            drop(store);
+            let late = at(11, 0, 0);
+            let mut store = Custody::open(layout.clone(), late)
+                .unwrap()
+                .with_bound(before);
+            assert!(store.storage_bytes() < before);
+            assert!(!store.facts(Some("g"), false).full);
+            for inst in 0..installs {
+                let oldest = replay(&store, inst, usize::from(inst == 0), late);
+                assert!(matches!(
+                    store.accept(&oldest, late).0,
+                    Outcome::Duplicate { .. }
+                ));
+            }
+            assert!(matches!(
+                store.accept(&newer, late).0,
+                Outcome::Duplicate { .. }
+            ));
+            assert_eq!(store.evidence.len(), installs * keep);
+            store.bound = SPOOL_BYTES_MAX as u64;
+            let retired = replay(&store, 0, 0, late);
+            accepted(store.accept(&retired, late));
+            drop(store);
+            let mut store = Custody::open(layout, late).unwrap();
+            assert!(matches!(
+                store.accept(&retired, late).0,
+                Outcome::Duplicate { .. }
+            ));
+        }
+    }
+
+    #[test]
+    fn partial_removal_and_pending_pages_cannot_age_out() {
+        let temp = tempfile::tempdir().unwrap();
+        let layout = layout(&temp);
+        let now = at(10, 0, 0);
+        let mut store = Custody::open(layout.clone(), now).unwrap();
+        let first = replay(&store, 0, 5000, now);
+        accepted(store.accept(&first, now));
+        store.tick(at(10, 5, 0));
+        let next = replay(&store, 0, 5001, now);
+        accepted(store.accept(&next, at(10, 5, 0)));
+        drop(store);
+        let old = fs::read(layout.evidence()).unwrap();
+        history(&layout, 1, 2048, Some(now_ms(&now)));
+        fs::write(
+            layout.evidence(),
+            [old, fs::read(layout.evidence()).unwrap()].concat(),
+        )
+        .unwrap();
+        let late = at(11, 0, 0);
+        let mut store = Custody::open(layout.clone(), late).unwrap();
+        let segments = segment_files(&layout.captures);
+        let held = segments[0].parent().unwrap();
+        assert!(store.reserve_upload(held));
+        let failing = segments[1].parent().unwrap();
+        store.discard_remove_fault = Some(failing.into());
+        assert!(store.discard_pending().is_err());
+        fs::remove_file(&segments[1]).unwrap();
+        accepted(store.accept(&replay(&store, 0, 5002, late), late));
+        store.tick(at(11, 5, 0));
+        assert!(matches!(
+            store.accept(&next, late).0,
+            Outcome::Duplicate { .. }
+        ));
+        assert!(matches!(
+            store.accept(&first, late).0,
+            Outcome::Duplicate { .. }
+        ));
+        drop(store);
+        let mut store = Custody::open(layout, late).unwrap();
+        assert!(!failing.exists());
+        assert!(segments[0].exists());
+        assert!(matches!(
+            store.accept(&first, late).0,
+            Outcome::Duplicate { .. }
+        ));
+        accepted(store.accept(&next, late));
+    }
+
+    #[test]
+    fn replacement_failure_keeps_replay_safe_across_both_crash_images() {
+        use crate::private_file::DurableWriteStage::{DirSync, Rename};
+        for fault in [Rename, DirSync] {
+            let temp = tempfile::tempdir().unwrap();
+            let layout = layout(&temp);
+            let now = at(10, 0, 0);
+            history(&layout, 1, 2049, Some(now_ms(&now)));
+            let original = fs::read(layout.evidence()).unwrap();
+            let mut store = Custody::open(layout.clone(), now).unwrap();
+            store.evidence_fault = Some(fault);
+            let late = at(10, 25, 0);
+            store.tick(late);
+            assert_eq!(
+                fs::read(layout.evidence()).unwrap() == original,
+                fault == Rename
+            );
+            let page = replay(&store, 0, 0, late);
+            assert!(matches!(
+                store.accept(&page, late).0,
+                Outcome::Duplicate { .. }
+            ));
+            assert_eq!(store.evidence.len(), 2049);
+            drop(store);
+            let mut recovered = Custody::open(layout.clone(), late).unwrap();
+            assert_eq!(recovered.evidence.len(), 2048);
+            accepted(recovered.accept(&page, late));
+            drop(recovered);
+            let mut reopened = Custody::open(layout, late).unwrap();
+            assert!(reopened.facts(Some("g"), false).held_bytes > 0);
+            assert!(matches!(
+                reopened.accept(&page, late).0,
+                Outcome::Duplicate { .. }
+            ));
+        }
+    }
+
+    #[test]
+    fn interrupted_append_preserves_both_batches_and_repairs_the_tail() {
+        for restart in [false, true] {
+            let temp = tempfile::tempdir().unwrap();
+            let layout = layout(&temp);
+            let now = at(10, 0, 0);
+            let mut store = Custody::open(layout.clone(), now).unwrap();
+            let first = batch(&store, 1, snapshot("c", "first"), now);
+            store.evidence_fault = Some(crate::private_file::DurableWriteStage::Write);
+            accepted(store.accept(&first, now));
+            assert!(!fs::read(layout.evidence()).unwrap().ends_with(b"\n"));
+            assert!(matches!(
+                store.accept(&first, now).0,
+                Outcome::Duplicate { .. }
+            ));
+            store.evidence_fault = None;
+            if restart {
+                store = Custody::open(layout.clone(), now).unwrap();
+            }
+            let second = batch(&store, 2, snapshot("c", "second"), now);
+            accepted(store.accept(&second, now));
+            drop(store);
+            OpenOptions::new()
+                .append(true)
+                .open(layout.evidence())
+                .unwrap()
+                .write_all(b"{")
+                .unwrap();
+            let mut store = Custody::open(layout.clone(), now).unwrap();
+            let third = batch(&store, 3, snapshot("c", "third"), now);
+            accepted(store.accept(&third, now));
+            drop(store);
+            let mut store = Custody::open(layout, now).unwrap();
+            for page in [first, second, third] {
+                assert!(matches!(
+                    store.accept(&page, now).0,
+                    Outcome::Duplicate { .. }
+                ));
+            }
+        }
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[test]
+    fn offline_discard_respects_daemon_startup() {
+        let temp = tempfile::tempdir().unwrap();
+        let base = temp.path();
+        let endpoint = base.join("absent/socket");
+        let discard = || {
+            crate::browser::discard_waiting_at(base, &endpoint, rustix::process::geteuid().as_raw())
+        };
+        let lock = crate::private_link::CaptureRootLock::try_acquire(base)
+            .unwrap()
+            .unwrap();
+        let now = at(10, 0, 0);
+        let mut store = Custody::open(layout(&temp), now).unwrap();
+        let page = batch(&store, 1, snapshot("c", "keep"), now);
+        accepted(store.accept(&page, now));
+        assert_eq!(discard().unwrap_err().kind(), io::ErrorKind::WouldBlock);
+        assert!(held_bytes(&layout(&temp)) > 0);
+        drop(store);
+        drop(lock);
+        discard().unwrap();
+        assert_eq!(held_bytes(&layout(&temp)), 0);
+        let mut store = Custody::open(layout(&temp), now).unwrap();
+        assert!(matches!(
+            store.accept(&page, now).0,
+            Outcome::Duplicate { .. }
+        ));
+    }
+
+    #[test]
+    fn quota_reclaims_only_after_the_deadline_without_a_tick() {
+        let temp = tempfile::tempdir().unwrap();
+        let layout = layout(&temp);
+        let now = at(10, 0, 0);
+        history(&layout, 1, 2100, Some(now_ms(&now)));
+        let bound = file_len(&layout.evidence());
+        let deadline = at(10, 20, 0);
+        let mut store = Custody::open(layout.clone(), deadline)
+            .unwrap()
+            .with_bound(bound);
+        let page = replay(&store, 0, 3000, deadline);
+        assert_eq!(store.accept(&page, deadline).0, reject("queue_full"));
+        let late = deadline + jiff::SignedDuration::from_millis(1);
+        accepted(store.accept(&page, late));
+        let retry = replay(&store, 0, 52, late);
+        assert!(matches!(
+            store.accept(&retry, late).0,
+            Outcome::Duplicate { .. }
+        ));
+        drop(store);
+        let mut store = Custody::open(layout, late).unwrap();
+        assert!(matches!(
+            store.accept(&page, late).0,
+            Outcome::Duplicate { .. }
+        ));
+    }
+
+    #[test]
+    fn contradictory_removal_never_authorizes_unlink() {
+        let temp = tempfile::tempdir().unwrap();
+        let layout = layout(&temp);
+        let now = at(10, 0, 0);
+        let mut store = Custody::open(layout.clone(), now).unwrap();
+        let page = replay(&store, 0, 0, now);
+        let period = accepted(store.accept(&page, now));
+        let pages = layout
+            .open()
+            .join(period)
+            .join(crate::browser::PAGES_FILENAME);
+        let saved = fs::read(&pages).unwrap();
+        let accepted = fs::read(layout.evidence()).unwrap();
+        drop(store);
+        history(&layout, 1, 1, None);
+        let mut file = OpenOptions::new()
+            .append(true)
+            .open(layout.evidence())
+            .unwrap();
+        file.write_all(&accepted).unwrap();
+        assert!(Custody::open(layout, now).is_err());
+        assert_eq!(fs::read(pages).unwrap(), saved);
     }
 }
