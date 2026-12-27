@@ -12,11 +12,11 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ### Fixed
 
-- with "choose photos with your journal" on, a photo the app couldn't open when you set up a folder could later go into your journal as a new photo. now it stays out until you scan older photos and the app can open it.
+- with "choose photos with your journal" on, a photo the app couldn't open when you set up a folder could later go into your journal as a new photo. now your journal can only choose that photo if you scan older photos and the app can open it.
 - while the app checks your Obsidian vault, it no longer counts notes as waiting to sync if the vault needs attention or your journal needs an update to receive them.
 - if the app couldn't save your choice when you turned off a folder, your screenshots or Obsidian, it could come back on the next time the app started. now the app tells you it couldn't save, and keeps trying while it's open.
 - with "choose photos with your journal" on for a folder, a photo that was already waiting when you turned that on could still go into your journal whole. now only its details go, unless your journal asks for the photo.
-- if part of a folder couldn't be reached when you turned on "choose photos with your journal", such as a drive that wasn't connected, older photos there could later come into your journal as if they were new. if you turn it on now, they stay as they are until you scan older photos.
+- if part of a folder couldn't be reached when you turned on "choose photos with your journal", such as a drive that wasn't connected, older photos there could later come into your journal as if they were new. if you turn it on now, your journal doesn't choose from them until you scan older photos.
 - if the app couldn't read its list of your folders when it started, it could start with an empty list, and you'd have to add your folders again. now your folders come back once the app can read the list. if the list is damaged, you still have to add them again.
 - when the solstone app was stopped, notifications could look off even if you had turned them on. the setting now reads "unavailable" until the app can check it.
 - before you pair your journal, "kept on this computer" could show a partial size as the total. it now marks a partial size or says "unavailable" if it couldn't count anything.
@@ -32,7 +32,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 - on a computer that can't open tiles, the app no longer says a good tile link is wrong.
 - when you undid an edit to a note in a folder you've added, put back an older copy, put back a note you had deleted, or edited a note around the time you renamed it, your journal could miss the change. it now gets the text that's in the file. if any of these already happened to a note, your next edit to it brings your journal up to date.
 - in a folder you've added, if you edited a picture before it had gone into your journal, or cut a long note short, that file and others saved around the same time could get stuck waiting. now they go into your journal as usual.
-- in a folder you've added, a chat saved as a text file could go into your journal as a note, even with transcripts turned off, if you edited or renamed it while your journal was offline. if your journal had been offline, a long one could go in as a document even if you hadn't changed it. now each version follows your choice for transcripts.
+- in a folder you've added, a chat saved as a text file could go into your journal as a note, even with transcripts turned off, if you edited or renamed it while your journal was offline. if your journal was offline or the solstone app had just started, a long one could go in as a document even if you hadn't changed it. now each version follows your choice for transcripts.
 - if you paused a folder after choosing to bring in its older files, confirming turned the folder back on. now it stays paused, and the older files come in when you resume.
 - `solstone-linux pause --minutes 0` no longer says "paused for 0 minutes". the pause lasts until you resume.
 - some invalid sign-in links could leave you waiting for the browser to open. the solstone app now rejects those links.
@@ -41,6 +41,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 - on ubuntu 24.04 and later, and on linux mint 27, glow, tiles and your journal's own window can't open when the solstone app is installed in your home folder, and your journal opens in your browser instead. now the glow page and `solstone-linux doctor` say so and give you a command that changes your install to the system package, where they open.
 - if something else keeps glow or tiles from opening, the glow page and `solstone-linux doctor` now say why when they can, and usually give you a command that fixes it. before, glow only told you to try again.
 - on some debian computers, the links on the help page didn't open. now they do.
+- after you paired again, the waiting count could leave out files that were already waiting to sync. the count now includes them while you finish setting up the folder.
 
 ## [2.0.82] - 2026-12-26
 

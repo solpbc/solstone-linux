@@ -313,6 +313,13 @@ pub struct FolderRecord {
 }
 
 impl FolderRecord {
+    // Confirmed changes follow a new pairing while the owner chooses its history.
+    fn can_deliver_changes(&self) -> bool {
+        self.attention.is_none()
+            && (self.mode == FolderMode::On
+                || (self.mode == FolderMode::SettingUp && !self.pause_during_setup))
+    }
+
     #[must_use]
     pub fn reads_mount_contents(&self) -> bool {
         self.read_mount_contents == Some(true)
@@ -4858,10 +4865,7 @@ impl Engine {
         let mut newest: Option<(usize, &Window)> = None;
 
         for (idx, folder) in self.ledger.folders.iter().enumerate() {
-            if !(folder.mode == FolderMode::On
-                || (folder.mode == FolderMode::SettingUp && !folder.pause_during_setup))
-                || folder.attention.is_some()
-            {
+            if !folder.can_deliver_changes() {
                 continue;
             }
             for ev in ready_changes(&folder.pending, now_ms, self.holds_photos(folder)) {
@@ -4908,10 +4912,7 @@ impl Engine {
         let idx = self.ledger.folders.iter().position(|f| f.id == folder_id)?;
         let holds_photos = self.holds_photos(&self.ledger.folders[idx]);
         let folder = &mut self.ledger.folders[idx];
-        if !(folder.mode == FolderMode::On
-            || (folder.mode == FolderMode::SettingUp && !folder.pause_during_setup))
-            || folder.attention.is_some()
-        {
+        if !folder.can_deliver_changes() {
             return None;
         }
 
@@ -5288,13 +5289,14 @@ impl Engine {
         let mut pending_window_ends = Vec::new();
         let mut photo_waiting: u64 = 0;
         for f in &self.ledger.folders {
-            if f.mode != FolderMode::On || f.attention.is_some() {
+            if !f.can_deliver_changes() {
                 continue;
             }
             for ev in &f.pending {
                 pending_window_ends.push(ev.window_end_ms);
             }
-            if journal_photos
+            if f.mode == FolderMode::On
+                && journal_photos
                 && f.uses_shared_photo_path(true)
                 && f.kinds.photos
                 && !self.ledger.pending_photo_turn_offs.contains(&f.id)
@@ -12063,18 +12065,29 @@ mod tests {
             staged_file: None,
             from_mount_read: false,
         });
+        engine.restart_setup();
+        engine.ledger.folders[0].pending[0].retry_at_ms = Some(window_end_ms + 60_000);
         let snapshot = engine.waiting_snapshot(Some(true));
         // Before window closes: 0.
         assert_eq!(snapshot.sealed_waiting(window_end_ms - 1), 0);
         // Live boundary flip without a new folder event: 1.
         assert_eq!(snapshot.sealed_waiting(window_end_ms), 1);
-        // Unsupported journal: 0.
+        assert_eq!(engine.sealed_waiting(window_end_ms, None), 1);
         assert_eq!(engine.sealed_waiting(window_end_ms, Some(false)), 0);
+        engine
+            .confirm_folder_from_walk(&id, Span::Today, mk_walk())
+            .unwrap();
         // Paused folder: 0.
         assert!(engine.pause_folder(&id));
         assert_eq!(engine.sealed_waiting(window_end_ms, Some(true)), 0);
+        engine.restart_setup();
+        assert_eq!(engine.sealed_waiting(window_end_ms, Some(true)), 0);
+        engine
+            .confirm_folder_from_walk(&id, Span::Today, mk_walk())
+            .unwrap();
         // Resumed but with attention: 0.
         assert!(engine.resume_folder(&id));
+        assert_eq!(engine.sealed_waiting(window_end_ms, Some(true)), 1);
         engine.ledger.folders[0].attention = Some(FolderAttention::Unreadable);
         assert_eq!(engine.sealed_waiting(window_end_ms, Some(true)), 0);
     }
