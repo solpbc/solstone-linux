@@ -15,12 +15,10 @@ use std::{
     fs::{self, File},
     future::Future,
     io::{self, Read, Seek, SeekFrom, Write},
+    os::unix::fs::MetadataExt,
     path::{Path, PathBuf},
     pin::Pin,
-    sync::{
-        Arc, Mutex,
-        atomic::{AtomicBool, Ordering},
-    },
+    sync::{Arc, Mutex},
     time::Duration,
 };
 
@@ -246,13 +244,6 @@ struct DeviceSpacePayload {
     destination_path: Option<String>,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum ControlSignal {
-    Run,
-    PauseOwner,
-    Cancel,
-}
-
 struct ActiveTransfer {
     generation: u64,
     export_id: String,
@@ -262,13 +253,44 @@ struct ActiveTransfer {
     etag: String,
     destination_path: PathBuf,
     part_path: PathBuf,
+    part_file: Option<File>,
     destination_display: String,
     link_token: LinkToken,
     initial_transport: Option<&'static str>,
     allow_relay: bool,
-    control_tx: watch::Sender<ControlSignal>,
-    cancel_flag: Arc<AtomicBool>,
-    publish_lock: Arc<Mutex<()>>,
+    stop: watch::Sender<bool>,
+}
+
+impl ActiveTransfer {
+    // Keep a descriptor across Pause so even reuse of an inode number
+    // cannot transfer ownership to a replacement at the same path.
+    fn owns_file(&self, meta: &fs::Metadata) -> bool {
+        self.part_file
+            .as_ref()
+            .and_then(|f| f.metadata().ok())
+            .is_some_and(|held| {
+                meta.is_file()
+                    && meta.nlink() == 1
+                    && held.dev() == meta.dev()
+                    && held.ino() == meta.ino()
+            })
+    }
+
+    fn discard(&self) -> io::Result<()> {
+        if self.part_file.is_none() {
+            return Ok(());
+        }
+        let result = fs::symlink_metadata(&self.part_path).and_then(|meta| {
+            if !self.owns_file(&meta) {
+                return Err(io::Error::other("export partial changed"));
+            }
+            fs::remove_file(&self.part_path)
+        });
+        match result {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
+            other => other,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -280,6 +302,8 @@ struct ExportInner {
     space_probe: SpaceProbe,
     state: Mutex<ExportState>,
     #[cfg(test)]
+    worker: Mutex<Option<tokio::task::JoinHandle<()>>>,
+    #[cfg(test)]
     verify_chunk_hook: Mutex<Option<VerifyChunkHook>>,
 }
 
@@ -290,6 +314,37 @@ struct ExportState {
     saved_export_id: Option<String>,
     saved_destination: Option<PathBuf>,
     saved_display: Option<String>,
+}
+
+// The daemon owns one transfer. Order every mutation of its partial file
+// with the command that hands that file to the next attempt. Never hold
+// this lock while waiting on the network, syncing the file or hashing it.
+impl ExportState {
+    fn owns(&self, generation: u64, phase: &str) -> bool {
+        self.snapshot.phase == phase
+            && self
+                .active
+                .as_ref()
+                .is_some_and(|a| a.generation == generation)
+    }
+
+    fn finish_unsaved(&mut self, error: Option<&str>) {
+        let active = self.active.take().expect("active transfer");
+        active.stop.send_replace(true);
+        let removed = active.discard().is_ok();
+        let error = error.or_else(|| (!removed).then_some("dest_write_failed"));
+        self.snapshot.phase = if error.is_some() {
+            "error"
+        } else {
+            "cancelled"
+        }
+        .into();
+        if removed {
+            self.snapshot.bytes_written = 0;
+        }
+        self.snapshot.pause_reason = None;
+        self.snapshot.error_code = error.map(str::to_owned);
+    }
 }
 
 impl Default for ExportState {
@@ -319,6 +374,8 @@ impl Default for ExportTransferHandle {
                 space_probe: Arc::new(statvfs_available_bytes),
                 state: Mutex::new(ExportState::default()),
                 #[cfg(test)]
+                worker: Mutex::new(None),
+                #[cfg(test)]
                 verify_chunk_hook: Mutex::new(None),
             }),
         }
@@ -333,6 +390,8 @@ impl ExportTransferHandle {
                 sleep,
                 space_probe: Arc::new(statvfs_available_bytes),
                 state: Mutex::new(ExportState::default()),
+                #[cfg(test)]
+                worker: Mutex::new(None),
                 #[cfg(test)]
                 verify_chunk_hook: Mutex::new(None),
             }),
@@ -351,6 +410,8 @@ impl ExportTransferHandle {
                 sleep,
                 space_probe,
                 state: Mutex::new(ExportState::default()),
+                worker: Mutex::new(None),
+                #[cfg(test)]
                 verify_chunk_hook: Mutex::new(None),
             }),
         }
@@ -389,6 +450,10 @@ impl ExportTransferHandle {
         let destination_path = PathBuf::from(&req.destination_path);
         if !destination_path.is_absolute()
             || destination_path.file_name().is_none()
+            || destination_path
+                .file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(reserved_part_name)
             || destination_path.is_dir()
         {
             return serialize_reply(&failed_reply(
@@ -419,28 +484,32 @@ impl ExportTransferHandle {
             .or_else(|| req.filename.clone().filter(|s| !s.is_empty()))
             .unwrap_or_else(|| "solstone-journal.zip".to_owned());
 
-        let (part_path, existing_part_len) = {
-            let state = self.lock_state();
-            if let Some(prev) = &state.active
-                && prev.export_id == req.export_id
-                && prev.destination_path == destination_path
-            {
-                let len = fs::symlink_metadata(&prev.part_path)
-                    .ok()
-                    .filter(|meta| meta.file_type().is_file())
-                    .map(|meta| meta.len())
-                    .unwrap_or(0);
-                (Some(prev.part_path.clone()), len)
-            } else if state.active.is_none() {
-                // Recover a preserved partial written by a prior daemon instance for
-                // this exact export_id so restart preflight credits already-downloaded
-                // bytes instead of double-counting the full archive size.
-                discover_existing_part_file(parent, &req.export_id, req.size_bytes)
-                    .map(|(path, len)| (Some(path), len))
-                    .unwrap_or((None, 0))
-            } else {
-                (None, 0)
+        let mut state = self.lock_state();
+        if let Some(existing) = &state.active
+            && matches!(state.snapshot.phase.as_str(), "transferring" | "verifying")
+        {
+            if existing.export_id == req.export_id {
+                return serialize_reply(&state.snapshot.with_id(req.id));
             }
+            return serialize_reply(&failed_reply(
+                req.id,
+                Some(req.export_id),
+                "export_already_running",
+            ));
+        }
+
+        let previous = state
+            .active
+            .as_ref()
+            .filter(|a| a.export_id == req.export_id && a.destination_path == destination_path);
+        let (part_path, existing_part_len) = if let Some(prev) = previous {
+            (Some(prev.part_path.clone()), partial_len(&prev.part_path))
+        } else if state.active.is_none() {
+            discover_existing_part_file(parent, &req.export_id, req.size_bytes, &destination_path)
+                .map(|(path, len)| (Some(path), len))
+                .unwrap_or((None, 0))
+        } else {
+            (None, 0)
         };
         let remaining_needed = req.size_bytes.saturating_sub(existing_part_len);
         let required = required_device_bytes(remaining_needed);
@@ -463,87 +532,88 @@ impl ExportTransferHandle {
             ));
         };
 
-        let (generation, reply) = {
-            let mut state = self.lock_state();
-            if let Some(existing) = &state.active
-                && matches!(state.snapshot.phase.as_str(), "transferring" | "verifying")
-            {
-                if existing.export_id == req.export_id {
-                    return serialize_reply(&state.snapshot.with_id(req.id));
-                }
-                return serialize_reply(&failed_reply(
-                    req.id,
-                    Some(req.export_id),
-                    "export_already_running",
-                ));
-            }
-            let reused_part = if let Some(prev) = state.active.take() {
-                prev.cancel_flag.store(true, Ordering::Release);
-                let _ = prev.control_tx.send(ControlSignal::Cancel);
-                if prev.export_id == req.export_id && prev.destination_path == destination_path {
-                    Some(prev.part_path)
-                } else {
-                    let _ = fs::remove_file(&prev.part_path);
-                    None
-                }
+        let initial_transport = previous.and_then(|a| a.initial_transport);
+        let part_file = if let Some(prev) = state.active.take() {
+            prev.stop.send_replace(true);
+            if part_path.is_some() {
+                prev.part_file
             } else {
+                if !same_file(&prev.part_path, &destination_path) && prev.discard().is_err() {
+                    state.active = Some(prev);
+                    return serialize_reply(&failed_reply(
+                        req.id,
+                        Some(req.export_id),
+                        "dest_write_failed",
+                    ));
+                }
                 None
-            };
-            state.next_generation = state.next_generation.wrapping_add(1);
-            let generation = state.next_generation;
-            let unique_part_path = sibling_part_path(parent, &req.export_id, generation);
-            let chosen_part_path = if let Some(existing) = reused_part.or(part_path) {
-                if existing == unique_part_path {
-                    existing
-                } else if fs::rename(&existing, &unique_part_path).is_ok() {
-                    unique_part_path
-                } else {
-                    existing
+            }
+        } else if let Some(path) = &part_path {
+            match rustix::fs::openat(
+                rustix::fs::CWD,
+                path,
+                rustix::fs::OFlags::PATH
+                    | rustix::fs::OFlags::CLOEXEC
+                    | rustix::fs::OFlags::NOFOLLOW,
+                rustix::fs::Mode::empty(),
+            ) {
+                Ok(fd) => Some(File::from(fd)),
+                Err(_) => {
+                    return serialize_reply(&failed_reply(
+                        req.id,
+                        Some(req.export_id),
+                        "dest_write_failed",
+                    ));
                 }
-            } else {
-                unique_part_path
-            };
-            let actual_existing_len = fs::symlink_metadata(&chosen_part_path)
-                .ok()
-                .filter(|meta| meta.file_type().is_file())
-                .map(|meta| meta.len())
-                .unwrap_or(0);
-            let (control_tx, _) = watch::channel(ControlSignal::Run);
-            state.active = Some(ActiveTransfer {
-                generation,
-                export_id: req.export_id.clone(),
-                download_path: req.download_path,
-                size_bytes: req.size_bytes,
-                sha256: req.sha256.to_ascii_lowercase(),
-                etag: req.etag,
-                destination_path,
-                part_path: chosen_part_path,
-                destination_display: destination_display.clone(),
-                link_token,
-                initial_transport: None,
-                allow_relay: false,
-                control_tx,
-                cancel_flag: Arc::new(AtomicBool::new(false)),
-                publish_lock: Arc::new(Mutex::new(())),
-            });
-            state.snapshot = ExportStatusReply {
-                id: None,
-                export_id: Some(req.export_id),
-                phase: "transferring".to_owned(),
-                bytes_written: actual_existing_len.min(req.size_bytes),
-                total_bytes: req.size_bytes,
-                destination_display: Some(destination_display),
-                pause_reason: None,
-                error_code: None,
-                required_bytes: None,
-                available_bytes: None,
-                can_reveal: false,
-                verified: false,
-                platform: PLATFORM,
-            };
-            (generation, state.snapshot.with_id(req.id))
+            }
+        } else {
+            None
         };
-
+        state.next_generation = state.next_generation.wrapping_add(1);
+        let generation = state.next_generation;
+        let chosen_part_path = part_path.unwrap_or_else(|| {
+            let mut suffix = generation;
+            loop {
+                let candidate = sibling_part_path(parent, &req.export_id, suffix);
+                if candidate != destination_path && fs::symlink_metadata(&candidate).is_err() {
+                    break candidate;
+                }
+                suffix = suffix.wrapping_add(1);
+            }
+        });
+        state.active = Some(ActiveTransfer {
+            generation,
+            export_id: req.export_id.clone(),
+            download_path: req.download_path,
+            size_bytes: req.size_bytes,
+            sha256: req.sha256.to_ascii_lowercase(),
+            etag: req.etag,
+            destination_path,
+            part_path: chosen_part_path,
+            part_file,
+            destination_display: destination_display.clone(),
+            link_token,
+            initial_transport,
+            allow_relay: false,
+            stop: watch::channel(false).0,
+        });
+        state.snapshot = ExportStatusReply {
+            id: None,
+            export_id: Some(req.export_id),
+            phase: "transferring".to_owned(),
+            bytes_written: existing_part_len.min(req.size_bytes),
+            total_bytes: req.size_bytes,
+            destination_display: Some(destination_display),
+            pause_reason: None,
+            error_code: None,
+            required_bytes: None,
+            available_bytes: None,
+            can_reveal: false,
+            verified: false,
+            platform: PLATFORM,
+        };
+        let reply = state.snapshot.with_id(req.id);
+        drop(state);
         self.spawn_transfer_attempt(generation);
         serialize_reply(&reply)
     }
@@ -571,7 +641,7 @@ impl ExportTransferHandle {
                 && target_id.as_deref().is_none_or(|id| id == active.export_id)
                 && matches!(state.snapshot.phase.as_str(), "transferring" | "paused")
             {
-                let _ = active.control_tx.send(ControlSignal::PauseOwner);
+                active.stop.send_replace(true);
                 state.snapshot.phase = "paused".to_owned();
                 state.snapshot.pause_reason = Some("owner".to_owned());
                 state.snapshot.error_code = None;
@@ -594,35 +664,20 @@ impl ExportTransferHandle {
             if can_resume {
                 let was_relay_pause =
                     state.snapshot.pause_reason.as_deref() == Some("relay_switched");
-                let part_len = state
-                    .active
-                    .as_ref()
-                    .and_then(|a| fs::symlink_metadata(&a.part_path).ok())
-                    .filter(|m| m.file_type().is_file())
-                    .map(|m| m.len())
-                    .unwrap_or(state.snapshot.bytes_written);
-                let next_gen = state.next_generation.wrapping_add(1);
-                state.next_generation = next_gen;
-                let active_size = state.active.as_mut().map(|active| {
-                    active.cancel_flag.store(true, Ordering::Release);
-                    let _ = active.control_tx.send(ControlSignal::Cancel);
-                    active.generation = next_gen;
-                    if was_relay_pause {
-                        active.allow_relay = true;
-                        active.initial_transport = Some("relay");
-                    }
-                    let (control_tx, _) = watch::channel(ControlSignal::Run);
-                    active.control_tx = control_tx;
-                    active.cancel_flag = Arc::new(AtomicBool::new(false));
-                    active.publish_lock = Arc::new(Mutex::new(()));
-                    active.size_bytes
-                });
-                if let Some(size_bytes) = active_size {
-                    state.snapshot.phase = "transferring".to_owned();
-                    state.snapshot.bytes_written = part_len.min(size_bytes);
-                    state.snapshot.pause_reason = None;
-                    state.snapshot.error_code = None;
+                state.next_generation = state.next_generation.wrapping_add(1);
+                let next_gen = state.next_generation;
+                let active = state.active.as_mut().expect("paused transfer");
+                active.generation = next_gen;
+                if was_relay_pause {
+                    active.allow_relay = true;
+                    active.initial_transport = Some("relay");
                 }
+                active.stop = watch::channel(false).0;
+                state.snapshot.bytes_written =
+                    partial_len(&active.part_path).min(active.size_bytes);
+                state.snapshot.phase = "transferring".to_owned();
+                state.snapshot.pause_reason = None;
+                state.snapshot.error_code = None;
                 (Some(next_gen), state.snapshot.with_id(req_id))
             } else {
                 (None, state.snapshot.with_id(req_id))
@@ -639,59 +694,15 @@ impl ExportTransferHandle {
         let req_id = req.as_ref().and_then(|r| r.id.clone());
         let target_id = req.as_ref().and_then(|r| r.export_id.clone());
 
-        // Signal cooperative cancellation immediately before waiting on publish_lock
-        // so any blocking SHA-256 verification exits on the very next chunk and drops its fd.
-        let pending = {
-            let state = self.lock_state();
-            state
-                .active
-                .as_ref()
-                .filter(|active| target_id.as_deref().is_none_or(|id| id == active.export_id))
-                .map(|active| {
-                    active.cancel_flag.store(true, Ordering::Release);
-                    let _ = active.control_tx.send(ControlSignal::Cancel);
-                    (active.generation, Arc::clone(&active.publish_lock))
-                })
-        };
-
-        let (part_to_remove, reply) = if let Some((gen_to_cancel, publish_lock)) = pending {
-            // Lock ordering is always publish_lock -> state (matches verify_and_finalize).
-            let _pub_guard = publish_lock.lock().unwrap_or_else(|e| e.into_inner());
-            let mut state = self.lock_state();
-            if state
-                .active
-                .as_ref()
-                .is_some_and(|a| a.generation == gen_to_cancel)
-            {
-                let active = state.active.take().expect("checked active");
-                state.snapshot = ExportStatusReply {
-                    id: None,
-                    export_id: Some(active.export_id),
-                    phase: "cancelled".to_owned(),
-                    bytes_written: 0,
-                    total_bytes: active.size_bytes,
-                    destination_display: Some(active.destination_display),
-                    pause_reason: None,
-                    error_code: None,
-                    required_bytes: None,
-                    available_bytes: None,
-                    can_reveal: false,
-                    verified: false,
-                    platform: PLATFORM,
-                };
-                (Some(active.part_path), state.snapshot.with_id(req_id))
-            } else {
-                // Worker already finalized before publish_lock was acquired; report truthfully.
-                (None, state.snapshot.with_id(req_id))
-            }
-        } else {
-            let state = self.lock_state();
-            (None, state.snapshot.with_id(req_id))
-        };
-        if let Some(part_path) = part_to_remove {
-            let _ = fs::remove_file(part_path);
+        let mut state = self.lock_state();
+        if state
+            .active
+            .as_ref()
+            .is_some_and(|active| target_id.as_deref().is_none_or(|id| id == active.export_id))
+        {
+            state.finish_unsaved(None);
         }
-        serialize_reply(&reply)
+        serialize_reply(&state.snapshot.with_id(req_id))
     }
 
     pub async fn reveal(&self, payload: &str) -> String {
@@ -759,9 +770,13 @@ impl ExportTransferHandle {
 
     fn spawn_transfer_attempt(&self, generation: u64) {
         let handle = self.clone();
-        tokio::spawn(async move {
+        let _worker = tokio::spawn(async move {
             handle.run_transfer_attempt(generation).await;
         });
+        #[cfg(test)]
+        {
+            *self.inner.worker.lock().unwrap() = Some(_worker);
+        }
     }
 
     async fn run_transfer_attempt(&self, generation: u64) {
@@ -782,96 +797,68 @@ impl ExportTransferHandle {
             }
         };
 
-        let mut control_rx = params.control_rx.clone();
+        self.download(generation, params).await;
+        hold.release().await;
+    }
+
+    async fn download(&self, generation: u64, mut params: RunParams) {
         let mut sleep_rx = self.inner.sleep.subscribe();
         let sleeping_now = *sleep_rx.borrow();
         if sleeping_now {
             self.mark_paused_if_current(generation, "sleep", None);
-            hold.release().await;
             return;
         }
 
         let mut reset_and_retry_once = false;
         loop {
             if self.check_pairing_lost(generation, &params.link_token) {
-                hold.release().await;
                 return;
             }
-            let control_now = *control_rx.borrow();
-            match control_now {
-                ControlSignal::Cancel => {
-                    let _ = fs::remove_file(&params.part_path);
-                    hold.release().await;
+            let part_len = {
+                let state = self.lock_state();
+                if !state.owns(generation, "transferring") {
                     return;
                 }
-                ControlSignal::PauseOwner => {
-                    self.mark_paused_if_current(generation, "owner", None);
-                    hold.release().await;
-                    return;
-                }
-                ControlSignal::Run => {}
-            }
-
-            let part_len = fs::symlink_metadata(&params.part_path)
-                .ok()
-                .filter(|m| m.file_type().is_file())
-                .map(|m| m.len())
-                .unwrap_or(0);
+                partial_len(&params.part_path)
+            };
 
             use solstone_import_transfer::download::{Action, Request as Download};
             // Keep the existing prefix until a clean retry has been accepted.
             let saved = if reset_and_retry_once { 0 } else { part_len };
             let Some(request) = Download::new(params.size_bytes, saved, true, &params.etag) else {
                 self.mark_paused_if_current(generation, "disconnected", Some(part_len));
-                hold.release().await;
                 return;
             };
             let range_header = request.range();
             let if_range_header = range_header.as_ref().map(|_| params.etag.clone());
 
             let opened = tokio::select! {
+                biased;
+                _ = params.stop.changed() => return,
+                _ = wait_sleep_start(&mut sleep_rx) => {
+                    self.mark_paused_if_current(generation, "sleep", None);
+                    return;
+                }
                 res = self.inner.opener.open(
                     &params.link_token,
                     &params.download_path,
                     range_header,
                     if_range_header,
                 ) => res,
-                _ = wait_control_stop(&mut control_rx) => {
-                    let signal = *control_rx.borrow();
-                    match signal {
-                        ControlSignal::Cancel => {
-                            let _ = fs::remove_file(&params.part_path);
-                        }
-                        ControlSignal::PauseOwner => {
-                            self.mark_paused_if_current(generation, "owner", None);
-                        }
-                        ControlSignal::Run => {}
-                    }
-                    hold.release().await;
-                    return;
-                }
-                _ = wait_sleep_start(&mut sleep_rx) => {
-                    self.mark_paused_if_current(generation, "sleep", None);
-                    hold.release().await;
-                    return;
-                }
             };
 
             let mut stream = match opened {
                 Ok(stream) => stream,
                 Err(ExportOpenError::Forbidden) => {
                     self.fail_and_cleanup(generation, "export_requester_revoked");
-                    hold.release().await;
                     return;
                 }
                 Err(ExportOpenError::InvalidPath) => {
                     self.fail_and_cleanup(generation, "invalid_request");
-                    hold.release().await;
                     return;
                 }
                 Err(ExportOpenError::TransportUnavailable) => {
                     self.mark_paused_if_current(generation, "disconnected", Some(part_len));
-                    hold.release().await;
                     return;
                 }
             };
@@ -879,7 +866,6 @@ impl ExportTransferHandle {
             // Enforce LAN-to-relay transition pause unless the owner explicitly resumed on relay.
             if self.record_transport_and_check_relay_pause(generation, stream.transport) {
                 self.mark_paused_if_current(generation, "relay_switched", Some(part_len));
-                hold.release().await;
                 return;
             }
 
@@ -896,7 +882,6 @@ impl ExportTransferHandle {
                 Action::VerifyLocal => {
                     drop(stream);
                     self.verify_and_finalize(generation, &params).await;
-                    hold.release().await;
                     return;
                 }
                 Action::ReadOne => {
@@ -904,24 +889,10 @@ impl ExportTransferHandle {
                     loop {
                         let next = tokio::select! {
                             biased;
-                            _ = wait_control_stop(&mut control_rx) => {
-                                drop(stream);
-                                match *control_rx.borrow() {
-                                    ControlSignal::Cancel => {
-                                        let _ = fs::remove_file(&params.part_path);
-                                    }
-                                    ControlSignal::PauseOwner => {
-                                        self.mark_paused_if_current(generation, "owner", Some(part_len));
-                                    }
-                                    ControlSignal::Run => {}
-                                }
-                                hold.release().await;
-                                return;
-                            }
+                            _ = params.stop.changed() => return,
                             _ = wait_sleep_start(&mut sleep_rx) => {
                                 drop(stream);
                                 self.mark_paused_if_current(generation, "sleep", Some(part_len));
-                                hold.release().await;
                                 return;
                             }
                             chunk = stream.body.next_chunk() => chunk,
@@ -932,7 +903,6 @@ impl ExportTransferHandle {
                                 if probe_bytes > 1 {
                                     drop(stream);
                                     self.fail_and_cleanup(generation, "checksum_mismatch");
-                                    hold.release().await;
                                     return;
                                 }
                             }
@@ -944,7 +914,6 @@ impl ExportTransferHandle {
                                     "disconnected",
                                     Some(part_len),
                                 );
-                                hold.release().await;
                                 return;
                             }
                         }
@@ -952,16 +921,13 @@ impl ExportTransferHandle {
                     drop(stream);
                     if probe_bytes != 1 {
                         self.mark_paused_if_current(generation, "disconnected", Some(part_len));
-                        hold.release().await;
                         return;
                     }
                     self.verify_and_finalize(generation, &params).await;
-                    hold.release().await;
                     return;
                 }
                 Action::Unconfirmed => {
                     self.fail_and_cleanup(generation, "export_copy_unconfirmed");
-                    hold.release().await;
                     return;
                 }
                 Action::BadValidator | Action::Unsatisfied => {
@@ -975,96 +941,71 @@ impl ExportTransferHandle {
                         "checksum_mismatch"
                     };
                     self.fail_and_cleanup(generation, code);
-                    hold.release().await;
                     return;
                 }
                 Action::BadRange => {
                     self.mark_paused_if_current(generation, "disconnected", Some(part_len));
-                    hold.release().await;
                     return;
                 }
                 Action::OtherStatus => match stream.status {
-                    410 => {
-                        let body = stream.body.read_bounded(MAX_ERROR_BODY_BYTES).await;
-                        let code = parse_error_code(&body)
-                            .unwrap_or_else(|| "export_invalidated_by_erasure".to_owned());
+                    404 | 410 => {
+                        let body = tokio::select! {
+                            biased;
+                            _ = params.stop.changed() => return,
+                            _ = wait_sleep_start(&mut sleep_rx) => {
+                                self.mark_paused_if_current(generation,"sleep",None);
+                                return;
+                            }
+                            body = stream.body.read_bounded(MAX_ERROR_BODY_BYTES) => body,
+                        };
+                        let code = parse_error_code(&body).unwrap_or_else(|| {
+                            if stream.status == 410 {
+                                "export_invalidated_by_erasure".to_owned()
+                            } else {
+                                "export_not_found".to_owned()
+                            }
+                        });
                         self.fail_and_cleanup(generation, &code);
-                        hold.release().await;
-                        return;
-                    }
-                    404 => {
-                        let body = stream.body.read_bounded(MAX_ERROR_BODY_BYTES).await;
-                        let code = parse_error_code(&body)
-                            .unwrap_or_else(|| "export_not_found".to_owned());
-                        self.fail_and_cleanup(generation, &code);
-                        hold.release().await;
                         return;
                     }
                     401 | 403 => {
                         self.fail_and_cleanup(generation, "export_requester_revoked");
-                        hold.release().await;
                         return;
                     }
                     _ => {
                         self.mark_paused_if_current(generation, "disconnected", None);
-                        hold.release().await;
                         return;
                     }
                 },
             };
-            if params.cancel_flag.load(Ordering::Acquire)
-                || self.snapshot_active_params(generation).is_none()
-            {
-                hold.release().await;
-                return;
-            }
-
-            let mut file = match open_part_file(&params.part_path, start_offset) {
-                Ok(file) => file,
-                Err(error) => {
-                    let code = if is_disk_space_io_error(&error) {
-                        "insufficient_device_space"
-                    } else {
-                        "dest_write_failed"
-                    };
-                    self.fail_and_cleanup(generation, code);
-                    hold.release().await;
+            let mut file = {
+                let mut state = self.lock_state();
+                if !state.owns(generation, "transferring") {
                     return;
                 }
+                match open_part_file(state.active.as_mut().expect("transferring"), start_offset) {
+                    Ok(file) => {
+                        state.snapshot.bytes_written = start_offset;
+                        file
+                    }
+                    Err(error) => {
+                        state.finish_unsaved(Some(write_error(&error)));
+                        return;
+                    }
+                }
             };
-
             let mut written = start_offset;
-            self.update_progress(generation, written);
-
             loop {
                 if self.check_pairing_lost(generation, &params.link_token) {
                     drop(file);
-                    hold.release().await;
                     return;
                 }
                 let next = tokio::select! {
                     biased;
-                    _ = wait_control_stop(&mut control_rx) => {
-                        let _ = file.flush();
-                        drop(file);
-                        let signal = *control_rx.borrow();
-                        match signal {
-                            ControlSignal::Cancel => {
-                                let _ = fs::remove_file(&params.part_path);
-                            }
-                            ControlSignal::PauseOwner => {
-                                self.mark_paused_if_current(generation, "owner", Some(written));
-                            }
-                            ControlSignal::Run => {}
-                        }
-                        hold.release().await;
-                        return;
-                    }
+                    _ = params.stop.changed() => return,
                     _ = wait_sleep_start(&mut sleep_rx) => {
-                        let _ = file.flush();
                         drop(file);
                         self.mark_paused_if_current(generation, "sleep", Some(written));
-                        hold.release().await;
                         return;
                     }
                     chunk = stream.body.next_chunk() => chunk,
@@ -1075,34 +1016,25 @@ impl ExportTransferHandle {
                         if bytes.is_empty() {
                             continue;
                         }
+                        let mut state = self.lock_state();
+                        if !state.owns(generation, "transferring") {
+                            return;
+                        }
                         if bytes.len() as u64 > params.size_bytes - written {
-                            drop(file);
-                            self.fail_and_cleanup(generation, "export_size_mismatch");
-                            hold.release().await;
+                            state.finish_unsaved(Some("export_size_mismatch"));
                             return;
                         }
                         if let Err(error) = file.write_all(&bytes) {
-                            drop(file);
-                            if is_disk_space_io_error(&error) {
-                                self.fail_and_cleanup(generation, "insufficient_device_space");
-                            } else {
-                                self.fail_and_cleanup(generation, "dest_write_failed");
-                            }
-                            hold.release().await;
+                            state.finish_unsaved(Some(write_error(&error)));
                             return;
                         }
                         written += bytes.len() as u64;
-                        self.update_progress(generation, written);
+                        state.snapshot.bytes_written = written;
                     }
-                    Ok(None) => {
-                        let _ = file.flush();
-                        break;
-                    }
+                    Ok(None) => break,
                     Err(()) => {
-                        let _ = file.flush();
                         drop(file);
                         self.mark_paused_if_current(generation, "disconnected", Some(written));
-                        hold.release().await;
                         return;
                     }
                 }
@@ -1111,23 +1043,14 @@ impl ExportTransferHandle {
             if written < params.size_bytes {
                 drop(file);
                 self.mark_paused_if_current(generation, "disconnected", Some(written));
-                hold.release().await;
                 return;
             }
             if let Err(error) = file.sync_all() {
-                drop(file);
-                let code = if is_disk_space_io_error(&error) {
-                    "insufficient_device_space"
-                } else {
-                    "dest_write_failed"
-                };
-                self.fail_and_cleanup(generation, code);
-                hold.release().await;
+                self.fail_and_cleanup(generation, write_error(&error));
                 return;
             }
             drop(file);
             self.verify_and_finalize(generation, &params).await;
-            hold.release().await;
             return;
         }
     }
@@ -1135,11 +1058,7 @@ impl ExportTransferHandle {
     async fn verify_and_finalize(&self, generation: u64, params: &RunParams) {
         {
             let mut state = self.lock_state();
-            if !state
-                .active
-                .as_ref()
-                .is_some_and(|a| a.generation == generation)
-            {
+            if !state.owns(generation, "transferring") {
                 return;
             }
             state.snapshot.phase = "verifying".to_owned();
@@ -1151,7 +1070,7 @@ impl ExportTransferHandle {
         let part_path = params.part_path.clone();
         let expected_size = params.size_bytes;
         let expected_sha = params.sha256.clone();
-        let cancel_flag = Arc::clone(&params.cancel_flag);
+        let stop = params.stop.clone();
         #[cfg(test)]
         let chunk_hook = self
             .inner
@@ -1164,130 +1083,62 @@ impl ExportTransferHandle {
                 &part_path,
                 expected_size,
                 &expected_sha,
-                &cancel_flag,
+                &stop,
                 #[cfg(test)]
                 chunk_hook.as_deref(),
             )
         })
         .await;
 
-        match verify_result {
-            Ok(Ok(VerifyOutcome::Matched)) => {}
-            Ok(Ok(VerifyOutcome::Cancelled)) => {
-                // Attempt was cancelled or superseded; its unique part file is
-                // owned only by this generation and removed without touching
-                // any newer attempt's partial.
-                let _ = fs::remove_file(&params.part_path);
-                return;
-            }
+        let verified = match verify_result {
+            Ok(Ok(VerifyOutcome::Matched(meta))) => meta,
+            Ok(Ok(VerifyOutcome::Cancelled)) => return,
             Ok(Ok(VerifyOutcome::Mismatched)) => {
                 self.fail_and_cleanup(generation, "checksum_mismatch");
                 return;
             }
             Ok(Err(_)) | Err(_) => {
-                if params.cancel_flag.load(Ordering::Acquire) {
-                    let _ = fs::remove_file(&params.part_path);
-                    return;
-                }
                 self.fail_and_cleanup(generation, "dest_write_failed");
                 return;
             }
-        }
+        };
 
         if self.check_pairing_lost(generation, &params.link_token) {
             return;
         }
-        if params.cancel_flag.load(Ordering::Acquire)
-            || *params.control_rx.borrow() == ControlSignal::Cancel
-        {
-            let _ = fs::remove_file(&params.part_path);
+        let mut state = self.lock_state();
+        if !state.owns(generation, "verifying") {
             return;
         }
-
-        let publish_lock = Arc::clone(&params.publish_lock);
-        let cancel_flag = Arc::clone(&params.cancel_flag);
-        let inner_for_publish = Arc::clone(&self.inner);
-        let part_path = params.part_path.clone();
-        let dest_path = params.destination_path.clone();
-        let publish_result = tokio::task::spawn_blocking(move || -> io::Result<bool> {
-            // Lock ordering is always publish_lock -> state (matches cancel()).
-            let _pub_guard = publish_lock.lock().unwrap_or_else(|e| e.into_inner());
-            if cancel_flag.load(Ordering::Acquire) {
-                let _ = fs::remove_file(&part_path);
-                return Ok(false);
-            }
-            {
-                let state = inner_for_publish
-                    .state
-                    .lock()
-                    .unwrap_or_else(|e| e.into_inner());
-                if !state
-                    .active
-                    .as_ref()
-                    .is_some_and(|a| a.generation == generation)
-                {
-                    let _ = fs::remove_file(&part_path);
-                    return Ok(false);
-                }
-            }
-            fs::rename(&part_path, &dest_path)?;
-            let mut state = inner_for_publish
-                .state
-                .lock()
-                .unwrap_or_else(|e| e.into_inner());
-            if !state
-                .active
-                .as_ref()
-                .is_some_and(|a| a.generation == generation)
-            {
-                return Ok(false);
-            }
-            let active = state.active.take().expect("active checked");
-            state.saved_export_id = Some(active.export_id.clone());
-            state.saved_destination = Some(active.destination_path);
-            state.saved_display = Some(active.destination_display.clone());
-            state.snapshot = ExportStatusReply {
-                id: None,
-                export_id: Some(active.export_id),
-                phase: "saved".to_owned(),
-                bytes_written: active.size_bytes,
-                total_bytes: active.size_bytes,
-                destination_display: Some(active.destination_display),
-                pause_reason: None,
-                error_code: None,
-                required_bytes: None,
-                available_bytes: None,
-                can_reveal: true,
-                verified: true,
-                platform: PLATFORM,
-            };
-            Ok(true)
-        })
-        .await;
-        match publish_result {
-            Ok(Ok(_)) => {}
-            Ok(Err(error)) => {
-                if params.cancel_flag.load(Ordering::Acquire) {
-                    let _ = fs::remove_file(&params.part_path);
-                    return;
-                }
-                let code = if is_disk_space_io_error(&error) {
-                    "insufficient_device_space"
-                } else {
-                    "dest_write_failed"
-                };
-                self.fail_and_cleanup(generation, code);
-            }
-            Err(_) => {
-                self.fail_and_cleanup(generation, "dest_write_failed");
-            }
+        let active = state.active.as_ref().expect("verifying transfer");
+        if !active.owns_file(&verified)
+            || !fs::symlink_metadata(&active.part_path).is_ok_and(|entry| {
+                active.owns_file(&entry)
+                    && entry.len() == verified.len()
+                    && (entry.ctime(), entry.ctime_nsec())
+                        == (verified.ctime(), verified.ctime_nsec())
+            })
+        {
+            state.finish_unsaved(Some("dest_write_failed"));
+            return;
         }
+        if let Err(error) = fs::rename(&active.part_path, &active.destination_path) {
+            state.finish_unsaved(Some(write_error(&error)));
+            return;
+        }
+        let active = state.active.take().expect("verifying transfer");
+        state.saved_export_id = Some(active.export_id);
+        state.saved_destination = Some(active.destination_path);
+        state.saved_display = Some(active.destination_display);
+        state.snapshot.phase = "saved".to_owned();
+        state.snapshot.can_reveal = true;
+        state.snapshot.verified = true;
     }
 
     fn snapshot_active_params(&self, generation: u64) -> Option<RunParams> {
         let state = self.lock_state();
         let active = state.active.as_ref()?;
-        if active.generation != generation {
+        if !state.owns(generation, "transferring") {
             return None;
         }
         Some(RunParams {
@@ -1295,12 +1146,9 @@ impl ExportTransferHandle {
             size_bytes: active.size_bytes,
             sha256: active.sha256.clone(),
             etag: active.etag.clone(),
-            destination_path: active.destination_path.clone(),
             part_path: active.part_path.clone(),
             link_token: active.link_token.clone(),
-            control_rx: active.control_tx.subscribe(),
-            cancel_flag: Arc::clone(&active.cancel_flag),
-            publish_lock: Arc::clone(&active.publish_lock),
+            stop: active.stop.subscribe(),
         })
     }
 
@@ -1310,21 +1158,15 @@ impl ExportTransferHandle {
         transport: &'static str,
     ) -> bool {
         let mut state = self.lock_state();
-        let Some(active) = state.active.as_mut() else {
-            return false;
-        };
-        if active.generation != generation {
-            return false;
+        if !state.owns(generation, "transferring") {
+            return true;
         }
+        let active = state.active.as_mut().expect("transferring");
         if active.initial_transport.is_none() {
             active.initial_transport = Some(transport);
             return false;
         }
-        if active.initial_transport == Some("local") && transport == "relay" && !active.allow_relay
-        {
-            return true;
-        }
-        false
+        active.initial_transport == Some("local") && transport == "relay" && !active.allow_relay
     }
 
     fn check_pairing_lost(&self, generation: u64, expected: &LinkToken) -> bool {
@@ -1336,66 +1178,16 @@ impl ExportTransferHandle {
         if still_valid {
             return false;
         }
-        let part_to_remove = {
-            let mut state = self.lock_state();
-            if !state
-                .active
-                .as_ref()
-                .is_some_and(|a| a.generation == generation)
-            {
-                return true;
-            }
-            let active = state.active.take().expect("active checked");
-            active.cancel_flag.store(true, Ordering::Release);
-            let _ = active.control_tx.send(ControlSignal::Cancel);
-            state.snapshot = ExportStatusReply {
-                id: None,
-                export_id: Some(active.export_id),
-                phase: "cancelled".to_owned(),
-                bytes_written: 0,
-                total_bytes: active.size_bytes,
-                destination_display: Some(active.destination_display),
-                pause_reason: None,
-                error_code: None,
-                required_bytes: None,
-                available_bytes: None,
-                can_reveal: false,
-                verified: false,
-                platform: PLATFORM,
-            };
-            Some(active.part_path)
-        };
-        if let Some(part) = part_to_remove {
-            let _ = fs::remove_file(part);
+        let mut state = self.lock_state();
+        if state.owns(generation, "transferring") || state.owns(generation, "verifying") {
+            state.finish_unsaved(None);
         }
         true
     }
 
-    fn update_progress(&self, generation: u64, bytes_written: u64) {
-        let mut state = self.lock_state();
-        if state
-            .active
-            .as_ref()
-            .is_some_and(|a| a.generation == generation)
-            && state.snapshot.phase == "transferring"
-        {
-            state.snapshot.bytes_written = bytes_written;
-        }
-    }
-
     fn mark_paused_if_current(&self, generation: u64, reason: &str, bytes_written: Option<u64>) {
         let mut state = self.lock_state();
-        if !state
-            .active
-            .as_ref()
-            .is_some_and(|a| a.generation == generation)
-        {
-            return;
-        }
-        if matches!(
-            state.snapshot.phase.as_str(),
-            "saved" | "error" | "cancelled"
-        ) {
+        if !state.owns(generation, "transferring") {
             return;
         }
         state.snapshot.phase = "paused".to_owned();
@@ -1407,35 +1199,9 @@ impl ExportTransferHandle {
     }
 
     fn fail_and_cleanup(&self, generation: u64, error_code: &str) {
-        let part_to_remove = {
-            let mut state = self.lock_state();
-            if !state
-                .active
-                .as_ref()
-                .is_some_and(|a| a.generation == generation)
-            {
-                return;
-            }
-            let active = state.active.take().expect("active checked");
-            state.snapshot = ExportStatusReply {
-                id: None,
-                export_id: Some(active.export_id),
-                phase: "error".to_owned(),
-                bytes_written: 0,
-                total_bytes: active.size_bytes,
-                destination_display: Some(active.destination_display),
-                pause_reason: None,
-                error_code: Some(error_code.to_owned()),
-                required_bytes: None,
-                available_bytes: None,
-                can_reveal: false,
-                verified: false,
-                platform: PLATFORM,
-            };
-            Some(active.part_path)
-        };
-        if let Some(part) = part_to_remove {
-            let _ = fs::remove_file(part);
+        let mut state = self.lock_state();
+        if state.owns(generation, "transferring") || state.owns(generation, "verifying") {
+            state.finish_unsaved(Some(error_code));
         }
     }
 }
@@ -1445,23 +1211,9 @@ struct RunParams {
     size_bytes: u64,
     sha256: String,
     etag: String,
-    destination_path: PathBuf,
     part_path: PathBuf,
     link_token: LinkToken,
-    control_rx: watch::Receiver<ControlSignal>,
-    cancel_flag: Arc<AtomicBool>,
-    publish_lock: Arc<Mutex<()>>,
-}
-
-async fn wait_control_stop(rx: &mut watch::Receiver<ControlSignal>) {
-    loop {
-        if *rx.borrow() != ControlSignal::Run {
-            return;
-        }
-        if rx.changed().await.is_err() {
-            std::future::pending::<()>().await;
-        }
-    }
+    stop: watch::Receiver<bool>,
 }
 
 async fn wait_sleep_start(rx: &mut watch::Receiver<bool>) {
@@ -1475,20 +1227,58 @@ async fn wait_sleep_start(rx: &mut watch::Receiver<bool>) {
     }
 }
 
-fn open_part_file(part_path: &Path, start_offset: u64) -> io::Result<File> {
-    let flags = rustix::fs::OFlags::RDWR
-        | rustix::fs::OFlags::CREATE
+fn same_file(a: &Path, b: &Path) -> bool {
+    matches!((fs::metadata(a),fs::metadata(b)),(Ok(a),Ok(b)) if (a.dev(),a.ino()) == (b.dev(),b.ino()))
+}
+
+fn partial_len(path: &Path) -> u64 {
+    fs::symlink_metadata(path)
+        .ok()
+        .filter(|m| m.is_file())
+        .map_or(0, |m| m.len())
+}
+
+fn write_error(error: &io::Error) -> &'static str {
+    if is_disk_space_io_error(error) {
+        "insufficient_device_space"
+    } else {
+        "dest_write_failed"
+    }
+}
+
+fn open_part_file(active: &mut ActiveTransfer, start_offset: u64) -> io::Result<File> {
+    use rustix::fs::OFlags;
+    let part_path = &active.part_path;
+    let create = match fs::symlink_metadata(part_path) {
+        Ok(meta) if active.owns_file(&meta) => false,
+        Ok(_) => return Err(io::Error::other("export partial changed")),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => true,
+        Err(e) => return Err(e),
+    };
+    let flags = OFlags::RDWR
+        | if create {
+            OFlags::CREATE | OFlags::EXCL
+        } else {
+            OFlags::empty()
+        }
         | rustix::fs::OFlags::CLOEXEC
         | rustix::fs::OFlags::NOFOLLOW;
     let mode = rustix::fs::Mode::RUSR | rustix::fs::Mode::WUSR;
     let fd =
         rustix::fs::openat(rustix::fs::CWD, part_path, flags, mode).map_err(io::Error::from)?;
     let mut file = File::from(fd);
+    let meta = file.metadata()?;
+    if create {
+        active.part_file = Some(file.try_clone()?);
+    }
+    if !active.owns_file(&meta) {
+        return Err(io::Error::other("export partial changed"));
+    }
     if start_offset == 0 {
         file.set_len(0)?;
         file.seek(SeekFrom::Start(0))?;
     } else {
-        if file.metadata()?.len() != start_offset {
+        if meta.len() != start_offset {
             return Err(io::Error::other("export partial changed"));
         }
         file.seek(SeekFrom::Start(start_offset))?;
@@ -1496,9 +1286,8 @@ fn open_part_file(part_path: &Path, start_offset: u64) -> io::Result<File> {
     Ok(file)
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum VerifyOutcome {
-    Matched,
+    Matched(fs::Metadata),
     Mismatched,
     Cancelled,
 }
@@ -1507,10 +1296,10 @@ fn hash_and_check_file(
     part_path: &Path,
     expected_size: u64,
     expected_sha: &str,
-    cancel_flag: &AtomicBool,
+    stop: &watch::Receiver<bool>,
     #[cfg(test)] on_chunk: Option<&(dyn Fn(u64) + Send + Sync)>,
 ) -> io::Result<VerifyOutcome> {
-    if cancel_flag.load(Ordering::Acquire) {
+    if *stop.borrow() {
         return Ok(VerifyOutcome::Cancelled);
     }
     let fd = rustix::fs::openat(
@@ -1521,11 +1310,12 @@ fn hash_and_check_file(
     )
     .map_err(io::Error::from)?;
     let mut file = File::from(fd);
+    let verified = file.metadata()?;
     let mut hasher = Sha256::new();
     let mut buf = vec![0u8; HASH_READ_BUFFER_BYTES];
     let mut total = 0u64;
     loop {
-        if cancel_flag.load(Ordering::Acquire) {
+        if *stop.borrow() {
             return Ok(VerifyOutcome::Cancelled);
         }
         let n = file.read(&mut buf)?;
@@ -1538,7 +1328,7 @@ fn hash_and_check_file(
         if let Some(hook) = on_chunk {
             hook(total);
         }
-        if cancel_flag.load(Ordering::Acquire) {
+        if *stop.borrow() {
             return Ok(VerifyOutcome::Cancelled);
         }
     }
@@ -1547,7 +1337,7 @@ fn hash_and_check_file(
     }
     let digest = encode_hex(&hasher.finalize());
     if digest.eq_ignore_ascii_case(expected_sha) {
-        Ok(VerifyOutcome::Matched)
+        Ok(VerifyOutcome::Matched(verified))
     } else {
         Ok(VerifyOutcome::Mismatched)
     }
@@ -1563,6 +1353,19 @@ fn encode_hex(bytes: &[u8]) -> String {
     out
 }
 
+fn reserved_part_name(name: &str) -> bool {
+    let Some(stem) = name
+        .strip_prefix(".solstone-export-")
+        .and_then(|s| s.strip_suffix(".part"))
+    else {
+        return false;
+    };
+    valid_export_id(stem)
+        || stem.rsplit_once('-').is_some_and(|(id, suffix)| {
+            valid_export_id(id) && !suffix.is_empty() && suffix.bytes().all(|b| b.is_ascii_digit())
+        })
+}
+
 fn sibling_part_path(parent: &Path, export_id: &str, generation: u64) -> PathBuf {
     parent.join(format!(".solstone-export-{export_id}-{generation}.part"))
 }
@@ -1575,6 +1378,7 @@ fn discover_existing_part_file(
     parent: &Path,
     export_id: &str,
     expected_size: u64,
+    destination: &Path,
 ) -> Option<(PathBuf, u64)> {
     let exact_legacy = format!(".solstone-export-{export_id}.part");
     let gen_prefix = format!(".solstone-export-{export_id}-");
@@ -1600,10 +1404,13 @@ fn discover_existing_part_file(
             continue;
         }
         let path = entry.path();
+        if path == destination || same_file(&path, destination) {
+            continue;
+        }
         let Ok(meta) = fs::symlink_metadata(&path) else {
             continue;
         };
-        if !meta.file_type().is_file() {
+        if !meta.file_type().is_file() || meta.nlink() != 1 {
             continue;
         }
         let len = meta.len();
@@ -1859,6 +1666,486 @@ mod tests {
         let raw =
             handle.status(&serde_json::json!({"id": "st", "export_id": export_id}).to_string());
         panic!("timed out waiting for phase {wanted}; last status: {raw}");
+    }
+
+    impl ExportTransferHandle {
+        fn worker(&self) -> tokio::task::JoinHandle<()> {
+            self.inner.worker.lock().unwrap().take().unwrap()
+        }
+    }
+
+    async fn finish(worker: tokio::task::JoinHandle<()>) {
+        tokio::time::timeout(Duration::from_secs(5), worker)
+            .await
+            .unwrap()
+            .unwrap();
+    }
+
+    #[cfg(feature = "full-tests")]
+    mod interleavings {
+        use super::*;
+
+        fn reply(raw: String) -> serde_json::Value {
+            serde_json::from_str(&raw).unwrap()
+        }
+
+        fn setup(dest: &Path) -> (ExportTransferHandle, Arc<ScriptedOpener>, String) {
+            fs::write(dest, b"original").unwrap();
+            let opener = Arc::new(ScriptedOpener::new(vec![]));
+            let handle = ExportTransferHandle::with_opener_for_test(
+                opener.clone(),
+                SleepInhibit::disabled(),
+                Arc::new(|_| Some(1 << 24)),
+            );
+            let req = serde_json::json!({
+                "export_id":"exp_race","download_path":"/app/export/api/ready/exp_race/download",
+                "size_bytes":7,"sha256":sha_hex(b"archive"),"etag":"\"a\"","destination_path":dest
+            })
+            .to_string();
+            (handle, opener, req)
+        }
+
+        fn response(start: usize, bytes: &[u8]) -> OpenedExportStream {
+            OpenedExportStream {
+                status: if start == 0 { 200 } else { 206 },
+                content_length: None,
+                content_range: (start > 0).then(|| format!("bytes {start}-6/7")),
+                etag: Some("\"a\"".into()),
+                transport: "local",
+                body: Box::new(ScriptedStream {
+                    chunks: VecDeque::from([Ok(bytes.to_vec())]),
+                }),
+            }
+        }
+
+        // Run a command inside the poll that returns a chunk or EOF, after
+        // select has polled its stop branch. A pending poll parks the old reader.
+        struct Interleave {
+            prefix: Option<Vec<u8>>,
+            next: Option<BoxFuture<'static, Result<Option<Vec<u8>>, ()>>>,
+        }
+        impl ExportByteStream for Interleave {
+            fn next_chunk(&mut self) -> BoxFuture<'_, Result<Option<Vec<u8>>, ()>> {
+                if let Some(bytes) = self.prefix.take() {
+                    return Box::pin(async { Ok(Some(bytes)) });
+                }
+                self.next
+                    .take()
+                    .unwrap_or_else(|| Box::pin(async { Ok(None) }))
+            }
+            fn read_bounded(&mut self, _: usize) -> BoxFuture<'_, Vec<u8>> {
+                Box::pin(async { self.next_chunk().await.unwrap().unwrap() })
+            }
+        }
+
+        #[tokio::test]
+        async fn immediate_pause_stops_start_and_resume_before_open() {
+            let tmp = tempfile::tempdir().unwrap();
+            let dest = tmp.path().join("out.zip");
+            let (handle, opener, req) = setup(&dest);
+            let part = sibling_part_path(tmp.path(), "exp_race", 1);
+            fs::write(&part, b"arc").unwrap();
+            opener
+                .responses
+                .lock()
+                .unwrap()
+                .push_back(Ok(response(3, b"hive")));
+            for first in [true, false] {
+                let started = if first {
+                    handle.start(&req).await
+                } else {
+                    handle.resume("{}").await
+                };
+                assert_eq!(reply(started)["bytes_written"], 3);
+                assert_eq!(reply(handle.pause("{}").await)["phase"], "paused");
+                finish(handle.worker()).await;
+                assert_eq!(opener.open_count.load(Ordering::Acquire), 0);
+                assert_eq!(reply(handle.status("{}"))["pause_reason"], "owner");
+                assert_eq!(fs::read(&part).unwrap(), b"arc");
+                assert_eq!(fs::read(&dest).unwrap(), b"original");
+            }
+            handle.resume("{}").await;
+            finish(handle.worker()).await;
+            assert_eq!(fs::read(dest).unwrap(), b"archive");
+        }
+
+        #[tokio::test]
+        async fn pause_wins_against_selected_chunk_and_final_eof() {
+            for eof in [false, true] {
+                let tmp = tempfile::tempdir().unwrap();
+                let dest = tmp.path().join("out.zip");
+                let (handle, opener, req) = setup(&dest);
+                let prefix = if eof { &b"archive"[..] } else { b"arc" };
+                let mut first = response(0, b"");
+                let control = handle.clone();
+                first.body = Box::new(Interleave {
+                    prefix: Some(prefix.to_vec()),
+                    next: Some(Box::pin(async move {
+                        assert_eq!(reply(control.pause("{}").await)["phase"], "paused");
+                        Ok((!eof).then(|| b"hive".to_vec()))
+                    })),
+                });
+                let start = if eof { 6 } else { 3 };
+                opener
+                    .responses
+                    .lock()
+                    .unwrap()
+                    .extend([Ok(first), Ok(response(start, &b"archive"[start..]))]);
+                handle.start(&req).await;
+                finish(handle.worker()).await;
+                assert_eq!(reply(handle.status("{}"))["pause_reason"], "owner");
+                assert_eq!(fs::read(&dest).unwrap(), b"original");
+                assert_eq!(
+                    fs::read(sibling_part_path(tmp.path(), "exp_race", 1)).unwrap(),
+                    prefix
+                );
+                handle.resume("{}").await;
+                finish(handle.worker()).await;
+                let range = if eof { "bytes=6-6" } else { "bytes=3-" };
+                assert_eq!(
+                    opener.seen_ranges.lock().unwrap()[1],
+                    (Some(range.into()), Some("\"a\"".into()))
+                );
+                assert_eq!(reply(handle.status("{}"))["verified"], true);
+                assert_eq!(fs::read(dest).unwrap(), b"archive");
+            }
+        }
+
+        #[tokio::test]
+        async fn old_reader_cannot_remove_resumed_bytes_or_skip_relay_consent() {
+            for restart in [false, true] {
+                let tmp = tempfile::tempdir().unwrap();
+                let dest = tmp.path().join("out.zip");
+                let (handle, opener, req) = setup(&dest);
+                let (entered, ready) = tokio::sync::oneshot::channel();
+                let mut first = response(0, b"");
+                first.body = Box::new(Interleave {
+                    prefix: Some(b"arc".to_vec()),
+                    next: Some(Box::pin(async move {
+                        entered.send(()).unwrap();
+                        std::future::pending().await
+                    })),
+                });
+                let mut relay = response(3, b"hive");
+                relay.transport = "relay";
+                let mut confirmed = response(3, b"hive");
+                confirmed.transport = "relay";
+                opener
+                    .responses
+                    .lock()
+                    .unwrap()
+                    .extend([Ok(first), Ok(relay), Ok(confirmed)]);
+                handle.start(&req).await;
+                let old = handle.worker();
+                tokio::time::timeout(Duration::from_secs(5), ready)
+                    .await
+                    .unwrap()
+                    .unwrap();
+                assert_eq!(reply(handle.start(&req).await)["bytes_written"], 3);
+                let other = req.replace("exp_race", "exp_other");
+                assert_eq!(
+                    reply(handle.start(&other).await)["error_code"],
+                    "export_already_running"
+                );
+                handle.pause("{}").await;
+                let started = if restart {
+                    handle.start(&req).await
+                } else {
+                    handle.resume("{}").await
+                };
+                assert_eq!(reply(started)["bytes_written"], 3);
+                finish(old).await;
+                finish(handle.worker()).await;
+                assert_eq!(reply(handle.status("{}"))["pause_reason"], "relay_switched");
+                assert_eq!(fs::read(&dest).unwrap(), b"original");
+                handle.resume("{}").await;
+                finish(handle.worker()).await;
+                for i in [1, 2] {
+                    assert_eq!(
+                        opener.seen_ranges.lock().unwrap()[i],
+                        (Some("bytes=3-".into()), Some("\"a\"".into()))
+                    );
+                }
+                assert_eq!(reply(handle.status("{}"))["verified"], true);
+                assert_eq!(sha_hex(&fs::read(dest).unwrap()), sha_hex(b"archive"));
+            }
+        }
+
+        #[tokio::test]
+        async fn stalled_error_body_stops_on_pause_cancel_and_sleep() {
+            for command in ["pause", "cancel", "sleep"] {
+                let tmp = tempfile::tempdir().unwrap();
+                let dest = tmp.path().join("out.zip");
+                let (handle, opener, req) = setup(&dest);
+                let mut error = response(0, b"");
+                error.status = 410;
+                let (entered, ready) = tokio::sync::oneshot::channel();
+                error.body = Box::new(Interleave {
+                    prefix: None,
+                    next: Some(Box::pin(async move {
+                        entered.send(()).unwrap();
+                        std::future::pending().await
+                    })),
+                });
+                opener.responses.lock().unwrap().push_back(Ok(error));
+                handle.start(&req).await;
+                tokio::time::timeout(Duration::from_secs(5), ready)
+                    .await
+                    .unwrap()
+                    .unwrap();
+                match command {
+                    "pause" => {
+                        handle.pause("{}").await;
+                    }
+                    "cancel" => {
+                        handle.cancel("{}").await;
+                    }
+                    _ => handle.inner.sleep.on_prepare_for_sleep(true, || {}).await,
+                }
+                finish(handle.worker()).await;
+                let status = reply(handle.status("{}"));
+                match command {
+                    "pause" => assert_eq!(status["pause_reason"], "owner"),
+                    "cancel" => assert_eq!(status["phase"], "cancelled"),
+                    _ => assert_eq!(status["pause_reason"], "sleep"),
+                }
+                assert_eq!(fs::read(dest).unwrap(), b"original");
+            }
+        }
+
+        #[tokio::test]
+        async fn missing_prefix_resumes_from_zero_and_lost_pairing_discards_partial() {
+            let tmp = tempfile::tempdir().unwrap();
+            let dest = tmp.path().join("out.zip");
+            let (handle, opener, req) = setup(&dest);
+            opener
+                .responses
+                .lock()
+                .unwrap()
+                .extend([Ok(response(0, b"arc")), Ok(response(0, b"arc"))]);
+            handle.start(&req).await;
+            finish(handle.worker()).await;
+            assert_eq!(reply(handle.status("{}"))["bytes_written"], 3);
+            fs::remove_file(sibling_part_path(tmp.path(), "exp_race", 1)).unwrap();
+            assert_eq!(reply(handle.resume("{}").await)["bytes_written"], 0);
+            finish(handle.worker()).await;
+            assert_eq!(opener.seen_ranges.lock().unwrap()[1], (None, None));
+            *opener.link.lock().unwrap() = None;
+            handle.resume("{}").await;
+            finish(handle.worker()).await;
+            assert_eq!(reply(handle.status("{}"))["phase"], "cancelled");
+            assert!(!has_any_part_file(tmp.path(), "exp_race"));
+            assert_eq!(fs::read(dest).unwrap(), b"original");
+        }
+
+        #[tokio::test]
+        async fn delayed_cancel_cleanup_cannot_delete_a_recovered_prefix() {
+            let tmp = tempfile::tempdir().unwrap();
+            let dest = tmp.path().join("out.zip");
+            let (handle, opener, req) = setup(&dest);
+            let (entered, ready) = tokio::sync::oneshot::channel();
+            let mut first = response(0, b"");
+            first.body = Box::new(Interleave {
+                prefix: Some(b"old".to_vec()),
+                next: Some(Box::pin(async move {
+                    entered.send(()).unwrap();
+                    std::future::pending().await
+                })),
+            });
+            opener
+                .responses
+                .lock()
+                .unwrap()
+                .extend([Ok(first), Ok(response(3, b"hive"))]);
+            handle.start(&req).await;
+            let old = handle.worker();
+            tokio::time::timeout(Duration::from_secs(5), ready)
+                .await
+                .unwrap()
+                .unwrap();
+            let part = sibling_part_path(tmp.path(), "exp_race", 1);
+            assert_eq!(fs::read(&part).unwrap(), b"old");
+            assert_eq!(reply(handle.cancel("{}").await)["phase"], "cancelled");
+            assert!(!part.exists());
+            fs::write(&part, b"arc").unwrap();
+            assert_eq!(reply(handle.start(&req).await)["bytes_written"], 3);
+            finish(old).await;
+            finish(handle.worker()).await;
+            assert_eq!(fs::read(dest).unwrap(), b"archive");
+        }
+
+        #[tokio::test]
+        async fn reserved_destinations_are_rejected_before_discovery() {
+            let tmp = tempfile::tempdir().unwrap();
+            let keep = sibling_part_path(tmp.path(), "exp_race", 3);
+            fs::write(&keep, b"oversized").unwrap();
+            for stem in [
+                "exp_race",
+                "exp_other-1",
+                &format!("{}-123", "z".repeat(128)),
+            ] {
+                let dest = tmp.path().join(format!(".solstone-export-{stem}.part"));
+                let (handle, _, req) = setup(&dest);
+                assert_eq!(
+                    reply(handle.start(&req).await)["error_code"],
+                    "invalid_destination"
+                );
+                assert_eq!(fs::read(&keep).unwrap(), b"oversized");
+                assert_eq!(fs::read(dest).unwrap(), b"original");
+            }
+        }
+
+        #[tokio::test]
+        async fn mismatch_preserves_neighbors_and_allows_similar_names() {
+            let tmp = tempfile::tempdir().unwrap();
+            let dest = tmp.path().join(".solstone-export-exp_race.1.part");
+            let (handle, opener, req) = setup(&dest);
+            let neighbor = tmp.path().join(".solstone-export-exp_race-other.part");
+            fs::write(&neighbor, b"neighbor").unwrap();
+            opener
+                .responses
+                .lock()
+                .unwrap()
+                .extend([Ok(response(0, b"damaged")), Ok(response(0, b"archive"))]);
+            handle.start(&req).await;
+            finish(handle.worker()).await;
+            assert_eq!(
+                reply(handle.status("{}"))["error_code"],
+                "checksum_mismatch"
+            );
+            assert_eq!(fs::read(&dest).unwrap(), b"original");
+            handle.start(&req).await;
+            finish(handle.worker()).await;
+            assert_eq!(fs::read(dest).unwrap(), b"archive");
+            assert_eq!(fs::read(neighbor).unwrap(), b"neighbor");
+        }
+
+        #[tokio::test]
+        async fn cancel_reports_unlink_failure_but_accepts_a_missing_file() {
+            use std::os::unix::fs::PermissionsExt;
+            let tmp = tempfile::tempdir().unwrap();
+            let dest = tmp.path().join("out.zip");
+            let (handle, opener, req) = setup(&dest);
+            opener
+                .responses
+                .lock()
+                .unwrap()
+                .push_back(Ok(response(0, b"arc")));
+            handle.start(&req).await;
+            finish(handle.worker()).await;
+            let part = sibling_part_path(tmp.path(), "exp_race", 1);
+            fs::set_permissions(tmp.path(), fs::Permissions::from_mode(0o500)).unwrap();
+            let cancelled = reply(handle.cancel("{}").await);
+            fs::set_permissions(tmp.path(), fs::Permissions::from_mode(0o700)).unwrap();
+            assert_eq!(cancelled["error_code"], "dest_write_failed");
+            assert_eq!(cancelled["bytes_written"], 3);
+            assert_eq!(fs::read(&part).unwrap(), b"arc");
+            handle.start(&req).await;
+            fs::remove_file(part).unwrap();
+            assert_eq!(reply(handle.cancel("{}").await)["phase"], "cancelled");
+            finish(handle.worker()).await;
+            assert_eq!(fs::read(dest).unwrap(), b"original");
+        }
+
+        #[tokio::test]
+        async fn never_publish_or_remove_a_replacement_during_hash() {
+            let tmp = tempfile::tempdir().unwrap();
+            let dest = tmp.path().join("out.zip");
+            let (handle, opener, req) = setup(&dest);
+            let part = sibling_part_path(tmp.path(), "exp_race", 1);
+            let swap = part.clone();
+            handle.set_verify_chunk_hook(Some(Arc::new(move |_| {
+                fs::rename(&swap, swap.with_extension("aside")).unwrap();
+                fs::write(&swap, b"changed").unwrap();
+            })));
+            opener
+                .responses
+                .lock()
+                .unwrap()
+                .push_back(Ok(response(0, b"archive")));
+            handle.start(&req).await;
+            finish(handle.worker()).await;
+            assert_eq!(
+                reply(handle.status("{}"))["error_code"],
+                "dest_write_failed"
+            );
+            assert_eq!(fs::read(dest).unwrap(), b"original");
+            assert_eq!(fs::read(part).unwrap(), b"changed");
+        }
+
+        #[tokio::test]
+        async fn never_truncate_or_append_to_a_replaced_prefix() {
+            for restart in [false, true] {
+                let tmp = tempfile::tempdir().unwrap();
+                let dest = tmp.path().join("out.zip");
+                let (handle, opener, req) = setup(&dest);
+                let second = if restart {
+                    response(0, b"archive")
+                } else {
+                    response(3, b"hive")
+                };
+                opener
+                    .responses
+                    .lock()
+                    .unwrap()
+                    .extend([Ok(response(0, b"arc")), Ok(second)]);
+                handle.start(&req).await;
+                finish(handle.worker()).await;
+                let part = sibling_part_path(tmp.path(), "exp_race", 1);
+                fs::remove_file(&part).unwrap();
+                fs::write(&part, b"new").unwrap();
+                if restart {
+                    handle.start(&req).await;
+                } else {
+                    handle.resume("{}").await;
+                }
+                finish(handle.worker()).await;
+                assert_eq!(
+                    reply(handle.status("{}"))["error_code"],
+                    "dest_write_failed"
+                );
+                assert_eq!(fs::read(dest).unwrap(), b"original");
+                assert_eq!(fs::read(part).unwrap(), b"new");
+            }
+        }
+
+        #[tokio::test]
+        async fn selected_chunk_after_handoff_cannot_write_or_fail_the_new_attempt() {
+            for restart in [false, true] {
+                let tmp = tempfile::tempdir().unwrap();
+                let dest = tmp.path().join("out.zip");
+                let (handle, opener, req) = setup(&dest);
+                let mut first = response(0, b"");
+                let control = handle.clone();
+                let again = req.clone();
+                first.body = Box::new(Interleave {
+                    prefix: Some(b"arc".to_vec()),
+                    next: Some(Box::pin(async move {
+                        control.pause("{}").await;
+                        if restart {
+                            control.start(&again).await;
+                        } else {
+                            control.resume("{}").await;
+                        }
+                        Ok(Some(if restart {
+                            b"overrun".to_vec()
+                        } else {
+                            b"junk".to_vec()
+                        }))
+                    })),
+                });
+                opener
+                    .responses
+                    .lock()
+                    .unwrap()
+                    .extend([Ok(first), Ok(response(3, b"hive"))]);
+                handle.start(&req).await;
+                finish(handle.worker()).await;
+                finish(handle.worker()).await;
+                assert_eq!(reply(handle.status("{}"))["verified"], true);
+                assert_eq!(fs::read(dest).unwrap(), b"archive");
+            }
+        }
     }
 
     #[tokio::test]
@@ -2331,6 +2618,10 @@ mod tests {
             .expect("verification entered")
             .unwrap();
 
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&handle.pause("{}").await).unwrap()["phase"],
+            "verifying"
+        );
         // Cancel while verification is paused right after byte 262,144.
         let cancelled: serde_json::Value = serde_json::from_str(
             &handle
@@ -2342,7 +2633,7 @@ mod tests {
 
         // Unblock the hook; cooperative cancellation must exit immediately without reading the 16 MiB file.
         let _ = release_tx.send(());
-        tokio::time::sleep(Duration::from_millis(80)).await;
+        finish(handle.worker()).await;
         let hashed = bytes_hashed_first.load(Ordering::Acquire);
         assert!(
             hashed <= 512 * 1024,
