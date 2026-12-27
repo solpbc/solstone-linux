@@ -1,0 +1,22 @@
+{
+  "description": "Follows linux.windows.cantopen or linux.windows.journalonly. $names is one or more library or program names, separated by commas.",
+  "context": "Follows linux.windows.cantopen or linux.windows.journalonly. $names is one or more library or program names, separated by commas.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "names",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "abc4cd958134aef9fd732c79165325edfd65996f65f4e8b9c7fc60013c58b037",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

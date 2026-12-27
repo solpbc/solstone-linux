@@ -3,6 +3,7 @@
 """Generate the tile window launcher, bound to one verified engine and helper."""
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 import subprocess
@@ -10,7 +11,11 @@ import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-TILE_FILES = ("runtime.json", "bin/tile", "tile/libsol_block_primary.so", "tile/nsswitch.conf")
+spec = importlib.util.spec_from_file_location("journal_release", HERE.parent / "journal-viewer/release.py")
+journal_release = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(journal_release)
+TILE_FILES = ("runtime.json", "bin/tile", "tile/libsol_block_primary.so", "tile/nsswitch.conf",
+              *journal_release.CARRIED_FILES)
 NAME_CHARS = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._/@")
 
 # Wayland sessions open tiles only once the primary-selection measurement on

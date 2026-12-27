@@ -1,0 +1,17 @@
+{
+  "description": "First sentence in doctor and at the end of an install, when a library or a system rule keeps these windows from opening. More sentences follow.",
+  "context": "First sentence in doctor and at the end of an install, when a library or a system rule keeps these windows from opening. More sentences follow.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 260,
+  "source_revision": "87fbca2ccbcd84e4968264bd2a982329c80ec71a2f7f6731648a637e66c1da3d",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

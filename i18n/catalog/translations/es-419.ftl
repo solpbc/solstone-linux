@@ -3346,7 +3346,7 @@ linux.doctor.gstreamerelements = { $count ->
    *[other] faltan los elementos { $elements } de { $literal1 }; instala los paquetes de complementos { $literal2 } y good/base
     }
 
-linux.doctor.summary = { $ws1 }doctor: 9 revisiones, { $failed }, { $warnings }
+linux.doctor.summary = { $ws1 }doctor: 10 revisiones, { $failed }, { $warnings }
 
 linux.doctor.warningcount = { $count ->
     [one] { $count } aviso

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
-//! Native prerequisite checks. The Python doctor had 12 checks; Rust has nine.
+//! Native prerequisite checks. The Python doctor had 12 checks; Rust has ten.
 //! Retired Python-install checks are `check_python_version`, `check_gtk4_typelib`,
 //! `check_cairo`, and `check_pipx`. The external `xrandr` binary mechanism is
 //! retired, while its "cannot query RandR" failure behavior is ported through
@@ -88,6 +88,8 @@ pub trait DoctorChecks {
     fn x11(&mut self) -> CheckResult;
     fn systemd(&mut self) -> CheckResult;
     fn panel_icon(&mut self) -> CheckResult;
+    /// Whether glow, tiles and the journal's own window can open.
+    fn windows(&mut self) -> CheckResult;
     fn sync_health(&mut self) -> CheckResult;
     fn quarantine(&mut self) -> Option<String>;
     /// Browser registration and browser installs that cannot reach the app.
@@ -128,12 +130,13 @@ fn display_check_name(name: &str) -> &str {
         "x11 capture" => text!("linux.doctor.label.x11capture"),
         "systemd --user" => text!("linux.doctor.label.systemduser"),
         "panel icon" => text!("linux.doctor.label.panelicon"),
+        "app windows" => text!("linux.doctor.label.windows"),
         "sync health" => text!("linux.doctor.label.synchealth"),
         name => name,
     }
 }
 
-const CHECK_NAMES: [&str; 9] = [
+const CHECK_NAMES: [&str; 10] = [
     "session type",
     "desktop session",
     "xdg-desktop-portal",
@@ -142,6 +145,7 @@ const CHECK_NAMES: [&str; 9] = [
     "x11 capture",
     "systemd --user",
     "panel icon",
+    "app windows",
     "sync health",
 ];
 
@@ -250,9 +254,10 @@ pub fn run_doctor(checks: &mut dyn DoctorChecks, output: &mut dyn io::Write) -> 
         "x11 capture",
         "systemd --user",
         "panel icon",
+        "app windows",
         "sync health",
     ];
-    let functions: [fn(&mut dyn DoctorChecks) -> CheckResult; 9] = [
+    let functions: [fn(&mut dyn DoctorChecks) -> CheckResult; 10] = [
         |v| v.session_type(),
         |v| v.desktop_session(),
         |v| v.portal(),
@@ -261,6 +266,7 @@ pub fn run_doctor(checks: &mut dyn DoctorChecks, output: &mut dyn io::Write) -> 
         |v| v.x11(),
         |v| v.systemd(),
         |v| v.panel_icon(),
+        |v| v.windows(),
         |v| v.sync_health(),
     ];
     let mut failures = 0;
@@ -325,6 +331,24 @@ pub fn run_doctor(checks: &mut dyn DoctorChecks, output: &mut dyn io::Write) -> 
         )
     );
     if failures == 0 { 0 } else { 1 }
+}
+
+/// For the installer: a known problem with the app's windows and its fix, or nothing.
+pub fn run_windows(output: &mut dyn io::Write) -> i32 {
+    if !no_desktop()
+        && let Err(obstacle) = crate::windows::all()
+        && let Some(explained) = obstacle.explain("")
+    {
+        let _ = writeln!(output, "{explained}");
+    }
+    0
+}
+
+fn no_desktop() -> bool {
+    crate::desktop_session::doctor_resolver().is_ok_and(|mut resolver| {
+        resolver.resolve(std::time::Instant::now()).presence
+            == crate::desktop_session::SessionPresence::NoDesktop
+    })
 }
 
 pub struct RealDoctor<'a> {
@@ -733,6 +757,26 @@ impl DoctorChecks for RealDoctor<'_> {
             }
         }))
     }
+    fn windows(&mut self) -> CheckResult {
+        const NAME: &str = "app windows";
+        if no_desktop() {
+            return CheckResult {
+                name: NAME,
+                severity: Severity::NotApplicable,
+                detail: text!("linux.doctor.nodesktopsessionofyoursonthis").to_owned(),
+            };
+        }
+        match crate::windows::all() {
+            Ok(()) => CheckResult::ok(NAME, text!("linux.doctor.windows.ok")),
+            Err(obstacle) => CheckResult::warn(
+                NAME,
+                obstacle.explain("      ").unwrap_or_else(|| {
+                    message!("linux.doctor.windows.other", "url" => "support.solstone.app")
+                        .to_string()
+                }),
+            ),
+        }
+    }
     fn sync_health(&mut self) -> CheckResult {
         let config = self.config().clone();
         let liveness = PrivateStateLock::try_probe(&config.config_dir)
@@ -763,12 +807,7 @@ impl DoctorChecks for RealDoctor<'_> {
         if !self.config().desktop_capture && !self.config().audio_capture {
             return Some(text!("linux.doctor.screenaudioanddesktopactivityareoff"));
         }
-        let presence = crate::desktop_session::doctor_resolver()
-            .ok()?
-            .resolve(std::time::Instant::now())
-            .presence;
-        (presence == crate::desktop_session::SessionPresence::NoDesktop)
-            .then_some(text!("linux.doctor.nodesktopsessionofyoursonthis"))
+        no_desktop().then_some(text!("linux.doctor.nodesktopsessionofyoursonthis"))
     }
 
     fn terminal(&mut self) -> Vec<String> {
@@ -854,6 +893,7 @@ mod tests {
                 "x11 capture",
                 "systemd --user",
                 "panel icon",
+                "app windows",
                 "sync health",
             ];
             Self {
@@ -897,6 +937,9 @@ mod tests {
         fn panel_icon(&mut self) -> CheckResult {
             self.take()
         }
+        fn windows(&mut self) -> CheckResult {
+            self.take()
+        }
         fn sync_health(&mut self) -> CheckResult {
             self.take()
         }
@@ -912,7 +955,7 @@ mod tests {
         assert_eq!(run_doctor(&mut checks, &mut out), 0);
         let out = String::from_utf8(out).unwrap();
         assert!(out.starts_with("ok    session type                  detail\n"));
-        assert!(out.contains("doctor: 9 checks, 0 failed, 0 warnings"));
+        assert!(out.contains("doctor: 10 checks, 0 failed, 0 warnings"));
     }
     #[test]
     fn a_message_row_takes_the_same_columns_as_a_check_row() {
@@ -1340,6 +1383,9 @@ mod tests {
             fn panel_icon(&mut self) -> CheckResult {
                 self.0.take()
             }
+            fn windows(&mut self) -> CheckResult {
+                self.0.take()
+            }
             fn sync_health(&mut self) -> CheckResult {
                 self.0.take()
             }
@@ -1377,6 +1423,9 @@ mod tests {
         fn panel_icon(&mut self) -> CheckResult {
             self.0.panel_icon()
         }
+        fn windows(&mut self) -> CheckResult {
+            self.0.windows()
+        }
         fn sync_health(&mut self) -> CheckResult {
             self.0.sync_health()
         }
@@ -1413,6 +1462,9 @@ mod tests {
         }
         fn panel_icon(&mut self) -> CheckResult {
             CheckResult::ok("panel icon", "ok")
+        }
+        fn windows(&mut self) -> CheckResult {
+            CheckResult::ok("app windows", "ok")
         }
         fn sync_health(&mut self) -> CheckResult {
             CheckResult::ok("sync health", "ok")

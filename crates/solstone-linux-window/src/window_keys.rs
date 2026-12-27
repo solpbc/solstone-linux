@@ -175,16 +175,24 @@ fn focus_token(window: &gtk::ApplicationWindow, event: Option<&gdk::KeyEvent>) -
 }
 
 /// Every press is sent, and the last one is the view that opens. There is nothing
-/// to say when no journal is paired, or when it has no numbered views.
+/// to say when no journal is paired, or when it has no numbered views. When it
+/// couldn't open, Home's journal page says so, with the button to try again.
 fn open_view(number: u8, token: String) {
+    let page = crate::deck::shown_page();
     glib::MainContext::default().spawn_local(async move {
         let answer = crate::dbus_session::run_with_client(|client| {
             let token = token.clone();
             async move { client.open_journal_view(number, &token).await }
         })
         .await;
-        if answer.is_ok_and(|answer| journal_let_go(&answer)) {
+        if answer.as_deref().is_ok_and(journal_let_go) {
             crate::deck::show_journal();
+        } else if answer.as_deref().map_or(true, couldnt_open) {
+            crate::ui::journal_didnt_open();
+            // It can take seconds. Someone who went on is not pulled back.
+            if crate::deck::shown_page() == page {
+                crate::deck::show_journal();
+            }
         }
     });
 }
@@ -195,9 +203,15 @@ fn journal_let_go(answer: &str) -> bool {
         .is_ok_and(|model| crate::copy_map::let_go(&model.health))
 }
 
+/// Something should have opened and didn't.
+fn couldnt_open(answer: &str) -> bool {
+    solstone_linux::window_control::decode_control_str(answer)
+        .is_ok_and(|model| model.open_journal.as_deref() == Some("unavailable"))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{Down, journal_let_go, number};
+    use super::{Down, couldnt_open, journal_let_go, number};
     use gtk::gdk::Key;
 
     #[test]
@@ -236,6 +250,18 @@ mod tests {
         assert!(journal_let_go(&answer("unpaired", "re-pair-required")));
         assert!(!journal_let_go(&answer("unpaired", "pairing-required")));
         assert!(!journal_let_go(""));
+    }
+
+    #[test]
+    fn home_says_when_a_number_should_have_opened_the_journal() {
+        let answer = |open_journal: &str| {
+            format!(
+                r#"{{"v":1,"durable":"confirmed","owner":"running","attempt":null,"health":"connected","capture":"idle","settings":{{"draw_cursor":false,"start_paused":false,"segment_interval":300}},"restart_required":null,"open_journal":{open_journal},"fault":null}}"#
+            )
+        };
+        assert!(couldnt_open(&answer(r#""unavailable""#)));
+        assert!(!couldnt_open(&answer(r#""opened""#)));
+        assert!(!couldnt_open(&answer("null")), "no numbered views");
     }
 
     #[test]

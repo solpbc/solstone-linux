@@ -26,6 +26,8 @@ RUN test -n "$RUST_VERSION" \
 # pkg-config: glib-sys failed because pkg-config was absent.
 # libglib2.0-dev: glib-sys failed because glib-2.0.pc was absent.
 # libgstreamer1.0-dev: gstreamer-sys failed because gstreamer-1.0.pc was absent.
+# libenchant-2-2: carried for desktops without it (journal-viewer/release.py), as
+# is libatomic1, which comes with gcc.
 # libpulse0: clean linking failed because the unversioned runtime lookup was absent.
 # binutils: lane identity and packaging require ar, ld, and objdump.
 # dpkg-dev: cargo-deb could not run dpkg-shlibdeps for $auto dependencies.
@@ -43,6 +45,7 @@ RUN apt-get update \
         libglib2.0-dev \
         libgtk-4-dev \
         libgstreamer1.0-dev \
+        libenchant-2-2 \
         libpulse0 \
         binutils \
         dpkg-dev \

@@ -1007,6 +1007,8 @@ m6c696e75782e646f63746f722e6c6162656c2e73797374656d6475736572 = systemd --user
 
 m6c696e75782e646f63746f722e6c6162656c2e7761726e = హెచ్చరిక
 
+m6c696e75782e646f63746f722e6c6162656c2e77696e646f7773 = app windows
+
 m6c696e75782e646f63746f722e6c6162656c2e78313163617074757265 = x11 క్యాప్చర్
 
 m6c696e75782e646f63746f722e6e6f6465736b746f7073657373696f6e6f66796f7572736f6e74686973 = ఈ కంప్యూటర్‌లో మీ డెస్క్‌టాప్ సెషన్ లేదు. స్క్రీన్, ఆడియో కోసం డెస్క్‌టాప్ సెషన్ కావాలి.
@@ -1045,7 +1047,7 @@ m6c696e75782e646f63746f722e73657373696f6e62757370726f62656661696c656478737461727
 
 m6c696e75782e646f63746f722e73657373696f6e627573756e726561636861626c657873746172746167726170686963616c73657373696f6e = సెషన్ బస్‌ను చేరుకోలేకపోయింది: { $error }. గ్రాఫికల్ సెషన్ స్టార్ట్ చేసి, { "xdg-desktop-portal" } ఇన్‌స్టాల్ అయి ఉందో సరిచూడండి.
 
-m6c696e75782e646f63746f722e73756d6d617279 = { "\u000a" }doctor: 9 తనిఖీలు, { $failed }, { $warnings }
+m6c696e75782e646f63746f722e73756d6d617279 = { "\u000a" }doctor: 10 తనిఖీలు, { $failed }, { $warnings }
 
 m6c696e75782e646f63746f722e73797374656d63746c757365726e6f74726561636861626c6572756e696e736964656173797374656d647573 = { "systemctl --user" }ను చేరుకోలేకపోయింది. systemd యూజర్ సెషన్‌లో రన్ చేయండి.
 
@@ -1079,6 +1081,10 @@ m6c696e75782e646f63746f722e7761726e696e67636f756e74 = { $i18nCategory ->
 m6c696e75782e646f63746f722e7761726e7863616e747265616368746865736f6c73746f6e6561707066726f6d696e7369646561666c = హెచ్చరిక{ "  " }{ $id }{ "  " }flatpak లోపలి నుంచి solstone యాప్‌తో కనెక్ట్ కాలేదు. flatpak బయట ఇన్‌స్టాల్ చేసిన chrome, edge లేదా firefox వాడండి.
 
 m6c696e75782e646f63746f722e7761796c616e64 = wayland
+
+m6c696e75782e646f63746f722e77696e646f77732e6f6b = glow, tiles and the journal window can open
+
+m6c696e75782e646f63746f722e77696e646f77732e6f74686572 = glow, tiles or the journal window can't open, and doctor couldn't tell why. for help, visit { $url }
 
 m6c696e75782e646f63746f722e78313172616e6472616e6478696d616765737263617661696c61626c65 = { "X11" } RandR మరియు { "ximagesrc" } అందుబాటులో ఉన్నాయి
 
@@ -1520,6 +1526,8 @@ m6c696e75782e676c6f772e73657474696e67732e73656e73697469766974792e68656164696e67 
 m6c696e75782e676c6f772e73657474696e67732e73656e73697469766974792e68656c70 = తక్కువ గొంతుకు దృశ్యం ఎంత బలంగా స్పందిస్తుంది.
 
 m6c696e75782e676c6f772e73657474696e67732e73656e73697469766974792e7265736574 = 3x కు రీసెట్ చేయండి
+
+m6c696e75782e676c6f772e73746174652e63616e746f70656e68657265 = glow can't open on this computer yet. see how to fix it
 
 m6c696e75782e676c6f772e73746174652e6d69636c6f7374 = మైక్రోఫోన్ డిస్‌కనెక్ట్ అయింది · టైపింగ్‌కు మారింది
 
@@ -3878,4 +3886,22 @@ m6c696e75782e77696e646f772e776f6e74737461727461746c6f67696e = మీరు ఈ �
 m6c696e75782e77696e646f772e796f75726a6f75726e616c = మీ జర్నల్
 
 m6c696e75782e77696e646f772e796f75726a6f75726e616c2e766334336664346435 = మీ · జర్నల్
+
+m6c696e75782e77696e646f77732e626c6f636b6564 = this system blocks these windows until the solstone app's own rules are turned on.
+
+m6c696e75782e77696e646f77732e63616e746f70656e = glow and tiles can't open yet, and your journal opens in the browser instead of its own window.
+
+m6c696e75782e77696e646f77732e666978 = to fix it, run this in a terminal:
+
+m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = glow and tiles can't open yet.
+
+m6c696e75782e77696e646f77732e686f6d65666f6c646572 = this system doesn't let these windows open when the solstone app is installed in your home folder. they can open when it's installed as a system package. changing to the package keeps your journal connected. if your journal is on this computer, new versions of the app and your journal then stop installing by themselves, and you install them with the command { "solstone update" }.
+
+m6c696e75782e77696e646f77732e6a6f75726e616c6f6e6c79 = your journal opens in the browser instead of its own window.
+
+m6c696e75782e77696e646f77732e6d697373696e67 = missing from this computer: { $names }
+
+m6c696e75782e77696e646f77732e6e6f74696365 = glow and tiles can't open on this computer yet. run { $command } in a terminal to see how to fix it.
+
+m6c696e75782e77696e646f77732e756e6b6e6f776e7061636b616765 = to fix it, use your package manager to install the packages that include what's missing.
 

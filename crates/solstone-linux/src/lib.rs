@@ -15,7 +15,7 @@ pub mod audio;
 pub mod auth_broker;
 pub mod bounded_process;
 pub mod browser;
-mod browser_launch;
+pub mod browser_launch;
 pub mod capture_stats;
 pub mod chunking;
 pub mod cli;
@@ -93,6 +93,7 @@ pub mod tray_model;
 pub mod upload;
 pub mod video;
 pub mod window_control;
+mod windows;
 
 #[cfg(test)]
 mod docs_policy_tests;

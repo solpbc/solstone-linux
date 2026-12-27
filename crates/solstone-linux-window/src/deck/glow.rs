@@ -391,6 +391,9 @@ pub(super) struct Panel {
     open: gtk::Button,
     page: gtk::ScrolledWindow,
     notice_pill: gtk::Box,
+    /// Stands in the pill when the glow page knows what is wrong.
+    pub(super) fix: gtk::Button,
+    obstacle: RefCell<Option<String>>,
     notice: gtk::Label,
     enabled: Rc<Cell<bool>>,
     ready: Cell<bool>,
@@ -407,6 +410,11 @@ async fn action(request: &str) -> Option<String> {
 }
 async fn status() -> Option<Value> {
     serde_json::from_str(&action("status").await?).ok()
+}
+
+/// What keeps glow from opening on this computer, and the command that fixes it.
+fn obstacle(value: &Value) -> Option<&str> {
+    value["obstacle"].as_str()
 }
 
 fn label(content: &str) -> gtk::Label {
@@ -551,6 +559,13 @@ impl Panel {
         let notice = error_label("");
         notice.set_max_width_chars(32);
         notice_pill.append(&notice);
+        let fix = action_button(text!("linux.glow.state.cantopenhere"));
+        if let Some(label) = fix.child().and_downcast::<gtk::Label>() {
+            crate::format::wrap_label(&label);
+            label.set_max_width_chars(32);
+        }
+        fix.set_visible(false);
+        notice_pill.append(&fix);
         chrome.header_extra.append(&notice_pill);
         let enabled = Rc::new(Cell::new(false));
         let force_poll = Rc::new(Cell::new(false));
@@ -594,6 +609,8 @@ impl Panel {
             open,
             notice_pill,
             notice,
+            fix,
+            obstacle: RefCell::default(),
             page,
             enabled,
             ready: false.into(),
@@ -673,7 +690,12 @@ pub(super) fn refresh(state: &Rc<DeckState>, view: &View, snap: &ServiceSnap) {
         }
         panel.enabled.set(value.is_some());
         let ready = value.as_ref().is_some_and(|v| v["ready"] == true);
-        if panel.ready.replace(ready) != ready && state.row.get() == ShelfRow::Glow {
+        let obstacle = value.as_ref().and_then(obstacle).map(str::to_owned);
+        panel.fix.set_visible(obstacle.is_some());
+        panel.notice.set_visible(obstacle.is_none());
+        let changed = panel.ready.replace(ready) != ready
+            || panel.obstacle.replace(obstacle.clone()) != obstacle;
+        if changed && state.row.get() == ShelfRow::Glow {
             settings(&state);
         }
         if value.is_none() && state.row.get() == ShelfRow::Glow {
@@ -684,7 +706,11 @@ pub(super) fn refresh(state: &Rc<DeckState>, view: &View, snap: &ServiceSnap) {
             set_notice(&panel.notice_pill, &panel.notice, None);
             return;
         };
-        if value["failed"] == true {
+        if value["busy"] == true {
+            // Nothing to say yet. Ask again until it has settled.
+            panel.force_poll.set(true);
+            set_notice(&panel.notice_pill, &panel.notice, None);
+        } else if value["failed"] == true {
             set_notice(
                 &panel.notice_pill,
                 &panel.notice,
@@ -827,6 +853,11 @@ pub(super) fn settings(state: &Rc<DeckState>) {
         title.add_css_class("sol-name");
         title.add_css_class("sol-display");
         area.append(&title);
+        if let Some(obstacle) = obstacle(&value) {
+            let obstacle = label(obstacle);
+            obstacle.set_selectable(true);
+            area.append(&obstacle);
+        }
         let Ok(saved) = serde_json::from_value::<Settings>(value["settings"].clone()) else {
             area.append(&error_label(text!("linux.glow.state.openfailed")));
             return;

@@ -7719,6 +7719,18 @@
       "selector": null
     },
     {
+      "id": "linux.doctor.label.windows",
+      "resource": "m6c696e75782e646f63746f722e6c6162656c2e77696e646f7773",
+      "namespace": "linux.doctor.label",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.doctor.label.x11capture",
       "resource": "m6c696e75782e646f63746f722e6c6162656c2e78313163617074757265",
       "namespace": "linux.doctor.label",
@@ -8495,6 +8507,38 @@
       "replacement": null,
       "format_intent": "text",
       "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.doctor.windows.ok",
+      "resource": "m6c696e75782e646f63746f722e77696e646f77732e6f6b",
+      "namespace": "linux.doctor.windows",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.doctor.windows.other",
+      "resource": "m6c696e75782e646f63746f722e77696e646f77732e6f74686572",
+      "namespace": "linux.doctor.windows",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "url",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
       "protected_slots": [],
       "selector": null
     },
@@ -12047,6 +12091,18 @@
       "id": "linux.glow.settings.sensitivity.reset",
       "resource": "m6c696e75782e676c6f772e73657474696e67732e73656e73697469766974792e7265736574",
       "namespace": "linux.glow.settings.sensitivity",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.glow.state.cantopenhere",
+      "resource": "m6c696e75782e676c6f772e73746174652e63616e746f70656e68657265",
+      "namespace": "linux.glow.state",
       "owner": "linux",
       "tombstone": false,
       "replacement": null,
@@ -29095,6 +29151,136 @@
       "id": "linux.window.yourjournal.vc43fd4d5",
       "resource": "m6c696e75782e77696e646f772e796f75726a6f75726e616c2e766334336664346435",
       "namespace": "linux.window.yourjournal",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.windows.blocked",
+      "resource": "m6c696e75782e77696e646f77732e626c6f636b6564",
+      "namespace": "linux.windows",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.windows.cantopen",
+      "resource": "m6c696e75782e77696e646f77732e63616e746f70656e",
+      "namespace": "linux.windows",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.windows.fix",
+      "resource": "m6c696e75782e77696e646f77732e666978",
+      "namespace": "linux.windows",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.windows.glowandtiles",
+      "resource": "m6c696e75782e77696e646f77732e676c6f77616e6474696c6573",
+      "namespace": "linux.windows",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.windows.homefolder",
+      "resource": "m6c696e75782e77696e646f77732e686f6d65666f6c646572",
+      "namespace": "linux.windows",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [
+        {
+          "name": "literal1",
+          "kind": "command",
+          "value": "solstone update"
+        }
+      ],
+      "selector": null
+    },
+    {
+      "id": "linux.windows.journalonly",
+      "resource": "m6c696e75782e77696e646f77732e6a6f75726e616c6f6e6c79",
+      "namespace": "linux.windows",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.windows.missing",
+      "resource": "m6c696e75782e77696e646f77732e6d697373696e67",
+      "namespace": "linux.windows",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "names",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.windows.notice",
+      "resource": "m6c696e75782e77696e646f77732e6e6f74696365",
+      "namespace": "linux.windows",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "command",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.windows.unknownpackage",
+      "resource": "m6c696e75782e77696e646f77732e756e6b6e6f776e7061636b616765",
+      "namespace": "linux.windows",
       "owner": "linux",
       "tombstone": false,
       "replacement": null,

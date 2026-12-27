@@ -347,11 +347,12 @@ linux.doctor.failedcount = { $count ->
     [one] { $count } failed
    *[other] { $count } failed
     }
+linux.doctor.label.windows = app windows
 linux.doctor.warningcount = { $count ->
     [one] { $count } warning
    *[other] { $count } warnings
     }
-linux.doctor.summary = { $ws1 }doctor: 9 checks, { $failed }, { $warnings }
+linux.doctor.summary = { $ws1 }doctor: 10 checks, { $failed }, { $warnings }
 linux.doctor.followingsessionxwayland = following session { $session } (wayland)
 linux.doctor.followingsessionxx11onx = following session { $session } (x11 on { $display })
 linux.doctor.gnomeneedsanextensionrunsolstonelinuxpanelic = { $literal1 } needs an extension; run { $literal2 }
@@ -384,6 +385,8 @@ linux.doctor.thisdesktopcanshowthepanelicon = this desktop can show the panel ic
 linux.doctor.timedoutafter2schecktheuserdbussessionand = timed out after 2s; check the user D-Bus session and { $literal1 }
 linux.doctor.unrecognizedsessiontypexwaylandorx11required = unrecognized session type '{ $value }'; { $literal1 } or { $literal2 } required
 linux.doctor.wayland = wayland
+linux.doctor.windows.ok = glow, tiles and the journal window can open
+linux.doctor.windows.other = glow, tiles or the journal window can't open, and doctor couldn't tell why. for help, visit { $url }
 linux.doctor.x11randrandximagesrcavailable = { $literal1 } RandR and { $literal2 } available
 linux.doctor.x11randrunavailablexcheckdisplayandxserverr = { $literal1 } RandR unavailable: { $error }; check { $literal2 } and X server RandR support
 linux.doctor.x11usingximagesrccapture = x11 (using { $literal1 } capture)
@@ -391,6 +394,7 @@ linux.doctor.xcheckthatsystemdlogindisrunning = { $value1 }; check that { $liter
 linux.doctor.xdgsessiontypenotsetwaylandor = { $literal1 } not set; { $literal2 } or { $literal3 } required
 linux.doctor.ximagesrcmissinginstallthegstreamergoodplugins = { $literal1 } missing; install the { $literal2 } good plugins package
 linux.doctor.yourdesktopsessionisnttheoneinfrontofthes = your desktop session isn't the one in front of the screen; screen and audio wait until it is
+linux.glow.state.cantopenhere = glow can't open on this computer yet. see how to fix it
 linux.health.idleconfirmingwithyourjournal = idle, confirming with your journal
 linux.health.idleconnected = idle, connected
 linux.health.idleconnecting = idle, connecting
@@ -2326,3 +2330,12 @@ linux.window.available = available
 linux.technical.delete = delete
 
 linux.shell.lateafternoon = good afternoon
+linux.windows.blocked = this system blocks these windows until the solstone app's own rules are turned on.
+linux.windows.cantopen = glow and tiles can't open yet, and your journal opens in the browser instead of its own window.
+linux.windows.fix = to fix it, run this in a terminal:
+linux.windows.glowandtiles = glow and tiles can't open yet.
+linux.windows.homefolder = this system doesn't let these windows open when the solstone app is installed in your home folder. they can open when it's installed as a system package. changing to the package keeps your journal connected. if your journal is on this computer, new versions of the app and your journal then stop installing by themselves, and you install them with the command { $literal1 }.
+linux.windows.journalonly = your journal opens in the browser instead of its own window.
+linux.windows.missing = missing from this computer: { $names }
+linux.windows.notice = glow and tiles can't open on this computer yet. run { $command } in a terminal to see how to fix it.
+linux.windows.unknownpackage = to fix it, use your package manager to install the packages that include what's missing.

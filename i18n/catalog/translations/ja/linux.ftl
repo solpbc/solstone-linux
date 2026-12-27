@@ -890,7 +890,7 @@ linux.doctor.sessionbusprobefailedxstartagraphicalsession = セッションバ�
 
 linux.doctor.sessionbusunreachablexstartagraphicalsession = セッションバスに接続できません: { $error }。グラフィカルセッションを開始して、{ $literal1 }がインストールされていることを確認してください
 
-linux.doctor.summary = { $ws1 }doctor: チェック9件、{ $failed }、{ $warnings }
+linux.doctor.summary = { $ws1 }doctor: チェック10件、{ $failed }、{ $warnings }
 
 linux.doctor.systemctlusernotreachableruninsideasystemdus = { $literal1 }に接続できません。アカウントのsystemdセッション内で実行してください
 

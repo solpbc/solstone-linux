@@ -890,7 +890,7 @@ linux.doctor.sessionbusprobefailedxstartagraphicalsession = 세션 버스 연결
 
 linux.doctor.sessionbusunreachablexstartagraphicalsession = 세션 버스에 연결할 수 없습니다: { $error }. 그래픽 세션을 시작하고 { $literal1 } 패키지가 설치되어 있는지 확인하세요
 
-linux.doctor.summary = { $ws1 }doctor: 검사 9개, { $failed }, { $warnings }
+linux.doctor.summary = { $ws1 }doctor: 검사 10개, { $failed }, { $warnings }
 
 linux.doctor.systemctlusernotreachableruninsideasystemdus = { $literal1 } 명령으로 연결할 수 없습니다. systemd 사용자 세션 안에서 실행하세요
 

@@ -3136,7 +3136,7 @@ linux.doctor.gstreamerelements = { $count ->
    *[other] ไม่พบองค์ประกอบ { $literal1 } ชื่อ { $elements } ติดตั้งแพ็กเกจปลั๊กอิน { $literal2 } และ good/base
     }
 
-linux.doctor.summary = { $ws1 }doctor: ตรวจ 9 รายการ { $failed } { $warnings }
+linux.doctor.summary = { $ws1 }doctor: ตรวจ 10 รายการ { $failed } { $warnings }
 
 linux.doctor.warningcount = { $count ->
    *[other] คำเตือน { $count } รายการ

@@ -1,0 +1,17 @@
+{
+  "description": "Doctor detail when nothing is wrong. glow and tiles are parts of the solstone app.",
+  "context": "Doctor detail when nothing is wrong. glow and tiles are parts of the solstone app.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "b09b90e5a184b118b0e9e9b72c48c3234db78514501d9b52d1a9c88c8c824dd3",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

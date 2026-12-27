@@ -1,0 +1,17 @@
+{
+  "description": "First sentence on the glow page. In doctor and at the end of an install, like linux.windows.cantopen when the journal window can open. More sentences follow.",
+  "context": "First sentence on the glow page. In doctor and at the end of an install, like linux.windows.cantopen when the journal window can open. More sentences follow.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 100,
+  "source_revision": "a886f00f3048a0a29fd75020ca6fc2d9f12f1daf47140b7f377ab5903e83570f",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

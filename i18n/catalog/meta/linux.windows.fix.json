@@ -1,0 +1,17 @@
+{
+  "description": "Line above one command, on the glow page, in doctor and at the end of an install.",
+  "context": "Line above one command, on the glow page, in doctor and at the end of an install.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 100,
+  "source_revision": "f9985635d66709bdf4a5e8d3c2e0ec44ac95c7f2914557cff28b067e2e30304f",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

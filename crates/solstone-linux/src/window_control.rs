@@ -2977,8 +2977,9 @@ impl WindowControlSupervisor {
         .unwrap_or(Err(()))
     }
 
-    /// A number pressed on Home. It has nothing to say when it can't open, and it
-    /// leaves a held invitation for the button that is about it.
+    /// A number pressed on Home. With no journal paired, or one without numbered
+    /// views, nothing opens and nothing went wrong. It leaves a held invitation for
+    /// the button that is about it.
     async fn handle_open_journal_view(
         &mut self,
         view: crate::journal_viewer::NumberedView,
@@ -2988,13 +2989,26 @@ impl WindowControlSupervisor {
             let phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
             phase.durable == "confirmed"
         };
-        if is_confirmed && let Ok(capability) = self.open_journal.snapshot() {
-            let _ = tokio::task::spawn_blocking(move || match opener {
-                Some(opener) => capability.open_inner("/", |url| opener(url)),
-                None => capability.open_view(&view),
+        let mut outcome = None;
+        if is_confirmed {
+            let capability = self.open_journal.snapshot();
+            let opened = tokio::task::spawn_blocking(move || match opener {
+                Some(opener) => capability?
+                    .open_inner("/", |url| opener(url))
+                    .map(|()| true),
+                None => capability?.open_view(&view),
             })
             .await;
+            outcome = match opened {
+                Ok(Ok(true)) => Some("opened".to_owned()),
+                Ok(Ok(false)) => None,
+                Ok(Err(())) | Err(_) => Some("unavailable".to_owned()),
+            };
         }
+        self.phase
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .open_journal = outcome;
         self.assemble_current(None)
     }
 
@@ -8070,6 +8084,11 @@ mod tests {
             assert_eq!(model.held_social_join.as_deref(), Some("needs-update"));
             assert_eq!(opened.lock().unwrap().len(), before + opens);
         }
+        // One that can't open says so.
+        fail_open.store(true, Ordering::Relaxed);
+        let model = decode_control_str(&handler.open_journal_view(3, "token").await).unwrap();
+        assert_eq!(model.open_journal.as_deref(), Some("unavailable"));
+        fail_open.store(false, Ordering::Relaxed);
         assert_eq!(
             opened.lock().unwrap().last().map(String::as_str),
             Some("https://journal.example")

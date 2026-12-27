@@ -1,0 +1,17 @@
+{
+  "description": "Button in the window header after glow failed to start. It opens the glow page, which names the cause and the command that fixes it.",
+  "context": "Button in the window header after glow failed to start. It opens the glow page, which names the cause and the command that fixes it.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 140,
+  "source_revision": "25f0852dd25b6d1126df1826705dbeef50b0946729d18fb835150fbe9856c85b",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

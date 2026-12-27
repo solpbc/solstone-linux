@@ -2830,8 +2830,9 @@ impl OpenJournalCapability {
     }
 
     /// Open the journal at a view by its number in the menu. Only its own window
-    /// knows the numbers. Without that window the browser shows the journal.
-    pub(crate) fn open_view(&self, view: &crate::journal_viewer::NumberedView) -> Result<(), ()> {
+    /// knows the numbers. Without that window the browser shows the journal. False
+    /// when the journal has no numbers, so nothing had to open.
+    pub(crate) fn open_view(&self, view: &crate::journal_viewer::NumberedView) -> Result<bool, ()> {
         let target = self.target.upgrade().ok_or(())?;
         // Not read yet is not the same as a journal without them. The window
         // finds out from the page and then drops the number.
@@ -2841,7 +2842,7 @@ impl OpenJournalCapability {
             // It may have been updated since. Then the next press works.
             let capability = ctx.capability.clone();
             tokio::spawn(async move { capability.request_tiles_status().await });
-            return Err(());
+            return Ok(false);
         }
         self.open_guarded(
             "/",
@@ -2852,6 +2853,7 @@ impl OpenJournalCapability {
             },
             launch_journal_browser_in_scope,
         )
+        .map(|()| true)
     }
 
     fn open_guarded<V, B>(
@@ -13281,7 +13283,7 @@ pub(crate) mod tests {
             200,
             br#"{"capabilities":["dashboard_window"]}"#.to_vec(),
         );
-        assert_eq!(press(&cap).await.unwrap(), Err(()));
+        assert_eq!(press(&cap).await.unwrap(), Ok(false));
         assert_eq!(fs::read_to_string(&log_file).unwrap().lines().count(), 3);
         // The press asked again, so an updated journal is noticed.
         for _ in 0..200 {
@@ -13290,7 +13292,7 @@ pub(crate) mod tests {
             }
             tokio::time::sleep(Duration::from_millis(25)).await;
         }
-        assert_eq!(press(&cap).await.unwrap(), Ok(()));
+        assert_eq!(press(&cap).await.unwrap(), Ok(true));
         assert_eq!(
             fs::read_to_string(&log_file).unwrap().lines().last(),
             Some("present 3")

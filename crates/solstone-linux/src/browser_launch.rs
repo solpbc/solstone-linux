@@ -56,7 +56,7 @@ pub(crate) fn open_known_konqueror(target: &str) -> Option<bool> {
 /// Start `xdg-open`. On some desktops it stays running as the browser, so it is
 /// left alone, and only an early failure counts as one. `helper_started` is when
 /// this helper began. Its caller allows five seconds, starting it included.
-pub(crate) fn start_opener(program: &str, target: &str, helper_started: Instant) -> bool {
+pub fn start_opener(program: &str, target: &str, helper_started: Instant) -> bool {
     const SETTLED: Duration = Duration::from_secs(3);
     let Ok(mut opener) = Command::new(program)
         .arg(target)

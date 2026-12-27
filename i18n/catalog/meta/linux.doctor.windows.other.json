@@ -1,0 +1,22 @@
+{
+  "description": "Doctor detail when one of these windows cannot open and the cause is not known. $url is the support site. doctor is the name of the command.",
+  "context": "Doctor detail when one of these windows cannot open and the cause is not known. $url is the support site. doctor is the name of the command.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "url",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 260,
+  "source_revision": "bac1a647d6b3f7196b5833bcf6cb803f0534817165314ae91f562bd14eeecfe0",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

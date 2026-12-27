@@ -57,25 +57,49 @@ case $(uname -m) in
     aarch64) cache_arch=AArch64 ;;
     *) exit 1 ;;
 esac
-for soname in libjpeg.so.8 libxml2.so.2 libmanette-0.2.so.0; do
+for soname in libjpeg.so.8 libxml2.so.2 libmanette-0.2.so.0 libenchant-2.so.2 libatomic.so.1; do
     if ! /sbin/ldconfig -p | awk -v name="$soname" -v arch="$cache_arch" '$1 == name && index($0, arch) {found=1} END {exit !found}'; then
         libs="$libs:$fixed/fallback/$soname"
         local_libs="$local_libs:$root/fallback/$soname"
     fi
 done
-# WebKit aborts when it can't start its sandbox helpers. Stop before that, so the
-# app opens the journal in the browser instead.
-[ -x /usr/bin/bwrap ] && [ -x /usr/bin/xdg-dbus-proxy ] || exit 1
-if [ "$mode" = check ]; then
-    # ldd returns success for an unresolved indirect dependency on some glibc versions.
-    linked=$(LD_LIBRARY_PATH="$local_libs" ldd "$root/bin/journal") || exit 1
-    case "$linked" in *"not found"*) exit 1 ;; esac
-    if [ "$root" != "$fixed" ] && [ -r /proc/sys/kernel/apparmor_restrict_unprivileged_userns ] &&
-        [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)" = 1 ]; then
-        /usr/bin/bwrap --ro-bind / / -- /usr/bin/true || exit 3
+# WebKit aborts when it can't start its sandbox. Stop before that, so the app opens
+# the journal in the browser instead. In a home-folder install WebKit starts it
+# inside a sandbox of ours, which Ubuntu's rule for bwrap refuses. The package has
+# only WebKit's, and an AppArmor profile of its own once someone turns it on.
+sandbox_starts() {
+    set -- /usr/bin/bwrap --ro-bind / / --
+    if [ "$root" != "$fixed" ]; then
+        set -- /usr/bin/bwrap --dev-bind / / -- "$@"
+    elif [ -e /etc/apparmor.d/solstone-linux-journal ]; then
+        return 0
     fi
+    "$@" /usr/bin/true </dev/null
+}
+# A check names what is missing.
+missing=
+for helper in bwrap xdg-dbus-proxy; do
+    [ -x "/usr/bin/$helper" ] || missing="$missing$helper
+"
+done
+if [ "$mode" = check ]; then
+    # ldd returns success for an unresolved indirect dependency on some glibc
+    # versions and fails for one on others: read the names first.
+    listed=0
+    linked=$(LD_LIBRARY_PATH="$local_libs" ldd "$root/bin/journal") || listed=1
+    missing="$missing$(printf '%s\n' "$linked" | awk '/=> not found/ {print $1}' | sort -u)"
+    [ -z "$missing" ] || printf '%s\n' "$missing" | sed '/^$/d; s/^/missing /'
+    # A library too old for ours is there, and still doesn't do.
+    if printf '%s\n' "$linked" | grep -v '=> not found' | grep -q 'not found'; then listed=1; fi
+    [ ! -x /usr/bin/bwrap ] || sandbox_starts || {
+        echo blocked
+        exit 3
+    }
+    [ "$listed" -eq 0 ] && [ -z "$missing" ] || exit 1
     exit 0
 fi
+[ -z "$missing" ] || exit 1
+[ "$root" = "$fixed" ] || sandbox_starts || exit 1
 # The bundled WebKitGTK engine is built against GStreamer 1.20 headers, before
 # GST_VIDEO_FORMAT_DMA_DRM existed. On hosts with newer GStreamer and VA-API,
 # WebKitGLVideoSink negotiates DMA_DRM buffers that 2D canvases cannot sample.

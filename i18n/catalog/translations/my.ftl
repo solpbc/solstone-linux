@@ -3177,7 +3177,7 @@ linux.doctor.gstreamerelements = { $count ->
    *[other] { $literal1 } အစိတ်အပိုင်း { $elements } မရှိပါ; { $literal2 } နှင့် good/base ပလပ်အင် ပက်ကေ့ချ်များကို ထည့်သွင်းပါ
     }
 
-linux.doctor.summary = { $ws1 }doctor: စစ်ဆေးချက် 9 ခု၊ { $failed }၊ { $warnings }
+linux.doctor.summary = { $ws1 }doctor: စစ်ဆေးချက် 10 ခု၊ { $failed }၊ { $warnings }
 
 linux.doctor.warningcount = { $count ->
    *[other] သတိပေးချက် { $count } ခု

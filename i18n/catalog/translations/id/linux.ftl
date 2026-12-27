@@ -890,7 +890,7 @@ linux.doctor.sessionbusprobefailedxstartagraphicalsession = uji koneksi session 
 
 linux.doctor.sessionbusunreachablexstartagraphicalsession = session bus tidak dapat dijangkau: { $error }; mulai sesi grafis dan pastikan { $literal1 } sudah terinstal
 
-linux.doctor.summary = { $ws1 }doctor: 9 pemeriksaan, { $failed }, { $warnings }
+linux.doctor.summary = { $ws1 }doctor: 10 pemeriksaan, { $failed }, { $warnings }
 
 linux.doctor.systemctlusernotreachableruninsideasystemdus = { $literal1 } tidak dapat dijangkau; jalankan di dalam sesi systemd akun Anda
 

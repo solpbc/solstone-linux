@@ -67,7 +67,7 @@ const GLYPH_SIDE: &str =
     r#"<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M9 5v14"/>"#;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum ShelfRow {
+pub(crate) enum ShelfRow {
     #[cfg(feature = "glow")]
     Glow,
     Home,
@@ -1574,6 +1574,15 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
                 show_shelf_row(&state_journal, ShelfRow::Journal);
             }));
         });
+        let state_page = Rc::clone(&state);
+        SHOWN_PAGE.set(Some(Rc::new(move || state_page.row.get())));
+    }
+    #[cfg(feature = "glow")]
+    {
+        let state_glow = Rc::clone(&state);
+        ui.glow
+            .fix
+            .connect_clicked(move |_| show_shelf_row(&state_glow, ShelfRow::Glow));
     }
 
     {
@@ -1701,6 +1710,7 @@ thread_local! {
     static SHOW_HOME: RefCell<Option<Rc<dyn Fn()>>> = const { RefCell::new(None) };
     static SHOW_TILE: RefCell<Option<ShowTileCallback>> = const { RefCell::new(None) };
     static SHOW_JOURNAL: RefCell<Option<Rc<dyn Fn()>>> = const { RefCell::new(None) };
+    static SHOWN_PAGE: RefCell<Option<Rc<dyn Fn() -> ShelfRow>>> = const { RefCell::new(None) };
     static SLOTS: RefCell<Option<(gtk::Box, gtk::Box)>> = const { RefCell::new(None) };
     /// The Obsidian page's vault section, where the working flow lands.
     static OBSIDIAN_SLOT: RefCell<Option<gtk::Box>> = const { RefCell::new(None) };
@@ -1960,6 +1970,11 @@ fn confirm_remove_held_segment(segment_key: String) {
             }
         });
     });
+}
+
+/// The shelf row whose page is showing.
+pub(crate) fn shown_page() -> Option<ShelfRow> {
+    SHOWN_PAGE.with_borrow(|page| page.as_ref().map(|page| page()))
 }
 
 /// Open the journal row, where pairing lives.

@@ -131,7 +131,7 @@ suggests = "gnome-shell-extension-appindicator, tmux"
 # Non-Latin UI scripts (Thai, Telugu, Devanagari, Simplified Chinese, Myanmar)
 # render as tofu on minimal desktops without matching font coverage; kept weak
 # so headless --no-install-recommends installs stay lean.
-recommends = "libgtk-4-1 (>= 4.6), wl-clipboard, xclip, bubblewrap, xdg-dbus-proxy, libsoup-3.0-0, libharfbuzz-icu0, libwebpdemux2, libwebpmux3, libxslt1.1, libenchant-2-2, libhyphen0, libsecret-1-0, libgles2, libegl1, libgudev-1.0-0, libevdev2, libatomic1, libwayland-server0, gstreamer1.0-gl, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, gstreamer1.0-pipewire, gstreamer1.0-plugins-bad, gstreamer1.0-libav, fonts-noto-core, fonts-noto-cjk, fonts-sil-padauk"
+recommends = "libgtk-4-1 (>= 4.6), wl-clipboard, xclip, bubblewrap, xdg-dbus-proxy, libsoup-3.0-0, libharfbuzz-icu0, libwebp7, libwebpdemux2, libwebpmux3, libxslt1.1, libenchant-2-2, libhyphen0, libsecret-1-0, libgles2, libegl1, libgudev-1.0-0, libevdev2, libatomic1, libwayland-server0, gstreamer1.0-gl, libgstreamer-gl1.0-0, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, gstreamer1.0-pipewire, gstreamer1.0-plugins-bad, gstreamer1.0-libav, fonts-noto-core, fonts-noto-cjk, fonts-sil-padauk"
 section = "utils"
 priority = "optional"
 assets = [
@@ -165,6 +165,8 @@ assets = [
     ["../../packaging/journal-root/usr/share/solstone-linux/apparmor/solstone-linux-tile", "usr/share/solstone-linux/apparmor/solstone-linux-tile", "644"],
     ["../../packaging/journal-root/opt/solstone-webkit/bin/journal", "opt/solstone-webkit/bin/journal", "755"],
     ["../../packaging/journal-root/opt/solstone-webkit/bin/tile", "opt/solstone-webkit/bin/tile", "755"],
+    ["../../packaging/journal-root/opt/solstone-webkit/fallback/libatomic.so.1/libatomic.so.1", "opt/solstone-webkit/fallback/libatomic.so.1/libatomic.so.1", "644"],
+    ["../../packaging/journal-root/opt/solstone-webkit/fallback/libenchant-2.so.2/libenchant-2.so.2", "opt/solstone-webkit/fallback/libenchant-2.so.2/libenchant-2.so.2", "644"],
     ["../../packaging/journal-root/opt/solstone-webkit/fallback/libjpeg.so.8/libjpeg.so.8", "opt/solstone-webkit/fallback/libjpeg.so.8/libjpeg.so.8", "644"],
     ["../../packaging/journal-root/opt/solstone-webkit/fallback/libmanette-0.2.so.0/libmanette-0.2.so.0", "opt/solstone-webkit/fallback/libmanette-0.2.so.0/libmanette-0.2.so.0", "644"],
     ["../../packaging/journal-root/opt/solstone-webkit/fallback/libxml2.so.2/libxml2.so.2", "opt/solstone-webkit/fallback/libxml2.so.2/libxml2.so.2", "644"],
@@ -177,11 +179,14 @@ assets = [
     ["../../packaging/journal-root/opt/solstone-webkit/libexec/webkitgtk-6.0/WebKitGPUProcess", "opt/solstone-webkit/libexec/webkitgtk-6.0/WebKitGPUProcess", "755"],
     ["../../packaging/journal-root/opt/solstone-webkit/libexec/webkitgtk-6.0/WebKitNetworkProcess", "opt/solstone-webkit/libexec/webkitgtk-6.0/WebKitNetworkProcess", "755"],
     ["../../packaging/journal-root/opt/solstone-webkit/libexec/webkitgtk-6.0/WebKitWebProcess", "opt/solstone-webkit/libexec/webkitgtk-6.0/WebKitWebProcess", "755"],
+    ["../../packaging/journal-root/opt/solstone-webkit/licenses/libatomic1.copyright", "opt/solstone-webkit/licenses/libatomic1.copyright", "644"],
+    ["../../packaging/journal-root/opt/solstone-webkit/licenses/libenchant-2-2.copyright", "opt/solstone-webkit/licenses/libenchant-2-2.copyright", "644"],
     ["../../packaging/journal-root/opt/solstone-webkit/licenses/libicu70.copyright", "opt/solstone-webkit/licenses/libicu70.copyright", "644"],
     ["../../packaging/journal-root/opt/solstone-webkit/licenses/libjpeg-turbo8.copyright", "opt/solstone-webkit/licenses/libjpeg-turbo8.copyright", "644"],
     ["../../packaging/journal-root/opt/solstone-webkit/licenses/libmanette-0.2-0.copyright", "opt/solstone-webkit/licenses/libmanette-0.2-0.copyright", "644"],
     ["../../packaging/journal-root/opt/solstone-webkit/licenses/libxml2.copyright", "opt/solstone-webkit/licenses/libxml2.copyright", "644"],
     ["../../packaging/journal-root/opt/solstone-webkit/licenses/sources", "opt/solstone-webkit/licenses/sources", "644"],
+    ["../../packaging/journal-root/opt/solstone-webkit/licenses/sources-carried", "opt/solstone-webkit/licenses/sources-carried", "644"],
     ["../../packaging/journal-root/opt/solstone-webkit/licenses/webkit-notices.tar.gz", "opt/solstone-webkit/licenses/webkit-notices.tar.gz", "644"],
     ["../../packaging/journal-root/opt/solstone-webkit/runtime.json", "opt/solstone-webkit/runtime.json", "644"],
     ["../../packaging/journal-root/opt/solstone-webkit/share/locale/ar/LC_MESSAGES/WebKitGTK-6.0.mo", "opt/solstone-webkit/share/locale/ar/LC_MESSAGES/WebKitGTK-6.0.mo", "644"],
@@ -282,6 +287,8 @@ assets = [
     { source = "packaging/journal-root/usr/share/solstone-linux/apparmor/solstone-linux-tile", dest = "/usr/share/solstone-linux/apparmor/solstone-linux-tile", mode = "644" },
     { source = "packaging/journal-root/opt/solstone-webkit/bin/journal", dest = "/opt/solstone-webkit/bin/journal", mode = "755" },
     { source = "packaging/journal-root/opt/solstone-webkit/bin/tile", dest = "/opt/solstone-webkit/bin/tile", mode = "755" },
+    { source = "packaging/journal-root/opt/solstone-webkit/fallback/libatomic.so.1/libatomic.so.1", dest = "/opt/solstone-webkit/fallback/libatomic.so.1/libatomic.so.1", mode = "644" },
+    { source = "packaging/journal-root/opt/solstone-webkit/fallback/libenchant-2.so.2/libenchant-2.so.2", dest = "/opt/solstone-webkit/fallback/libenchant-2.so.2/libenchant-2.so.2", mode = "644" },
     { source = "packaging/journal-root/opt/solstone-webkit/fallback/libjpeg.so.8/libjpeg.so.8", dest = "/opt/solstone-webkit/fallback/libjpeg.so.8/libjpeg.so.8", mode = "644" },
     { source = "packaging/journal-root/opt/solstone-webkit/fallback/libmanette-0.2.so.0/libmanette-0.2.so.0", dest = "/opt/solstone-webkit/fallback/libmanette-0.2.so.0/libmanette-0.2.so.0", mode = "644" },
     { source = "packaging/journal-root/opt/solstone-webkit/fallback/libxml2.so.2/libxml2.so.2", dest = "/opt/solstone-webkit/fallback/libxml2.so.2/libxml2.so.2", mode = "644" },
@@ -294,11 +301,14 @@ assets = [
     { source = "packaging/journal-root/opt/solstone-webkit/libexec/webkitgtk-6.0/WebKitGPUProcess", dest = "/opt/solstone-webkit/libexec/webkitgtk-6.0/WebKitGPUProcess", mode = "755" },
     { source = "packaging/journal-root/opt/solstone-webkit/libexec/webkitgtk-6.0/WebKitNetworkProcess", dest = "/opt/solstone-webkit/libexec/webkitgtk-6.0/WebKitNetworkProcess", mode = "755" },
     { source = "packaging/journal-root/opt/solstone-webkit/libexec/webkitgtk-6.0/WebKitWebProcess", dest = "/opt/solstone-webkit/libexec/webkitgtk-6.0/WebKitWebProcess", mode = "755" },
+    { source = "packaging/journal-root/opt/solstone-webkit/licenses/libatomic1.copyright", dest = "/opt/solstone-webkit/licenses/libatomic1.copyright", mode = "644" },
+    { source = "packaging/journal-root/opt/solstone-webkit/licenses/libenchant-2-2.copyright", dest = "/opt/solstone-webkit/licenses/libenchant-2-2.copyright", mode = "644" },
     { source = "packaging/journal-root/opt/solstone-webkit/licenses/libicu70.copyright", dest = "/opt/solstone-webkit/licenses/libicu70.copyright", mode = "644" },
     { source = "packaging/journal-root/opt/solstone-webkit/licenses/libjpeg-turbo8.copyright", dest = "/opt/solstone-webkit/licenses/libjpeg-turbo8.copyright", mode = "644" },
     { source = "packaging/journal-root/opt/solstone-webkit/licenses/libmanette-0.2-0.copyright", dest = "/opt/solstone-webkit/licenses/libmanette-0.2-0.copyright", mode = "644" },
     { source = "packaging/journal-root/opt/solstone-webkit/licenses/libxml2.copyright", dest = "/opt/solstone-webkit/licenses/libxml2.copyright", mode = "644" },
     { source = "packaging/journal-root/opt/solstone-webkit/licenses/sources", dest = "/opt/solstone-webkit/licenses/sources", mode = "644" },
+    { source = "packaging/journal-root/opt/solstone-webkit/licenses/sources-carried", dest = "/opt/solstone-webkit/licenses/sources-carried", mode = "644" },
     { source = "packaging/journal-root/opt/solstone-webkit/licenses/webkit-notices.tar.gz", dest = "/opt/solstone-webkit/licenses/webkit-notices.tar.gz", mode = "644" },
     { source = "packaging/journal-root/opt/solstone-webkit/runtime.json", dest = "/opt/solstone-webkit/runtime.json", mode = "644" },
     { source = "packaging/journal-root/opt/solstone-webkit/share/locale/ar/LC_MESSAGES/WebKitGTK-6.0.mo", dest = "/opt/solstone-webkit/share/locale/ar/LC_MESSAGES/WebKitGTK-6.0.mo", mode = "644" },

@@ -51,6 +51,21 @@ fn add_window_payload(root: &Path) {
     .unwrap();
 }
 
+/// The two libraries the package brings for a computer without them.
+fn add_carried_files(runtime: &Path) {
+    for name in [
+        "fallback/libatomic.so.1/libatomic.so.1",
+        "fallback/libenchant-2.so.2/libenchant-2.so.2",
+        "licenses/libatomic1.copyright",
+        "licenses/libenchant-2-2.copyright",
+        "licenses/sources-carried",
+    ] {
+        let path = runtime.join(name);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, name).unwrap();
+    }
+}
+
 // Use the release launcher itself so its verification runs both before and after
 // the installer moves the fixture into its content-addressed slot.
 fn add_journal_payload(root: &Path) {
@@ -62,6 +77,7 @@ fn add_journal_payload(root: &Path) {
     let sources = b"fixture engine source notice\n";
     fs::create_dir_all(runtime.join("licenses")).unwrap();
     fs::write(runtime.join("licenses/sources"), sources).unwrap();
+    add_carried_files(&runtime);
     let inventory = serde_json::json!({
         "webkit": "fixture",
         "files": {"licenses/sources": format!("{:x}", Sha256::digest(sources))}
@@ -541,6 +557,7 @@ fn journal_launcher_disables_webkit_gst_gl_sink_in_portable_and_fixed_layouts() 
     fs::set_permissions(&viewer, fs::Permissions::from_mode(0o755)).unwrap();
     let sources = b"fixture engine source notice\n";
     fs::write(runtime.join("licenses/sources"), sources).unwrap();
+    add_carried_files(&runtime);
     let inventory = serde_json::json!({
         "webkit": "fixture",
         "files": {"licenses/sources": format!("{:x}", Sha256::digest(sources))}
@@ -678,6 +695,105 @@ fn journal_launcher_disables_webkit_gst_gl_sink_in_portable_and_fixed_layouts() 
 }
 
 #[cfg(feature = "full-tests")]
+fn write_tile_launcher(runtime: &Path, launcher: &Path) {
+    let generated = Command::new("python3")
+        .current_dir(workspace_root().join("tile-viewer"))
+        .args([
+            "-B",
+            "-c",
+            "import sys\nfrom pathlib import Path\nfrom release import launcher\nsys.stdout.buffer.write(launcher(Path(sys.argv[1])))",
+        ])
+        .arg(runtime)
+        .output()
+        .unwrap();
+    assert!(generated.status.success(), "{}", output_text(&generated));
+    fs::write(launcher, &generated.stdout).unwrap();
+    fs::set_permissions(launcher, fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+#[cfg(feature = "full-tests")]
+#[test]
+fn a_tile_check_names_every_library_the_loader_cannot_find() {
+    let temp = tempfile::tempdir_in("/var/tmp").unwrap();
+    let root = temp.path().join("prefix");
+    let runtime = root.join("opt/solstone-webkit");
+    for directory in ["bin", "tile", "licenses"] {
+        fs::create_dir_all(runtime.join(directory)).unwrap();
+    }
+    fs::create_dir_all(root.join("bin")).unwrap();
+    let source = temp.path().join("stub.c");
+    fs::write(&source, "int main(void) { return 0; }\n").unwrap();
+    let part = temp.path().join("part.c");
+    fs::write(&part, "int sol_stub_part(void) { return 0; }\n").unwrap();
+    let cc = std::env::var("CC").unwrap_or_else(|_| "cc".to_owned());
+    let build = |arguments: &[&std::ffi::OsStr]| {
+        let made = Command::new(&cc).args(arguments).output().unwrap();
+        assert!(made.status.success(), "{}", output_text(&made));
+    };
+    let shared = |name: &str, output: &Path| {
+        build(&[
+            "-shared".as_ref(),
+            "-fPIC".as_ref(),
+            format!("-Wl,-soname,{name}").as_ref(),
+            "-o".as_ref(),
+            output.as_ref(),
+            part.as_ref(),
+        ]);
+    };
+    shared(
+        "libsol_block_primary.so",
+        &runtime.join("tile/libsol_block_primary.so"),
+    );
+    // Linked here, and nowhere the loader looks.
+    let (one, two) = (temp.path().join("one.so"), temp.path().join("two.so"));
+    shared("libsolone.so.1", &one);
+    shared("libsoltwo.so.1", &two);
+    build(&[
+        "-Wl,--no-as-needed".as_ref(),
+        "-o".as_ref(),
+        runtime.join("bin/tile").as_ref(),
+        source.as_ref(),
+        one.as_ref(),
+        two.as_ref(),
+    ]);
+    fs::copy(
+        workspace_root().join("tile-viewer/nsswitch.conf"),
+        runtime.join("tile/nsswitch.conf"),
+    )
+    .unwrap();
+    let sources = b"fixture engine source notice\n";
+    fs::write(runtime.join("licenses/sources"), sources).unwrap();
+    add_carried_files(&runtime);
+    let inventory = serde_json::json!({
+        "webkit": "fixture",
+        "files": {"licenses/sources": format!("{:x}", Sha256::digest(sources))}
+    });
+    fs::write(runtime.join("runtime.json"), inventory.to_string()).unwrap();
+    let launcher = root.join("bin/solstone-linux-tile");
+    write_tile_launcher(&runtime, &launcher);
+
+    let check = Command::new(&launcher)
+        .arg("--check")
+        .env("XDG_STATE_HOME", temp.path())
+        .output()
+        .unwrap();
+    // The computer that runs this may lack bwrap or refuse its sandbox. Those have
+    // lines of their own.
+    let named = String::from_utf8_lossy(&check.stdout);
+    let named: Vec<_> = named
+        .lines()
+        .filter(|line| line.contains("libsol"))
+        .collect();
+    assert_eq!(
+        named,
+        ["missing libsolone.so.1", "missing libsoltwo.so.1"],
+        "{}",
+        output_text(&check)
+    );
+    assert!(!check.status.success());
+}
+
+#[cfg(feature = "full-tests")]
 #[test]
 fn tile_launcher_disables_webkit_gst_gl_sink_under_worst_case_argv() {
     let temp = tempfile::tempdir_in("/var/tmp").unwrap();
@@ -746,26 +862,15 @@ int main(int argc, char **argv) {
     .unwrap();
     let sources = b"fixture engine source notice\n";
     fs::write(runtime.join("licenses/sources"), sources).unwrap();
+    add_carried_files(&runtime);
     let inventory = serde_json::json!({
         "webkit": "fixture",
         "files": {"licenses/sources": format!("{:x}", Sha256::digest(sources))}
     });
     fs::write(runtime.join("runtime.json"), inventory.to_string()).unwrap();
 
-    let generated = Command::new("python3")
-        .current_dir(workspace_root().join("tile-viewer"))
-        .args([
-            "-B",
-            "-c",
-            "import sys\nfrom pathlib import Path\nfrom release import launcher\nsys.stdout.buffer.write(launcher(Path(sys.argv[1])))",
-        ])
-        .arg(&runtime)
-        .output()
-        .unwrap();
-    assert!(generated.status.success(), "{}", output_text(&generated));
     let launcher = root.join("bin/solstone-linux-tile");
-    fs::write(&launcher, &generated.stdout).unwrap();
-    fs::set_permissions(&launcher, fs::Permissions::from_mode(0o755)).unwrap();
+    write_tile_launcher(&runtime, &launcher);
 
     let uid = rustix::process::getuid().as_raw();
     let run_dir = format!("/run/user/{uid}");

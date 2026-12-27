@@ -1,0 +1,20 @@
+# What the journal window, tiles and glow need from the system that a stock desktop
+# may lack: the loader's name or the helper program, the Debian package, the Arch
+# package. dnf and zypper find a library by its name; a helper's package has the same
+# name there as on Debian. `doctor` tells the owner what to install from this, and
+# journal-viewer/verify.py checks that every requirement is known.
+bwrap	bubblewrap	bubblewrap
+xdg-dbus-proxy	xdg-dbus-proxy	xdg-dbus-proxy
+libevdev.so.2	libevdev2	libevdev
+libgstgl-1.0.so.0	libgstreamer-gl1.0-0	gst-plugins-base-libs
+libgtk-4.so.1	libgtk-4-1	gtk4
+libgudev-1.0.so.0	libgudev-1.0-0	libgudev
+libharfbuzz-icu.so.0	libharfbuzz-icu0	harfbuzz-icu
+libhyphen.so.0	libhyphen0	hyphen
+libsecret-1.so.0	libsecret-1-0	libsecret
+libsoup-3.0.so.0	libsoup-3.0-0	libsoup3
+libwayland-server.so.0	libwayland-server0	wayland
+libwebp.so.7	libwebp7	libwebp
+libwebpdemux.so.2	libwebpdemux2	libwebp
+libwebpmux.so.3	libwebpmux3	libwebp
+libxslt.so.1	libxslt1.1	libxslt

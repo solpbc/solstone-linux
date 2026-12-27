@@ -3260,7 +3260,7 @@ linux.doctor.gstreamerelements = { $count ->
    *[other] { $literal1 } ఎలిమెంట్‌లు { $elements } లేవు; { $literal2 }, good/base ప్లగిన్ ప్యాకేజీలను ఇన్‌స్టాల్ చేయండి
     }
 
-linux.doctor.summary = { $ws1 }doctor: 9 తనిఖీలు, { $failed }, { $warnings }
+linux.doctor.summary = { $ws1 }doctor: 10 తనిఖీలు, { $failed }, { $warnings }
 
 linux.doctor.warningcount = { $count ->
     [one] { $count } హెచ్చరిక

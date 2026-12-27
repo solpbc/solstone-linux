@@ -637,6 +637,8 @@ async fn glow_sealed_session() {
                 failed: false.into(),
                 save_failed: false.into(),
                 full: false.into(),
+                from_tray: false.into(),
+                obstacle: None.into(),
             })
             .is_ok()
     );

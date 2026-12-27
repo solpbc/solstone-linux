@@ -71,7 +71,11 @@ enum Commands {
         mark: Option<String>,
     },
     #[command(about = text!("linux.cli.verifyinstallprerequisites"))]
-    Doctor,
+    Doctor {
+        /// For the installer: only what stops the app's windows, and nothing when they open.
+        #[arg(long, hide = true)]
+        windows: bool,
+    },
     #[command(about = text!("linux.cli.editsettings"))]
     Settings,
     #[command(name = "install-service", about = text!("linux.cli.installsystemduserservice"))]
@@ -924,7 +928,8 @@ pub fn run() -> i32 {
                 1
             }
         },
-        Commands::Doctor => crate::doctor::run_doctor(
+        Commands::Doctor { windows: true } => crate::doctor::run_windows(&mut io::stdout()),
+        Commands::Doctor { windows: false } => crate::doctor::run_doctor(
             &mut crate::doctor::RealDoctor::new(&SystemRunner),
             &mut io::stdout(),
         ),

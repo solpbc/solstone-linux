@@ -1001,7 +1001,9 @@ fn run_capture(
                     }
                 }
                 if glow.is_none() {
-                    crate::glow::finished(false);
+                    let entered = runtime.enter();
+                    crate::glow::settled(false);
+                    drop(entered);
                     observer.release_glow();
                     next_tick = Instant::now();
                 }

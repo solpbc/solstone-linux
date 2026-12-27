@@ -1,0 +1,17 @@
+{
+  "description": "Row name in the doctor table for the check that glow, tiles and the journal window can open. \"windows\" are windows on the screen, not the operating system.",
+  "context": "Row name in the doctor table for the check that glow, tiles and the journal window can open. \"windows\" are windows on the screen, not the operating system.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 60,
+  "source_revision": "1ec174100d5ad2d6d88b963d112e878a37eb4a52894b6edd38b37b3b8a734148",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

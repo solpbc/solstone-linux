@@ -160,7 +160,7 @@ pub(crate) fn journal_archive_path(authority: PayloadAuthority) -> String {
         .to_owned()
 }
 
-pub(crate) const PAYLOAD_AUTHORITY: [PayloadAuthority; 105] = [
+pub(crate) const PAYLOAD_AUTHORITY: [PayloadAuthority; 110] = [
     PayloadAuthority {
         source: "target/release/solstone-linux",
         installed: "/usr/bin/solstone-linux",
@@ -290,6 +290,14 @@ pub(crate) const PAYLOAD_AUTHORITY: [PayloadAuthority; 105] = [
     runtime!("opt/solstone-webkit/bin/journal", 0o755),
     runtime!("opt/solstone-webkit/bin/tile", 0o755),
     runtime!(
+        "opt/solstone-webkit/fallback/libatomic.so.1/libatomic.so.1",
+        0o644
+    ),
+    runtime!(
+        "opt/solstone-webkit/fallback/libenchant-2.so.2/libenchant-2.so.2",
+        0o644
+    ),
+    runtime!(
         "opt/solstone-webkit/fallback/libjpeg.so.8/libjpeg.so.8",
         0o644
     ),
@@ -325,6 +333,11 @@ pub(crate) const PAYLOAD_AUTHORITY: [PayloadAuthority; 105] = [
         "opt/solstone-webkit/libexec/webkitgtk-6.0/WebKitWebProcess",
         0o755
     ),
+    runtime!("opt/solstone-webkit/licenses/libatomic1.copyright", 0o644),
+    runtime!(
+        "opt/solstone-webkit/licenses/libenchant-2-2.copyright",
+        0o644
+    ),
     runtime!("opt/solstone-webkit/licenses/libicu70.copyright", 0o644),
     runtime!(
         "opt/solstone-webkit/licenses/libjpeg-turbo8.copyright",
@@ -336,6 +349,7 @@ pub(crate) const PAYLOAD_AUTHORITY: [PayloadAuthority; 105] = [
     ),
     runtime!("opt/solstone-webkit/licenses/libxml2.copyright", 0o644),
     runtime!("opt/solstone-webkit/licenses/sources", 0o644),
+    runtime!("opt/solstone-webkit/licenses/sources-carried", 0o644),
     runtime!("opt/solstone-webkit/licenses/webkit-notices.tar.gz", 0o644),
     runtime!("opt/solstone-webkit/runtime.json", 0o644),
     runtime!(

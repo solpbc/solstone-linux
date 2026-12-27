@@ -36,10 +36,8 @@ use tokio::sync::{mpsc, watch};
 use crate::private_link::{LinkOutcome, PrivateLinkCapability, TilesApiOutcome};
 use crate::tiles::{Availability, LockRevision, PinItem, PinOrigin, TilesHandle};
 use crate::upload::UploadClient;
+use crate::windows::Obstacle;
 
-/// How long the seal check may take before the gate says no. At least twice
-/// the slowest cold check measured on a supported distribution (3.5 s).
-const CHECK_TIMEOUT: Duration = Duration::from_secs(8);
 /// How long the window has to say `sealed`, and then `opened`.
 const HELPER_STEP: Duration = Duration::from_secs(8);
 /// One asset's own budget. Assets can be megabytes over the relay.
@@ -111,22 +109,25 @@ pub fn answer_is_handled(answer: &str) -> bool {
 }
 
 /// The owner-facing lines the view shows. Each is one catalog string.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Notice {
     Offline,
-    CantOpenHere,
+    /// Why, when it is known.
+    CantOpenHere(Option<String>),
     Busy,
     Closed,
 }
 
 impl Notice {
-    fn text(self) -> &'static str {
+    fn text(self) -> String {
         match self {
             Self::Offline => text!("linux.tile.notice.offline"),
-            Self::CantOpenHere => text!("linux.tile.notice.cantopenhere"),
+            Self::CantOpenHere(Some(why)) => return why,
+            Self::CantOpenHere(None) => text!("linux.tile.notice.cantopenhere"),
             Self::Busy => text!("linux.tile.notice.busy"),
             Self::Closed => text!("linux.tile.notice.closed"),
         }
+        .to_owned()
     }
 }
 
@@ -147,7 +148,7 @@ pub(crate) trait Desk: Send + Sync {
 /// Starts the sealed window. The real one runs `solstone-linux-tile`.
 pub(crate) trait Launcher: Send + Sync {
     /// Whether a sealed window can start here (the launcher's `--check`).
-    fn check(&self) -> BoxFuture<'_, bool>;
+    fn check(&self) -> BoxFuture<'_, Result<(), Obstacle>>;
     fn spawn(&self) -> io::Result<HelperIo>;
 }
 
@@ -208,23 +209,11 @@ async fn spawn_launcher(launcher: Arc<dyn Launcher>) -> io::Result<HelperIo> {
 }
 
 impl Launcher for SystemLauncher {
-    fn check(&self) -> BoxFuture<'_, bool> {
+    fn check(&self) -> BoxFuture<'_, Result<(), Obstacle>> {
         Box::pin(async {
-            let Ok(mut command) = Self::command_with_env_async(
-                crate::desktop_session::display_environment_for_children,
-            )
-            .await
-            else {
-                return false;
-            };
-            command.arg("--check").stdin(std::process::Stdio::null());
-            let Ok(child) = command.spawn() else {
-                return false;
-            };
-            matches!(
-                tokio::time::timeout(CHECK_TIMEOUT, child.wait_with_output()).await,
-                Ok(Ok(output)) if output.status.success()
-            )
+            tokio::task::spawn_blocking(crate::windows::tiles)
+                .await
+                .unwrap_or_else(|_| Err(Obstacle::default()))
         })
     }
 
@@ -240,24 +229,28 @@ impl Launcher for SystemLauncher {
     }
 }
 
+/// Say it in a desktop notification, for a window that has nowhere to say it.
+pub(crate) fn notify(body: String) {
+    tokio::spawn(async move {
+        if let Err(error) = notify_rust::Notification::new()
+            .appname(text!("linux.metadata.name"))
+            .summary(text!("linux.metadata.name"))
+            .body(&body)
+            .show_async()
+            .await
+        {
+            tracing::debug!(%error, "could not show a notice");
+        }
+    });
+}
+
 struct SystemDesk {
     window: crate::window_control::WindowControlHandler,
 }
 
 impl Desk for SystemDesk {
     fn notify(&self, notice: Notice) {
-        let body = notice.text().to_owned();
-        tokio::spawn(async move {
-            if let Err(error) = notify_rust::Notification::new()
-                .appname(text!("linux.metadata.name"))
-                .summary(text!("linux.metadata.name"))
-                .body(&body)
-                .show_async()
-                .await
-            {
-                tracing::debug!(%error, "could not show a tile notice");
-            }
-        });
+        notify(notice.text());
     }
 
     fn open_record(&self, destination: RecordDestination) {
@@ -533,9 +526,9 @@ impl Inner {
             }
             return Answer::Unavailable("locked");
         }
-        if !self.launcher.check().await {
+        if let Err(obstacle) = self.launcher.check().await {
             if notices {
-                self.desk.notify(Notice::CantOpenHere);
+                self.desk.notify(Notice::CantOpenHere(obstacle.notice()));
             }
             return Answer::Unsupported(Some("platform_gate"));
         }
@@ -1026,7 +1019,7 @@ impl Stop {
             Self::Offline => Some(Notice::Offline),
             Self::Busy => Some(Notice::Busy),
             Self::NotAvailable => Some(Notice::Closed),
-            Self::CantOpenHere => Some(Notice::CantOpenHere),
+            Self::CantOpenHere => Some(Notice::CantOpenHere(None)),
         }
     }
 }

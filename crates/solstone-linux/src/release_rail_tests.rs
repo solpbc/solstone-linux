@@ -272,6 +272,15 @@ fn journal_assets(arch: &str) -> BTreeSet<(String, String, String)> {
         ),
         ("opt/solstone-webkit/tile/nsswitch.conf".to_owned(), "644"),
     ];
+    for name in [
+        "fallback/libatomic.so.1/libatomic.so.1",
+        "fallback/libenchant-2.so.2/libenchant-2.so.2",
+        "licenses/libatomic1.copyright",
+        "licenses/libenchant-2-2.copyright",
+        "licenses/sources-carried",
+    ] {
+        files.push((format!("opt/solstone-webkit/{name}"), "644"));
+    }
     for name in pin["files"].as_object().unwrap().keys() {
         let mode = if name.starts_with("libexec/") {
             "755"

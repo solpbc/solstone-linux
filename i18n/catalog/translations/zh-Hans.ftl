@@ -3167,7 +3167,7 @@ linux.doctor.gstreamerelements = { $count ->
    *[other] 缺少 { $literal1 } 元素 { $elements }；安装 { $literal2 } 和 good/base 插件包
     }
 
-linux.doctor.summary = { $ws1 }doctor：9 项检查，{ $failed }，{ $warnings }
+linux.doctor.summary = { $ws1 }doctor：10 项检查，{ $failed }，{ $warnings }
 
 linux.doctor.warningcount = { $count ->
    *[other] { $count } 项警告

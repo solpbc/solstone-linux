@@ -532,8 +532,8 @@ fn system_launcher_command_and_spawn_offload_blocking_work_off_two_worker_runtim
     }
 
     impl Launcher for BlockingLauncher {
-        fn check(&self) -> BoxFuture<'_, bool> {
-            Box::pin(async { true })
+        fn check(&self) -> BoxFuture<'_, Result<(), Obstacle>> {
+            Box::pin(async { Ok(()) })
         }
 
         fn spawn(&self) -> io::Result<HelperIo> {
@@ -814,15 +814,15 @@ mod live {
     }
 
     struct FakeLauncher {
-        check: AtomicBool,
+        check: Mutex<Result<(), Obstacle>>,
         spawned: Mutex<Option<mpsc::UnboundedSender<FakeWindow>>>,
         count: AtomicU64,
     }
 
     impl Launcher for FakeLauncher {
-        fn check(&self) -> BoxFuture<'_, bool> {
-            let ok = self.check.load(Ordering::SeqCst);
-            Box::pin(async move { ok })
+        fn check(&self) -> BoxFuture<'_, Result<(), Obstacle>> {
+            let answer = self.check.lock().unwrap().clone();
+            Box::pin(async move { answer })
         }
 
         fn spawn(&self) -> io::Result<HelperIo> {
@@ -882,7 +882,7 @@ mod live {
             let desk = Arc::new(FakeDesk::default());
             let (tx, windows) = mpsc::unbounded_channel();
             let launcher = Arc::new(FakeLauncher {
-                check: AtomicBool::new(true),
+                check: Mutex::new(Ok(())),
                 spawned: Mutex::new(Some(tx)),
                 count: AtomicU64::new(0),
             });
@@ -1095,12 +1095,18 @@ mod live {
         );
         // A computer that can't seal a window.
         rig.set(|j| j.lock = json!("off"));
-        rig.launcher.check.store(false, Ordering::SeqCst);
+        let missing = Obstacle {
+            missing: vec!["libxslt.so.1".into()],
+            ..Obstacle::default()
+        };
+        let why = missing.notice();
+        assert!(why.is_some());
+        *rig.launcher.check.lock().unwrap() = Err(missing);
         assert_eq!(
             rig.view.open(TILE_A, Entry::Card).await,
             Answer::Unsupported(Some("platform_gate"))
         );
-        assert_eq!(rig.notices(), vec![Notice::CantOpenHere]);
+        assert_eq!(rig.notices(), vec![Notice::CantOpenHere(why)]);
         assert_eq!(
             rig.view.open(TILE_A, Entry::Dashboard).await,
             Answer::Unsupported(Some("platform_gate"))

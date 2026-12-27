@@ -60,11 +60,19 @@ type ShowClickedLink = Rc<dyn Fn(&str)>;
 thread_local! {
     static SETUP_GOAL: Cell<Option<crate::welcome::Destination>> = const { Cell::new(None) };
     static SHOW_CLICKED_LINK: RefCell<Option<ShowClickedLink>> = const { RefCell::new(None) };
+    static JOURNAL_DIDNT_OPEN: RefCell<Option<Rc<dyn Fn()>>> = const { RefCell::new(None) };
 }
 
 pub(crate) fn open_setup(goal: crate::welcome::Destination) {
     SETUP_GOAL.set(Some(goal));
     crate::deck::show_journal_setup(goal);
+}
+
+/// Say beside the open button that the journal couldn't open.
+pub(crate) fn journal_didnt_open() {
+    if let Some(say) = JOURNAL_DIDNT_OPEN.with_borrow(Clone::clone) {
+        say();
+    }
 }
 
 fn show_any_clicked_link() {
@@ -197,6 +205,12 @@ fn build_deferred_pages(window: &gtk::ApplicationWindow) {
         }
         crate::deck::show_journal();
         notify(&link_changed);
+    })));
+    let failed_controller = Rc::clone(&controller);
+    let failed_changed = Rc::clone(&changed);
+    JOURNAL_DIDNT_OPEN.set(Some(Rc::new(move || {
+        failed_controller.borrow_mut().browser_error = Some(CopyKey::BrowserOpenFailed);
+        notify(&failed_changed);
     })));
 
     let (obsidian_section, update_obsidian) =
@@ -2517,6 +2531,26 @@ fn help_button(text: &str) -> gtk::Button {
     button
 }
 
+/// Open a link in the owner's own app for it. gio looks that app up in a list some
+/// desktops never write, Debian's KDE among them, and xdg-open finds it anyway.
+async fn open_link(uri: String) -> bool {
+    let asked = gio::AppInfo::launch_default_for_uri_future(&uri, None::<&gio::AppLaunchContext>);
+    match tokio::time::timeout(Duration::from_secs(10), asked).await {
+        Ok(Ok(())) => true,
+        Ok(Err(_)) => gio::spawn_blocking(move || {
+            solstone_linux::browser_launch::start_opener(
+                "/usr/bin/xdg-open",
+                &uri,
+                std::time::Instant::now(),
+            )
+        })
+        .await
+        .unwrap_or(false),
+        // It may still be opening.
+        Err(_) => false,
+    }
+}
+
 /// The help page, on the same card as `this computer`, and its quit row. The quit
 /// row shows only while no panel menu carries `quit solstone`.
 fn create_help_page(
@@ -2547,15 +2581,8 @@ fn create_help_page(
             let help_error = help_error.clone();
             button.set_sensitive(false);
             glib::MainContext::default().spawn_local(async move {
-                let result = tokio::time::timeout(
-                    Duration::from_secs(10),
-                    gio::AppInfo::launch_default_for_uri_future(
-                        solstone_linux::support::HELP_URL,
-                        None::<&gio::AppLaunchContext>,
-                    ),
-                )
-                .await;
-                help_error.set_text(if matches!(result, Ok(Ok(()))) {
+                let opened = open_link(solstone_linux::support::HELP_URL.to_owned()).await;
+                help_error.set_text(if opened {
                     ""
                 } else {
                     CopyKey::HelpLinkFailed.as_str()
@@ -2588,17 +2615,7 @@ fn create_help_page(
                 })
                 .await;
                 let opened = match url {
-                    Ok(url) => matches!(
-                        tokio::time::timeout(
-                            Duration::from_secs(10),
-                            gio::AppInfo::launch_default_for_uri_future(
-                                &url,
-                                None::<&gio::AppLaunchContext>,
-                            ),
-                        )
-                        .await,
-                        Ok(Ok(()))
-                    ),
+                    Ok(url) => open_link(url).await,
                     Err(_) => false,
                 };
                 help_error.set_text(if opened {
@@ -2618,15 +2635,8 @@ fn create_help_page(
             let help_error = help_error.clone();
             button.set_sensitive(false);
             glib::MainContext::default().spawn_local(async move {
-                let result = tokio::time::timeout(
-                    Duration::from_secs(10),
-                    gio::AppInfo::launch_default_for_uri_future(
-                        "mailto:support@solstone.app",
-                        None::<&gio::AppLaunchContext>,
-                    ),
-                )
-                .await;
-                help_error.set_text(if matches!(result, Ok(Ok(()))) {
+                let opened = open_link("mailto:support@solstone.app".to_owned()).await;
+                help_error.set_text(if opened {
                     ""
                 } else {
                     CopyKey::HelpLinkFailed.as_str()

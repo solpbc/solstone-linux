@@ -5,7 +5,9 @@
 // accepted; nothing about a tile enters argv.
 //
 //   (no arguments)     run the tile window, sealed
-//   --check            exit 0 only if a sealed tile window can start here
+//   --check            exit 0 only if a sealed tile window can start here. Prints
+//                      "missing NAME" for each library or helper this computer
+//                      lacks, or "blocked" where no sandbox can start
 //   --verify-runtime   check the installed files against the build's digests
 //
 // The seal: no network but loopback, no name service but files and DNS (which
@@ -55,6 +57,7 @@
 #define SEAL_XAUTH "/tmp/.Xauthority"
 
 static char *const no_env[] = {NULL};
+static char *const trace_env[] = {"LD_TRACE_LOADED_OBJECTS=1", NULL};
 
 // The only variables read, saved before the environment is cleared.
 enum { V_RUNTIME, V_STATE, V_DISPLAY, V_WAYLAND, V_XAUTH, V_COUNT };
@@ -129,7 +132,8 @@ static int is_digits(const char *s, size_t min, size_t max) {
 
 // Run a fixed tool with no environment. Its stdin gets `input` (or /dev/null),
 // its stdout is captured into `out` when given. Returns the exit status, or -1.
-static int run(const char *const argv[], const char *dir, const char *input, char **out) {
+static int run_env(const char *const argv[], const char *dir, const char *input, char **out,
+                   char *const env[]) {
     int in_pipe[2] = {-1, -1}, out_pipe[2] = {-1, -1};
     if (input && pipe2(in_pipe, O_CLOEXEC) != 0) return -1;
     if (out && pipe2(out_pipe, O_CLOEXEC) != 0) return -1;
@@ -143,7 +147,7 @@ static int run(const char *const argv[], const char *dir, const char *input, cha
         if (dup2(null, 2) < 0) _exit(127);
         if (dir && chdir(dir) != 0) _exit(127);
         signal(SIGPIPE, SIG_DFL);
-        execve(argv[0], (char *const *)argv, no_env);
+        execve(argv[0], (char *const *)argv, env);
         _exit(127);
     }
     if (input) {
@@ -197,6 +201,10 @@ static int run(const char *const argv[], const char *dir, const char *input, cha
     return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 }
 
+static int run(const char *const argv[], const char *dir, const char *input, char **out) {
+    return run_env(argv, dir, input, out, no_env);
+}
+
 static const char *first_executable(const char *const paths[]) {
     for (size_t i = 0; paths[i]; i++)
         if (access(paths[i], X_OK) == 0) return paths[i];
@@ -213,6 +221,19 @@ static const char *binding_digests(long *generation, int *wayland) {
         p++;
     }
     return p;
+}
+
+// Print each library the loader could not find. Returns how many lines it printed.
+static int print_missing(char *linked) {
+    int count = 0;
+    for (char *line = strtok(linked, "\n"); line; line = strtok(NULL, "\n")) {
+        if (!strstr(line, "=> not found")) continue;
+        const char *name = line + strspn(line, " \t");
+        printf("missing %.*s\n", (int)strcspn(name, " \t"), name);
+        count++;
+    }
+    fflush(stdout);
+    return count;
 }
 
 static int is_socket(const char *path) {
@@ -237,6 +258,9 @@ static const char *resolver_mount(void) {
     return fedora;
 }
 
+// Whether this runs under an AppArmor profile, which can only be the package's.
+static int confined;
+
 // Where the installed files are: from the file the kernel actually ran.
 static char *find_root(int verify) {
     // AppArmor's own label; unreadable where AppArmor isn't running (another
@@ -253,6 +277,7 @@ static char *find_root(int verify) {
             strcpy(label, "unconfined");
         }
     }
+    confined = strcmp(label, "unconfined") != 0;
     char exe[PATH_MAX];
     ssize_t n = readlink("/proc/self/exe", exe, sizeof exe - 1);
     if (n <= 0) exit(1);
@@ -264,8 +289,18 @@ static char *find_root(int verify) {
     // Under a profile, only the package's own files. Verifying only reads the
     // files beside the program that ran and starts nothing, so it runs under
     // any label (a container's or a confined shell's).
-    if (!verify && strcmp(label, "unconfined") != 0) exit(1);
+    if (!verify && confined) exit(1);
     return join(exe, FIXED);
+}
+
+// WebKit starts a sandbox of its own inside the seal, and aborts when it can't.
+// Ubuntu's rule for bwrap allows the first and refuses the second. The package's
+// AppArmor profile allows both.
+static int sandboxes_nest(const char *sha) {
+    // The outer one leaves /proc writable, as the seal does: the inner one needs it.
+    const char *nested[] = {"/usr/bin/bwrap", "--dev-bind", "/", "/", "--",
+                            "/usr/bin/bwrap", "--ro-bind", "/", "/", "--", sha, "--version", NULL};
+    return confined || run(nested, NULL, NULL, NULL) == 0;
 }
 
 static const char *argv_buf[MAX_ARGS];
@@ -302,7 +337,14 @@ int main(int argc, char **argv) {
     const char *sha = first_executable(sha_paths);
     if (!sha) return 1;
     const char *sha_argv[] = {sha, "--strict", "--check", "--status", NULL};
-    if (run(sha_argv, root, digests, NULL) != 0) return 1;
+    int verified = run(sha_argv, root, digests, NULL);
+    if (verified == 127 && confined && mode == CHECK) {
+        // A package update leaves the old profile loaded until the computer
+        // restarts, and an old one can refuse this program.
+        puts("blocked");
+        return 3;
+    }
+    if (verified != 0) return 1;
     if (mode == VERIFY) return 0;
 
     const char *resolver = resolver_mount();
@@ -341,7 +383,8 @@ int main(int argc, char **argv) {
         close(min_fd);
     }
 
-    if (access("/usr/bin/bwrap", X_OK) != 0) return 3;
+    int bwrap = access("/usr/bin/bwrap", X_OK) == 0;
+    if (!bwrap && mode != CHECK) return 3;
 
     struct utsname un;
     if (uname(&un) != 0) return 1;
@@ -365,8 +408,9 @@ int main(int argc, char **argv) {
     if (run(ldconfig_argv, NULL, NULL, &cache) != 0) return 1;
     char *libs = strdup(FIXED "/lib");
     char *local_libs = join(root, "/lib");
-    const char *sonames[] = {"libjpeg.so.8", "libxml2.so.2", "libmanette-0.2.so.0"};
-    for (size_t i = 0; i < 3; i++) {
+    const char *sonames[] = {"libjpeg.so.8", "libxml2.so.2", "libmanette-0.2.so.0",
+                             "libenchant-2.so.2", "libatomic.so.1"};
+    for (size_t i = 0; i < sizeof sonames / sizeof *sonames; i++) {
         int found = 0;
         for (char *line = cache; line && *line && !found;) {
             char *end = strchr(line, '\n');
@@ -383,6 +427,23 @@ int main(int argc, char **argv) {
             libs = join(join(libs, ":" FIXED "/fallback/"), sonames[i]);
             local_libs = join(join(join(local_libs, ":"), join(root, "/fallback/")), sonames[i]);
         }
+    }
+
+    // Name everything that keeps the window from opening at once, before the session
+    // matters.
+    if (mode == CHECK) {
+        if (!bwrap) puts("missing bwrap");
+        // Tracing lists every library. `--list` stops at the first missing one.
+        const char *trace_argv[] = {loader, "--library-path", local_libs, join(root, "/bin/tile"), NULL};
+        char *linked = NULL;
+        int traced = run_env(trace_argv, NULL, NULL, &linked, trace_env);
+        int lacks = linked ? print_missing(linked) : 0;
+        int blocked = bwrap && !sandboxes_nest(sha);
+        if (blocked) puts("blocked");
+        if (!bwrap || blocked) return 3;
+        if (lacks || traced != 0) return 1;
+    } else if (!sandboxes_nest(sha)) {
+        return 3;
     }
 
     // The display: a Wayland socket, or a local X display (never TCP).
@@ -479,16 +540,11 @@ int main(int argc, char **argv) {
     if (mode == CHECK) arg("--probe");
 
     if (mode == CHECK) {
-        char *linked = NULL;
-        const char *list_argv[] = {loader, "--library-path", local_libs, "--list",
-                                   join(root, "/bin/tile"), NULL};
-        if (run(list_argv, NULL, NULL, &linked) != 0) return 1;
-        if (strstr(linked, "not found")) return 1;
         char *answer = NULL;
-        if (run(argv_buf, NULL, "", &answer) != 0) return 3;
-        size_t alen = strlen(answer);
+        int sealed = run(argv_buf, NULL, "", &answer) == 0;
+        size_t alen = answer ? strlen(answer) : 0;
         while (alen > 0 && answer[alen - 1] == '\n') answer[--alen] = '\0';
-        return strcmp(answer, "sealed") == 0 ? 0 : 3;
+        return sealed && answer && strcmp(answer, "sealed") == 0 ? 0 : 3;
     }
 
     // Held shared while the window runs, so an engine update waits for it.

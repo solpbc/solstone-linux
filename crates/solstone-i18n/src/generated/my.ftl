@@ -994,6 +994,8 @@ m6c696e75782e646f63746f722e6c6162656c2e73797374656d6475736572 = systemd --user
 
 m6c696e75782e646f63746f722e6c6162656c2e7761726e = သတိပေးချက်
 
+m6c696e75782e646f63746f722e6c6162656c2e77696e646f7773 = app windows
+
 m6c696e75782e646f63746f722e6c6162656c2e78313163617074757265 = x11 မှ လက်ခံမှု
 
 m6c696e75782e646f63746f722e6e6f6465736b746f7073657373696f6e6f66796f7572736f6e74686973 = ဤကွန်ပျူတာတွင် ကိုယ်ပိုင် ဒက်စတော့ ဆက်ရှင် မရှိပါ။ မျက်နှာပြင်နှင့် အသံအတွက် လိုသည်။
@@ -1032,7 +1034,7 @@ m6c696e75782e646f63746f722e73657373696f6e62757370726f62656661696c656478737461727
 
 m6c696e75782e646f63746f722e73657373696f6e627573756e726561636861626c657873746172746167726170686963616c73657373696f6e = ဆက်ရှင် ဘတ်စ်သို့ ချိတ်ဆက်မရပါ: { $error }။ ရုပ်ပုံပြ ဆက်ရှင် စတင်ပြီး { "xdg-desktop-portal" } ထည့်သွင်းထားကြောင်း စစ်ပါ။
 
-m6c696e75782e646f63746f722e73756d6d617279 = { "\u000a" }doctor: စစ်ဆေးချက် 9 ခု၊ { $failed }၊ { $warnings }
+m6c696e75782e646f63746f722e73756d6d617279 = { "\u000a" }doctor: စစ်ဆေးချက် 10 ခု၊ { $failed }၊ { $warnings }
 
 m6c696e75782e646f63746f722e73797374656d63746c757365726e6f74726561636861626c6572756e696e736964656173797374656d647573 = { "systemctl --user" } သို့ ချိတ်ဆက်မရပါ။ systemd အသုံးပြုသူ ဆက်ရှင်ထဲတွင် လုပ်ဆောင်ပါ။
 
@@ -1065,6 +1067,10 @@ m6c696e75782e646f63746f722e7761726e696e67636f756e74 = { $i18nCategory ->
 m6c696e75782e646f63746f722e7761726e7863616e747265616368746865736f6c73746f6e6561707066726f6d696e7369646561666c = သတိပေး{ "  " }{ $id }{ "  " }flatpak ထဲမှ solstone အက်ပ်သို့ ချိတ်ဆက်မရပါ။ flatpak အပြင်တွင် ထည့်ထားသည့် chrome၊ edge သို့မဟုတ် firefox သုံးပါ။
 
 m6c696e75782e646f63746f722e7761796c616e64 = wayland
+
+m6c696e75782e646f63746f722e77696e646f77732e6f6b = glow, tiles and the journal window can open
+
+m6c696e75782e646f63746f722e77696e646f77732e6f74686572 = glow, tiles or the journal window can't open, and doctor couldn't tell why. for help, visit { $url }
 
 m6c696e75782e646f63746f722e78313172616e6472616e6478696d616765737263617661696c61626c65 = { "X11" } RandR နှင့် { "ximagesrc" } သုံးနိုင်သည်
 
@@ -1481,6 +1487,8 @@ m6c696e75782e676c6f772e73657474696e67732e73656e73697469766974792e68656164696e67 
 m6c696e75782e676c6f772e73657474696e67732e73656e73697469766974792e68656c70 = အသံတိုးတိုးကို မြင်ကွင်းက မည်မျှ ပြင်းထန်စွာ တုံ့ပြန်မည်နည်း။
 
 m6c696e75782e676c6f772e73657474696e67732e73656e73697469766974792e7265736574 = 3x သို့ ပြန်ထား
+
+m6c696e75782e676c6f772e73746174652e63616e746f70656e68657265 = glow can't open on this computer yet. see how to fix it
 
 m6c696e75782e676c6f772e73746174652e6d69636c6f7374 = မိုက်ခရိုဖုန်း ချိတ်ဆက်မှု ပြတ်သွားသည် · စာရိုက်မုဒ်သို့ ပြောင်းပြီး
 
@@ -3741,4 +3749,22 @@ m6c696e75782e77696e646f772e776f6e74737461727461746c6f67696e = ဤကွန်ပ
 m6c696e75782e77696e646f772e796f75726a6f75726e616c = သင့်ဂျာနယ်
 
 m6c696e75782e77696e646f772e796f75726a6f75726e616c2e766334336664346435 = သင့် · ဂျာနယ်
+
+m6c696e75782e77696e646f77732e626c6f636b6564 = this system blocks these windows until the solstone app's own rules are turned on.
+
+m6c696e75782e77696e646f77732e63616e746f70656e = glow and tiles can't open yet, and your journal opens in the browser instead of its own window.
+
+m6c696e75782e77696e646f77732e666978 = to fix it, run this in a terminal:
+
+m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = glow and tiles can't open yet.
+
+m6c696e75782e77696e646f77732e686f6d65666f6c646572 = this system doesn't let these windows open when the solstone app is installed in your home folder. they can open when it's installed as a system package. changing to the package keeps your journal connected. if your journal is on this computer, new versions of the app and your journal then stop installing by themselves, and you install them with the command { "solstone update" }.
+
+m6c696e75782e77696e646f77732e6a6f75726e616c6f6e6c79 = your journal opens in the browser instead of its own window.
+
+m6c696e75782e77696e646f77732e6d697373696e67 = missing from this computer: { $names }
+
+m6c696e75782e77696e646f77732e6e6f74696365 = glow and tiles can't open on this computer yet. run { $command } in a terminal to see how to fix it.
+
+m6c696e75782e77696e646f77732e756e6b6e6f776e7061636b616765 = to fix it, use your package manager to install the packages that include what's missing.
 

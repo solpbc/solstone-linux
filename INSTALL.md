@@ -43,8 +43,6 @@ printf 'Types: deb\nURIs: https://updates.solstone.app/linux/apt\nSuites: releas
 sudo apt update && sudo apt install solstone-linux
 ```
 
-on ubuntu systems that restrict user namespaces, the solstone installer's `--route package` activates the AppArmor profiles for the journal window and tiles. if you installed directly with apt, enable both profiles using the [solstone install guide](https://github.com/solpbc/solstone/blob/main/INSTALL.md#opening-your-journal-on-linux).
-
 **Fedora / RHEL:**
 ```bash
 sudo rpmkeys --import https://updates.solstone.app/linux/keys/solstone-archive-keyring.asc
@@ -276,6 +274,10 @@ The window requires GTK 4.6 or newer. Debian and RPM recommend it, and the
 portable archive needs it installed separately. The intake process has no GTK
 dependency and keeps running when the window closes or cannot start. A computer
 with no desktop can run the app without GTK, for terminal.
+
+if glow, tiles or the journal window can't open, run `solstone-linux doctor`. it says why when it can, and usually gives you a command that fixes it.
+
+on ubuntu 24.04 and later, and on linux mint 27, those windows need the solstone app installed as a system package, with its AppArmor rules turned on. the solstone installer's `--route package` does both. if you installed the package with apt yourself, the command from `solstone-linux doctor` turns the rules on. if you installed the app in your home folder, the command changes it to the package and keeps your journal connected. if your journal is on the same computer, new versions of both then stop installing by themselves, and you install them with `solstone update`.
 
 ### Pair from a terminal
 

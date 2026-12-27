@@ -23,19 +23,24 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 - on some fedora computers, tiles and glow wouldn't open. now they do.
 - on some debian computers, your journal wouldn't open. now, if it can't open in its own window, it opens in your browser.
 - on some desktops, "pause" in the panel icon's menu could open with no choices in it. now the choices show.
-- when "open your journal" didn't work, the app's window didn't tell you. now it does.
+- when your journal couldn't open from "open your journal" or Ctrl+1 to Ctrl+9, the app's window didn't tell you. now it does.
 - if the app couldn't reach your journal right away when you chose "import once" for Claude Code or Codex, the last reply in a session could be missing.
 - when you turn screen, audio or terminal off while the solstone app is starting, the app no longer repeats an earlier request to turn it on.
 - if a file's name has characters that can't be read as text, choosing it could add a different file with a similar name, or nothing. now the app adds the file you chose to your journal.
 - when you set up a folder again, you no longer see the message that nothing comes in until you confirm. files you already approved can still reach your journal.
 - when audio alone couldn't be added to your journal, technical details called it "screen", even when you went to remove it. now it says "audio".
-- on a computer that can't open tiles, the app no longer says a good tile link is wrong. if you installed with apt on ubuntu, the [install guide](https://github.com/solpbc/solstone/blob/main/INSTALL.md#opening-your-journal-on-linux) now has the step that lets tiles open.
+- on a computer that can't open tiles, the app no longer says a good tile link is wrong.
 - when you undid an edit to a note in a folder you've added, put back an older copy, put back a note you had deleted, or edited a note around the time you renamed it, your journal could miss the change. it now gets the text that's in the file. if any of these already happened to a note, your next edit to it brings your journal up to date.
 - in a folder you've added, if you edited a picture before it had gone into your journal, or cut a long note short, that file and others saved around the same time could get stuck waiting. now they go into your journal as usual.
 - in a folder you've added, a chat saved as a text file could go into your journal as a note, even with transcripts turned off, if you edited or renamed it while your journal was offline. if your journal had been offline, a long one could go in as a document even if you hadn't changed it. now each version follows your choice for transcripts.
 - if you paused a folder after choosing to bring in its older files, confirming turned the folder back on. now it stays paused, and the older files come in when you resume.
 - `solstone-linux pause --minutes 0` no longer says "paused for 0 minutes". the pause lasts until you resume.
 - some invalid sign-in links could leave you waiting for the browser to open. the solstone app now rejects those links.
+- on some debian and opensuse computers, glow and tiles couldn't open, and on opensuse neither could your journal's own window. now they do.
+- on ubuntu 26.04, glow and tiles couldn't open even when the solstone installer had installed the app as a system package. now they do, once you restart your computer.
+- on ubuntu 24.04 and later, and on linux mint 27, glow, tiles and your journal's own window can't open when the solstone app is installed in your home folder, and your journal opens in your browser instead. now the glow page and `solstone-linux doctor` say so and give you a command that changes your install to the system package, where they open.
+- if something else keeps glow or tiles from opening, the glow page and `solstone-linux doctor` now say why when they can, and usually give you a command that fixes it. before, glow only told you to try again.
+- on some debian computers, the links on the help page didn't open. now they do.
 
 ## [2.0.82] - 2026-12-26
 

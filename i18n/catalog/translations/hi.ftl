@@ -3241,7 +3241,7 @@ linux.doctor.gstreamerelements = { $count ->
    *[other] { $literal1 } एलिमेंट { $elements } नहीं मिले; { $literal2 } और good/base प्लगइन पैकेज इंस्टॉल करें
     }
 
-linux.doctor.summary = { $ws1 }doctor: 9 जाँच, { $failed }, { $warnings }
+linux.doctor.summary = { $ws1 }doctor: 10 जाँच, { $failed }, { $warnings }
 
 linux.doctor.warningcount = { $count ->
     [one] { $count } चेतावनी

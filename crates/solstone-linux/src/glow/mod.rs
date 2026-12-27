@@ -79,6 +79,7 @@ pub use crate::audio::pulse::glow_devices;
 use crate::{tray::TrayCommand, upload::UploadClient};
 use serde::Deserialize;
 use serde_json::json;
+use solstone_i18n::text;
 use std::{
     path::PathBuf,
     sync::{
@@ -107,12 +108,32 @@ struct Service {
     failed: AtomicBool,
     save_failed: AtomicBool,
     full: AtomicBool,
+    /// Asked for from the tray, where no window shows what went wrong.
+    from_tray: AtomicBool,
+    /// What keeps glow from opening on this computer, once a start has failed.
+    obstacle: std::sync::Mutex<Option<crate::windows::Obstacle>>,
 }
 static SERVICE: OnceLock<Service> = OnceLock::new();
 
 impl Service {
     fn peer(&self) -> Option<link::Peer> {
         link::Peer::current(&self.client, &self.root)
+    }
+
+    /// What the app's window shows for the same failure, in the same order.
+    fn failure(&self) -> String {
+        let obstacle = self.obstacle.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some(notice) = obstacle.as_ref().and_then(crate::windows::Obstacle::notice) {
+            return notice;
+        }
+        if self.full.load(Ordering::Acquire) {
+            text!("linux.glow.state.savefailed.storagefull")
+        } else if self.save_failed.load(Ordering::Acquire) {
+            text!("linux.glow.state.savefailed.generic")
+        } else {
+            text!("linux.glow.state.openfailed")
+        }
+        .to_owned()
     }
 }
 
@@ -195,6 +216,8 @@ pub(crate) fn start(
         failed: failed.into(),
         save_failed: failed.into(),
         full: false.into(),
+        from_tray: false.into(),
+        obstacle: None.into(),
     };
     if SERVICE.set(service).is_ok() {
         runtime.spawn(link::worker(client, root, wake));
@@ -282,7 +305,14 @@ pub(crate) fn action(request: &str) -> Option<String> {
             json!({
                 "settings":settings,
                 "ready":ready,
+                "busy":s.busy.load(Ordering::Acquire),
                 "failed":settings.is_none() || s.failed.load(Ordering::Acquire),
+                "obstacle":s
+                    .obstacle
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner())
+                    .as_ref()
+                    .and_then(|obstacle| obstacle.explain("")),
                 "full":s.full.load(Ordering::Acquire),
                 "online":peer.online(),
                 "conflict":!peer.conflicts().is_empty(),
@@ -291,9 +321,15 @@ pub(crate) fn action(request: &str) -> Option<String> {
             .to_string(),
         ),
         "open" | "tray" if ready => {
+            // Already opening or open: this press didn't fail.
             if s.busy.swap(true, Ordering::AcqRel) {
-                return None;
+                return Some("ok".into());
             }
+            s.from_tray.store(request == "tray", Ordering::Release);
+            // What an earlier start said is over.
+            s.failed.store(false, Ordering::Release);
+            s.full.store(false, Ordering::Release);
+            *s.obstacle.lock().unwrap_or_else(|p| p.into_inner()) = None;
             if s.tx.send(TrayCommand::Glow).is_err() {
                 s.busy.store(false, Ordering::Release);
                 return None;
@@ -364,16 +400,35 @@ impl Running {
                 Ordering::Release,
             );
         }
-        let ok = matches!(result, Ok(Ok(())));
-        finished(ok);
+        if matches!(&result, Ok(Err(e)) if e.kind() == io::ErrorKind::NotConnected) {
+            // It never opened. The check reads the whole engine, so capture goes on
+            // meanwhile, and glow says nothing until it knows why.
+            runtime.spawn(async {
+                let obstacle = tokio::task::spawn_blocking(crate::windows::tiles)
+                    .await
+                    .ok()
+                    .and_then(Result::err);
+                if let Some(service) = SERVICE.get() {
+                    *service.obstacle.lock().unwrap_or_else(|p| p.into_inner()) = obstacle;
+                }
+                settled(false);
+            });
+            return;
+        }
+        let _entered = runtime.enter();
+        settled(matches!(result, Ok(Ok(()))));
     }
 }
-pub(crate) fn finished(ok: bool) {
+/// Glow is over. Called on the runtime, where a notification is sent.
+pub(crate) fn settled(ok: bool) {
     if let Some(service) = SERVICE.get() {
         if ok {
             service.save_failed.store(false, Ordering::Release);
         }
         service.failed.store(!ok, Ordering::Release);
+        if !ok && service.from_tray.load(Ordering::Acquire) {
+            crate::tile_view::notify(service.failure());
+        }
         service.busy.store(false, Ordering::Release);
     }
 }

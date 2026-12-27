@@ -52,6 +52,8 @@ profile solstone-linux-tile /usr/bin/solstone-linux-tile flags=(attach_disconnec
   # The launcher and the tools it runs, by fixed path, with no environment.
   /usr/bin/solstone-linux-tile mr,
   /usr/bin/sha256sum mrix,
+  # Ubuntu 26.04 links it to this one.
+  /usr/lib/cargo/bin/coreutils/sha256sum mrix,
   /usr/sbin/{ldconfig,ldconfig.real} mrix,
   /usr/lib{,64}/{,x86_64-linux-gnu/,aarch64-linux-gnu/}ld-linux*.so* mrix,
   # The shared lock an engine update waits on.
