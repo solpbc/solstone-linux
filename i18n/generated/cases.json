@@ -504416,13 +504416,13 @@
       },
       "cardinal": "other",
       "expectation_kind": "resource-golden",
-      "expected": "⁨sample⁩ (partial)",
+      "expected": "⁨sample⁩ (일부)",
       "folder": null,
       "inputs": {
         "size": "sample"
       },
       "locale": "ko",
-      "logical_expected": "⁨sample⁩ (partial)",
+      "logical_expected": "⁨sample⁩ (일부)",
       "message_id": "linux.window.keptpartial",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"ko\", \"linux.window.keptpartial\", &[(\"size\", Value::String(\"sample\"))])",

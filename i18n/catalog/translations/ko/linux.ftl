@@ -2770,6 +2770,8 @@ linux.window.keptonthiscomputer = 이 컴퓨터에 보관 중
 
 linux.window.kilobytes = { $size } KB
 
+linux.window.keptpartial = { $size } (일부)
+
 linux.window.lastreached = 마지막으로 연결한 시각
 
 linux.window.lasttakenin = 마지막으로 받은 시각
