@@ -966,39 +966,45 @@ impl ProcSessionProcesses {
             uid,
         }
     }
+
+    fn session_environments(
+        &self,
+        session_id: &str,
+    ) -> impl Iterator<Item = (fs::DirEntry, Vec<u8>)> {
+        let scope = format!("session-{session_id}.scope");
+        fs::read_dir(&self.root)
+            .into_iter()
+            .flatten()
+            .filter_map(move |entry| {
+                let entry = entry.ok()?;
+                let name = entry.file_name();
+                if !name.to_string_lossy().bytes().all(|b| b.is_ascii_digit()) {
+                    return None;
+                }
+                let directory = entry.path();
+                if fs::metadata(&directory).ok()?.uid() != self.uid {
+                    return None;
+                }
+                let cgroup = fs::read_to_string(directory.join("cgroup")).ok()?;
+                if !cgroup.lines().any(|line| {
+                    line.rsplit(':')
+                        .next()
+                        .is_some_and(|path| path.split('/').any(|part| part == scope))
+                }) {
+                    return None;
+                }
+                let environ = fs::read(directory.join("environ")).ok()?;
+                Some((entry, environ))
+            })
+    }
 }
 
 const KEPT: [&str; 3] = ["DISPLAY", "XAUTHORITY", "WAYLAND_DISPLAY"];
 
 impl SessionProcesses for ProcSessionProcesses {
     fn environments(&mut self, session_id: &str) -> Vec<HashMap<String, String>> {
-        let scope = format!("/session-{session_id}.scope");
-        let Ok(entries) = fs::read_dir(&self.root) else {
-            return Vec::new();
-        };
         let mut found = Vec::new();
-        for entry in entries.flatten() {
-            let name = entry.file_name();
-            if !name.to_string_lossy().bytes().all(|b| b.is_ascii_digit()) {
-                continue;
-            }
-            let directory = entry.path();
-            if fs::metadata(&directory).map(|m| m.uid()).ok() != Some(self.uid) {
-                continue;
-            }
-            let in_scope = fs::read_to_string(directory.join("cgroup")).is_ok_and(|cgroup| {
-                cgroup.lines().any(|line| {
-                    line.rsplit(':')
-                        .next()
-                        .is_some_and(|path| path.split('/').any(|part| format!("/{part}") == scope))
-                })
-            });
-            if !in_scope {
-                continue;
-            }
-            let Ok(environ) = fs::read(directory.join("environ")) else {
-                continue;
-            };
+        for (_, environ) in self.session_environments(session_id) {
             let kept: HashMap<String, String> = environ
                 .split(|byte| *byte == 0)
                 .filter_map(|pair| {
@@ -1016,10 +1022,6 @@ impl SessionProcesses for ProcSessionProcesses {
     }
 
     fn route_environment(&mut self, session_id: &str) -> SessionRouteEnv {
-        let scope = format!("/session-{session_id}.scope");
-        let Ok(entries) = fs::read_dir(&self.root) else {
-            return SessionRouteEnv::default();
-        };
         let mut seen_desktop: Option<String> = None;
         let mut desktop_disagree = false;
         let mut seen_sway_socket: Option<String> = None;
@@ -1028,28 +1030,7 @@ impl SessionProcesses for ProcSessionProcesses {
         let mut wayland_disagree = false;
         let mut compositor_sockets = Vec::new();
 
-        for entry in entries.flatten() {
-            let name = entry.file_name();
-            if !name.to_string_lossy().bytes().all(|b| b.is_ascii_digit()) {
-                continue;
-            }
-            let directory = entry.path();
-            if fs::metadata(&directory).map(|m| m.uid()).ok() != Some(self.uid) {
-                continue;
-            }
-            let in_scope = fs::read_to_string(directory.join("cgroup")).is_ok_and(|cgroup| {
-                cgroup.lines().any(|line| {
-                    line.rsplit(':')
-                        .next()
-                        .is_some_and(|path| path.split('/').any(|part| format!("/{part}") == scope))
-                })
-            });
-            if !in_scope {
-                continue;
-            }
-            let Ok(environ) = fs::read(directory.join("environ")) else {
-                continue;
-            };
+        for (entry, environ) in self.session_environments(session_id) {
             let mut runtime_dir = format!("/run/user/{}", self.uid);
             for pair in environ.split(|byte| *byte == 0) {
                 let Ok(pair) = std::str::from_utf8(pair) else {
@@ -1086,7 +1067,8 @@ impl SessionProcesses for ProcSessionProcesses {
                     }
                 }
             }
-            if fs::read_to_string(directory.join("comm")).is_ok_and(|comm| comm.trim() == "sway") {
+            if fs::read_to_string(entry.path().join("comm")).is_ok_and(|comm| comm.trim() == "sway")
+            {
                 // Sway sets SWAYSOCK after exec, so /proc/<pid>/environ may
                 // never expose it. Its socket name includes this proven
                 // in-session compositor's uid and pid; the client also proves
@@ -1094,7 +1076,7 @@ impl SessionProcesses for ProcSessionProcesses {
                 compositor_sockets.push(format!(
                     "{runtime_dir}/sway-ipc.{}.{}.sock",
                     self.uid,
-                    name.to_string_lossy()
+                    entry.file_name().to_string_lossy()
                 ));
                 if seen_desktop.is_none() {
                     seen_desktop = Some("sway".into());
@@ -1834,6 +1816,88 @@ mod tests {
                 .environments("2")
                 .is_empty()
         );
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[test]
+    fn display_and_route_skip_unreadable_and_neighboring_processes() {
+        let root = tempfile::tempdir().unwrap();
+        let uid = rustix::process::getuid().as_raw();
+        let add = |name: &str, scope: &str, env: &str| {
+            let dir = root.path().join(name);
+            fs::create_dir(&dir).unwrap();
+            fs::write(
+                dir.join("cgroup"),
+                format!("0::/user.slice/{scope}/child\n"),
+            )
+            .unwrap();
+            fs::write(dir.join("environ"), env).unwrap();
+            dir
+        };
+        let scope = "session-2.scope";
+        let wrong = "DISPLAY=:9\0SWAYSOCK=/other\0";
+        add("self", scope, wrong);
+        add("11", "session-2.scope-extra", wrong);
+        add("12", "session-21.scope", wrong);
+        for (pid, file) in [("13", "cgroup"), ("14", "environ")] {
+            let dir = add(pid, scope, wrong);
+            fs::write(dir.join("comm"), "sway\n").unwrap();
+            let path = dir.join(file);
+            fs::remove_file(&path).unwrap();
+            fs::create_dir(path).unwrap();
+        }
+        add(
+            "15",
+            scope,
+            "DISPLAY=:1\0DISPLAY=:2\0XAUTHORITY=/auth\0WAYLAND_DISPLAY=wayland-2\0SWAYSOCK=/right\0",
+        );
+        let mut scan = ProcSessionProcesses::with_root(root.path(), uid);
+        assert_eq!(
+            scan.environments("2"),
+            [HashMap::from([
+                ("DISPLAY".into(), ":2".into()),
+                ("XAUTHORITY".into(), "/auth".into()),
+                ("WAYLAND_DISPLAY".into(), "wayland-2".into()),
+            ])]
+        );
+        let env = scan.route_environment("2");
+        assert_eq!(env.sway_socket.as_deref(), Some("/right"));
+        assert_eq!(env.wayland_display.as_deref(), Some("wayland-2"));
+        assert_eq!(env.desktop, None);
+
+        for mut other in [
+            ProcSessionProcesses::with_root(root.path(), uid + 1),
+            ProcSessionProcesses::with_root(root.path().join("missing"), uid),
+        ] {
+            assert!(other.environments("2").is_empty());
+            assert_eq!(other.route_environment("2"), SessionRouteEnv::default());
+        }
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[test]
+    fn conflicting_sway_sockets_override_even_a_single_compositor_fallback() {
+        let root = tempfile::tempdir().unwrap();
+        let mut scan =
+            ProcSessionProcesses::with_root(root.path(), rustix::process::getuid().as_raw());
+        let add = |pid: &str| {
+            let dir = root.path().join(pid);
+            fs::create_dir(&dir).unwrap();
+            fs::write(dir.join("cgroup"), "0::/session-3.scope\n").unwrap();
+            dir
+        };
+        let sway = add("20");
+        fs::write(sway.join("comm"), "sway\n").unwrap();
+        let env = sway.join("environ");
+        fs::write(&env, "SWAYSOCK=/one\0SWAYSOCK=/two\0").unwrap();
+        assert_eq!(scan.route_environment("3").sway_socket, None);
+        fs::write(&env, "SWAYSOCK=/one\0SWAYSOCK=/one\0").unwrap();
+        assert_eq!(
+            scan.route_environment("3").sway_socket.as_deref(),
+            Some("/one")
+        );
+        fs::write(add("21").join("environ"), "SWAYSOCK=/two\0").unwrap();
+        assert_eq!(scan.route_environment("3").sway_socket, None);
     }
 
     #[test]

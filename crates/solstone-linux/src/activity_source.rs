@@ -79,6 +79,16 @@ pub struct ForegroundWindow {
     pub window_token: String,
 }
 
+impl ForegroundWindow {
+    fn same_focus(&self, other: &Self) -> bool {
+        self.app == other.app
+            && self.app_id == other.app_id
+            && self.pid == other.pid
+            && self.window_id == other.window_id
+            && self.window_token == other.window_token
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ForegroundRead {
     Window(ForegroundWindow),
@@ -393,14 +403,7 @@ impl ActivitySampler {
                 return;
             }
             match provider.read_foreground(true, facts) {
-                ForegroundRead::Window(second)
-                    if still_ok()
-                        && second.app == window.app
-                        && second.app_id == window.app_id
-                        && second.pid == window.pid
-                        && second.window_id == window.window_id
-                        && second.window_token == window.window_token =>
-                {
+                ForegroundRead::Window(second) if still_ok() && window.same_focus(&second) => {
                     title = second.title;
                 }
                 _ => {
@@ -434,14 +437,7 @@ impl ActivitySampler {
                 return;
             }
             match provider.read_foreground(true, facts) {
-                ForegroundRead::Window(fresh)
-                    if still_ok()
-                        && fresh.app == window.app
-                        && fresh.app_id == window.app_id
-                        && fresh.pid == window.pid
-                        && fresh.window_id == window.window_id
-                        && fresh.window_token == window.window_token =>
-                {
+                ForegroundRead::Window(fresh) if still_ok() && window.same_focus(&fresh) => {
                     let fresh_title = fresh.title.filter(|t| t.len() <= 4096);
                     let Some(ref t) = fresh_title else {
                         self.close_slot(SlotKind::Foreground, input.now_ms);
@@ -1477,6 +1473,109 @@ mod tests {
         assert!(!blob.contains(&long));
         assert!(!blob.contains("sentinel.example"));
         assert!(!blob.contains("secret"));
+    }
+
+    #[test]
+    fn title_exclusions_require_the_same_focus_before_and_after_the_address_read() {
+        use crate::activity_writer::DesktopActivityPayload::Foreground;
+
+        let identity = ForegroundWindow {
+            app: "Firefox".into(),
+            app_id: Some("firefox".into()),
+            title: None,
+            pid: Some(42),
+            window_id: 7,
+            window_token: "window-a".into(),
+        };
+        let before = ForegroundWindow {
+            title: Some("a".repeat(4096)),
+            ..identity.clone()
+        };
+        let after = ForegroundWindow {
+            title: Some("new page".into()),
+            ..identity.clone()
+        };
+        let sample = |first, fresh, titles, expect_lookup| {
+            let mut provider = Scripted {
+                identity: VecDeque::from([ForegroundRead::Window(identity.clone())]),
+                titled: VecDeque::from([
+                    ForegroundRead::Window(first),
+                    ForegroundRead::Window(fresh),
+                ]),
+                title_reads: Cell::new(0),
+                confirm: VecDeque::from([ForegroundRead::Window(identity.clone())]),
+                url: Some("https://example.com/page?private".into()),
+                url_reads: Cell::new(0),
+            };
+            let mut sampler = ActivitySampler::new();
+            poll_at(
+                &mut sampler,
+                1000,
+                prefs(true, titles, true, &[], &["blocked"]),
+                live_state(),
+                BoundBackends::default(),
+                &mut provider,
+            );
+            sampler.seal(2000);
+            assert_eq!(
+                provider.title_reads.get(),
+                if expect_lookup { 2 } else { 1 }
+            );
+            assert_eq!(provider.url_reads.get(), usize::from(expect_lookup));
+            assert_eq!(provider.confirm.is_empty(), expect_lookup);
+            sampler
+                .take_pending()
+                .into_iter()
+                .filter_map(|row| match row.payload {
+                    Foreground { title, url, .. } => Some((title, url)),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        };
+
+        for titles in [false, true] {
+            assert_eq!(
+                sample(before.clone(), after.clone(), titles, true),
+                [(
+                    titles.then(|| "new page".to_string()),
+                    Some("https://example.com/page".into())
+                )]
+            );
+        }
+        for rejected in [
+            identity.clone(),
+            ForegroundWindow {
+                title: Some("blocked".into()),
+                ..after.clone()
+            },
+            ForegroundWindow {
+                title: Some("é".repeat(2049)),
+                ..after.clone()
+            },
+            ForegroundWindow {
+                app: "other".into(),
+                ..after.clone()
+            },
+            ForegroundWindow {
+                app_id: None,
+                ..after.clone()
+            },
+            ForegroundWindow {
+                pid: Some(43),
+                ..after.clone()
+            },
+            ForegroundWindow {
+                window_id: 8,
+                ..after.clone()
+            },
+            ForegroundWindow {
+                window_token: "window-b".into(),
+                ..after.clone()
+            },
+        ] {
+            assert!(sample(rejected.clone(), after.clone(), false, false).is_empty());
+            assert!(sample(before.clone(), rejected, false, true).is_empty());
+        }
     }
 
     #[test]
