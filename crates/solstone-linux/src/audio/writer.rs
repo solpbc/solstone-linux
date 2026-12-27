@@ -21,42 +21,71 @@ impl AudioWriter for FlacAudioWriter {
         plan: &AudioOutputPlan,
         directory: &Path,
     ) -> Result<(), String> {
-        if frames.is_empty() {
-            return Ok(());
-        }
-        for file in &plan.files {
-            let samples: Vec<i32> = match file.source {
-                AudioFileSource::StereoInterleaved => frames
-                    .iter()
-                    .map(|&sample| i32::from(to_i16(sample)))
-                    .collect(),
-                AudioFileSource::MicrophoneMono => frames
-                    .chunks_exact(2)
-                    .map(|frame| i32::from(to_i16(frame[0])))
-                    .collect(),
-                AudioFileSource::SystemMono => frames
-                    .chunks_exact(2)
-                    .map(|frame| i32::from(to_i16(frame[1])))
-                    .collect(),
-            };
-            let mut encoder = FlacEncoder::new()
-                .ok_or("failed to allocate FLAC encoder")?
-                .sample_rate(plan.sample_rate)
-                .bits_per_sample(plan.bits_per_sample)
-                .channels(file.channels)
-                .init_file(&directory.join(file.filename))
-                .map_err(|error| format!("failed to initialize FLAC encoder: {error:?}"))?;
-            let frame_count = u32::try_from(samples.len() / file.channels as usize)
-                .map_err(|error| error.to_string())?;
-            encoder
-                .process_interleaved(&samples, frame_count)
-                .map_err(|()| "FLAC encoding failed".to_owned())?;
-            encoder
-                .finish()
-                .map_err(|_| "FLAC finalization failed".to_owned())?;
-        }
-        Ok(())
+        let samples: Vec<_> = frames.iter().copied().map(to_i16).collect();
+        encode(&samples, plan, directory)
     }
+}
+
+pub(super) fn encode(
+    frames: &[i16],
+    plan: &AudioOutputPlan,
+    directory: &Path,
+) -> Result<(), String> {
+    if frames.is_empty() {
+        return Ok(());
+    }
+    for file in &plan.files {
+        let samples: Vec<i32> = match file.source {
+            AudioFileSource::StereoInterleaved => {
+                frames.iter().map(|&sample| i32::from(sample)).collect()
+            }
+            AudioFileSource::MicrophoneMono => frames
+                .chunks_exact(2)
+                .map(|frame| i32::from(frame[0]))
+                .collect(),
+            AudioFileSource::SystemMono => frames
+                .chunks_exact(2)
+                .map(|frame| i32::from(frame[1]))
+                .collect(),
+        };
+        let output = directory.join(file.filename);
+        let temp = directory.join(format!(".{}.pending", file.filename));
+        // Never truncate a linked file left next to interrupted audio.
+        match std::fs::remove_file(&temp) {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e.to_string()),
+        }
+        let mut encoder = FlacEncoder::new()
+            .ok_or("failed to allocate FLAC encoder")?
+            .sample_rate(plan.sample_rate)
+            .bits_per_sample(plan.bits_per_sample)
+            .channels(file.channels)
+            .init_file(&temp)
+            .map_err(|error| format!("failed to initialize FLAC encoder: {error:?}"))?;
+        let frame_count = u32::try_from(samples.len() / file.channels as usize)
+            .map_err(|error| error.to_string())?;
+        encoder
+            .process_interleaved(&samples, frame_count)
+            .map_err(|()| "FLAC encoding failed".to_owned())?;
+        encoder
+            .finish()
+            .map_err(|_| "FLAC finalization failed".to_owned())?;
+        let mut reader = claxon::FlacReader::open(&temp).map_err(|e| e.to_string())?;
+        if reader.streaminfo().samples != Some(u64::from(frame_count))
+            || !reader
+                .samples()
+                .map(Result::ok)
+                .eq(samples.iter().copied().map(Some))
+        {
+            return Err("incomplete FLAC output".into());
+        }
+        std::fs::File::open(&temp)
+            .and_then(|f| f.sync_all())
+            .and_then(|()| std::fs::rename(&temp, output))
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]

@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 pub(crate) mod backend;
+pub(crate) mod checkpoint;
 pub(crate) mod pulse;
 pub(crate) mod writer;
 

@@ -295,6 +295,16 @@ fn recover_segment(
             payloads.push((entry.path(), meta));
         }
     }
+    match crate::audio::checkpoint::recover(segment_dir) {
+        // Rescan for the newly finished files, using the same validation
+        // and duration rules as an interruption just after encoding.
+        Ok(true) => return recover_segment(segment_dir, ceiling, now, probe),
+        Ok(false) => {}
+        Err(error) => {
+            tracing::error!(%error, "Keeping unfinished audio for next startup");
+            return false;
+        }
+    }
     let mut contents = Vec::new();
     let mut last_write: Option<f64> = None;
     for (path, meta) in payloads {
@@ -341,13 +351,16 @@ fn recover_segment(
     let final_dir = segment_dir.with_file_name(format!("{prefix}_{duration}"));
     match rename_unoccupied(segment_dir, &final_dir) {
         Ok(()) => {
+            if let Err(error) = File::open(final_dir.parent().unwrap()).and_then(|d| d.sync_all()) {
+                tracing::error!(%error, "Could not sync recovered segment directory");
+            }
             let _ = fs::remove_file(final_dir.join(METADATA_FILENAME));
             tracing::info!("Recovered: {name} -> {}", final_dir.display());
             true
         }
         Err(error) => {
             tracing::warn!("Failed to rename {name}: {error}");
-            mark_failed(segment_dir, now)
+            error.kind() != std::io::ErrorKind::StorageFull && mark_failed(segment_dir, now)
         }
     }
 }

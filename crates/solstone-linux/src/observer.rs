@@ -330,6 +330,7 @@ pub struct ObserverState {
     pub video_started: bool,
     pub hit_gate: HitGate,
     pub frames: Vec<f32>,
+    checkpoint: crate::audio::checkpoint::Checkpoint,
     // A video segment has one audio timeline. Fill gaps only when Audio
     // resumes inside it, excluding that silence from the intake counter.
     audio_padding: usize,
@@ -446,6 +447,7 @@ where
                 video_started: false,
                 hit_gate: HitGate::default(),
                 frames: vec![],
+                checkpoint: Default::default(),
                 audio_padding: 0,
                 audio_resuming: false,
                 audio_start_pending: false,
@@ -806,6 +808,7 @@ where
                 self.state.audio_resuming = false;
             }
             self.append_audio(&chunk);
+            self.save_audio()?;
             self.state.hit_gate.observe(&chunk);
         }
         let elapsed = now - self.state.segment_start_mono;
@@ -852,8 +855,7 @@ where
         if self.state.mode == Mode::Screencast && !self.config.activity_only {
             self.stop_video()?;
         }
-        self.write_audio()?;
-        self.clear_audio();
+        self.save_audio()?;
         self.finalize_segment_at(end_ms)?;
         self.state.segment_is_muted = self.state.cached_is_muted;
         self.state.mode = target;
@@ -883,7 +885,7 @@ where
             Ok(())
         };
         if !self.config.activity_only {
-            self.write_audio()?;
+            self.save_audio()?;
         }
         video?;
         let activity_result = self.finalize_segment();
@@ -946,6 +948,7 @@ where
         // A segment boundary would tear down the owner's granted portal
         // session. Keep the video and activity timelines intact.
         if !screen_changed && screen {
+            self.save_audio()?;
             self.state.audio_start_pending =
                 audio && !self.config.activity_only && self.state.segment_dir.is_some();
             // Audio starts now too, not at the next tick.
@@ -1020,6 +1023,9 @@ where
     }
 
     fn wait_for_session(&mut self) -> Result<(), ObserverError> {
+        // Discard both the queued samples and any unmatched channel before
+        // a failed close can send us to shutdown with an open segment.
+        let _ = self.backends.audio.finish();
         // The segment open when the session left closes here, with desktop activity
         // up to that instant; so do intervals a pause carried past its segment.
         // Once nothing is open, the only rows left would repeat that no session is
@@ -1033,8 +1039,6 @@ where
         {
             self.finish_paused_segment()?;
         }
-        // Discard both the queued samples and any unmatched channel.
-        let _ = self.backends.audio.finish();
         self.state.mode = Mode::Idle;
         self.state.cached_is_active = false;
         self.state.waited_for_session = true;
@@ -1055,8 +1059,7 @@ where
             self.stop_video()?
         }
         if !self.config.activity_only {
-            self.write_audio()?;
-            self.clear_audio();
+            self.save_audio()?;
         }
         self.finalize_segment()
     }
@@ -1088,11 +1091,24 @@ where
 
     fn clear_audio(&mut self) {
         self.state.frames.clear();
+        self.state.checkpoint = Default::default();
         self.state.audio_padding = 0;
         self.state.audio_resuming = false;
         self.state.audio_start_pending = false;
         self.state.resumed_mute = None;
         self.state.hit_gate = HitGate::default();
+    }
+
+    fn save_audio(&mut self) -> Result<(), ObserverError> {
+        if self.state.frames.len() > self.state.audio_padding
+            && let Some(dir) = self.state.segment_dir.as_deref()
+        {
+            self.state
+                .checkpoint
+                .save(dir, &self.state.frames, self.state.segment_is_muted)
+                .map_err(|e| ObserverError::AudioWrite(e.to_string()))?;
+        }
+        Ok(())
     }
 
     fn write_audio(&mut self) -> Result<(), ObserverError> {
@@ -1107,6 +1123,7 @@ where
                     directory,
                 )
                 .map_err(ObserverError::AudioWrite)?;
+            crate::audio::checkpoint::retire(directory)?;
             let seconds = crate::source_intake::audio_seconds(
                 self.state
                     .frames
@@ -1288,6 +1305,10 @@ where
             activity.sampler.seal(cutoff);
         }
         self.persist_activity()?;
+        // Keep the checkpoint and frames together until activity succeeds.
+        // On failure shutdown can still append the final Pulse tail.
+        self.write_audio()?;
+        self.clear_audio();
         self.finish_segment_directory()
     }
 
@@ -1339,6 +1360,7 @@ where
         );
         let key = segment_key(time, duration);
         let final_dir = finalize_segment_dir(&dir, &key)?;
+        fs::File::open(final_dir.parent().unwrap())?.sync_all()?;
         let _ = fs::remove_file(final_dir.join(".metadata"));
         self.backends
             .events
@@ -1413,9 +1435,14 @@ where
         } else {
             Ok(())
         };
-        self.write_audio()?;
-        self.clear_audio();
-        video?;
+        self.save_audio()?;
+        if let Err(error) = video {
+            // Pause already closed Pulse. Finish its last drain even if
+            // the screen prevents this segment from closing.
+            self.write_audio()?;
+            self.clear_audio();
+            return Err(error);
+        }
         self.state.mode = Mode::Idle;
         self.finalize_segment_at(end_ms)?;
         self.resume_activity_continuation(continued, end_ms);
@@ -2000,13 +2027,20 @@ pub(crate) mod tests {
         }
     }
     #[derive(Clone, Default)]
-    struct Writes(Rc<RefCell<Vec<AudioOutputPlan>>>, Rc<Cell<bool>>);
+    struct Writes(
+        Rc<RefCell<Vec<AudioOutputPlan>>>,
+        Rc<Cell<bool>>,
+        Rc<Cell<bool>>,
+    );
     impl AudioWriter for Writes {
-        fn write(&mut self, _: &[f32], p: &AudioOutputPlan, d: &Path) -> Result<(), String> {
+        fn write(&mut self, frames: &[f32], p: &AudioOutputPlan, d: &Path) -> Result<(), String> {
             if self.1.get() {
                 return Err("write".into());
             }
             self.0.borrow_mut().push(p.clone());
+            if self.2.get() {
+                return crate::audio::writer::FlacAudioWriter.write(frames, p, d);
+            }
             for f in &p.files {
                 let path = d.join(f.filename);
                 fs::write(&path, b"flac").unwrap();
@@ -4932,26 +4966,148 @@ pub(crate) mod tests {
         }
     }
 
+    fn decoded_audio(root: &Path) -> Vec<Vec<i16>> {
+        let mut files = Vec::new();
+        for day in fs::read_dir(root).unwrap().flatten() {
+            for stream in fs::read_dir(day.path()).unwrap().flatten() {
+                for segment in fs::read_dir(stream.path()).unwrap().flatten() {
+                    files.push(segment.path().join("audio.flac"));
+                }
+            }
+        }
+        files.sort();
+        files
+            .into_iter()
+            .map(|path| {
+                claxon::FlacReader::open(path)
+                    .unwrap()
+                    .samples()
+                    .map(|v| v.unwrap() as i16)
+                    .collect()
+            })
+            .collect()
+    }
+
+    fn marker(level: f32) -> Vec<i16> {
+        chunk(level)
+            .interleaved()
+            .iter()
+            .copied()
+            .map(crate::chunking::to_i16)
+            .collect()
+    }
+
+    #[test]
+    fn leaving_session_discards_tail_even_when_screen_close_fails() {
+        let mut f = fixture(false);
+        initialize(&mut f);
+        f.observer.append_audio(&chunk(0.002));
+        f.observer.save_audio().unwrap();
+        f.observer.backends.video.fail_stop = true;
+        f.observer.backends.activity.0.push_back(Ok(away()));
+        f.observer.backends.audio.chunks.push_back(chunk(0.5));
+        assert!(f.observer.tick().is_err());
+        assert!(f.observer.shutdown().is_err());
+        let root = f.observer.config.captures_dir();
+        assert_eq!(
+            crate::recovery::recover_incomplete_segments(
+                &root,
+                300,
+                2e9,
+                &crate::recovery::ClaxonMediaDurationProbe
+            ),
+            1
+        );
+        assert_eq!(decoded_audio(&root), vec![marker(0.002)]);
+    }
+
+    #[test]
+    fn activity_failure_at_rotation_keeps_audio_for_shutdown() {
+        let mut f = fixture(false);
+        install_notes(&mut f, true);
+        f.observer.config.activity_only = false;
+        f.writes.2.set(true);
+        initialize(&mut f);
+        f.observer.append_audio(&chunk(0.002));
+        f.mono.set(f.mono.get() + 10.);
+        f.wall.set(f.wall.get() + 10.);
+        let dir = f.observer.state.segment_dir.clone().unwrap();
+        // Invalid name prevents activity persistence but allows audio writes.
+        let bad = dir.with_file_name("bad");
+        fs::rename(&dir, &bad).unwrap();
+        f.observer.state.segment_dir = Some(bad.clone());
+        f.observer.backends.activity.0.push_back(Ok(idle()));
+        assert!(
+            matches!(f.observer.tick(), Err(ObserverError::Io(ref message)) if message == "activity-write-failed")
+        );
+        fs::rename(&bad, &dir).unwrap();
+        f.observer.state.segment_dir = Some(dir);
+        f.observer.backends.audio.chunks.push_back(chunk(0.1));
+        f.observer.shutdown().unwrap();
+        let root = f.observer.config.captures_dir();
+        assert_eq!(
+            crate::recovery::recover_incomplete_segments(
+                &root,
+                300,
+                0.,
+                &crate::recovery::ClaxonMediaDurationProbe
+            ),
+            0
+        );
+        assert_eq!(
+            decoded_audio(&root),
+            vec![[marker(0.002), marker(0.1)].concat()]
+        );
+    }
+
     #[test]
     fn pause_separates_inputs_even_when_resume_precedes_the_next_tick() {
         for paused_tick in [false, true] {
             let mut f = fixture(false);
+            f.writes.2.set(true);
             initialize(&mut f);
             f.observer.backends.audio.chunks.push_back(chunk(0.002));
             assert!(f.observer.pause(0));
             assert_eq!(f.stops.get(), 1);
             assert_eq!(f.writes.0.borrow().len(), 1);
             assert!(!f.states.0.borrow().last().unwrap().segment_open);
+            f.observer.backends.audio.chunks.push_back(chunk(0.5));
             if paused_tick {
                 f.observer.tick().unwrap();
+                assert!(f.observer.state.segment_dir.is_none());
             }
             assert!(f.audio_stopped.get());
             f.observer.backends.audio.chunks.push_back(chunk(0.5));
+            f.wall.set(f.wall.get() + 5.);
             assert!(f.observer.resume());
             f.observer.tick().unwrap();
             f.observer.backends.audio.chunks.push_back(chunk(0.1));
             f.observer.tick().unwrap();
             assert_eq!(f.observer.state.frames, chunk(0.1).interleaved());
+            let dir = f.observer.state.segment_dir.as_ref().unwrap();
+            let bytes = fs::read(dir.join(crate::audio::checkpoint::NAME)).unwrap();
+            let expected: Vec<_> = chunk(0.1)
+                .interleaved()
+                .iter()
+                .copied()
+                .map(crate::chunking::to_i16)
+                .collect();
+            assert_eq!(crate::audio::checkpoint::read(&bytes).1, expected);
+            f.observer.shutdown().unwrap();
+            assert_ne!(marker(0.5), expected);
+            assert_eq!(
+                decoded_audio(&f.observer.config.captures_dir()),
+                vec![marker(0.002), expected]
+            );
+            assert_eq!(
+                crate::recovery::recover_incomplete_segments(
+                    &f.observer.config.captures_dir(),
+                    300,
+                    0.,
+                    &crate::recovery::ClaxonMediaDurationProbe
+                ),
+                0
+            );
         }
     }
     #[test]
