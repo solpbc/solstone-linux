@@ -3180,7 +3180,7 @@ m6c696e75782e77656c636f6d652e72616e6765 = verbinde zuerst dein Journal, damit du
 
 m6c696e75782e77656c636f6d652e73617665 = deine Auswahl konnte auf diesem Gerät nicht gespeichert werden. versuch es noch einmal.
 
-m6c696e75782e77656c636f6d652e736176657265747279696e67 = dieses Gerät konnte deine Auswahl noch nicht speichern. sie bleibt aktiv, solange die solstone-App läuft, und die solstone-App versucht weiter, sie zu speichern.
+m6c696e75782e77656c636f6d652e736176657265747279696e67 = this device couldn't save your choice yet. while the solstone app runs, your choice stays in effect and the app keeps trying to save it.
 
 m6c696e75782e77656c636f6d652e73657276696365 = starte die solstone-App von Start aus, um einen Kopplungslink zu nutzen.
 

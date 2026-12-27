@@ -2321,7 +2321,7 @@ linux.welcome.mac = mac
 linux.welcome.windows = windows
 linux.welcome.linux = linux
 linux.welcome.save = this device couldn't save your choice. try again.
-linux.welcome.saveretrying = this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.
+linux.welcome.saveretrying = this device couldn't save your choice yet. while the solstone app runs, your choice stays in effect and the app keeps trying to save it.
 linux.welcome.waiting = { $count ->
     [one] { $formatted } memory waiting
    *[other] { $formatted } memories waiting

@@ -3088,7 +3088,7 @@ m6c696e75782e77656c636f6d652e72616e6765 = 先にジャーナルを接続する�
 
 m6c696e75782e77656c636f6d652e73617665 = このデバイスは選択を保存できませんでした。もう一度お試しください。
 
-m6c696e75782e77656c636f6d652e736176657265747279696e67 = このデバイスは、まだ選択を保存できていません。選択はsolstoneアプリが動いている間は有効で、solstoneアプリが保存を引き続き試みます。
+m6c696e75782e77656c636f6d652e736176657265747279696e67 = this device couldn't save your choice yet. while the solstone app runs, your choice stays in effect and the app keeps trying to save it.
 
 m6c696e75782e77656c636f6d652e73657276696365 = ペアリングリンクを使うには、ホームからsolstoneアプリを起動してください。
 

@@ -1,6 +1,6 @@
 {
   "description": "Shown on a source page when a choice couldn't be saved yet and the app keeps retrying automatically.",
-  "context": "Shown on screenshots, folders, and Obsidian (when turning off) pages while a choice stays active in memory and the solstone app retries saving it automatically.",
+  "context": "Shown for screenshots, folders and turning off Obsidian. The app follows the choice in memory while it retries saving it. The choice can be to turn a source off, so avoid saying the source stays on.",
   "surfaces": [
     "linux"
   ],
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 180,
-  "source_revision": "83b3b2fad29d794e7e03529c8a19b51a19f2c7615ad87d373da5e0dcd3d475da",
+  "source_revision": "9e1f2881760ef2cf516a8dd672caa35cbe7cf83879b676ffe04963c2c278147c",
   "risk": "routine",
   "auto_merge": true,
   "protected_slots": []

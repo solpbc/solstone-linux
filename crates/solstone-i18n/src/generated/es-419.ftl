@@ -3274,7 +3274,7 @@ m6c696e75782e77656c636f6d652e72616e6765 = conecta primero tu diario, así solo t
 
 m6c696e75782e77656c636f6d652e73617665 = este dispositivo no pudo guardar tu elección. vuelve a intentarlo.
 
-m6c696e75782e77656c636f6d652e736176657265747279696e67 = este dispositivo todavía no pudo guardar tu elección. sigue activa mientras la app de solstone esté en ejecución, y la app de solstone sigue intentando guardarla.
+m6c696e75782e77656c636f6d652e736176657265747279696e67 = this device couldn't save your choice yet. while the solstone app runs, your choice stays in effect and the app keeps trying to save it.
 
 m6c696e75782e77656c636f6d652e73657276696365 = inicia la app de solstone desde inicio para usar un enlace de vinculación.
 

@@ -3180,7 +3180,7 @@ m6c696e75782e77656c636f6d652e72616e6765 = connect your journal first so you only
 
 m6c696e75782e77656c636f6d652e73617665 = this device couldn't save your choice. try again.
 
-m6c696e75782e77656c636f6d652e736176657265747279696e67 = this device couldn't save your choice yet. it stays active while the solstone app runs, and the solstone app keeps trying to save it.
+m6c696e75782e77656c636f6d652e736176657265747279696e67 = this device couldn't save your choice yet. while the solstone app runs, your choice stays in effect and the app keeps trying to save it.
 
 m6c696e75782e77656c636f6d652e73657276696365 = start the solstone app from home to use a pairing link.
 

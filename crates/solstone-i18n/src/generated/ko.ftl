@@ -3088,7 +3088,7 @@ m6c696e75782e77656c636f6d652e72616e6765 = 얼마나 이전까지 가져올지 �
 
 m6c696e75782e77656c636f6d652e73617665 = 이 기기에 선택한 내용을 저장하지 못했습니다. 다시 시도하세요.
 
-m6c696e75782e77656c636f6d652e736176657265747279696e67 = 이 기기에 선택한 내용을 아직 저장하지 못했습니다. 선택한 내용은 solstone 앱이 실행되는 동안 계속 적용되며, solstone 앱이 저장을 계속 시도합니다.
+m6c696e75782e77656c636f6d652e736176657265747279696e67 = this device couldn't save your choice yet. while the solstone app runs, your choice stays in effect and the app keeps trying to save it.
 
 m6c696e75782e77656c636f6d652e73657276696365 = 페어링 링크를 사용하려면 홈에서 solstone 앱을 시작하세요.
 

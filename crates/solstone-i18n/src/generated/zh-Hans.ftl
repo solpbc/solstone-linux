@@ -3088,7 +3088,7 @@ m6c696e75782e77656c636f6d652e72616e6765 = 先连接你的 journal，这样你只
 
 m6c696e75782e77656c636f6d652e73617665 = 这台设备无法保存你的选择。重试。
 
-m6c696e75782e77656c636f6d652e736176657265747279696e67 = 这台设备暂时无法保存你的选择。solstone 应用运行期间该选择仍会生效，solstone 应用会继续尝试保存它。
+m6c696e75782e77656c636f6d652e736176657265747279696e67 = this device couldn't save your choice yet. while the solstone app runs, your choice stays in effect and the app keeps trying to save it.
 
 m6c696e75782e77656c636f6d652e73657276696365 = 从主页启动 solstone 应用以使用配对链接。
 

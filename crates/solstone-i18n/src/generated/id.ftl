@@ -3088,7 +3088,7 @@ m6c696e75782e77656c636f6d652e72616e6765 = hubungkan jurnal Anda terlebih dahulu 
 
 m6c696e75782e77656c636f6d652e73617665 = perangkat ini tidak dapat menyimpan pilihan Anda. coba lagi.
 
-m6c696e75782e77656c636f6d652e736176657265747279696e67 = perangkat ini belum dapat menyimpan pilihan Anda. pilihan tetap aktif selama aplikasi solstone berjalan, dan aplikasi solstone terus mencoba menyimpannya.
+m6c696e75782e77656c636f6d652e736176657265747279696e67 = this device couldn't save your choice yet. while the solstone app runs, your choice stays in effect and the app keeps trying to save it.
 
 m6c696e75782e77656c636f6d652e73657276696365 = mulai aplikasi solstone dari beranda untuk menggunakan tautan pemasangan.
 
