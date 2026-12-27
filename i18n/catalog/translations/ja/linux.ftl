@@ -3371,7 +3371,7 @@ linux.window.wontstartatlogin = このコンピューターにログインして
 linux.window.yourjournal = ジャーナル
 
 linux.window.yourjournal.vc43fd4d5 = 自分の · ジャーナル
-linux.windows.blocked = アプリは、ウェブの内容をアプリのほかの部分から切り離しておくサンドボックスを開始できませんでした。現在インストールされているものは、そのまま残してください。ヘルプが必要な場合は、support.solstone.appにアクセスしてください。
+linux.windows.blocked = アプリは、ウェブの内容をアプリのほかの部分から切り離しておくサンドボックスを起動できませんでした。現在インストールされているものは、そのまま残してください。ヘルプが必要な場合は、support.solstone.appにアクセスしてください。
 linux.windows.cantopen = glowとタイルはまだ開けません。ジャーナルは専用のウィンドウではなく、ブラウザで開きます。
 linux.windows.fix = 直すには、ターミナルで次を実行してください:
 linux.windows.glowandtiles = glowとタイルはまだ開けません。
