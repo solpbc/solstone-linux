@@ -859,7 +859,11 @@ impl PhotoFolderState {
         if status.has_chosen_range() && self.pending_initial_range.take().is_some() {
             persisted_changed = true;
         }
-        if status.is_photo_history_opted_in() && self.older_photo_history_scan_requested {
+        // A range chosen before this walk says nothing about files still to list.
+        if status.is_photo_history_opted_in()
+            && self.older_photo_history_scan_requested
+            && !self.needs_walk_before_full_scan
+        {
             self.older_photo_history_scan_requested = false;
             persisted_changed = true;
         }
@@ -3335,10 +3339,19 @@ mod tests {
         assert_eq!(held(&st), ["moved.jpg"]);
         st.mark_full_scan_completed(folder_status());
         st.scan_older_photo_history();
+        walk(&mut st, &[], "", false);
+        let mut limited = folder_status();
+        limited
+            .history_estimates
+            .entry("30d".to_owned())
+            .or_default()
+            .covered = true;
+        st.hydrate_status(limited);
         walk(&mut st, &more, "moved.jpg", true);
         st.mark_full_scan_completed(folder_status());
         more.push(("later.jpg", 5));
         walk(&mut st, &more, "later.jpg", true);
+        assert!(st.build_pending_changes("photos-1", true).is_empty());
         assert_eq!(held(&st), ["moved.jpg"]);
         st.scan_older_photo_history();
         walk(&mut st, &more, "", true);
