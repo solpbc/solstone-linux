@@ -866,11 +866,11 @@ linux.doctor.notapplicablewaylandsession = 該当なし (waylandセッション)
 
 linux.doctor.notregisterednotneededonx11usingximagesrc = 登録されていませんが、{ $literal1 }では不要です ({ $literal2 }を使用)
 
-linux.doctor.okbrowserregistrationchromechromiumedgeandfir = 正常{ $ws1 }ブラウザの登録      { $ws2 }chrome、chromium、edge、firefox
+linux.doctor.okbrowserregistrationchromechromiumedgeandfir = OK{ $ws1 }ブラウザの登録      { $ws2 }chrome、chromium、edge、firefox
 
-linux.doctor.okfirefoxsnapallowedtostartthesolstoneapp = 正常{ $ws1 }firefox (snap){ $ws2 }solstoneアプリの起動が許可されています
+linux.doctor.okfirefoxsnapallowedtostartthesolstoneapp = OK{ $ws1 }firefox (snap){ $ws2 }solstoneアプリの起動が許可されています
 
-linux.doctor.okfirefoxsnapasksyouoncetoletitstarttheso = 正常{ $ws1 }firefox (snap){ $ws2 }solstoneアプリの起動を許可するかどうかを、1回だけ尋ねます
+linux.doctor.okfirefoxsnapasksyouoncetoletitstarttheso = OK{ $ws1 }firefox (snap){ $ws2 }solstoneアプリの起動を許可するかどうかを、1回だけ尋ねます
 
 linux.doctor.orgfreedesktopportaldesktopnotregisteredon = { $literal1 }がセッションバスに登録されていません。{ $literal2 }をインストールまたは起動してください
 
