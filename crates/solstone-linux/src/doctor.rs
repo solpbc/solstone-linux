@@ -333,6 +333,11 @@ pub fn run_doctor(checks: &mut dyn DoctorChecks, output: &mut dyn io::Write) -> 
     if failures == 0 { 0 } else { 1 }
 }
 
+/// For the journal pane. Blocks while checking both launchers.
+pub fn sandbox_notice() -> Option<String> {
+    crate::windows::all().err()?.sandbox_notice()
+}
+
 /// For the installer: a known problem with the app's windows and its fix, or nothing.
 pub fn run_windows(output: &mut dyn io::Write) -> i32 {
     if !no_desktop()

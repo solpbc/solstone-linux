@@ -29503,6 +29503,30 @@
       "selector": null
     },
     {
+      "id": "linux.windows.inlineall",
+      "resource": "m6c696e75782e77696e646f77732e696e6c696e65616c6c",
+      "namespace": "linux.windows",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.windows.inlinejournal",
+      "resource": "m6c696e75782e77696e646f77732e696e6c696e656a6f75726e616c",
+      "namespace": "linux.windows",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.windows.journalonly",
       "resource": "m6c696e75782e77696e646f77732e6a6f75726e616c6f6e6c79",
       "namespace": "linux.windows",

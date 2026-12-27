@@ -3790,6 +3790,10 @@ m6c696e75782e77696e646f77732e666978 = 해결하려면 터미널에서 다음 명
 
 m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = 아직 glow와 타일을 열 수 없습니다.
 
+m6c696e75782e77696e646f77732e696e6c696e65616c6c = the journal window, glow and tiles can't open right now.
+
+m6c696e75782e77696e646f77732e696e6c696e656a6f75726e616c = your journal can't open in its own window right now.
+
 m6c696e75782e77696e646f77732e6a6f75726e616c6f6e6c79 = 내 저널은 자체 창 대신 브라우저에서 열립니다.
 
 m6c696e75782e77696e646f77732e6d697373696e67 = 이 컴퓨터에 없는 항목: { $names }

@@ -1,0 +1,17 @@
+{
+  "description": "In the journal pane above the sandbox explanation, when the check fails for both launchers.",
+  "context": "In the journal pane above the sandbox explanation, when the check fails for both launchers.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 260,
+  "source_revision": "a3f4a34c894fba215afb328198491449bb5b8a54ba442257c514104d713f393f",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

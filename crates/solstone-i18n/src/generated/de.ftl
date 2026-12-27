@@ -3928,6 +3928,10 @@ m6c696e75782e77696e646f77732e666978 = zur Behebung führe das im Terminal aus:
 
 m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = Glow und Kacheln lassen sich noch nicht öffnen.
 
+m6c696e75782e77696e646f77732e696e6c696e65616c6c = the journal window, glow and tiles can't open right now.
+
+m6c696e75782e77696e646f77732e696e6c696e656a6f75726e616c = your journal can't open in its own window right now.
+
 m6c696e75782e77696e646f77732e6a6f75726e616c6f6e6c79 = dein Journal öffnet sich im Browser statt in einem eigenen Fenster.
 
 m6c696e75782e77696e646f77732e6d697373696e67 = nicht auf diesem Computer vorhanden: { $names }

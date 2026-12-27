@@ -1,0 +1,17 @@
+{
+  "description": "In the journal pane above the sandbox explanation, when the check fails for the journal viewer. Do not imply that other windows failed.",
+  "context": "In the journal pane above the sandbox explanation, when the check fails for the journal viewer. Do not imply that other windows failed.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 260,
+  "source_revision": "6416de5b0fe7fb6696dcba62e152a2fd68ed66ba2b29b061f9736de8734cbd33",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

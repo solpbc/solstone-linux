@@ -150895,6 +150895,20 @@
       ]
     },
     {
+      "id": "linux.windows.inlineall",
+      "source": "a3f4a34c894fba215afb328198491449bb5b8a54ba442257c514104d713f393f",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "linux.windows.inlinejournal",
+      "source": "6416de5b0fe7fb6696dcba62e152a2fd68ed66ba2b29b061f9736de8734cbd33",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "linux.windows.journalonly",
       "source": "8fda0ef857d3131cb3bf478cb2c3b6c40c09005efe12610a3e5f9b2862838f94",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",

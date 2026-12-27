@@ -11,6 +11,8 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ### Fixed
 
+- on linux, if the sandbox can't start, “your journal” now shows which windows can't open. choose “check status” to try the checks again.
+
 - security fix. on linux, clicking a button in a tile could cut text or put it on your clipboard even if you didn't choose cut or copy.
 - security fix. on linux, other apps could read text you selected in glow, even if you never copied it.
 - on linux, if the solstone app stopped unexpectedly, you could lose several minutes of audio. audio is now saved on your computer every few seconds.

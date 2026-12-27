@@ -65,6 +65,18 @@ impl WindowFailures {
         }
     }
 
+    /// The journal pane shows only a confirmed sandbox failure. The browser
+    /// attempt has its own result and may also have failed.
+    pub(crate) fn sandbox_notice(&self) -> Option<String> {
+        let problem = self.0.iter().find(|problem| problem.blocked)?;
+        let summary = match problem.affected {
+            Affected::All => text!("linux.windows.inlineall"),
+            Affected::Journal => text!("linux.windows.inlinejournal"),
+            Affected::GlowAndTiles => text!("linux.windows.glowandtiles"),
+        };
+        Some(format!("{summary} {}", text!("linux.windows.blocked")))
+    }
+
     /// The installer prints only problems with known remedies. Doctor also
     /// names a window that failed for a reason we couldn't identify.
     pub(crate) fn explain(&self, indent: &str, include_unknown: bool) -> Option<String> {
@@ -351,6 +363,37 @@ mod tests {
             missing,
             blocked,
             ..Obstacle::default()
+        }
+    }
+
+    #[test]
+    fn only_a_refusal_reaches_the_journal_pane() {
+        let blocked = classify(Some(3), b"blocked\n");
+        let notice = |tiles, journal| {
+            WindowFailures::combine(tiles, journal)
+                .err()
+                .and_then(|failures| failures.sandbox_notice())
+        };
+        let expected = |summary| Some(format!("{summary} {}", text!("linux.windows.blocked")));
+        assert_eq!(
+            notice(blocked.clone(), blocked.clone()),
+            expected(text!("linux.windows.inlineall"))
+        );
+        for other in [
+            Ok(()),
+            classify(Some(3), b"missing bwrap\n"),
+            classify(Some(4), b"blocked\n"),
+            classify(None, b""),
+        ] {
+            assert_eq!(notice(other.clone(), other.clone()), None);
+            assert_eq!(
+                notice(blocked.clone(), other.clone()),
+                expected(text!("linux.windows.glowandtiles"))
+            );
+            assert_eq!(
+                notice(other, blocked.clone()),
+                expected(text!("linux.windows.inlinejournal"))
+            );
         }
     }
 

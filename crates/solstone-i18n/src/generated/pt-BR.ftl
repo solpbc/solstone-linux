@@ -4068,6 +4068,10 @@ m6c696e75782e77696e646f77732e666978 = para corrigir, execute isto em um terminal
 
 m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = o glow e os tiles ainda não podem abrir.
 
+m6c696e75782e77696e646f77732e696e6c696e65616c6c = the journal window, glow and tiles can't open right now.
+
+m6c696e75782e77696e646f77732e696e6c696e656a6f75726e616c = your journal can't open in its own window right now.
+
 m6c696e75782e77696e646f77732e6a6f75726e616c6f6e6c79 = o seu diário abre no navegador em vez da própria janela.
 
 m6c696e75782e77696e646f77732e6d697373696e67 = faltando neste computador: { $names }
