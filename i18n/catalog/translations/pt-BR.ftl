@@ -4024,13 +4024,13 @@ linux.shell.lateafternoon = boa tarde
 
 linux.doctor.label.windows = janelas do app
 
-linux.doctor.windows.ok = as verificações de glow, tiles e da janela do diário passaram
+linux.doctor.windows.ok = as verificações do glow, dos tiles e da janela do diário passaram
 
-linux.doctor.windows.other = o doctor não conseguiu saber se glow, tiles e a janela do diário podem abrir. para ajuda, visite { $url }
+linux.doctor.windows.other = o doctor não conseguiu saber se o glow, os tiles e a janela do diário podem abrir. para ajuda, visite { $url }
 
 linux.doctor.windows.otherjournal = o doctor não conseguiu saber se a janela do diário pode abrir. para ajuda, visite { $url }
 
-linux.doctor.windows.othertiles = o doctor não conseguiu saber se glow e tiles podem abrir. para ajuda, visite { $url }
+linux.doctor.windows.othertiles = o doctor não conseguiu saber se o glow e os tiles podem abrir. para ajuda, visite { $url }
 
 linux.glow.state.cantopenhere = o glow ainda não pode abrir neste computador. veja como corrigir
 
@@ -4062,7 +4062,7 @@ linux.windows.glowandtiles = o glow e os tiles ainda não podem abrir.
 
 linux.windows.journalonly = o seu diário abre no navegador em vez da própria janela.
 
-linux.windows.missing = em falta neste computador: { $names }
+linux.windows.missing = faltando neste computador: { $names }
 
 linux.windows.notice = o glow e os tiles não podem abrir agora. execute { $command } em um terminal para ver detalhes.
 

@@ -3492,7 +3492,7 @@ linux.shell.lateafternoon = शुभ दोपहर
 
 linux.doctor.label.windows = ऐप विंडो
 
-linux.doctor.windows.ok = ग्लो, टाइलें और जर्नल विंडो की जाँच पास हो गई
+linux.doctor.windows.ok = ग्लो, टाइलों और जर्नल विंडो की जाँच पास हो गई
 
 linux.doctor.windows.other = doctor यह पता नहीं लगा सका कि ग्लो, टाइलें और जर्नल विंडो खुल सकते हैं या नहीं। मदद के लिए { $url } पर जाएँ
 

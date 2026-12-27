@@ -1096,13 +1096,13 @@ m6c696e75782e646f63746f722e7761726e7863616e747265616368746865736f6c73746f6e65617
 
 m6c696e75782e646f63746f722e7761796c616e64 = wayland
 
-m6c696e75782e646f63746f722e77696e646f77732e6f6b = as verificações de glow, tiles e da janela do diário passaram
+m6c696e75782e646f63746f722e77696e646f77732e6f6b = as verificações do glow, dos tiles e da janela do diário passaram
 
-m6c696e75782e646f63746f722e77696e646f77732e6f74686572 = o doctor não conseguiu saber se glow, tiles e a janela do diário podem abrir. para ajuda, visite { $url }
+m6c696e75782e646f63746f722e77696e646f77732e6f74686572 = o doctor não conseguiu saber se o glow, os tiles e a janela do diário podem abrir. para ajuda, visite { $url }
 
 m6c696e75782e646f63746f722e77696e646f77732e6f746865726a6f75726e616c = o doctor não conseguiu saber se a janela do diário pode abrir. para ajuda, visite { $url }
 
-m6c696e75782e646f63746f722e77696e646f77732e6f7468657274696c6573 = o doctor não conseguiu saber se glow e tiles podem abrir. para ajuda, visite { $url }
+m6c696e75782e646f63746f722e77696e646f77732e6f7468657274696c6573 = o doctor não conseguiu saber se o glow e os tiles podem abrir. para ajuda, visite { $url }
 
 m6c696e75782e646f63746f722e78313172616e6472616e6478696d616765737263617661696c61626c65 = RandR de { "X11" } e { "ximagesrc" } disponíveis
 
@@ -4056,7 +4056,7 @@ m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = o glow e os tiles ainda 
 
 m6c696e75782e77696e646f77732e6a6f75726e616c6f6e6c79 = o seu diário abre no navegador em vez da própria janela.
 
-m6c696e75782e77696e646f77732e6d697373696e67 = em falta neste computador: { $names }
+m6c696e75782e77696e646f77732e6d697373696e67 = faltando neste computador: { $names }
 
 m6c696e75782e77696e646f77732e6e6f74696365 = o glow e os tiles não podem abrir agora. execute { $command } em um terminal para ver detalhes.
 

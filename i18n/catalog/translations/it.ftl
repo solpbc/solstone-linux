@@ -3678,7 +3678,7 @@ linux.windows.glowandtiles = glow e i riquadri non possono ancora aprirsi.
 
 linux.windows.journalonly = il tuo diario si apre nel browser invece che nella propria finestra.
 
-linux.windows.missing = mancano su questo computer: { $names }
+linux.windows.missing = componenti mancanti su questo computer: { $names }
 
 linux.windows.notice = glow e i riquadri non possono aprirsi in questo momento. esegui { $command } in un terminale per i dettagli.
 

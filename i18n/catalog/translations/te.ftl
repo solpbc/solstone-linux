@@ -3519,7 +3519,7 @@ linux.doctor.windows.otherjournal = జర్నల్ విండో తెర
 
 linux.doctor.windows.othertiles = గ్లో, టైల్‌లు తెరుచుకోగలవో లేదో doctor నిర్ధారించలేకపోయింది. సహాయం కోసం { $url } సందర్శించండి
 
-linux.glow.state.cantopenhere = ఈ కంప్యూటర్‌లో గ్లో ఇంకా తెరవలేదు. ఎలా సరిచేయాలో చూడండి
+linux.glow.state.cantopenhere = ఈ కంప్యూటర్‌లో గ్లో తెరవడం ఇంకా సాధ్యం కాదు. ఎలా సరిచేయాలో చూడండి
 
 linux.pill.refusedwaitingcount = { $count ->
     [one] మళ్ళీ పెయిరింగ్ చేయండి · { $count } వేచి ఉంది

@@ -3365,7 +3365,7 @@ linux.doctor.windows.othertiles = doctor ระบุไม่ได้ว่า
 linux.glow.state.cantopenhere = ยังเปิด glow บนคอมพิวเตอร์เครื่องนี้ไม่ได้ ดูวิธีแก้ไข
 
 linux.pill.refusedwaitingcount = { $count ->
-   *[other] จับคู่อีกครั้ง · รอ { $count } รายการ
+   *[other] จับคู่อีกครั้ง · รออยู่ { $count } รายการ
 }
 
 linux.service.loginstartunchangeddetail = เปลี่ยนการเริ่มเมื่อลงชื่อเข้าใช้ไม่ได้: { $error } ตรวจสอบด้วย { $literal1 } หรือไปที่ { $literal2 }
@@ -3380,7 +3380,7 @@ linux.welcome.saveretrying = อุปกรณ์นี้ยังบันท
 
 linux.window.keptpartial = { $size } (บางส่วน)
 
-linux.windows.blocked = แอปเริ่มแซนด์บ็อกซ์ที่แยกเนื้อหาเว็บออกจากส่วนอื่นของแอปไม่ได้ ใช้การติดตั้งปัจจุบันต่อไปได้ ดูความช่วยเหลือได้ที่ support.solstone.app
+linux.windows.blocked = แอปเริ่มแซนด์บ็อกซ์ที่แยกเนื้อหาเว็บออกจากส่วนอื่นของแอปไม่ได้ ให้คงการติดตั้งปัจจุบันไว้ ดูความช่วยเหลือได้ที่ support.solstone.app
 
 linux.windows.cantopen = ยังเปิด glow และไทล์ไม่ได้ และ journal ของคุณจะเปิดในเบราว์เซอร์แทนที่จะเปิดในหน้าต่างแยกของตัวเอง
 

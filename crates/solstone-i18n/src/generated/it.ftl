@@ -4056,7 +4056,7 @@ m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = glow e i riquadri non po
 
 m6c696e75782e77696e646f77732e6a6f75726e616c6f6e6c79 = il tuo diario si apre nel browser invece che nella propria finestra.
 
-m6c696e75782e77696e646f77732e6d697373696e67 = mancano su questo computer: { $names }
+m6c696e75782e77696e646f77732e6d697373696e67 = componenti mancanti su questo computer: { $names }
 
 m6c696e75782e77696e646f77732e6e6f74696365 = glow e i riquadri non possono aprirsi in questo momento. esegui { $command } in un terminale per i dettagli.
 
