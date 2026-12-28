@@ -5,6 +5,10 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+
+- when you copied an old file into a folder you'd already turned on, it could show up years back in your journal.
+
 ### Changed
 
 - small wording fixes.

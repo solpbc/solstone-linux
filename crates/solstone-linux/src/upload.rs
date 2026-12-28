@@ -1527,6 +1527,11 @@ pub(crate) fn stage_with_converter(
         }
         line.insert("at".into(), Value::from(at));
         line.insert("observed_at".into(), Value::from(observed_at));
+        if ev.verb == crate::folders::ActivityVerb::Added
+            && let Some(known) = ev.already_there
+        {
+            line.insert("already_there".into(), Value::Bool(known));
+        }
         if let Some(ft) = file_type {
             line.insert("file_type".into(), Value::from(ft));
         }
@@ -3183,6 +3188,7 @@ mod tests {
                     rel_path: "notes/plan.md".into(),
                     previous_path: None,
                     verb: ActivityVerb::Added,
+                    already_there: None,
                     kind: FileKind::Note,
                     delivery: DeliveryMode::Content,
                     event_ms: t_ms,
@@ -3215,6 +3221,7 @@ mod tests {
                     rel_path: "shots/folder_reserved_name.png".into(),
                     previous_path: None,
                     verb: ActivityVerb::Added,
+                    already_there: None,
                     kind: FileKind::Screenshot,
                     delivery: DeliveryMode::Content,
                     event_ms: t_ms + 5_000,
@@ -3247,6 +3254,7 @@ mod tests {
                     rel_path: "archive/new.pdf".into(),
                     previous_path: Some("archive/old.pdf".into()),
                     verb: ActivityVerb::Renamed,
+                    already_there: None,
                     kind: FileKind::Document,
                     delivery: DeliveryMode::MetadataOnly,
                     event_ms: t_ms + 10_000,
@@ -3409,6 +3417,7 @@ mod tests {
                 rel_path: "doc.pdf".into(),
                 previous_path: None,
                 verb: ActivityVerb::Added,
+                already_there: None,
                 kind: FileKind::Document,
                 delivery: DeliveryMode::Content,
                 event_ms: t_ms,

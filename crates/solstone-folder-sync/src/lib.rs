@@ -5,6 +5,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod arrival;
 pub mod eligibility;
 pub mod files;
 pub mod photo_contract;

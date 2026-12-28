@@ -7185,7 +7185,16 @@ mod tests {
         let id = engine.begin_setup(&folder, None).unwrap();
         engine.confirm_folder(&id, Span::Today).unwrap();
         drop(engine);
-        // The next look finds new files. Older ones only come in when the owner asks.
+        // An upgraded list has no successful inventory yet. Its old dates
+        // exercise the slow clock even when the files are new to this scan.
+        let path = state_dir.join("ledger.json");
+        let mut ledger: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        ledger["folders"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("inventory");
+        std::fs::write(path, serde_json::to_vec(&ledger).unwrap()).unwrap();
         let day = Duration::from_secs(86_400);
         let age = if brings_in_older {
             10 * day

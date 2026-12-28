@@ -135,6 +135,8 @@ pub struct PendingEvent {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub previous_path: Option<String>,
     pub verb: ActivityVerb,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub already_there: Option<bool>,
     pub kind: FileKind,
     pub delivery: DeliveryMode,
     pub event_ms: i64,
@@ -236,6 +238,8 @@ pub struct FolderRecord {
     pub span_from_ms: Option<i64>,
     #[serde(default)]
     pub folder_seen: bool,
+    #[serde(default)]
+    pub inventory: solstone_folder_sync::arrival::Inventory,
     #[serde(default)]
     pub files: BTreeMap<String, TrackedFile>,
     #[serde(default)]
@@ -1740,6 +1744,7 @@ impl Engine {
             overlap,
             span_from_ms: None,
             folder_seen: true,
+            inventory: Default::default(),
             files: BTreeMap::new(),
             pending: Vec::new(),
             backfill_total: 0,
@@ -1804,6 +1809,7 @@ impl Engine {
             return Err("not_found".into());
         };
         folder.path = canonical;
+        folder.inventory = Default::default();
         folder.name = name;
         folder.label = label;
         folder.folder_seen = true;
@@ -2527,6 +2533,12 @@ impl Engine {
         folder.mount_backoff_until_ms = None;
         folder.last_checked_ms = Some(stamp.ms);
         folder.last_walk_complete = walk.complete;
+        let listed = walk
+            .files
+            .iter()
+            .map(|file| file.rel_path.clone())
+            .collect();
+
         let downed = downed_submounts(folder, &walk);
         folder.cant_read = walk.unreadable;
         folder.limited_mount = walk.limited_mount || !downed.is_empty();
@@ -2566,6 +2578,13 @@ impl Engine {
             {
                 continue;
             }
+            let sight = folder.inventory.sight(
+                &file.rel_path,
+                file.metadata.modified_ms,
+                stamp.ms,
+                was_setting_up || folder.files.contains_key(&file.rel_path),
+            );
+            folder.inventory.settled(&file.rel_path);
             if file.metadata.modified_ms < from_ms {
                 folder.files.insert(
                     file.rel_path.clone(),
@@ -2605,8 +2624,11 @@ impl Engine {
                     {
                         folder.files.remove(&file.rel_path);
                     }
-                    let ev_ms = file.metadata.modified_ms.min(stamp.ms);
+                    let ev_ms = sight.at_ms;
                     let is_backfill = self.clock.stamp_at(ev_ms).window_end_ms() <= stamp.ms;
+                    if folder.reads_mount_contents() {
+                        folder.inventory.defer(&file.rel_path, sight);
+                    }
                     mount_candidates.push(MountCandidate {
                         rel_path: file.rel_path,
                         inode: file.inode,
@@ -2636,7 +2658,7 @@ impl Engine {
                 if delivery == DeliveryMode::Ignore {
                     continue;
                 }
-                let ev_ms = file.metadata.modified_ms.min(stamp.ms);
+                let ev_ms = sight.at_ms;
                 let ev_stamp = self.clock.stamp_at(ev_ms);
                 let window = ev_stamp.window();
                 let window_end_ms = ev_stamp.window_end_ms();
@@ -2649,6 +2671,7 @@ impl Engine {
                     rel_path: file.rel_path.clone(),
                     previous_path: None,
                     verb: ActivityVerb::Added,
+                    already_there: sight.already_there,
                     kind,
                     delivery,
                     event_ms: ev_ms,
@@ -2754,7 +2777,7 @@ impl Engine {
                 .get(&file.rel_path)
                 .filter(|_| kind == FileKind::Note)
                 .copied();
-            let ev_ms = change_ms(file.metadata.modified_ms, left, stamp.ms);
+            let ev_ms = change_ms(sight.at_ms, left, stamp.ms);
             let ev_stamp = self.clock.stamp_at(ev_ms);
             let window = ev_stamp.window();
             let window_end_ms = ev_stamp.window_end_ms();
@@ -2767,6 +2790,7 @@ impl Engine {
                 rel_path: file.rel_path.clone(),
                 previous_path: None,
                 verb: ActivityVerb::Added,
+                already_there: sight.already_there,
                 kind,
                 delivery,
                 event_ms: ev_ms,
@@ -2852,6 +2876,12 @@ impl Engine {
             }
             self.save_photo_state(folder_id);
         }
+        let folder = &mut self.ledger.folders[idx];
+        folder
+            .inventory
+            .finish(stamp.ms, walk.complete, &downed, &listed, |path| {
+                folder.files.contains_key(path)
+            });
         self.save_choice();
         Ok(())
     }
@@ -2918,6 +2948,7 @@ impl Engine {
             || self.photo_states.contains_key(folder_id);
         let folder = &mut self.ledger.folders[idx];
         folder.mode = FolderMode::Off;
+        folder.inventory = Default::default();
         folder.pause_during_setup = false;
         folder.pending.clear();
         self.let_go.borrow_mut().insert(folder_id.to_owned());
@@ -3021,6 +3052,7 @@ impl Engine {
             folder.last_taken_in_ms = None;
             folder.fallback_to_details = 0;
             folder.span_from_ms = None;
+            folder.inventory = Default::default();
             folder.preview = None;
             folder.mount_candidates.clear();
             refresh_mount_waiting(folder);
@@ -3310,6 +3342,7 @@ impl Engine {
             .collect();
 
         let mut seen_paths: BTreeSet<String> = BTreeSet::new();
+        let mut inventory = self.ledger.folders[idx].inventory.clone();
         let mut walked_meta: HashMap<String, (u64, i128, PlatformMetadata)> = HashMap::new();
         let mut new_candidates: Vec<WalkedFile> = Vec::new();
         let mut modified_candidates: Vec<WalkedFile> = Vec::new();
@@ -3324,6 +3357,9 @@ impl Engine {
             // Let freshly written files settle before hashing/reading.
             if !settled(now_ms, file.metadata.modified_ms, SETTLE_MS) {
                 if !self.ledger.folders[idx].files.contains_key(&file.rel_path) {
+                    let sight =
+                        inventory.sight(&file.rel_path, file.metadata.modified_ms, now_ms, false);
+                    inventory.defer(&file.rel_path, sight);
                     unsettled_new.extend(file.inode);
                 }
                 continue;
@@ -3491,6 +3527,7 @@ impl Engine {
                                 rel_path: cand.rel_path.clone(),
                                 previous_path: Some(previous_path),
                                 verb: ActivityVerb::Renamed,
+                                already_there: None,
                                 kind: old_tracked.kind,
                                 delivery: DeliveryMode::MetadataOnly,
                                 event_ms,
@@ -3595,6 +3632,7 @@ impl Engine {
                         rel_path: known_as,
                         previous_path: None,
                         verb: ActivityVerb::Removed,
+                        already_there: None,
                         kind: old.kind,
                         delivery: DeliveryMode::MetadataOnly,
                         event_ms: ev_ms,
@@ -3644,6 +3682,8 @@ impl Engine {
 
         // Newly appeared files.
         for file in remaining_new {
+            let sight = inventory.sight(&file.rel_path, file.metadata.modified_ms, now_ms, false);
+            inventory.settled(&file.rel_path);
             if file.resident && self.is_called_away() {
                 continue;
             }
@@ -3657,6 +3697,9 @@ impl Engine {
                     shared_photo_path,
                 ) {
                     let is_backfill = prev_backfill.contains(&file.rel_path);
+                    if self.ledger.folders[idx].reads_mount_contents() {
+                        inventory.defer(&file.rel_path, sight);
+                    }
                     next_mount_candidates.push(MountCandidate {
                         rel_path: file.rel_path,
                         inode: file.inode,
@@ -3685,7 +3728,7 @@ impl Engine {
                 if delivery == DeliveryMode::Ignore {
                     continue;
                 }
-                let ev_ms = file.metadata.modified_ms.min(now_ms);
+                let ev_ms = sight.at_ms;
                 let ev_stamp = self.clock.stamp_at(ev_ms);
                 let event_id = event_id_for(&folder_id, &file.rel_path, ActivityVerb::Added, ev_ms);
                 self.ledger.folders[idx].pending.push(PendingEvent {
@@ -3693,6 +3736,7 @@ impl Engine {
                     rel_path: file.rel_path.clone(),
                     previous_path: None,
                     verb: ActivityVerb::Added,
+                    already_there: sight.already_there,
                     kind,
                     delivery,
                     event_ms: ev_ms,
@@ -3818,7 +3862,7 @@ impl Engine {
                 .get(&file.rel_path)
                 .filter(|_| kind == FileKind::Note)
                 .copied();
-            let ev_ms = change_ms(file.metadata.modified_ms, left, now_ms);
+            let ev_ms = change_ms(sight.at_ms, left, now_ms);
             let ev_stamp = self.clock.stamp_at(ev_ms);
             let event_id = event_id_for(&folder_id, &file.rel_path, ActivityVerb::Added, ev_ms);
 
@@ -3827,6 +3871,7 @@ impl Engine {
                 rel_path: file.rel_path.clone(),
                 previous_path: None,
                 verb: ActivityVerb::Added,
+                already_there: sight.already_there,
                 kind,
                 delivery,
                 event_ms: ev_ms,
@@ -3978,6 +4023,7 @@ impl Engine {
                     rel_path: file.rel_path.clone(),
                     previous_path: None,
                     verb: ActivityVerb::Edited,
+                    already_there: None,
                     kind,
                     delivery: DeliveryMode::MetadataOnly,
                     event_ms: ev_ms,
@@ -4074,6 +4120,11 @@ impl Engine {
                 None
             };
 
+            let original = self.ledger.folders[idx]
+                .pending
+                .iter()
+                .find(|ev| ev.rel_path == file.rel_path && ev.verb == ActivityVerb::Added)
+                .map(|ev| (ev.already_there, ev.event_ms));
             let is_waiting = self.ledger.folders[idx]
                 .pending
                 .iter()
@@ -4095,7 +4146,14 @@ impl Engine {
             }
             tracked.content_hash = new_hash.clone();
 
-            let ev_ms = file.metadata.modified_ms.min(now_ms);
+            let ev_ms = match original {
+                Some((Some(false), at))
+                    if delivery == DeliveryMode::Content && !tracked.delivered_to_journal =>
+                {
+                    at
+                }
+                _ => file.metadata.modified_ms.min(now_ms),
+            };
             let ev_stamp = self.clock.stamp_at(ev_ms);
             let ev_window = ev_stamp.window();
             let ev_window_end = ev_stamp.window_end_ms();
@@ -4143,6 +4201,7 @@ impl Engine {
                         rel_path: file.rel_path.clone(),
                         previous_path: None,
                         verb: ActivityVerb::Added,
+                        already_there: original.map_or(Some(true), |(known, _)| known),
                         kind,
                         delivery: DeliveryMode::Content,
                         event_ms: ev_ms,
@@ -4175,6 +4234,7 @@ impl Engine {
                         rel_path: file.rel_path.clone(),
                         previous_path: None,
                         verb: ActivityVerb::Edited,
+                        already_there: None,
                         kind,
                         delivery: DeliveryMode::MetadataOnly,
                         event_ms: ev_ms,
@@ -4244,6 +4304,18 @@ impl Engine {
             if photo_changed {
                 self.save_photo_state(&folder_id);
             }
+        }
+        let folder = &mut self.ledger.folders[idx];
+        inventory.finish(
+            now_ms,
+            walk.complete,
+            &downed_submounts,
+            &seen_paths,
+            |path| folder.files.contains_key(path),
+        );
+        if inventory != folder.inventory {
+            folder.inventory = inventory;
+            changed = true;
         }
         if changed || released {
             let _ = self.save();
@@ -4315,6 +4387,7 @@ impl Engine {
                 rel_path: rel_path.clone(),
                 previous_path: None,
                 verb: ActivityVerb::Revised,
+                already_there: None,
                 kind,
                 delivery: DeliveryMode::Content,
                 event_ms: save_ms,
@@ -4595,7 +4668,23 @@ impl Engine {
             return true;
         }
 
-        let ev_ms = metadata.modified_ms.min(now_ms);
+        let folder = &self.ledger.folders[idx];
+        let mut sight =
+            folder
+                .inventory
+                .sight(&candidate.rel_path, metadata.modified_ms, now_ms, true);
+        if let Some(original) = folder
+            .pending
+            .iter()
+            .rev()
+            .find(|ev| ev.rel_path == candidate.rel_path && ev.verb == ActivityVerb::Added)
+        {
+            sight.already_there = original.already_there;
+            if original.already_there == Some(false) {
+                sight.at_ms = original.event_ms;
+            }
+        }
+        let ev_ms = sight.at_ms;
         let ev_stamp = self.clock.stamp_at(ev_ms);
         let ev_window = ev_stamp.window();
         let ev_window_end = ev_stamp.window_end_ms();
@@ -4622,6 +4711,7 @@ impl Engine {
                 rel_path: candidate.rel_path.clone(),
                 previous_path: None,
                 verb,
+                already_there: sight.already_there,
                 kind,
                 delivery: DeliveryMode::MetadataOnly,
                 event_ms: ev_ms,
@@ -4749,6 +4839,7 @@ impl Engine {
                 rel_path: candidate.rel_path.clone(),
                 previous_path: None,
                 verb: ActivityVerb::Revised,
+                already_there: None,
                 kind,
                 delivery: DeliveryMode::Content,
                 event_ms: ev_ms,
@@ -4781,6 +4872,7 @@ impl Engine {
                 rel_path: candidate.rel_path.clone(),
                 previous_path: None,
                 verb: ActivityVerb::Added,
+                already_there: sight.already_there,
                 kind,
                 delivery: DeliveryMode::Content,
                 event_ms: ev_ms,
@@ -4827,6 +4919,9 @@ impl Engine {
         entry.delivery = DeliveryMode::Content;
         entry.content_hash = new_hash;
         entry.excluded_before_span = false;
+        self.ledger.folders[idx]
+            .inventory
+            .settled(&candidate.rel_path);
 
         let _ = self.save();
         true
@@ -4928,6 +5023,7 @@ impl Engine {
         let events = window_changes(&folder.pending, &window, now_ms, holds_photos);
 
         let mut dropped_paths: BTreeSet<String> = BTreeSet::new();
+        let mut staged_bytes = 0u64;
         let mut selected_events: Vec<PendingEvent> = Vec::with_capacity(events.len());
         let mut staged_files = Vec::new();
         let mut projected = HashMap::new();
@@ -4990,7 +5086,16 @@ impl Engine {
                 selected_events.push(ev);
                 continue;
             }
-            if staged_files.len() >= MAX_UPLOAD_CONTENT_PARTS {
+            let ext = ev.metadata.extension.as_deref().unwrap_or("");
+            let needs_image_convert = matches!(ev.kind, FileKind::Screenshot | FileKind::Photo)
+                && self.supported.convertible_image_extensions.contains(ext);
+            // Conversions can expand to fill the whole content allowance.
+            if (needs_image_convert && !staged_files.is_empty())
+                || staged_files.len() >= MAX_UPLOAD_CONTENT_PARTS
+                || (!staged_files.is_empty()
+                    && staged_bytes.saturating_add(ev.metadata.size_bytes)
+                        > super::types::MAX_CONTENT_BYTES)
+            {
                 if has_turn(&ev) {
                     waiting.extend(note_paths(&ev).map(str::to_owned));
                 }
@@ -5013,9 +5118,11 @@ impl Engine {
             } else {
                 None
             };
-            let ext = ev.metadata.extension.as_deref().unwrap_or("");
-            let needs_image_convert = matches!(ev.kind, FileKind::Screenshot | FileKind::Photo)
-                && self.supported.convertible_image_extensions.contains(ext);
+            staged_bytes = if needs_image_convert {
+                super::types::MAX_CONTENT_BYTES
+            } else {
+                staged_bytes.saturating_add(ev.metadata.size_bytes)
+            };
             staged_files.push(StagedContentFile {
                 event_id: ev.id.clone(),
                 rel_path: ev.rel_path.clone(),
@@ -6319,7 +6426,24 @@ fn queue_note_change(
     } else {
         ActivityVerb::Added
     };
-    let event_ms = change_ms(change.metadata.modified_ms, last, now_ms);
+    let original = folder
+        .pending
+        .iter()
+        .rev()
+        .find(|ev| ev.rel_path == rel_path && ev.verb == ActivityVerb::Added);
+    let sight = folder
+        .inventory
+        .sight(&rel_path, change.metadata.modified_ms, now_ms, true);
+    let already_there = original.map_or(sight.already_there, |ev| ev.already_there);
+    let mut event_ms = change_ms(sight.at_ms, last, now_ms);
+    if let Some(ev) = original
+        && verb == ActivityVerb::Added
+        && ev.already_there == Some(false)
+        && ev.window == clock.stamp_at(event_ms).window()
+        && last == Some(ev.event_ms)
+    {
+        event_ms = ev.event_ms;
+    }
     let stamp = clock.stamp_at(event_ms);
     let window = stamp.window();
 
@@ -6391,6 +6515,7 @@ fn queue_note_change(
         rel_path,
         previous_path: None,
         verb,
+        already_there,
         kind: change.kind,
         delivery: DeliveryMode::Content,
         event_ms,
@@ -6804,6 +6929,182 @@ mod delivery_answers;
 mod tests {
     use super::*;
     use std::sync::atomic::{AtomicI64, Ordering};
+
+    #[test]
+    fn arrival_dates_survive_empty_scans_skips_and_upgrade() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("Files");
+        fs::create_dir_all(&root).unwrap();
+        let state = tmp.path().join("state");
+        let start = 1_795_689_610_000_i64;
+        let old = start - 86_400_000 * 100;
+        let clock = TestClock::new(start, 0);
+        let open = || Engine::open(state.clone(), tmp.path().to_path_buf(), clock.clone());
+        let put = |name: &str, ms: i64| {
+            let path = root.join(name);
+            fs::write(&path, b"example").unwrap();
+            fs::File::options()
+                .write(true)
+                .open(path)
+                .unwrap()
+                .set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_millis(ms as u64))
+                .unwrap();
+        };
+        let mut engine = open();
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.preview_folder(&id, Span::All).unwrap();
+        assert_eq!(engine.folders()[0].inventory, Default::default());
+        engine.confirm_folder(&id, Span::All).unwrap();
+        let mut engine = open();
+        put("copy.bin", old);
+        put("late.bin", start + 60_000);
+        clock.advance_ms(172_800_000);
+        engine.scan_all();
+        clock.advance_ms(310_000);
+        let mut engine = open();
+        let mut sent = 0;
+        while let Some(d) = engine.next_delivery(false) {
+            let stage = tempfile::tempdir().unwrap();
+            let parts = crate::upload::stage_folder_segment(&d, stage.path())
+                .unwrap()
+                .files;
+            let bytes = fs::read(&parts[0]).unwrap();
+            let line: serde_json::Value = serde_json::from_slice(bytes.as_slice()).unwrap();
+            let ev = &d.events[0];
+            assert_eq!(line["already_there"], false);
+            assert_eq!(
+                ev.event_ms,
+                if ev.rel_path == "copy.bin" {
+                    start + 172_800_000
+                } else {
+                    start + 60_000
+                }
+            );
+            assert_eq!(d.window, clock.stamp_at(ev.event_ms).window());
+            assert_eq!(line["at"], clock.stamp_at(ev.event_ms).rfc3339());
+            assert_eq!(
+                line["modified_at"],
+                clock.stamp_at(ev.metadata.modified_ms).rfc3339()
+            );
+            engine.record_outcome(&d, DeliveryOutcome::Delivered);
+            sent += 1;
+        }
+        assert_eq!(sent, 2);
+        let file = state.join("ledger.json");
+        fs::remove_file(root.join("copy.bin")).unwrap();
+        fs::remove_file(root.join("late.bin")).unwrap();
+        let ledger = serde_json::json!({"v":1,"folders":[{
+            "id":id, "name":"Files", "label":"Files", "path":root, "mode":"on",
+            "folder_seen":true, "returning":true, "last_checked_ms":start
+        }]});
+        fs::write(&file, serde_json::to_vec(&ledger).unwrap()).unwrap();
+        put("unknown.bin", old);
+        let mut engine = open();
+        engine.scan_all();
+        let ev = &engine.folders()[0].pending[0];
+        assert_eq!((ev.already_there, ev.event_ms), (None, old));
+        let kinds = FolderKinds {
+            other: false,
+            ..Default::default()
+        };
+        engine.set_kinds(&id, kinds);
+        let fresh = clock.now_ms();
+        put("skipped.bin", fresh);
+        put("active.md", fresh);
+        engine.scan_all();
+        clock.advance_ms(310_000);
+        let mut engine = open();
+        engine.scan_all();
+        let mut engine = open();
+        engine.set_kinds(&id, FolderKinds::default());
+        put("new.bin", old);
+        clock.advance_ms(10_000);
+        engine.scan_all();
+        for (name, expected) in [
+            ("skipped.bin", (Some(true), fresh)),
+            ("active.md", (Some(false), fresh)),
+            ("new.bin", (Some(false), clock.now_ms())),
+        ] {
+            let ev = engine.folders()[0]
+                .pending
+                .iter()
+                .find(|e| e.rel_path == name)
+                .unwrap();
+            assert_eq!((ev.already_there, ev.event_ms), expected);
+        }
+
+        // A change in the next window must not replace the arrival.
+        clock.advance_ms(310_000);
+        let edit = clock.now_ms();
+        put("new.bin", edit);
+        clock.advance_ms(10_000);
+        engine.scan_all();
+        let events: Vec<_> = engine.folders()[0]
+            .pending
+            .iter()
+            .filter(|e| e.rel_path == "new.bin")
+            .collect();
+        assert_eq!(events.len(), 2);
+        assert_eq!(events[0].verb, ActivityVerb::Added);
+        assert_eq!(events[1].verb, ActivityVerb::Edited);
+        assert_eq!(events[1].event_ms, edit);
+    }
+
+    #[test]
+    fn extending_history_distinguishes_an_exclusion_from_a_new_copy() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("Work");
+        fs::create_dir_all(&root).unwrap();
+        let state = tmp.path().join("state");
+        let start = 1_795_689_610_000;
+        let clock = TestClock::new(start, 0);
+        let mut engine = Engine::open(state.clone(), tmp.path().to_path_buf(), clock.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        for (name, span) in [("before.bin", Span::Today), ("copy.bin", Span::All)] {
+            let path = root.join(name);
+            fs::write(&path, b"data").unwrap();
+            fs::File::options()
+                .write(true)
+                .open(path)
+                .unwrap()
+                .set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_500_000_000))
+                .unwrap();
+            clock.advance_ms(310_000);
+            engine.confirm_folder(&id, span).unwrap();
+        }
+        let events = &engine.folders()[0].pending;
+        assert_eq!(events.len(), 2);
+        for ev in events {
+            let before = ev.rel_path == "before.bin";
+            assert_eq!(ev.already_there, Some(before));
+            assert_eq!(
+                ev.event_ms,
+                if before {
+                    1_500_000_000_000
+                } else {
+                    clock.now_ms()
+                }
+            );
+        }
+    }
+
+    #[test]
+    fn large_documents_in_one_window_drain_in_separate_requests() {
+        let mut f = NoteFolder::new("first");
+        for path in ["one.pdf", "two.pdf"] {
+            f.save(path, "%PDF-1.7");
+        }
+        for ev in &mut f.engine.ledger.folders[0].pending {
+            ev.metadata.size_bytes = super::super::types::MAX_CONTENT_BYTES;
+        }
+        f.clock.advance_ms(310_000);
+        for left in [1, 0] {
+            let batch = f.engine.next_delivery(false).unwrap();
+            assert_eq!(batch.content_files.len(), 1);
+            f.engine.record_outcome(&batch, DeliveryOutcome::Delivered);
+            assert_eq!(f.engine.folders()[0].pending.len(), left);
+        }
+    }
 
     #[test]
     fn only_ordinary_table_is_estimated_and_staged_with_transcripts_disabled() {
@@ -9766,6 +10067,61 @@ mod tests {
     }
 
     #[test]
+    fn a_second_mount_read_keeps_the_arrival_and_replaces_the_bytes() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mount = tmp.path().join("Cloud");
+        fs::create_dir_all(&mount).unwrap();
+        let start = 1_795_689_600_000;
+        let clock = TestClock::new(start, 0);
+        let mut engine = Engine::open(
+            tmp.path().join("state"),
+            tmp.path().to_path_buf(),
+            clock.clone(),
+        );
+        let id = engine.begin_setup(&mount, None).unwrap();
+        engine.set_read_mount_contents(&id, true);
+        engine
+            .confirm_folder_from_walk(&id, Span::All, fuse_walk(vec![], true))
+            .unwrap();
+        for (version, bytes) in [b"%PDF-1.4 v01", b"%PDF-1.4 v02"].iter().enumerate() {
+            clock.advance_ms(10_000);
+            let file = synthetic_walk_file(
+                "spec.pdf",
+                12,
+                start - 86_400_000 + version as i64 * 1_000,
+                false,
+                1,
+            );
+            engine.apply_walk(&id, Ok(fuse_walk(vec![file], true)));
+            let item = engine
+                .plan_mount_reads(false, HostReadConditions::default())
+                .items
+                .remove(0);
+            fs::create_dir_all(item.stage_path.parent().unwrap()).unwrap();
+            fs::write(&item.stage_path, bytes).unwrap();
+            let hash = sha256_hex(*bytes);
+            assert!(engine.record_mount_read_success(
+                &id,
+                &item.candidate,
+                item.stage_file_name,
+                &item.stage_path,
+                StagedRead {
+                    size_bytes: 12,
+                    mtime_ns: item.candidate.mtime_ns,
+                    content_hash: hash.clone(),
+                    is_gnome_screenshot: false,
+                }
+            ));
+            engine.mark_mount_batch_finished(std::slice::from_ref(&id));
+            let pending = &engine.folders()[0].pending;
+            assert_eq!(pending.len(), 1);
+            assert_eq!(pending[0].event_ms, start + 10_000);
+            assert_eq!(pending[0].already_there, Some(false));
+            assert_eq!(pending[0].content_hash, Some(hash));
+        }
+    }
+
+    #[test]
     fn remote_mount_document_revision_waits_for_one_hour_cooldown_before_reading() {
         let tmp = tempfile::tempdir().unwrap();
         let state = tmp.path().join("state");
@@ -11608,6 +11964,7 @@ mod tests {
             rel_path: "offline.jpg".to_owned(),
             previous_path: None,
             verb: ActivityVerb::Added,
+            already_there: None,
             kind: FileKind::Photo,
             delivery: DeliveryMode::Content,
             event_ms: 1_784_116_000_000,
@@ -12058,6 +12415,7 @@ mod tests {
             rel_path: "note.txt".into(),
             previous_path: None,
             verb: ActivityVerb::Added,
+            already_there: None,
             kind: FileKind::Note,
             delivery: DeliveryMode::Content,
             event_ms: start_ms,
