@@ -338,9 +338,9 @@ linux.cli.autoon = 자동 업데이트가 켜져 있습니다. 앱이 하루에 
 
 linux.cli.autooff = 자동 업데이트가 꺼져 있습니다. 켜려면 터미널에서 solstone-linux update --automatic on 명령을 실행하세요.
 
-linux.cli.autopaused = 두 번 실패하여 자동 업데이트가 일시 중지되었습니다. 매일 확인을 재개하려면 터미널에서 solstone-linux update --automatic on 명령을 실행하세요.
+linux.cli.autopaused = 두 번 실패하여 자동 업데이트가 일시 중지되었습니다. 일일 확인을 재개하려면 터미널에서 solstone-linux update --automatic on 명령을 실행하세요.
 
-linux.cli.autoinactive = 자동 업데이트가 켜져 있지만 매일 확인이 예약되어 있지 않습니다. 다시 설정하려면 터미널에서 solstone-linux update --automatic on 명령을 실행하세요.
+linux.cli.autoinactive = 자동 업데이트가 켜져 있지만 일일 확인이 예약되어 있지 않습니다. 다시 설정하려면 터미널에서 solstone-linux update --automatic on 명령을 실행하세요.
 
 linux.cli.autounavailable = 이 명령은 solstone 설치 프로그램으로 홈 폴더에 앱만 설치한 경우에 작동합니다. 내 저널도 함께 설치했으면 solstone update --automatic status 명령을 실행하세요.
 
