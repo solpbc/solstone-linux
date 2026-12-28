@@ -332,6 +332,20 @@ linux.tray.connectedwaitingunconfirmed = 연결됨 · 동기화 대기 중
 
 linux.tray.connecting = 연결 중…
 
+linux.cli.automatic = 단독으로 설치한 앱의 자동 업데이트 확인 또는 변경
+
+linux.cli.autoon = 자동 업데이트가 켜져 있습니다. 앱이 하루에 한 번 확인합니다. 끄려면 터미널에서 solstone-linux update --automatic off 명령을 실행하세요.
+
+linux.cli.autooff = 자동 업데이트가 꺼져 있습니다. 켜려면 터미널에서 solstone-linux update --automatic on 명령을 실행하세요.
+
+linux.cli.autopaused = 두 번 실패하여 자동 업데이트가 일시 중지되었습니다. 매일 확인을 재개하려면 터미널에서 solstone-linux update --automatic on 명령을 실행하세요.
+
+linux.cli.autoinactive = 자동 업데이트가 켜져 있지만 매일 확인이 예약되어 있지 않습니다. 다시 설정하려면 터미널에서 solstone-linux update --automatic on 명령을 실행하세요.
+
+linux.cli.autounavailable = 이 명령은 solstone 설치 프로그램으로 홈 폴더에 앱만 설치한 경우에 작동합니다. 내 저널도 함께 설치했으면 solstone update --automatic status 명령을 실행하세요.
+
+linux.cli.autofailed = 앱이 자동 업데이트 설정을 확인하지 못했습니다. 데스크톱에 로그인한 다음 solstone-linux update --automatic status 명령을 실행하세요. 도움을 받으려면 support.solstone.app 사이트를 방문하세요.
+
 linux.tray.idlescreeninactive = 활동 없음(화면 비활성)
 
 linux.tray.n15minutes = 15분

@@ -3384,21 +3384,63 @@ linux.window.yourjournal = 내 저널
 
 linux.window.yourjournal.vc43fd4d5 = 내 · 저널
 
-linux.windows.blocked = 앱이 웹 콘텐츠를 앱의 나머지 부분과 분리해 두는 샌드박스를 시작하지 못했습니다. 현재 설치를 그대로 유지하세요. 도움을 받으려면 support.solstone.app 사이트를 방문하세요.
+linux.windows.blocked = 앱이 웹 콘텐츠를 앱의 나머지 부분과 분리해 두는 샌드박스를 시작하지 못했습니다. 옵션을 보려면 solstone 앱에서 "내 저널"을 열고 "상태 확인"을 선택하세요.
 
-linux.windows.cantopen = 아직 glow와 타일을 열 수 없으며, 내 저널은 자체 창 대신 브라우저에서 열립니다.
+linux.windows.cantopen = 지금은 저널 창, glow, 타일을 열 수 없습니다.
 
 linux.windows.fix = 해결하려면 터미널에서 다음 명령을 실행하세요:
 
 linux.windows.glowandtiles = 아직 glow와 타일을 열 수 없습니다.
 
-linux.windows.journalonly = 내 저널은 자체 창 대신 브라우저에서 열립니다.
+linux.windows.inlineall = 지금은 저널 창, glow, 타일을 열 수 없습니다.
+
+linux.windows.inlinejournal = 지금은 내 저널을 자체 창에서 열 수 없습니다.
+
+linux.windows.journalonly = 지금은 내 저널을 자체 창에서 열 수 없습니다.
 
 linux.windows.missing = 이 컴퓨터에 없는 항목: { $names }
 
-linux.windows.notice = 지금은 glow와 타일을 열 수 없습니다. 자세한 내용을 보려면 터미널에서 { $command } 명령을 실행하세요.
+linux.windows.notice = 지금은 glow와 타일을 열 수 없습니다. 자세한 내용을 보려면 solstone 앱에서 "내 저널"을 열거나 터미널에서 { $command } 명령을 실행하세요.
 
 linux.windows.unknownpackage = 해결하려면 패키지 관리자로 없는 항목이 들어 있는 패키지를 설치하세요.
+
+linux.windows.offer = 이 컴퓨터에서 웹 콘텐츠를 앱의 나머지 부분과 분리해 두려면 권한이 필요합니다. 앱은 계속 사용할 수 있고, 내 저널은 브라우저에서 열 수 있습니다.
+
+linux.windows.options = 창 설정
+
+linux.windows.permission = 관리자는 사용 중인 linux 로그인 계정에서 앱이 이 창들을 안전하게 시작하도록 허용할 수 있습니다. linux가 dpkg 실행 승인을 요청합니다. dpkg는 창에서 필요할 때 서명된 앱 파일을 확인하는 시스템 서비스를 설치합니다.
+
+linux.windows.updates = 앱은 홈 폴더에 그대로 있습니다. 일반 업데이트에서는 다시 묻지 않습니다.
+
+linux.windows.remove = 관리자는 solstone-window-service 패키지를 제거할 수 있습니다. 제거하면 이 컴퓨터를 쓰는 모든 사람에게서 이 서비스를 사용하는 창이 닫힙니다.
+
+linux.windows.approve = 승인 요청
+
+linux.windows.waiting = 이 창들에 필요한 항목 확인 중…
+
+linux.windows.pending = linux가 설정을 마치기를 기다리는 중…
+
+linux.windows.checking = 창 확인 중…
+
+linux.windows.ready = 창이 검사를 통과했습니다. "내 저널 열기"를 선택하거나 glow 또는 타일을 다시 열어 보세요.
+
+linux.windows.cancelled = 설정이 취소되었습니다. 나중에 여기에서 다시 시도할 수 있습니다.
+
+linux.windows.noadmin = linux가 승인을 받지 못했습니다. 관리자에게 도움을 요청한 다음 여기에서 다시 시도하세요.
+
+linux.windows.incomplete = 사용 중인 linux 로그인 계정의 설정이 끝나지 않았습니다. 다시 시도하려면 "상태 확인"을 선택하세요.
+
+linux.windows.failed = 앱이 설정을 마치지 못했습니다. 다시 시도하려면 "상태 확인"을 선택하세요. 도움을 받으려면 support.solstone.app 사이트를 방문하세요.
+
+linux.windows.servicefailed = 이 창들을 시작하는 서비스가 검사를 통과하지 못했습니다. 다시 시도하려면 "상태 확인"을 선택하세요. 도움을 받으려면 support.solstone.app 사이트를 방문하세요.
+
+linux.windows.newer = 이 컴퓨터에 더 새로운 버전의 창 서비스가 있습니다. solstone 앱을 업데이트한 다음 "상태 확인"을 선택하세요.
+
+linux.windows.damaged = 앱이 설정에 사용하는 파일을 검증하지 못했습니다. solstone 앱을 업데이트한 다음 다시 시도하세요. 도움을 받으려면 support.solstone.app 사이트를 방문하세요.
+
+linux.windows.unavailable = 지금은 이 컴퓨터에서 앱이 이 창들을 설정할 수 없습니다. 내 저널은 계속 브라우저에서 사용할 수 있습니다. 도움을 받으려면 support.solstone.app 사이트를 방문하세요.
+
+linux.windows.missingtools = 앱이 설정을 마치는 데 필요한 항목이 이 컴퓨터에 없습니다. 관리자에게 도움을 요청하세요. 자세한 내용은 support.solstone.app 사이트에서 확인하세요.
 
 linux.technical.delete = 삭제
 
