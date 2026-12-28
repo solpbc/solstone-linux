@@ -529,6 +529,38 @@ fn prefix_overlaps_blocked(prefix: &str, blocked: &BTreeSet<String>) -> bool {
         .any(|b| path_in_prefix(prefix, b) || path_in_prefix(b, prefix))
 }
 
+/// Merge fresh walk exclusions with previously-excluded prefixes that overlap
+/// downed submounts or unreachable directories, returning
+/// `(excluded_packages, silent_excluded_packages, effective_retire)`.
+fn reconcile_excluded_packages(
+    folder: &FolderRecord,
+    walk: &WalkOutcome,
+    blocked_prefixes: &BTreeSet<String>,
+) -> (Vec<String>, Vec<String>, Vec<String>) {
+    let mut next_excluded = walk.excluded_packages.clone();
+    let mut next_silent = walk.silent_excluded_packages.clone();
+    if !blocked_prefixes.is_empty() {
+        for prev in &folder.excluded_packages {
+            if prefix_overlaps_blocked(prev, blocked_prefixes) {
+                next_excluded.push(prev.clone());
+            }
+        }
+        for prev in &folder.silent_excluded_packages {
+            if prefix_overlaps_blocked(prev, blocked_prefixes) {
+                next_silent.push(prev.clone());
+            }
+        }
+        next_excluded = merge_package_prefixes(next_excluded);
+        next_silent.retain(|p| !path_under_prefixes(p, &next_excluded));
+        next_silent = merge_package_prefixes(next_silent);
+    }
+    let mut retire = walk.retire_prefixes.clone();
+    retire.extend(next_excluded.iter().cloned());
+    retire.extend(next_silent.iter().cloned());
+    let effective_retire = merge_package_prefixes(retire);
+    (next_excluded, next_silent, effective_retire)
+}
+
 /// Silently retire pending events, non-delivered tracked records, and auxiliary
 /// state under `retire_prefixes` while keeping `delivered_to_journal` records
 /// marked `excluded_software_package = true` so re-enabling never duplicates
@@ -2415,31 +2447,46 @@ impl Engine {
         };
 
         #[cfg(feature = "glow")]
-        let walk = self.without_glow(&root, walk);
-        if is_setting_up {
-            let folder = &mut self.ledger.folders[idx];
-            folder.limited_mount = walk.limited_mount;
-            folder.software_packages_rechecking = false;
-            if include_sw {
+        let mut walk = self.without_glow(&root, walk);
+        #[cfg(not(feature = "glow"))]
+        let mut walk = walk;
+        let mut preview_blocked = downed_submounts(&self.ledger.folders[idx], &walk);
+        preview_blocked.extend(walk.unreachable_prefixes.iter().cloned());
+        let preview_excluded = if !include_sw {
+            let (next_excluded, next_silent, effective_retire) =
+                reconcile_excluded_packages(&self.ledger.folders[idx], &walk, &preview_blocked);
+            if !effective_retire.is_empty() {
+                walk.files
+                    .retain(|f| !path_under_prefixes(&f.rel_path, &effective_retire));
+            }
+            if is_setting_up {
+                let folder = &mut self.ledger.folders[idx];
+                folder.limited_mount = walk.limited_mount;
+                folder.software_packages_rechecking = false;
+                folder.excluded_packages = next_excluded.clone();
+                folder.silent_excluded_packages = next_silent;
+            } else {
+                self.ledger.folders[idx].limited_mount |= walk.limited_mount;
+            }
+            next_excluded
+        } else {
+            if is_setting_up {
+                let folder = &mut self.ledger.folders[idx];
+                folder.limited_mount = walk.limited_mount;
+                folder.software_packages_rechecking = false;
                 folder.excluded_packages.clear();
                 folder.silent_excluded_packages.clear();
             } else {
-                folder.excluded_packages = walk.excluded_packages.clone();
-                folder.silent_excluded_packages = walk.silent_excluded_packages.clone();
+                self.ledger.folders[idx].limited_mount |= walk.limited_mount;
             }
-        } else {
-            self.ledger.folders[idx].limited_mount |= walk.limited_mount;
-        }
+            Vec::new()
+        };
         let mut summary = PreviewSummary {
             from_ms: (span != Span::All).then_some(from_ms),
             to_ms: (span != Span::All).then_some(stamp.ms),
             span: Some(span),
             unreadable: walk.unreadable,
-            excluded_packages: if include_sw {
-                Vec::new()
-            } else {
-                walk.excluded_packages.clone()
-            },
+            excluded_packages: preview_excluded,
             ..PreviewSummary::default()
         };
         let mut windows: BTreeSet<Window> = BTreeSet::new();
@@ -2734,13 +2781,46 @@ impl Engine {
         let holds_photos = self.holds_photos(&self.ledger.folders[idx]);
         let opted_in = self.ledger.folders[idx].photo_path_opted_in == Some(true);
         #[cfg(feature = "glow")]
-        let walk = self.without_glow(&root, walk);
+        let mut walk = self.without_glow(&root, walk);
+        #[cfg(not(feature = "glow"))]
+        let mut walk = walk;
         self.update_png_mark_cache(folder_id, &walk);
-        if !include_sw
-            && !walk.retire_prefixes.is_empty()
-            && let Some(cache) = self.ignored_cache.get_mut(folder_id)
-        {
-            cache.retain(|rel, _| !path_under_prefixes(rel, &walk.retire_prefixes));
+
+        let downed = downed_submounts(&self.ledger.folders[idx], &walk);
+        let mut blocked_prefixes = downed.clone();
+        blocked_prefixes.extend(walk.unreachable_prefixes.iter().cloned());
+
+        let effective_retire: Vec<String>;
+        let cleared_span_prefixes: Vec<String>;
+        let before = self.ledger.folders[idx].clone();
+        if include_sw {
+            let folder = &mut self.ledger.folders[idx];
+            folder.excluded_packages.clear();
+            folder.silent_excluded_packages.clear();
+            effective_retire = Vec::new();
+            cleared_span_prefixes = folder
+                .software_span_prefixes
+                .iter()
+                .filter(|prefix| !prefix_overlaps_blocked(prefix, &blocked_prefixes))
+                .cloned()
+                .collect();
+        } else {
+            let (next_excluded, next_silent, retire) =
+                reconcile_excluded_packages(&self.ledger.folders[idx], &walk, &blocked_prefixes);
+            if !retire.is_empty() {
+                walk.files
+                    .retain(|f| !path_under_prefixes(&f.rel_path, &retire));
+                if let Some(cache) = self.ignored_cache.get_mut(folder_id) {
+                    cache.retain(|rel, _| !path_under_prefixes(rel, &retire));
+                }
+            }
+            let folder = &mut self.ledger.folders[idx];
+            retire_software_packages(folder, &self.state_dir, &retire);
+            folder.excluded_packages = next_excluded;
+            folder.silent_excluded_packages = next_silent;
+            folder.software_span_prefixes.clear();
+            effective_retire = retire;
+            cleared_span_prefixes = Vec::new();
         }
         let photo_walk_snapshot = if opted_in && kinds.photos {
             Some((
@@ -2754,7 +2834,6 @@ impl Engine {
         let called_away = self.called_away.clone();
 
         let folder = &mut self.ledger.folders[idx];
-        let before = folder.clone();
         folder.mode = if folder.pause_during_setup || folder.mode == FolderMode::Paused {
             FolderMode::Paused
         } else {
@@ -2769,51 +2848,11 @@ impl Engine {
         folder.last_checked_ms = Some(stamp.ms);
         folder.last_walk_complete = walk.complete;
         folder.software_packages_rechecking = false;
-        if !include_sw {
-            retire_software_packages(folder, &self.state_dir, &walk.retire_prefixes);
-        }
         let listed: BTreeSet<String> = walk
             .files
             .iter()
             .map(|file| file.rel_path.clone())
             .collect();
-
-        let downed = downed_submounts(folder, &walk);
-        let mut blocked_prefixes = downed.clone();
-        blocked_prefixes.extend(walk.unreachable_prefixes.iter().cloned());
-        let cleared_span_prefixes: Vec<String>;
-        if include_sw {
-            folder.excluded_packages.clear();
-            folder.silent_excluded_packages.clear();
-            cleared_span_prefixes = folder
-                .software_span_prefixes
-                .iter()
-                .filter(|prefix| !prefix_overlaps_blocked(prefix, &blocked_prefixes))
-                .cloned()
-                .collect();
-        } else {
-            let mut next_excluded = walk.excluded_packages.clone();
-            let mut next_silent = walk.silent_excluded_packages.clone();
-            if !blocked_prefixes.is_empty() {
-                for prev in &folder.excluded_packages {
-                    if prefix_overlaps_blocked(prev, &blocked_prefixes) {
-                        next_excluded.push(prev.clone());
-                    }
-                }
-                for prev in &folder.silent_excluded_packages {
-                    if prefix_overlaps_blocked(prev, &blocked_prefixes) {
-                        next_silent.push(prev.clone());
-                    }
-                }
-                next_excluded = merge_package_prefixes(next_excluded);
-                next_silent.retain(|p| !path_under_prefixes(p, &next_excluded));
-                next_silent = merge_package_prefixes(next_silent);
-            }
-            folder.excluded_packages = next_excluded;
-            folder.silent_excluded_packages = next_silent;
-            folder.software_span_prefixes.clear();
-            cleared_span_prefixes = Vec::new();
-        }
         folder.cant_read = walk.unreadable;
         folder.limited_mount = walk.limited_mount || !downed.is_empty();
         folder.root_is_mountpoint = Some(walk.root_is_mountpoint);
@@ -3168,9 +3207,7 @@ impl Engine {
             cleared_span_prefixes.iter().map(String::as_str).collect();
         let mut outside_prefixes = blocked_prefixes;
         if !include_sw {
-            outside_prefixes.extend(walk.retire_prefixes.iter().cloned());
-            outside_prefixes.extend(folder.excluded_packages.iter().cloned());
-            outside_prefixes.extend(folder.silent_excluded_packages.iter().cloned());
+            outside_prefixes.extend(effective_retire.iter().cloned());
         } else {
             for prefix in &folder.software_span_prefixes {
                 if !cleared_set.contains(prefix.as_str()) {
@@ -3652,41 +3689,28 @@ impl Engine {
         };
 
         #[cfg(feature = "glow")]
-        let walk = self.without_glow(&root, walk);
+        let mut walk = self.without_glow(&root, walk);
+        #[cfg(not(feature = "glow"))]
+        let mut walk = walk;
         self.update_png_mark_cache(folder_id, &walk);
 
         let mut blocked_prefixes = downed_submounts.clone();
         blocked_prefixes.extend(walk.unreachable_prefixes.iter().cloned());
 
+        let effective_retire: Vec<String>;
         if !include_sw {
-            changed |= retire_software_packages(
-                &mut self.ledger.folders[idx],
-                &self.state_dir,
-                &walk.retire_prefixes,
-            );
-            if !walk.retire_prefixes.is_empty()
-                && let Some(cache) = self.ignored_cache.get_mut(folder_id)
-            {
-                cache.retain(|rel, _| !path_under_prefixes(rel, &walk.retire_prefixes));
+            let (next_excluded, next_silent, retire) =
+                reconcile_excluded_packages(&self.ledger.folders[idx], &walk, &blocked_prefixes);
+            if !retire.is_empty() {
+                walk.files
+                    .retain(|f| !path_under_prefixes(&f.rel_path, &retire));
+                if let Some(cache) = self.ignored_cache.get_mut(folder_id) {
+                    cache.retain(|rel, _| !path_under_prefixes(rel, &retire));
+                }
             }
+            changed |=
+                retire_software_packages(&mut self.ledger.folders[idx], &self.state_dir, &retire);
             let folder = &mut self.ledger.folders[idx];
-            let mut next_excluded = walk.excluded_packages.clone();
-            let mut next_silent = walk.silent_excluded_packages.clone();
-            if !blocked_prefixes.is_empty() {
-                for prev in &folder.excluded_packages {
-                    if prefix_overlaps_blocked(prev, &blocked_prefixes) {
-                        next_excluded.push(prev.clone());
-                    }
-                }
-                for prev in &folder.silent_excluded_packages {
-                    if prefix_overlaps_blocked(prev, &blocked_prefixes) {
-                        next_silent.push(prev.clone());
-                    }
-                }
-                next_excluded = merge_package_prefixes(next_excluded);
-                next_silent.retain(|p| !path_under_prefixes(p, &next_excluded));
-                next_silent = merge_package_prefixes(next_silent);
-            }
             if folder.excluded_packages != next_excluded {
                 folder.excluded_packages = next_excluded;
                 changed = true;
@@ -3699,7 +3723,9 @@ impl Engine {
                 folder.software_span_prefixes.clear();
                 changed = true;
             }
+            effective_retire = retire;
         } else {
+            effective_retire = Vec::new();
             let folder = &mut self.ledger.folders[idx];
             if !folder.excluded_packages.is_empty() {
                 folder.excluded_packages.clear();
@@ -3785,7 +3811,7 @@ impl Engine {
                 .filter(|(rel, tracked)| {
                     !seen_paths.contains(*rel)
                         && !tracked.excluded_software_package
-                        && (include_sw || !path_under_prefixes(rel, &walk.retire_prefixes))
+                        && (include_sw || !path_under_prefixes(rel, &effective_retire))
                         && !blocked_prefixes.iter().any(|sub| path_under_dir(rel, sub))
                         && tracked.inode.is_none_or(|id| !unsettled_new.contains(&id))
                 })
@@ -3807,7 +3833,7 @@ impl Engine {
                 if seen_paths.contains(rel) {
                     return true;
                 }
-                if path_under_prefixes(rel, &walk.retire_prefixes) {
+                if path_under_prefixes(rel, &effective_retire) {
                     return true;
                 }
                 if blocked_prefixes.iter().any(|sub| path_under_dir(rel, sub)) {
@@ -4808,9 +4834,7 @@ impl Engine {
         let clearable_set: BTreeSet<&str> = clearable_prefixes.iter().map(String::as_str).collect();
         let mut finish_outside = blocked_prefixes;
         if !include_sw {
-            finish_outside.extend(walk.retire_prefixes.iter().cloned());
-            finish_outside.extend(folder.excluded_packages.iter().cloned());
-            finish_outside.extend(folder.silent_excluded_packages.iter().cloned());
+            finish_outside.extend(effective_retire.iter().cloned());
         } else {
             for prefix in &folder.software_span_prefixes {
                 if !clearable_set.contains(prefix.as_str()) {
@@ -14927,5 +14951,73 @@ mod tests {
                 .inventory
                 .has_outside("drive/sdk/node_modules")
         );
+
+        // Previously-excluded Tier-2 package with an unreachable child subdir must keep "sdk"
+        // excluded and filter readable sibling files/photos out of pending and photo_state.
+        let sdk_state = tmp.path().join("sdk_blocked_state");
+        let sdk_root = tmp.path().join("SdkBlockedRoot");
+        for i in 0..12 {
+            write_test_file(&sdk_root, &format!("sdk/bin/tool{i:02}"), b"exe", t);
+            write_test_file(&sdk_root, &format!("sdk/lib/lib{i:02}.a"), b"lib", t);
+            write_test_file(&sdk_root, &format!("sdk/include/h{i:02}.h"), b"h", t);
+        }
+        write_test_file(
+            &sdk_root,
+            "sdk/include/diagram.png",
+            b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x00IEND\xaeB`\x82",
+            t,
+        );
+        write_test_file(&sdk_root, "owner.md", b"# owner\n", t);
+
+        let sdk_clock = TestClock::new(now_ms, 0);
+        let mut sdk_engine = Engine::open(sdk_state, tmp.path().to_path_buf(), sdk_clock.clone());
+        sdk_engine.set_journal_lists_folder_photos(Some(true));
+        let sid = sdk_engine.begin_setup(&sdk_root, None).unwrap();
+        assert!(sdk_engine.set_include_software_packages(&sid, true));
+        sdk_engine.confirm_folder(&sid, Span::All).unwrap();
+        sdk_clock.advance_ms(600_000);
+        while let Some(d) = sdk_engine.next_delivery(false) {
+            sdk_engine.record_outcome(&d, DeliveryOutcome::Delivered);
+        }
+        assert!(sdk_engine.folders()[0].files["sdk/bin/tool00"].delivered_to_journal);
+        assert!(sdk_engine.set_include_software_packages(&sid, false));
+        sdk_engine.scan_all();
+        assert_eq!(
+            sdk_engine.folders()[0].excluded_packages,
+            vec!["sdk".to_owned()]
+        );
+        assert!(sdk_engine.folders()[0].files["sdk/bin/tool00"].excluded_software_package);
+
+        write_test_file(
+            &sdk_root,
+            "sdk/include/new_header.h",
+            b"// new\n",
+            t + 10_000,
+        );
+        let sdk_lib = sdk_root.join("sdk/lib");
+        fs::set_permissions(&sdk_lib, fs::Permissions::from_mode(0o000)).unwrap();
+        sdk_engine.scan_all();
+        fs::set_permissions(&sdk_lib, fs::Permissions::from_mode(0o755)).unwrap();
+        if fs::metadata(&sdk_lib).is_ok() && std::env::var_os("USER").is_none_or(|u| u != "root") {
+            let folder = &sdk_engine.folders()[0];
+            assert_eq!(folder.excluded_packages, vec!["sdk".to_owned()]);
+            assert!(folder.files["sdk/bin/tool00"].excluded_software_package);
+            assert!(
+                !folder
+                    .pending
+                    .iter()
+                    .any(|ev| ev.rel_path.starts_with("sdk/")),
+                "readable sibling files under preserved sdk must never leak into pending"
+            );
+            assert!(
+                !sdk_engine
+                    .photo_state(&sid)
+                    .unwrap()
+                    .items
+                    .values()
+                    .any(|item| item.rel_path.starts_with("sdk/")),
+                "readable images under preserved sdk must never leak into photo_state.items"
+            );
+        }
     }
 }
