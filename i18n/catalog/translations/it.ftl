@@ -3674,7 +3674,7 @@ linux.windows.cantopen = la finestra del diario, glow e i riquadri non possono a
 
 linux.windows.fix = per risolvere, esegui questo in un terminale:
 
-linux.windows.glowandtiles = glow e i riquadri non possono ancora aprirsi.
+linux.windows.glowandtiles = glow e i riquadri non possono aprirsi in questo momento.
 
 linux.windows.journalonly = il tuo diario non può aprirsi nella propria finestra in questo momento.
 

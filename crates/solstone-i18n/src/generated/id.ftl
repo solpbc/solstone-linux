@@ -3798,7 +3798,7 @@ m6c696e75782e77696e646f77732e6661696c6564 = aplikasi tidak dapat menyelesaikan p
 
 m6c696e75782e77696e646f77732e666978 = untuk memperbaikinya, jalankan ini di terminal:
 
-m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = glow dan petak belum dapat dibuka.
+m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = glow dan petak tidak dapat dibuka saat ini.
 
 m6c696e75782e77696e646f77732e696e636f6d706c657465 = penyiapan tidak selesai untuk akun linux Anda. pilih "periksa status" untuk mencoba lagi.
 

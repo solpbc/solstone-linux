@@ -4076,7 +4076,7 @@ m6c696e75782e77696e646f77732e6661696c6564 = la app no pudo completar la configur
 
 m6c696e75782e77696e646f77732e666978 = para solucionarlo, ejecuta esto en una terminal:
 
-m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = glow y mosaicos todavía no pueden abrirse.
+m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = glow y mosaicos no pueden abrirse en este momento.
 
 m6c696e75782e77696e646f77732e696e636f6d706c657465 = la configuración no terminó para tu cuenta de linux. elige "revisar el estado" para volver a intentarlo.
 

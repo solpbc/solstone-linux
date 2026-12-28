@@ -4076,7 +4076,7 @@ m6c696e75782e77696e646f77732e6661696c6564 = l'app non è riuscita a completare l
 
 m6c696e75782e77696e646f77732e666978 = per risolvere, esegui questo in un terminale:
 
-m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = glow e i riquadri non possono ancora aprirsi.
+m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = glow e i riquadri non possono aprirsi in questo momento.
 
 m6c696e75782e77696e646f77732e696e636f6d706c657465 = la configurazione non è terminata per il tuo account linux. scegli "controlla lo stato" per riprovare.
 

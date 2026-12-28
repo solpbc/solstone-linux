@@ -3394,7 +3394,7 @@ linux.windows.cantopen = jendela jurnal, glow, dan petak tidak dapat dibuka saat
 
 linux.windows.fix = untuk memperbaikinya, jalankan ini di terminal:
 
-linux.windows.glowandtiles = glow dan petak belum dapat dibuka.
+linux.windows.glowandtiles = glow dan petak tidak dapat dibuka saat ini.
 
 linux.windows.journalonly = jurnal Anda tidak dapat dibuka di jendelanya sendiri saat ini.
 

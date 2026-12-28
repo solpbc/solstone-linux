@@ -3427,7 +3427,7 @@ linux.windows.cantopen = ဂျာနယ်ဝင်းဒိုး၊ glow န�
 
 linux.windows.fix = ပြင်ဆင်ရန် တာမီနယ်တွင် ဤကွန်မန်းကို လုပ်ဆောင်ပါ:
 
-linux.windows.glowandtiles = glow နှင့် tiles တို့ ဖွင့်မရသေးပါ။
+linux.windows.glowandtiles = glow နှင့် tiles တို့ ယခု ဖွင့်မရပါ။
 
 linux.windows.journalonly = သင့်ဂျာနယ်သည် ယခု ကိုယ်ပိုင်ဝင်းဒိုးဖြင့် ဖွင့်မရပါ။
 

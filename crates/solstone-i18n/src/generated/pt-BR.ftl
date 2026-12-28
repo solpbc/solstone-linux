@@ -4076,7 +4076,7 @@ m6c696e75782e77696e646f77732e6661696c6564 = o app não conseguiu concluir a conf
 
 m6c696e75782e77696e646f77732e666978 = para corrigir, execute isto em um terminal:
 
-m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = o glow e os tiles ainda não podem abrir.
+m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = o glow e os tiles não podem abrir agora.
 
 m6c696e75782e77696e646f77732e696e636f6d706c657465 = a configuração não terminou para o seu login do linux. escolha "verificar o estado" para tentar novamente.
 

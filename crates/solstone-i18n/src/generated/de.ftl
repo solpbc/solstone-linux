@@ -3936,7 +3936,7 @@ m6c696e75782e77696e646f77732e6661696c6564 = die App konnte die Einrichtung nicht
 
 m6c696e75782e77696e646f77732e666978 = zur Behebung führe das im Terminal aus:
 
-m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = Glow und Kacheln lassen sich noch nicht öffnen.
+m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = Glow und Kacheln lassen sich gerade nicht öffnen.
 
 m6c696e75782e77696e646f77732e696e636f6d706c657465 = die Einrichtung wurde für dein Linux-Benutzerkonto nicht abgeschlossen. wähle "Status prüfen", um es erneut zu versuchen.
 

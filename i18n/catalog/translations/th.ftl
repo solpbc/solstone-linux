@@ -3386,7 +3386,7 @@ linux.windows.cantopen = ตอนนี้เปิดหน้าต่าง 
 
 linux.windows.fix = วิธีแก้ไข ให้รันคำสั่งนี้ในเทอร์มินัล:
 
-linux.windows.glowandtiles = ยังเปิด glow และไทล์ไม่ได้
+linux.windows.glowandtiles = ตอนนี้เปิด glow และไทล์ไม่ได้
 
 linux.windows.journalonly = ตอนนี้เปิด journal ของคุณในหน้าต่างแยกของตัวเองไม่ได้
 

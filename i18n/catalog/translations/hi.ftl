@@ -528,7 +528,7 @@ linux.copy.thisisjournal = यह आपका जर्नल है
 
 linux.copy.thismovessolstonetmuxinto = इससे { $literal1 } के लिए solstone इस ऐप में आ जाता है और वहाँ हमेशा के लिए बंद हो जाता है। वहाँ जो डेटा इंतज़ार में है, वह इस ऐप से आपके जर्नल में जाता है। जो जा नहीं पाता, वह इसी कंप्यूटर पर रहता है। अगर इस ऐप की अभी जोड़ी नहीं बनी है, तो यह उस जर्नल से जोड़ी बनाता है जिसे { $literal1 } के लिए solstone इस्तेमाल करता है।
 
-linux.copy.thisstartsthesolstoneappnowandatsigninopen = इससे solstone ऐप अभी और साइन इन पर शुरू होता है। सिर्फ़ इस विंडो को खोलने से डेटा लेना शुरू नहीं होता।
+linux.copy.thisstartsthesolstoneappnowandatsigninopen = इससे solstone ऐप अभी और लॉगिन पर शुरू होता है। सिर्फ़ इस विंडो को खोलने से डेटा लेना शुरू नहीं होता।
 
 linux.copy.toolargebring = लेने के लिए बहुत बड़ा
 
@@ -3535,7 +3535,7 @@ linux.windows.notice = ग्लो और टाइलें अभी खु�
 
 linux.windows.unknownpackage = इसे ठीक करने के लिए अपने पैकेज मैनेजर से वे पैकेज इंस्टॉल करें जिनमें गुम फ़ाइलें शामिल हैं।
 
-linux.cli.autofailed = ऐप आपकी अपने आप अपडेट होने की सेटिंग्स की पुष्टि नहीं कर सका। अपने डेस्कटॉप में साइन इन करें और solstone-linux update --automatic status चलाएँ। मदद के लिए support.solstone.app पर जाएँ।
+linux.cli.autofailed = ऐप आपकी अपने आप अपडेट होने की सेटिंग्स की पुष्टि नहीं कर सका। अपने डेस्कटॉप में लॉग इन करें और solstone-linux update --automatic status चलाएँ। मदद के लिए support.solstone.app पर जाएँ।
 
 linux.cli.autoinactive = अपने आप अपडेट चालू हैं, पर रोज़ाना की जाँच शेड्यूल नहीं है। इसे फिर सेट अप करने के लिए टर्मिनल में solstone-linux update --automatic on चलाएँ।
 

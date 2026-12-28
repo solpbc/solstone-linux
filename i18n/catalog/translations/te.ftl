@@ -510,7 +510,7 @@ linux.copy.thisisjournal = ఇది మీ జర్నల్
 
 linux.copy.thismovessolstonetmuxinto = { $literal1 } కోసం solstone ఈ యాప్‌లోకి మారుతుంది. పాత యాప్ ఇక నడవదు. వేచి ఉన్నవి ఈ యాప్ ద్వారా మీ జర్నల్‌కు వెళ్తాయి. పంపలేనివి ఈ కంప్యూటర్‌లోనే ఉంటాయి. ఈ యాప్ ఇంకా పెయిర్ కాలేదంటే, { $literal1 } కోసం solstone వాడే జర్నల్‌తో పెయిర్ అవుతుంది.
 
-linux.copy.thisstartsthesolstoneappnowandatsigninopen = ఇది solstone యాప్‌ను ఇప్పుడూ, సైన్-ఇన్ చేసినప్పుడూ ప్రారంభిస్తుంది. ఈ విండో తెరవడం వల్ల మాత్రమే స్వీకరణ మొదలవదు.
+linux.copy.thisstartsthesolstoneappnowandatsigninopen = ఇది solstone యాప్‌ను ఇప్పుడూ, లాగిన్ అయినప్పుడూ ప్రారంభిస్తుంది. ఈ విండో తెరవడం వల్ల మాత్రమే స్వీకరణ మొదలవదు.
 
 linux.copy.toolargebring = తీసుకురావడానికి చాలా పెద్దది
 
@@ -3544,7 +3544,7 @@ linux.windows.cantopen = జర్నల్ విండో, గ్లో, ట�
 
 linux.windows.fix = సరిచేయడానికి, టర్మినల్‌లో దీన్ని రన్ చేయండి:
 
-linux.windows.glowandtiles = గ్లో, టైల్‌లు ఇంకా తెరవలేవు.
+linux.windows.glowandtiles = గ్లో, టైల్‌లు ప్రస్తుతం తెరుచుకోలేవు.
 
 linux.windows.journalonly = మీ జర్నల్ ప్రస్తుతం సొంత విండోలో తెరుచుకోలేదు.
 
@@ -3554,7 +3554,7 @@ linux.windows.notice = గ్లో, టైల్‌లు ప్రస్తు
 
 linux.windows.unknownpackage = సరిచేయడానికి, లేని వాటిని కలిగి ఉన్న ప్యాకేజీలను మీ ప్యాకేజీ మేనేజర్‌తో ఇన్‌స్టాల్ చేయండి.
 
-linux.cli.autofailed = యాప్ మీ ఆటోమేటిక్ అప్‌డేట్ సెట్టింగ్‌లను నిర్ధారించలేకపోయింది. మీ డెస్క్‌టాప్‌లో సైన్ ఇన్ చేసి solstone-linux update --automatic status రన్ చేయండి. సహాయం కోసం support.solstone.app సందర్శించండి.
+linux.cli.autofailed = యాప్ మీ ఆటోమేటిక్ అప్‌డేట్ సెట్టింగ్‌లను నిర్ధారించలేకపోయింది. మీ డెస్క్‌టాప్‌లో లాగిన్ చేసి solstone-linux update --automatic status రన్ చేయండి. సహాయం కోసం support.solstone.app సందర్శించండి.
 
 linux.cli.autoinactive = ఆటోమేటిక్ అప్‌డేట్‌లు ఆన్‌లో ఉన్నాయి, కానీ రోజువారీ తనిఖీ షెడ్యూల్ కాలేదు. దీన్ని మళ్ళీ సెటప్ చేయడానికి టర్మినల్‌లో solstone-linux update --automatic on రన్ చేయండి.
 

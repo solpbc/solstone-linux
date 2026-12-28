@@ -3390,7 +3390,7 @@ linux.windows.cantopen = 지금은 저널 창, glow, 타일을 열 수 없습니
 
 linux.windows.fix = 해결하려면 터미널에서 다음 명령을 실행하세요:
 
-linux.windows.glowandtiles = 아직 glow와 타일을 열 수 없습니다.
+linux.windows.glowandtiles = 지금은 glow와 타일을 열 수 없습니다.
 
 linux.windows.inlineall = 지금은 저널 창, glow, 타일을 열 수 없습니다.
 

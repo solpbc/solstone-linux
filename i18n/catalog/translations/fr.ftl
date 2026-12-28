@@ -3674,7 +3674,7 @@ linux.windows.cantopen = la fenêtre du journal, la lueur et les tuiles ne peuve
 
 linux.windows.fix = pour résoudre le problème, exécute ceci dans un terminal :
 
-linux.windows.glowandtiles = lueur et tuiles ne peuvent pas encore s’ouvrir.
+linux.windows.glowandtiles = lueur et tuiles ne peuvent pas s’ouvrir pour l’instant.
 
 linux.windows.journalonly = ton journal ne peut pas s’ouvrir dans sa propre fenêtre pour l’instant.
 

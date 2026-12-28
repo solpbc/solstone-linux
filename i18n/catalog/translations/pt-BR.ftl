@@ -4058,7 +4058,7 @@ linux.windows.cantopen = a janela do diário, o glow e os tiles não podem abrir
 
 linux.windows.fix = para corrigir, execute isto em um terminal:
 
-linux.windows.glowandtiles = o glow e os tiles ainda não podem abrir.
+linux.windows.glowandtiles = o glow e os tiles não podem abrir agora.
 
 linux.windows.journalonly = seu diário não pode abrir na própria janela agora.
 

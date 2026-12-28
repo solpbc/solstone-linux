@@ -210,7 +210,7 @@ m6c696e75782e636c692e6167726565776974686f75746265696e6761736b6564 = agree withou
 
 m6c696e75782e636c692e616e6f74686572636f70796f66746865736f6c73746f6e656170706973616c726561647972756e6e696e67 = Another copy of the solstone app is already running for this login, so this one did not start. Stop the other copy, then try again.
 
-m6c696e75782e636c692e6175746f6661696c6564 = the app couldn't confirm your automatic update settings. sign in to your desktop and run solstone-linux update --automatic status. for help, visit support.solstone.app.
+m6c696e75782e636c692e6175746f6661696c6564 = the app couldn't confirm your automatic update settings. log in to your desktop and run solstone-linux update --automatic status. for help, visit support.solstone.app.
 
 m6c696e75782e636c692e6175746f696e616374697665 = automatic updates are on, but the daily check isn't scheduled. to set it up again, run solstone-linux update --automatic on in a terminal.
 
@@ -887,7 +887,7 @@ m6c696e75782e636f70792e746869736d6f766573736f6c73746f6e65746d7578696e746f = this
 
 m6c696e75782e636f70792e74686973737461727473746865736f6c73746f6e656170706e6f77 = this starts the solstone app now. opening this window alone doesn't start intake.
 
-m6c696e75782e636f70792e74686973737461727473746865736f6c73746f6e656170706e6f77616e6461747369676e696e6f70656e = this starts the solstone app now and at sign-in. opening this window alone doesn't start intake.
+m6c696e75782e636f70792e74686973737461727473746865736f6c73746f6e656170706e6f77616e6461747369676e696e6f70656e = this starts the solstone app now and at login. opening this window alone doesn't start intake.
 
 m6c696e75782e636f70792e746f6f6c617267656272696e67 = too large to bring in
 
@@ -3936,7 +3936,7 @@ m6c696e75782e77696e646f77732e6661696c6564 = the app couldn't finish setup. choos
 
 m6c696e75782e77696e646f77732e666978 = to fix it, run this in a terminal:
 
-m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = glow and tiles can't open yet.
+m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = glow and tiles can't open right now.
 
 m6c696e75782e77696e646f77732e696e636f6d706c657465 = setup didn't finish for your linux login. choose "check status" to try again.
 

@@ -3374,7 +3374,7 @@ linux.window.yourjournal.vc43fd4d5 = 自分の · ジャーナル
 linux.windows.blocked = アプリは、ウェブの内容をアプリのほかの部分から切り離しておくサンドボックスを起動できませんでした。solstoneアプリで「ジャーナル」を開き、「状態を確認」を選んで、選択肢を見てください。
 linux.windows.cantopen = 現在、ジャーナルウィンドウ、glow、タイルを開けません。
 linux.windows.fix = 直すには、ターミナルで次を実行してください:
-linux.windows.glowandtiles = glowとタイルはまだ開けません。
+linux.windows.glowandtiles = 現在、glowとタイルを開けません。
 linux.windows.inlineall = 現在、ジャーナルウィンドウ、glow、タイルを開けません。
 
 linux.windows.inlinejournal = 現在、ジャーナルを専用のウィンドウで開けません。

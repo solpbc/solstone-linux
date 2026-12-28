@@ -3529,7 +3529,7 @@ linux.windows.cantopen = das Journalfenster, Glow und Kacheln lassen sich gerade
 
 linux.windows.fix = zur Behebung führe das im Terminal aus:
 
-linux.windows.glowandtiles = Glow und Kacheln lassen sich noch nicht öffnen.
+linux.windows.glowandtiles = Glow und Kacheln lassen sich gerade nicht öffnen.
 
 linux.windows.journalonly = dein Journal lässt sich gerade nicht in einem eigenen Fenster öffnen.
 

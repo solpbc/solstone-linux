@@ -4076,7 +4076,7 @@ m6c696e75782e77696e646f77732e6661696c6564 = l’app n’a pas pu terminer la con
 
 m6c696e75782e77696e646f77732e666978 = pour résoudre le problème, exécute ceci dans un terminal :
 
-m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = lueur et tuiles ne peuvent pas encore s’ouvrir.
+m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = lueur et tuiles ne peuvent pas s’ouvrir pour l’instant.
 
 m6c696e75782e77696e646f77732e696e636f6d706c657465 = la configuration ne s’est pas terminée pour ton compte utilisateur linux. choisis "vérifier l’état" pour réessayer.
 

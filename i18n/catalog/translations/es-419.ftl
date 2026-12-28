@@ -3664,7 +3664,7 @@ linux.windows.cantopen = la ventana del diario, glow y los mosaicos no pueden ab
 
 linux.windows.fix = para solucionarlo, ejecuta esto en una terminal:
 
-linux.windows.glowandtiles = glow y mosaicos todavía no pueden abrirse.
+linux.windows.glowandtiles = glow y mosaicos no pueden abrirse en este momento.
 
 linux.windows.journalonly = tu diario no puede abrirse en su propia ventana en este momento.
 
