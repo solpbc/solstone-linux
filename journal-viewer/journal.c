@@ -39,6 +39,7 @@ typedef struct {
     char *drop_token;
     int port;
     gboolean pending;
+    int command_fd, reply_fd;
     int events;
     guint16 reserved_port;
     guint64 showing, received;
@@ -94,7 +95,7 @@ static void answer(Journal *journal, gboolean ok)
 {
     if (journal->pending) {
         journal->pending = FALSE;
-        if (write(STDOUT_FILENO, ok ? "+" : "-", 1) != 1 || !ok)
+        if (write(journal->reply_fd, ok ? "+" : "-", 1) != 1 || !ok)
             g_main_loop_quit(journal->loop);
     }
 }
@@ -736,7 +737,7 @@ static gboolean incoming(GIOChannel *channel, GIOCondition condition, gpointer d
             return G_SOURCE_REMOVE;
         }
         show_page(journal);
-        if (write(STDOUT_FILENO, "+", 1) != 1) {
+        if (write(journal->reply_fd, "+", 1) != 1) {
             g_main_loop_quit(journal->loop);
             return G_SOURCE_REMOVE;
         }
@@ -758,7 +759,7 @@ static gboolean incoming(GIOChannel *channel, GIOCondition condition, gpointer d
                 journal->tiles ? "true" : "false");
             webkit_web_view_evaluate_javascript(journal->view, js, -1, NULL, NULL, NULL, NULL, NULL);
         }
-        if (write(STDOUT_FILENO, "+", 1) != 1) {
+        if (write(journal->reply_fd, "+", 1) != 1) {
             g_main_loop_quit(journal->loop);
             return G_SOURCE_REMOVE;
         }
@@ -817,11 +818,29 @@ static gboolean sandbox_available(void)
         g_spawn_check_wait_status(status, NULL);
 }
 
+// Only the UI handles the app's commands. WebKit helpers inherit standard
+// output, which can be the same duplex socket as standard input.
+static gboolean take_channel(Journal *journal)
+{
+    journal->command_fd = fcntl(STDIN_FILENO, F_DUPFD_CLOEXEC, 3);
+    journal->reply_fd = fcntl(STDOUT_FILENO, F_DUPFD_CLOEXEC, 3);
+    if (journal->command_fd < 0 || journal->reply_fd < 0)
+        return FALSE;
+    int null_fd = open("/dev/null", O_RDWR | O_CLOEXEC);
+    if (null_fd < 0)
+        return FALSE;
+    gboolean ok = dup2(null_fd, STDIN_FILENO) >= 0 && dup2(null_fd, STDOUT_FILENO) >= 0;
+    close(null_fd);
+    return ok;
+}
+
 int main(void)
 {
+    Journal journal = { .events = -1, .availability = "unknown", .showing = 1 };
+    if (!take_channel(&journal))
+        return 1;
     // GTK uses this as the window's desktop ID without registering another GtkApplication.
     g_set_prgname("org.solpbc.solstone.Window");
-    Journal journal = { .events = -1, .availability = "unknown", .showing = 1 };
     if (!take_reservation(&journal) || !sandbox_available() || !gtk_init_check())
         return 1;
     journal.loop = g_main_loop_new(NULL, FALSE);
@@ -830,7 +849,7 @@ int main(void)
         g_unix_fd_add(journal.events, G_IO_IN | G_IO_HUP | G_IO_ERR, link_changed, &journal);
         g_signal_connect(memory, "low-memory-warning", G_CALLBACK(memory_low), &journal);
     }
-    g_autoptr(GIOChannel) input = g_io_channel_unix_new(STDIN_FILENO);
+    g_autoptr(GIOChannel) input = g_io_channel_unix_new(journal.command_fd);
     g_io_add_watch(input, G_IO_IN | G_IO_HUP | G_IO_ERR, incoming, &journal);
     g_main_loop_run(journal.loop);
     GtkWindow *window = journal.window;

@@ -11,6 +11,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ### Fixed
 
+- security fix. on linux, the helpers that display your journal could receive commands meant for the journal window.
 - security fix. on linux, clicking a button in a tile could cut text or put it on your clipboard even if you didn't choose cut or copy.
 - security fix. on linux, other apps could read text you selected in glow, even if you never copied it.
 - on linux, if the app can't keep web content separate, "your journal" now shows which windows can't open. choose "check status" to try the checks again.

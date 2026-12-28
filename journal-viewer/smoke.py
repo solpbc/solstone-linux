@@ -7,6 +7,7 @@ import contextlib
 import http.server
 import json
 import os
+from pathlib import Path
 import queue
 import selectors
 import socket
@@ -24,6 +25,8 @@ parser.add_argument("--user-links", action="store_true",
                     help="Exercise real link activation on a test X11 display (xdotool required)")
 parser.add_argument("--check-cover", action="store_true",
                     help="Check displayed pixels on an isolated X11 display (ImageMagick required)")
+parser.add_argument("--check-channels", action="store_true",
+                    help="Check helper descriptors on Linux (requires readable child procfs)")
 parser.add_argument("--private-link-bus", action="store_true", help=argparse.SUPPRESS)
 args = parser.parse_args()
 if not args.private_link_bus:
@@ -329,6 +332,43 @@ class Page(http.server.BaseHTTPRequestHandler):
             self.send_error(503 if self.path == "/unavailable" else 404)
 
 
+def channel_ids(*streams):
+    if not args.check_channels:
+        return set()
+    return {os.readlink(f"/proc/self/fd/{s.fileno()}") for s in streams}
+
+
+def process_tree(pid):
+    proc = Path("/proc") / str(pid)
+    yield proc
+    for thread in (proc / "task").iterdir():
+        for child in (thread / "children").read_text().split():
+            yield from process_tree(child)
+
+
+def check_channels(pid, expected):
+    if not args.check_channels:
+        return
+
+    def descriptors(proc):
+        return {os.readlink(fd) for fd in (proc / "fd").iterdir()}
+
+    # The installed command can have flock and Bubblewrap above the UI.
+    ui, = (p for p in process_tree(pid) if (p / "comm").read_text().strip() == "journal")
+    if not expected or not expected <= descriptors(ui):
+        raise SystemExit("journal control descriptors not found")
+    helpers = set()
+    for proc in process_tree(ui.name):
+        if proc == ui:
+            continue
+        name = (proc / "comm").read_text().strip()
+        if expected & descriptors(proc):
+            raise SystemExit(f"{name} inherited a journal control descriptor")
+        helpers.add(name)
+    if not {"WebKitNetworkPr", "WebKitWebProces"} <= helpers:
+        raise SystemExit(f"missing WebKit processes in {helpers}")
+
+
 def check_marker(expected, phase):
     if not args.check_cover:
         return
@@ -363,6 +403,7 @@ with contextlib.ExitStack() as cleanup:
     for sock in (control, child_socket, events, peer):
         cleanup.callback(sock.close)
         sock.settimeout(8)
+    reserved = channel_ids(child_socket, server.socket, peer)
     kept = subprocess.Popen([args.viewer], stdin=child_socket, stdout=child_socket,
                             env=dict(os.environ, SOLSTONE_JOURNAL_RESERVE="1"))
     cleanup.callback(kept.wait)
@@ -375,6 +416,7 @@ with contextlib.ExitStack() as cleanup:
     if control.recv(1) != b"+" or events.recv(1) != b"W":
         raise SystemExit("continuity attachment or wake failed")
     check_marker("content", "open")
+    check_channels(kept.pid, reserved)
     for target in (False, True):
         if target:
             control.sendall(f"http://127.0.0.1:{server.server_port}/_bridge/bootstrap?token=delayed\n".encode())
@@ -546,6 +588,7 @@ with contextlib.ExitStack() as cleanup:
     cleanup.callback(child.wait)
     cleanup.callback(child.kill)
     base = f"http://127.0.0.1:{server.server_port}"
+    pipes = channel_ids(child.stdin, child.stdout)
     present_checked = False
     with selectors.DefaultSelector() as selector:
         selector.register(child.stdout, selectors.EVENT_READ)
@@ -557,6 +600,7 @@ with contextlib.ExitStack() as cleanup:
             if target == "ok" and not painted.wait(5):
                 raise SystemExit("journal script or host identification failed")
             if target == "ok" and not present_checked:
+                check_channels(child.pid, pipes)
                 present_checked = True
                 with request_lock:
                     count_before = request_count

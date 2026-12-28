@@ -12,7 +12,7 @@ static gboolean take_reservation(Journal *j)
     union { struct cmsghdr align; char bytes[CMSG_SPACE(2 * sizeof(int))]; } control;
     struct msghdr msg = { .msg_iov = &iov, .msg_iovlen = 1,
         .msg_control = control.bytes, .msg_controllen = sizeof(control.bytes) };
-    if (recvmsg(STDIN_FILENO, &msg, MSG_CMSG_CLOEXEC) != 1 || tag != 'R' ||
+    if (recvmsg(j->command_fd, &msg, MSG_CMSG_CLOEXEC) != 1 || tag != 'R' ||
         (msg.msg_flags & MSG_CTRUNC)) return FALSE;
     struct cmsghdr *header = CMSG_FIRSTHDR(&msg);
     int pair[2];
