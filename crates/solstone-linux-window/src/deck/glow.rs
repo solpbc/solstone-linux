@@ -417,6 +417,15 @@ fn obstacle(value: &Value) -> Option<&str> {
     value["obstacle"].as_str()
 }
 
+/// The header button's words when glow can't open on this computer.
+fn fix_label(value: &Value) -> &'static str {
+    if value["lock"] == true {
+        text!("linux.glow.state.nolock")
+    } else {
+        text!("linux.glow.state.cantopenhere")
+    }
+}
+
 fn label(content: &str) -> gtk::Label {
     let label = gtk::Label::new(Some(content));
     crate::format::wrap_label(&label);
@@ -695,6 +704,9 @@ pub(super) fn refresh(state: &Rc<DeckState>, view: &View, snap: &ServiceSnap) {
         panel.enabled.set(value.is_some());
         let ready = value.as_ref().is_some_and(|v| v["ready"] == true);
         let obstacle = value.as_ref().and_then(obstacle).map(str::to_owned);
+        if let Some(value) = &value {
+            panel.fix.set_label(fix_label(value));
+        }
         panel.fix.set_visible(obstacle.is_some());
         panel.notice.set_visible(obstacle.is_none());
         let changed = panel.ready.replace(ready) != ready
@@ -1012,6 +1024,18 @@ pub(super) fn settings(state: &Rc<DeckState>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_header_button_says_when_the_screen_lock_is_the_reason() {
+        let said = |value| fix_label(&value);
+        assert_eq!(
+            said(serde_json::json!({"lock": true})),
+            text!("linux.glow.state.nolock")
+        );
+        for other in [serde_json::json!({"lock": false}), serde_json::json!({})] {
+            assert_eq!(said(other), text!("linux.glow.state.cantopenhere"));
+        }
+    }
 
     #[test]
     fn sensitivity_rounding_and_default_predicate_stay_in_lockstep() {

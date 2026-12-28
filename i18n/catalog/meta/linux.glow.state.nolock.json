@@ -1,0 +1,17 @@
+{
+  "description": "Button in the window header after glow was refused because nothing says whether the screen is locked. It opens the glow page, which explains and lists technical details.",
+  "context": "Button in the window header after glow was refused because nothing says whether the screen is locked. It opens the glow page, which explains and lists technical details.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 160,
+  "source_revision": "8cdad2446b981904e26a79c7ed924ab8f9549499740ed914b0c35985ef9873bd",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

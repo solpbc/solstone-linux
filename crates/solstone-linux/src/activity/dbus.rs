@@ -15,8 +15,9 @@ use zbus::{Connection, Proxy, fdo::PropertiesProxy};
 
 use super::{
     ActivityLogLevel, ActivityOps, BackendOutcome, BoundBackends, CINNAMON, CacheState,
-    DBUS_TIMEOUT, FDO, GNOME, LockSignal, MATE, ScreenSaverSpec, SessionBusOps, SystemBusOps, XFCE,
-    probe_backends, resolve, wayland_idle::NativeWaylandIdle, x11::NativeX11,
+    DBUS_TIMEOUT, FDO, GNOME, LockLookups, LockSignal, MATE, ScreenSaverSpec, SessionBusOps,
+    SystemBusOps, TIMED_OUT, XFCE, probe_backends, resolve, wayland_idle::NativeWaylandIdle,
+    x11::NativeX11,
 };
 use crate::{
     desktop_session::{DesktopKind, SessionFollower, normalize_desktop_token},
@@ -754,6 +755,10 @@ impl NativeActivitySources {
 }
 
 impl ActivityOps for NativeActivitySources {
+    fn lock_lookups(&self) -> LockLookups {
+        self.cache.lock_lookups.clone()
+    }
+
     fn probe_once(&mut self) -> (ActivityState, BoundBackends) {
         let target = self.follower.as_mut().map(SessionFollower::resolve);
         let effective = if let Some(target) = &target {
@@ -961,7 +966,7 @@ async fn timeout<T>(future: impl Future<Output = zbus::Result<T>>) -> BackendOut
         Ok(Ok(value)) => BackendOutcome::Available(value),
         Ok(Err(error)) if service_missing(&error) => BackendOutcome::Absent,
         Ok(Err(error)) => BackendOutcome::Broken(error.to_string()),
-        Err(_) => BackendOutcome::Broken(format!("timed out after {}s", DBUS_TIMEOUT.as_secs())),
+        Err(_) => BackendOutcome::Broken(format!("{TIMED_OUT} {}s", DBUS_TIMEOUT.as_secs())),
     }
 }
 

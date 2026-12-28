@@ -1614,6 +1614,14 @@ m6c696e75782e676c6f772e73746174652e6d696373656c65637465646d697373696e67 = el mic
 
 m6c696e75782e676c6f772e73746174652e6d6963756e617661696c61626c65 = el micrófono no está disponible · solo escritura
 
+m6c696e75782e676c6f772e73746174652e6e6f6c6f636b = glow no puede abrirse: no se puede comprobar el bloqueo de pantalla. ver detalles
+
+m6c696e75782e676c6f772e73746174652e6e6f6c6f636b2e64657461696c73 = detalles para soporte:
+
+m6c696e75782e676c6f772e73746174652e6e6f6c6f636b2e6578706c61696e = glow se abre solo cuando la app puede saber si tu pantalla está bloqueada, para poder cerrarse cuando la bloqueas. la app no pudo averiguarlo en esta computadora. para ayuda, visita { $url }.
+
+m6c696e75782e676c6f772e73746174652e6e6f6c6f636b2e6e6f74696365 = glow no puede abrirse porque la app no puede saber cuándo tu pantalla está bloqueada. abre la app de solstone y elige glow para ver detalles.
+
 m6c696e75782e676c6f772e73746174652e6e6f747265616479 = glow todavía no está listo en este dispositivo. todavía falta terminar de configurarlo desde tu diario.
 
 m6c696e75782e676c6f772e73746174652e6e6f7472656164792e7265747279 = reintentar

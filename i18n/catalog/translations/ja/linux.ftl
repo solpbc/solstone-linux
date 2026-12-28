@@ -1359,6 +1359,10 @@ linux.glow.state.notready = このデバイスでは、glowの準備がまだで
 linux.glow.state.notready.retry = 再試行
 
 linux.glow.state.openfailed = 現在、glowを開けません。しばらくしてから、もう一度お試しください。
+linux.glow.state.nolock = glowを開けません: 画面のロックを確認できません。詳細を見る
+linux.glow.state.nolock.details = サポート向けの詳細:
+linux.glow.state.nolock.explain = glowは、画面がロックされているかどうかをアプリが判別できる場合にのみ開きます。画面をロックしたときに閉じられるようにするためです。このコンピューターでは、アプリはそれを判別できませんでした。ヘルプが必要な場合は、{ $url }にアクセスしてください。
+linux.glow.state.nolock.notice = 画面がいつロックされたかをアプリが判別できないため、glowを開けません。詳細を見るには、solstoneアプリを開いて「glow」を選んでください。
 
 linux.glow.state.savefailed.generic = このデバイスにglowを保存できませんでした。しばらくしてから、もう一度お試しください。
 

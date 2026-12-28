@@ -1614,6 +1614,14 @@ m6c696e75782e676c6f772e73746174652e6d696373656c65637465646d697373696e67 = microp
 
 m6c696e75782e676c6f772e73746174652e6d6963756e617661696c61626c65 = microphone indisponible · saisie uniquement
 
+m6c696e75782e676c6f772e73746174652e6e6f6c6f636b = lueur ne peut pas s’ouvrir : impossible de vérifier le verrouillage de l’écran. voir les détails
+
+m6c696e75782e676c6f772e73746174652e6e6f6c6f636b2e64657461696c73 = détails pour l’assistance :
+
+m6c696e75782e676c6f772e73746174652e6e6f6c6f636b2e6578706c61696e = lueur s’ouvre seulement si l’app peut savoir si ton écran est verrouillé, afin de se fermer quand tu le verrouilles. l’app n’a pas pu le savoir sur cet ordinateur. pour obtenir de l’aide, consulte { $url }.
+
+m6c696e75782e676c6f772e73746174652e6e6f6c6f636b2e6e6f74696365 = lueur ne peut pas s’ouvrir parce que l’app ne peut pas savoir quand ton écran est verrouillé. ouvre l’app solstone et choisis lueur pour voir les détails.
+
 m6c696e75782e676c6f772e73746174652e6e6f747265616479 = lueur pas encore prête sur cet appareil. sa configuration depuis ton journal doit encore se terminer.
 
 m6c696e75782e676c6f772e73746174652e6e6f7472656164792e7265747279 = réessayer

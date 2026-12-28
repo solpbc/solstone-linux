@@ -1575,6 +1575,14 @@ m6c696e75782e676c6f772e73746174652e6d696373656c65637465646d697373696e67 = gewäh
 
 m6c696e75782e676c6f772e73746174652e6d6963756e617661696c61626c65 = Mikrofon nicht verfügbar · nur Tippen
 
+m6c696e75782e676c6f772e73746174652e6e6f6c6f636b = Glow lässt sich nicht öffnen: die Bildschirmsperre kann nicht geprüft werden. Details anzeigen
+
+m6c696e75782e676c6f772e73746174652e6e6f6c6f636b2e64657461696c73 = Details für den Support:
+
+m6c696e75782e676c6f772e73746174652e6e6f6c6f636b2e6578706c61696e = Glow öffnet sich nur, wenn die App erkennen kann, ob dein Bildschirm gesperrt ist. so kann sich Glow schließen, wenn du den Bildschirm sperrst. auf diesem Computer konnte die App das nicht feststellen. Hilfe findest du unter { $url }.
+
+m6c696e75782e676c6f772e73746174652e6e6f6c6f636b2e6e6f74696365 = Glow lässt sich nicht öffnen, weil die App nicht erkennen kann, wann dein Bildschirm gesperrt ist. öffne die solstone-App und wähle Glow für Details.
+
 m6c696e75782e676c6f772e73746174652e6e6f747265616479 = Glow ist auf diesem Gerät noch nicht bereit. er muss noch die Einrichtung aus deinem Journal abschließen.
 
 m6c696e75782e676c6f772e73746174652e6e6f7472656164792e7265747279 = erneut versuchen

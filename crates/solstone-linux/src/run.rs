@@ -1011,8 +1011,9 @@ fn run_capture(
                     }
                 }
                 if glow.is_none() {
+                    let lock_unseen = observer.glow_lock_unseen();
                     let entered = runtime.enter();
-                    crate::glow::settled(false);
+                    crate::glow::refused(lock_unseen);
                     drop(entered);
                     observer.release_glow();
                     next_tick = Instant::now();

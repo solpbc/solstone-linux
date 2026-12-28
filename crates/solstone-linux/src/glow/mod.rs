@@ -79,7 +79,7 @@ pub use crate::audio::pulse::glow_devices;
 use crate::{tray::TrayCommand, upload::UploadClient};
 use serde::Deserialize;
 use serde_json::json;
-use solstone_i18n::text;
+use solstone_i18n::{message, text};
 use std::{
     path::PathBuf,
     sync::{
@@ -112,6 +112,9 @@ struct Service {
     from_tray: AtomicBool,
     /// What keeps glow from opening on this computer, once a start has failed.
     obstacle: std::sync::Mutex<Option<crate::windows::Obstacle>>,
+    /// What was asked about the screen lock, once a start was refused because
+    /// nothing answers. See `Observer::glow_lock_unseen`.
+    lock_unseen: std::sync::Mutex<Option<String>>,
 }
 static SERVICE: OnceLock<Service> = OnceLock::new();
 
@@ -127,13 +130,101 @@ impl Service {
             return notice;
         }
         if self.full.load(Ordering::Acquire) {
-            text!("linux.glow.state.savefailed.storagefull")
+            text!("linux.glow.state.savefailed.storagefull").to_owned()
         } else if self.save_failed.load(Ordering::Acquire) {
-            text!("linux.glow.state.savefailed.generic")
+            text!("linux.glow.state.savefailed.generic").to_owned()
+        } else if self.lock_unseen().is_some() {
+            text!("linux.glow.state.nolock.notice").to_owned()
         } else {
-            text!("linux.glow.state.openfailed")
+            text!("linux.glow.state.openfailed").to_owned()
         }
-        .to_owned()
+    }
+
+    fn lock_unseen(&self) -> std::sync::MutexGuard<'_, Option<String>> {
+        self.lock_unseen.lock().unwrap_or_else(|p| p.into_inner())
+    }
+
+    /// What the glow page says about this computer, and whether it is about the
+    /// screen lock.
+    fn explanation(&self) -> (Option<String>, bool) {
+        let window = self
+            .obstacle
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .as_ref()
+            .and_then(|obstacle| obstacle.explain(""));
+        if window.is_some() {
+            return (window, false);
+        }
+        let said = self.lock_unseen().as_ref().map(|report| {
+            format!(
+                "{}\n\n{}\n{report}",
+                message!("linux.glow.state.nolock.explain", "url" => "support.solstone.app"),
+                text!("linux.glow.state.nolock.details")
+            )
+        });
+        let lock = said.is_some();
+        (said, lock)
+    }
+
+    /// What the window reads.
+    fn status(
+        &self,
+        settings: Option<Settings>,
+        ready: bool,
+        online: bool,
+        conflict: bool,
+    ) -> serde_json::Value {
+        let (obstacle, lock) = self.explanation();
+        json!({
+            "settings":settings,
+            "ready":ready,
+            "busy":self.busy.load(Ordering::Acquire),
+            "failed":settings.is_none() || self.failed.load(Ordering::Acquire),
+            "obstacle":obstacle,
+            "lock":lock,
+            "full":self.full.load(Ordering::Acquire),
+            "online":online,
+            "conflict":conflict,
+            "storage":self.save_failed.load(Ordering::Acquire) || (self.root.join("live").exists() && !self.busy.load(Ordering::Acquire)),
+        })
+    }
+
+    /// Glow asked for, from the tray or the window. `None` when the app is
+    /// going away.
+    fn press(&self, from_tray: bool) -> Option<String> {
+        // Already opening or open: this press didn't fail.
+        if self.busy.swap(true, Ordering::AcqRel) {
+            return Some("ok".into());
+        }
+        self.from_tray.store(from_tray, Ordering::Release);
+        // What an earlier start said is over.
+        self.failed.store(false, Ordering::Release);
+        self.full.store(false, Ordering::Release);
+        *self.obstacle.lock().unwrap_or_else(|p| p.into_inner()) = None;
+        *self.lock_unseen() = None;
+        if self.tx.send(TrayCommand::Glow).is_err() {
+            self.busy.store(false, Ordering::Release);
+            return None;
+        }
+        Some("ok".into())
+    }
+
+    fn settle(&self, ok: bool) {
+        if ok {
+            self.save_failed.store(false, Ordering::Release);
+        }
+        self.failed.store(!ok, Ordering::Release);
+        if !ok && self.from_tray.load(Ordering::Acquire) {
+            crate::tile_view::notify(self.failure());
+        }
+        self.busy.store(false, Ordering::Release);
+    }
+
+    /// Glow didn't start. The reason is set first, so the tray says it.
+    fn refuse(&self, lock_unseen: Option<String>) {
+        *self.lock_unseen() = lock_unseen;
+        self.settle(false);
     }
 }
 
@@ -218,6 +309,7 @@ pub(crate) fn start(
         full: false.into(),
         from_tray: false.into(),
         obstacle: None.into(),
+        lock_unseen: None.into(),
     };
     if SERVICE.set(service).is_ok() {
         runtime.spawn(link::worker(client, root, wake));
@@ -302,40 +394,10 @@ pub(crate) fn action(request: &str) -> Option<String> {
             Some("ok".into())
         }
         "status" => Some(
-            json!({
-                "settings":settings,
-                "ready":ready,
-                "busy":s.busy.load(Ordering::Acquire),
-                "failed":settings.is_none() || s.failed.load(Ordering::Acquire),
-                "obstacle":s
-                    .obstacle
-                    .lock()
-                    .unwrap_or_else(|p| p.into_inner())
-                    .as_ref()
-                    .and_then(|obstacle| obstacle.explain("")),
-                "full":s.full.load(Ordering::Acquire),
-                "online":peer.online(),
-                "conflict":!peer.conflicts().is_empty(),
-                "storage":s.save_failed.load(Ordering::Acquire) || (s.root.join("live").exists() && !s.busy.load(Ordering::Acquire)),
-            })
-            .to_string(),
+            s.status(settings, ready, peer.online(), !peer.conflicts().is_empty())
+                .to_string(),
         ),
-        "open" | "tray" if ready => {
-            // Already opening or open: this press didn't fail.
-            if s.busy.swap(true, Ordering::AcqRel) {
-                return Some("ok".into());
-            }
-            s.from_tray.store(request == "tray", Ordering::Release);
-            // What an earlier start said is over.
-            s.failed.store(false, Ordering::Release);
-            s.full.store(false, Ordering::Release);
-            *s.obstacle.lock().unwrap_or_else(|p| p.into_inner()) = None;
-            if s.tx.send(TrayCommand::Glow).is_err() {
-                s.busy.store(false, Ordering::Release);
-                return None;
-            }
-            Some("ok".into())
-        }
+        "open" | "tray" if ready => s.press(request == "tray"),
         _ => {
             let mut new: Settings = serde_json::from_str(request).ok()?;
             if new.pair != peer.pair
@@ -422,15 +484,84 @@ impl Running {
 /// Glow is over. Called on the runtime, where a notification is sent.
 pub(crate) fn settled(ok: bool) {
     if let Some(service) = SERVICE.get() {
-        if ok {
-            service.save_failed.store(false, Ordering::Release);
-        }
-        service.failed.store(!ok, Ordering::Release);
-        if !ok && service.from_tray.load(Ordering::Acquire) {
-            crate::tile_view::notify(service.failure());
-        }
-        service.busy.store(false, Ordering::Release);
+        service.settle(ok);
     }
+}
+
+/// Glow didn't start, with what is known about why. Called on the runtime.
+pub(crate) fn refused(lock_unseen: Option<String>) {
+    if let Some(service) = SERVICE.get() {
+        service.refuse(lock_unseen);
+    }
+}
+
+#[test]
+fn a_refused_start_says_the_screen_lock_is_why_until_the_next_try() {
+    let tmp = tempfile::tempdir().unwrap();
+    let config = crate::config::Config {
+        base_dir: tmp.path().join("data"),
+        config_dir: tmp.path().join("config"),
+        ..Default::default()
+    };
+    let (tx, rx) = mpsc::channel();
+    let service = Service {
+        root: tmp.path().join("glow"),
+        client: Arc::new(UploadClient::new(
+            &config,
+            None::<crate::private_link::PrivateLinkCapability>,
+            Arc::new(crate::run::SystemClock::new()),
+        )),
+        tx,
+        wake: Arc::default(),
+        busy: true.into(),
+        failed: false.into(),
+        save_failed: false.into(),
+        full: false.into(),
+        from_tray: false.into(),
+        obstacle: None.into(),
+        lock_unseen: None.into(),
+    };
+    let plain = text!("linux.glow.state.openfailed");
+    let lock = text!("linux.glow.state.nolock.notice");
+
+    // Nothing is known about why.
+    service.refuse(None);
+    assert_eq!(service.failure(), plain);
+    assert_eq!(service.explanation(), (None, false));
+    assert!(service.failed.load(Ordering::Acquire));
+    assert!(!service.busy.load(Ordering::Acquire));
+
+    service.refuse(Some("desktop: lxqt".into()));
+    assert_eq!(service.failure(), lock);
+    let status = service.status(None, true, true, false);
+    assert_eq!(status["lock"], true);
+    let said = status["obstacle"].as_str().unwrap();
+    assert!(said.contains("support.solstone.app"), "{said}");
+    assert!(
+        said.ends_with("\n\ndetails for support:\ndesktop: lxqt"),
+        "{said}"
+    );
+
+    // Storage trouble is still what the owner hears about.
+    service.save_failed.store(true, Ordering::Release);
+    assert_eq!(
+        service.failure(),
+        text!("linux.glow.state.savefailed.generic")
+    );
+    service.full.store(true, Ordering::Release);
+    assert_eq!(
+        service.failure(),
+        text!("linux.glow.state.savefailed.storagefull")
+    );
+    service.save_failed.store(false, Ordering::Release);
+
+    // The next press starts over.
+    assert_eq!(service.press(false).as_deref(), Some("ok"));
+    assert!(matches!(rx.try_recv(), Ok(TrayCommand::Glow)));
+    assert_eq!(service.failure(), plain);
+    let status = service.status(None, true, true, false);
+    assert!(status["obstacle"].is_null(), "{status}");
+    assert_eq!(status["lock"], false);
 }
 
 #[test]

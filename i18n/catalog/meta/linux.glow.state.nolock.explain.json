@@ -1,0 +1,22 @@
+{
+  "description": "Explanation on the glow page when glow can't open because nothing says whether the screen is locked. Glow only opens when it can close again on a screen lock. $url is the support site.",
+  "context": "Explanation on the glow page when glow can't open because nothing says whether the screen is locked. Glow only opens when it can close again on a screen lock. $url is the support site.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "url",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 360,
+  "source_revision": "c250a6e243ae18ff0de47f11e826f4024c6a134c28629f9321560945de3454b4",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

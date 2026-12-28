@@ -1536,6 +1536,14 @@ m6c696e75782e676c6f772e73746174652e6d696373656c65637465646d697373696e67 = mikrof
 
 m6c696e75782e676c6f772e73746174652e6d6963756e617661696c61626c65 = mikrofon tidak tersedia · hanya mengetik
 
+m6c696e75782e676c6f772e73746174652e6e6f6c6f636b = glow tidak dapat dibuka: kunci layar tidak dapat diperiksa. lihat detail
+
+m6c696e75782e676c6f772e73746174652e6e6f6c6f636b2e64657461696c73 = detail untuk dukungan:
+
+m6c696e75782e676c6f772e73746174652e6e6f6c6f636b2e6578706c61696e = glow hanya terbuka jika aplikasi dapat mengetahui apakah layar Anda terkunci, agar glow dapat tertutup saat Anda mengunci layar. aplikasi tidak dapat mengetahuinya di komputer ini. untuk bantuan, kunjungi { $url }.
+
+m6c696e75782e676c6f772e73746174652e6e6f6c6f636b2e6e6f74696365 = glow tidak dapat dibuka karena aplikasi tidak dapat mengetahui kapan layar Anda terkunci. buka aplikasi solstone dan pilih glow untuk melihat detailnya.
+
 m6c696e75782e676c6f772e73746174652e6e6f747265616479 = glow belum siap di perangkat ini. glow masih perlu menyelesaikan penyiapan dari jurnal Anda.
 
 m6c696e75782e676c6f772e73746174652e6e6f7472656164792e7265747279 = coba lagi

@@ -1,0 +1,17 @@
+{
+  "description": "Label on the glow page above raw technical text (desktop name, service names, errors) that the owner can pass to support.",
+  "context": "Label on the glow page above raw technical text (desktop name, service names, errors) that the owner can pass to support.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "86bcc30bb2dfd5694b236dcd07fc821901c5cbfbff6f466fa29f57ba5f764fda",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

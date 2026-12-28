@@ -12,6 +12,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ### Fixed
 
+- on some desktops, such as LXQt, glow said to try again in a moment when waiting wasn't going to help. it now says the app can't tell when your screen is locked, and where to get help.
 - after a disk error, new browser pages could stop reaching your journal, even after you restarted the app.
 - another program running under your account could keep you from pausing the app or stop it from noticing when you locked your screen. the app could keep adding screenshots to your journal.
 - when you copied an old file into a folder you'd already turned on, it could show up years back in your journal.

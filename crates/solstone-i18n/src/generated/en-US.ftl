@@ -1575,6 +1575,14 @@ m6c696e75782e676c6f772e73746174652e6d696373656c65637465646d697373696e67 = select
 
 m6c696e75782e676c6f772e73746174652e6d6963756e617661696c61626c65 = microphone isn't available · typing only
 
+m6c696e75782e676c6f772e73746174652e6e6f6c6f636b = glow can't open: screen lock can't be checked. see details
+
+m6c696e75782e676c6f772e73746174652e6e6f6c6f636b2e64657461696c73 = details for support:
+
+m6c696e75782e676c6f772e73746174652e6e6f6c6f636b2e6578706c61696e = glow opens only when the app can tell whether your screen is locked, so that it can close when you lock it. the app couldn't find that out on this computer. for help, visit { $url }.
+
+m6c696e75782e676c6f772e73746174652e6e6f6c6f636b2e6e6f74696365 = glow can't open because the app can't tell when your screen is locked. open the solstone app and choose glow for details.
+
 m6c696e75782e676c6f772e73746174652e6e6f747265616479 = glow isn't ready on this device yet. it still needs to finish setting up from your journal.
 
 m6c696e75782e676c6f772e73746174652e6e6f7472656164792e7265747279 = try again

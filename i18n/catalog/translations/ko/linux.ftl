@@ -1365,6 +1365,10 @@ linux.glow.state.notready = 이 기기에서는 glow가 아직 준비되지 않�
 linux.glow.state.notready.retry = 다시 시도
 
 linux.glow.state.openfailed = 지금은 glow를 열지 못했습니다. 잠시 후 다시 시도하세요.
+linux.glow.state.nolock = glow를 열 수 없음: 화면 잠금을 확인할 수 없습니다. 자세히 보기
+linux.glow.state.nolock.details = 지원용 세부 정보:
+linux.glow.state.nolock.explain = glow는 앱이 화면이 잠겼는지 알 수 있을 때만 열립니다. 화면을 잠그면 닫혀야 하기 때문입니다. 이 컴퓨터에서는 앱이 이를 알아낼 수 없었습니다. 도움을 받으려면 { $url } 사이트를 방문하세요.
+linux.glow.state.nolock.notice = 앱이 화면이 언제 잠기는지 알 수 없어서 glow를 열 수 없습니다. 자세한 내용을 보려면 solstone 앱을 열고 glow를 선택하세요.
 
 linux.glow.state.savefailed.generic = 이 기기에 glow를 저장하지 못했습니다. 잠시 후 다시 시도하세요.
 

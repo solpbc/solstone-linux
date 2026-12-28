@@ -758,6 +758,10 @@ pub enum MessageId {
     m6c696e75782e676c6f772e73746174652e6d69636d697373696e67,
     m6c696e75782e676c6f772e73746174652e6d696373656c65637465646d697373696e67,
     m6c696e75782e676c6f772e73746174652e6d6963756e617661696c61626c65,
+    m6c696e75782e676c6f772e73746174652e6e6f6c6f636b,
+    m6c696e75782e676c6f772e73746174652e6e6f6c6f636b2e64657461696c73,
+    m6c696e75782e676c6f772e73746174652e6e6f6c6f636b2e6578706c61696e,
+    m6c696e75782e676c6f772e73746174652e6e6f6c6f636b2e6e6f74696365,
     m6c696e75782e676c6f772e73746174652e6e6f747265616479,
     m6c696e75782e676c6f772e73746174652e6e6f7472656164792e7265747279,
     m6c696e75782e676c6f772e73746174652e6f70656e6661696c6564,
@@ -2574,6 +2578,10 @@ pub fn render_dotted_with_options(locale: &str, dotted_id: &str, args: &[(&str, 
         ("linux.glow.state.micmissing", MessageId::m6c696e75782e676c6f772e73746174652e6d69636d697373696e67),
         ("linux.glow.state.micselectedmissing", MessageId::m6c696e75782e676c6f772e73746174652e6d696373656c65637465646d697373696e67),
         ("linux.glow.state.micunavailable", MessageId::m6c696e75782e676c6f772e73746174652e6d6963756e617661696c61626c65),
+        ("linux.glow.state.nolock", MessageId::m6c696e75782e676c6f772e73746174652e6e6f6c6f636b),
+        ("linux.glow.state.nolock.details", MessageId::m6c696e75782e676c6f772e73746174652e6e6f6c6f636b2e64657461696c73),
+        ("linux.glow.state.nolock.explain", MessageId::m6c696e75782e676c6f772e73746174652e6e6f6c6f636b2e6578706c61696e),
+        ("linux.glow.state.nolock.notice", MessageId::m6c696e75782e676c6f772e73746174652e6e6f6c6f636b2e6e6f74696365),
         ("linux.glow.state.notready", MessageId::m6c696e75782e676c6f772e73746174652e6e6f747265616479),
         ("linux.glow.state.notready.retry", MessageId::m6c696e75782e676c6f772e73746174652e6e6f7472656164792e7265747279),
         ("linux.glow.state.openfailed", MessageId::m6c696e75782e676c6f772e73746174652e6f70656e6661696c6564),
@@ -4518,6 +4526,10 @@ static MESSAGES: &[(&str, Prepare)] = &[
     ("m6c696e75782e676c6f772e73746174652e6d69636d697373696e67", no_arguments),
     ("m6c696e75782e676c6f772e73746174652e6d696373656c65637465646d697373696e67", no_arguments),
     ("m6c696e75782e676c6f772e73746174652e6d6963756e617661696c61626c65", no_arguments),
+    ("m6c696e75782e676c6f772e73746174652e6e6f6c6f636b", no_arguments),
+    ("m6c696e75782e676c6f772e73746174652e6e6f6c6f636b2e64657461696c73", no_arguments),
+    ("m6c696e75782e676c6f772e73746174652e6e6f6c6f636b2e6578706c61696e", prepare_m6c696e75782e676c6f772e73746174652e6e6f6c6f636b2e6578706c61696e),
+    ("m6c696e75782e676c6f772e73746174652e6e6f6c6f636b2e6e6f74696365", no_arguments),
     ("m6c696e75782e676c6f772e73746174652e6e6f747265616479", no_arguments),
     ("m6c696e75782e676c6f772e73746174652e6e6f7472656164792e7265747279", no_arguments),
     ("m6c696e75782e676c6f772e73746174652e6f70656e6661696c6564", no_arguments),
@@ -9164,6 +9176,24 @@ fn prepare_m6c696e75782e676c6f772e73657474696e67732e6d69632e73656c65637465646d69
         _ => return Err(RenderError::InvalidArgumentType("name".to_string())),
     };
     f_args.set("name", FluentValue::from(v0.clone()));
+    Ok((_resource_key, f_args))
+}
+
+fn prepare_m6c696e75782e676c6f772e73746174652e6e6f6c6f636b2e6578706c61696e(_resource_key: &'static str, args: &[(&str, Value)], _cardinal_rule: Option<&str>) -> Prepared {
+    const DECLARED: &[&str] = &["url"];
+    for (name, _) in args {
+        if !DECLARED.contains(name) {
+            return Err(RenderError::UnknownArgument((*name).to_string()));
+        }
+    }
+    #[allow(unused_mut)]
+    let mut f_args = FluentArgs::new();
+    let val_v0 = args.iter().find(|(n, _)| *n == "url").ok_or_else(|| RenderError::MissingArgument("url".to_string()))?.1.clone();
+    let v0 = match val_v0 {
+        Value::String(s) => s.to_string(),
+        _ => return Err(RenderError::InvalidArgumentType("url".to_string())),
+    };
+    f_args.set("url", FluentValue::from(v0.clone()));
     Ok((_resource_key, f_args))
 }
 

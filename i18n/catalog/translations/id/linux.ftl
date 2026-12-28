@@ -1353,6 +1353,10 @@ linux.glow.state.notready = glow belum siap di perangkat ini. glow masih perlu m
 linux.glow.state.notready.retry = coba lagi
 
 linux.glow.state.openfailed = glow tidak dapat dibuka saat ini. coba lagi sebentar lagi.
+linux.glow.state.nolock = glow tidak dapat dibuka: kunci layar tidak dapat diperiksa. lihat detail
+linux.glow.state.nolock.details = detail untuk dukungan:
+linux.glow.state.nolock.explain = glow hanya terbuka jika aplikasi dapat mengetahui apakah layar Anda terkunci, agar glow dapat tertutup saat Anda mengunci layar. aplikasi tidak dapat mengetahuinya di komputer ini. untuk bantuan, kunjungi { $url }.
+linux.glow.state.nolock.notice = glow tidak dapat dibuka karena aplikasi tidak dapat mengetahui kapan layar Anda terkunci. buka aplikasi solstone dan pilih glow untuk melihat detailnya.
 
 linux.glow.state.savefailed.generic = glow tidak dapat disimpan di perangkat ini. coba lagi sebentar lagi.
 

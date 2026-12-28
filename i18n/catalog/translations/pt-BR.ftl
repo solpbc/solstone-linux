@@ -1453,6 +1453,10 @@ linux.glow.state.notready = o glow ainda não está pronto neste dispositivo. ai
 linux.glow.state.notready.retry = tentar novamente
 
 linux.glow.state.openfailed = não foi possível abrir o glow agora. tente novamente daqui a pouco.
+linux.glow.state.nolock = o glow não pode abrir: não dá para verificar o bloqueio de tela. ver detalhes
+linux.glow.state.nolock.details = detalhes para o suporte:
+linux.glow.state.nolock.explain = o glow só abre quando o app consegue saber se sua tela está bloqueada, para poder fechar quando você a bloquear. o app não conseguiu descobrir isso neste computador. para ajuda, visite { $url }.
+linux.glow.state.nolock.notice = o glow não pode abrir porque o app não consegue saber quando sua tela está bloqueada. abra o app solstone e escolha glow para ver detalhes.
 
 linux.glow.state.savefailed.generic = não foi possível salvar um glow neste dispositivo. tente novamente daqui a pouco.
 

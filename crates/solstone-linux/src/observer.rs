@@ -1006,6 +1006,27 @@ where
         Some(a.session_epoch)
     }
 
+    /// Why glow can't open when nothing says whether the screen is locked, as
+    /// technical text. `None` while that may only be for a moment: no fresh
+    /// reading, or a lookup that ran out of time.
+    #[cfg(feature = "glow")]
+    pub(crate) fn glow_lock_unseen(&mut self) -> Option<String> {
+        let a = self.backends.activity.probe().ok()?;
+        let f = self.backends.activity.activity_facts();
+        if !a.session.is_live()
+            || f.bound.lock_signal().is_some()
+            || f.session_epoch != a.session_epoch
+            || f.sampled?.elapsed() > crate::activity::POLL_INTERVAL * 2
+            || f.lock_lookups
+                .errors
+                .iter()
+                .any(|error| error.contains(crate::activity::TIMED_OUT))
+        {
+            return None;
+        }
+        Some(f.lock_lookups.report())
+    }
+
     #[cfg(feature = "glow")]
     pub(crate) fn hold_for_glow(&mut self) -> Result<bool, ObserverError> {
         crate::activity::watch_lock(true);
@@ -4210,6 +4231,43 @@ pub(crate) mod tests {
             ..active()
         }));
         assert_eq!(obs.glow_epoch(), Some(epoch + 1));
+    }
+
+    #[cfg(feature = "glow")]
+    #[test]
+    fn glow_names_the_screen_lock_only_when_nothing_answers_for_it() {
+        let mut f = fixture(false);
+        let obs = &mut f.observer;
+        // Never sampled: it may only be early.
+        assert_eq!(obs.glow_lock_unseen(), None);
+        let now = std::time::Instant::now();
+        obs.backends.activity.2.sampled = Some(now);
+        obs.backends.activity.2.lock_lookups.desktop = "lxqt".into();
+        let report = obs.glow_lock_unseen().unwrap();
+        assert!(
+            report.starts_with("desktop: lxqt\nasked: org.freedesktop.ScreenSaver"),
+            "{report}"
+        );
+        assert!(!report.contains("login1"), "{report}");
+        obs.backends.activity.2.lock_lookups.errors = vec!["a lock lookup was refused".into()];
+        assert!(obs.glow_lock_unseen().unwrap().ends_with("was refused"));
+        // A lookup that ran out of time may answer next time.
+        obs.backends
+            .activity
+            .2
+            .lock_lookups
+            .errors
+            .push(format!("a lock lookup {} 2s", crate::activity::TIMED_OUT));
+        assert_eq!(obs.glow_lock_unseen(), None);
+        obs.backends.activity.2.lock_lookups.errors.clear();
+        obs.backends.activity.2.bound.logind_lock = true;
+        assert_eq!(obs.glow_lock_unseen(), None);
+        obs.backends.activity.2.bound.logind_lock = false;
+        obs.backends.activity.2.sampled = now.checked_sub(crate::activity::POLL_INTERVAL * 3);
+        assert_eq!(obs.glow_lock_unseen(), None);
+        obs.backends.activity.2.sampled = Some(std::time::Instant::now());
+        obs.backends.activity.2.session_epoch += 1;
+        assert_eq!(obs.glow_lock_unseen(), None);
     }
 
     #[cfg(feature = "glow")]

@@ -1,0 +1,17 @@
+{
+  "description": "Desktop notification after glow was asked for from the tray and can't open because nothing says whether the screen is locked. glow is the name of a page in the app.",
+  "context": "Desktop notification after glow was asked for from the tray and can't open because nothing says whether the screen is locked. glow is the name of a page in the app.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 260,
+  "source_revision": "e9de0536a3e49477e6279701f2cb37d1ef3986df851c11dfa851152f52759dd8",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

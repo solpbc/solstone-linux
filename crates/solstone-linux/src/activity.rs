@@ -93,6 +93,49 @@ pub const MATE: ScreenSaverSpec = ScreenSaverSpec {
 const GNOME_LOCK_CHAIN: &[ScreenSaverSpec] = &[GNOME, CINNAMON, XFCE, MATE];
 const DEFAULT_LOCK_CHAIN: &[ScreenSaverSpec] = &[FDO, GNOME, CINNAMON, XFCE, MATE];
 
+/// How a D-Bus lookup that ran out of time reads in its error.
+pub(crate) const TIMED_OUT: &str = "timed out after";
+
+/// logind's `LockedHint` is only kept up to date by some desktops.
+fn logind_allowed(desktop: &str) -> bool {
+    desktop_has_token(desktop, "gnome") || desktop_has_token(desktop, "kde")
+}
+
+/// What the last resolve asked about the screen lock.
+#[derive(Clone, Debug, Default)]
+pub struct LockLookups {
+    /// The desktop name that chose which services were asked.
+    pub desktop: String,
+    /// The lookups that failed.
+    pub errors: Vec<String>,
+}
+
+#[cfg(feature = "glow")]
+impl LockLookups {
+    /// What was asked and what failed, as technical text for whoever is
+    /// looking into it.
+    pub(crate) fn report(&self) -> String {
+        let mut asked: Vec<_> = lock_chain(&self.desktop)
+            .iter()
+            .map(|spec| spec.bus)
+            .collect();
+        if logind_allowed(&self.desktop) {
+            asked.push("org.freedesktop.login1.Session LockedHint");
+        }
+        let desktop = if self.desktop.is_empty() {
+            "unknown"
+        } else {
+            &self.desktop
+        };
+        let mut report = format!("desktop: {desktop}\nasked: {}", asked.join(", "));
+        for error in &self.errors {
+            report.push('\n');
+            report.push_str(error);
+        }
+        report
+    }
+}
+
 pub fn lock_chain(desktop: &str) -> &'static [ScreenSaverSpec] {
     if desktop_has_token(desktop, "gnome") {
         GNOME_LOCK_CHAIN
@@ -154,6 +197,8 @@ pub struct CacheState {
     /// Set once `ext-idle-notify-v1` has delivered an edge. Binding alone is not a sample.
     pub wayland_idle_known: bool,
     pub warnings: Vec<ActivityLog>,
+    /// Replaced by each resolve.
+    pub lock_lookups: LockLookups,
     mutter_warned: bool,
     dpms_warned: bool,
 }
@@ -186,7 +231,11 @@ pub fn resolve(
     x: &mut impl XActivityOps,
     cache: &mut CacheState,
 ) -> (ActivityState, BoundBackends) {
-    let logind_allowed = desktop_has_token(desktop, "gnome") || desktop_has_token(desktop, "kde");
+    let logind_allowed = logind_allowed(desktop);
+    cache.lock_lookups = LockLookups {
+        desktop: desktop.to_owned(),
+        errors: Vec::new(),
+    };
     if logind_allowed && !cache.subscription_attempted {
         cache.subscription_attempted = true;
         if let Err(error) = system.subscribe() {
@@ -211,10 +260,11 @@ pub fn resolve(
                 break;
             }
             BackendOutcome::Absent => {}
-            BackendOutcome::Broken(error) => cache.warnings.push(warning(format!(
-                "{} lock backend failed: {error}",
-                spec.bus
-            ))),
+            BackendOutcome::Broken(error) => {
+                let failed = format!("{} lock backend failed: {error}", spec.bus);
+                cache.lock_lookups.errors.push(failed.clone());
+                cache.warnings.push(warning(failed));
+            }
         }
     }
     let logind = if logind_allowed {
@@ -226,6 +276,11 @@ pub fn resolve(
     } else {
         BackendOutcome::Absent
     };
+    if let BackendOutcome::Broken(error) = &logind {
+        cache.lock_lookups.errors.push(format!(
+            "org.freedesktop.login1 lock lookup failed: {error}"
+        ));
+    }
     bound.logind_lock = logind.is_bound();
     if chain_answer.is_some()
         && let BackendOutcome::Available(value) = &logind
@@ -556,10 +611,15 @@ pub struct ActivityFacts {
     pub session_epoch: u64,
     pub desktop_token: String,
     pub sway_socket: Option<String>,
+    /// What the same probe asked about the screen lock.
+    pub lock_lookups: LockLookups,
 }
 
 pub trait ActivityOps: Send + 'static {
     fn probe_once(&mut self) -> (ActivityState, BoundBackends);
+
+    /// What the last `probe_once` asked about the screen lock.
+    fn lock_lookups(&self) -> LockLookups;
 
     fn desktop_facts(&self) -> (Option<DesktopKind>, Option<String>) {
         (None, None)
@@ -669,6 +729,7 @@ fn run_worker(mut ops: impl ActivityOps, latest: Arc<Mutex<(ActivityState, Activ
             session_epoch: next.session_epoch,
             desktop_token,
             sway_socket,
+            lock_lookups: ops.lock_lookups(),
         };
         *latest.lock().expect("activity snapshot lock") = (next, published_facts);
         if !reported {
@@ -929,6 +990,36 @@ mod tests {
         cache: &mut CacheState,
     ) -> (ActivityState, BoundBackends) {
         resolve(desktop, session_type, session, system, wayland, x, cache)
+    }
+
+    #[test]
+    fn a_failed_lock_lookup_is_kept_until_a_clean_resolve() {
+        let mut session = FakeSession::default();
+        session.lock.insert(
+            FDO.key,
+            VecDeque::from([BackendOutcome::Broken("refused".into())]),
+        );
+        let mut cache = CacheState::default();
+        let mut resolved = |cache: &mut CacheState| {
+            run(
+                "LXQt",
+                "x11",
+                &mut session,
+                &mut FakeSystem::default(),
+                &mut FakeWayland::default(),
+                &mut FakeX::default(),
+                cache,
+            )
+            .1
+        };
+        assert_eq!(resolved(&mut cache).lock_signal(), None);
+        assert_eq!(cache.lock_lookups.desktop, "LXQt");
+        assert_eq!(
+            cache.lock_lookups.errors,
+            [format!("{} lock backend failed: refused", FDO.bus)]
+        );
+        resolved(&mut cache);
+        assert!(cache.lock_lookups.errors.is_empty());
     }
 
     #[test]
@@ -1654,6 +1745,10 @@ mod tests {
         // No 1:1 Python ancestor: synchronous probe reads the latest completed worker state.
         struct BlockingOps(std::sync::mpsc::Receiver<()>);
         impl ActivityOps for BlockingOps {
+            fn lock_lookups(&self) -> LockLookups {
+                LockLookups::default()
+            }
+
             fn probe_once(&mut self) -> (ActivityState, BoundBackends) {
                 let _ = self.0.recv();
                 (
@@ -1697,6 +1792,10 @@ mod tests {
         assert!(!exhausted.screen_locked);
         struct StaticOps(ActivityState);
         impl ActivityOps for StaticOps {
+            fn lock_lookups(&self) -> LockLookups {
+                LockLookups::default()
+            }
+
             fn probe_once(&mut self) -> (ActivityState, BoundBackends) {
                 (self.0, BoundBackends::default())
             }
