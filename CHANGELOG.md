@@ -12,6 +12,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ### Fixed
 
+- another program running under your account could keep you from pausing the app or stop it from noticing when you locked your screen. the app could keep adding screenshots to your journal.
 - when you copied an old file into a folder you'd already turned on, it could show up years back in your journal.
 
 ## [2.0.84] - 2026-12-28

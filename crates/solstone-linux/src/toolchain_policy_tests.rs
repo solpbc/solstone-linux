@@ -772,7 +772,6 @@ fn dependency_policy_denies_wildcards_and_unknown_sources() {
             "RUSTSEC-2026-0370",
             "RUSTSEC-2026-0371",
             "RUSTSEC-2026-0372",
-            "RUSTSEC-2026-0724",
         ])
     );
     for ignored in ignores {
@@ -786,9 +785,9 @@ fn dependency_policy_denies_wildcards_and_unknown_sources() {
             }
             "RUSTSEC-2026-0370" | "RUSTSEC-2026-0371" | "RUSTSEC-2026-0372" => {
                 let package = match id {
-                    "RUSTSEC-2026-0370" => "zvariant 5.13.0",
-                    "RUSTSEC-2026-0371" => "zbus_names 4.3.3",
-                    _ => "zvariant_derive 5.13.0",
+                    "RUSTSEC-2026-0370" => "zvariant 5.15.1",
+                    "RUSTSEC-2026-0371" => "zbus_names 4.3.5",
+                    _ => "zvariant_derive 5.15.1",
                 };
                 assert!(reason.contains(package));
                 assert!(reason.contains("require zbus 5"));
@@ -796,14 +795,6 @@ fn dependency_policy_denies_wildcards_and_unknown_sources() {
                 assert!(reason.contains("consumer releases that eliminate zbus 5"));
                 assert!(reason.contains("remove with this package"));
                 assert!(reason.contains("https://github.com/z-galaxy/zbus/issues/2043"));
-            }
-            "RUSTSEC-2026-0724" => {
-                assert!(reason.contains("zbus 5.17.0"));
-                assert!(reason.contains("the flaw is reachable"));
-                assert!(reason.contains("served 2.0.83 already ships it"));
-                assert!(reason.contains("The flaw discloses no data."));
-                assert!(reason.contains("zbus 5.19.1 carries the fix"));
-                assert!(reason.contains("Remove with the update to zbus 5.19.1 or later."));
             }
             _ => unreachable!("unreviewed advisory exception"),
         }
