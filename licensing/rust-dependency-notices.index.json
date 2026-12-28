@@ -1,11 +1,11 @@
 {
   "schema": "solstone-linux.rust-dependency-notices.v1",
-  "cargo_lock_sha256": "073e1d7778f752320f534e5e166b0f17d927fd5d45029a840e2535fe76774b0a",
+  "cargo_lock_sha256": "7c251014747d9f087a63bae2df023d0f21acdffd12999b2bd22f8ab9d6110a77",
   "notices_sha256": "d817cf72c8ed2dccfbdd39b3bce5bd9af237809bb7456a6ad5dd9a44e6b1030d",
   "population_query": "cargo metadata --locked --offline --format-version 1 --filter-platform x86_64-unknown-linux-gnu",
   "root_package": "solstone-linux-window",
   "filter_platform": "x86_64-unknown-linux-gnu",
-  "external_package_count": 450,
+  "external_package_count": 448,
   "packages": [
     {
       "name": "adler2",
@@ -1945,7 +1945,7 @@
     },
     {
       "name": "ecdsa",
-      "version": "0.17.0",
+      "version": "0.17.1",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "license": "Apache-2.0 OR MIT",
       "license_election": "Apache-2.0",
@@ -1991,7 +1991,7 @@
     },
     {
       "name": "elliptic-curve",
-      "version": "0.14.1",
+      "version": "0.14.3",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "license": "Apache-2.0 OR MIT",
       "license_election": "Apache-2.0",
@@ -2336,7 +2336,7 @@
     },
     {
       "name": "field-offset",
-      "version": "0.3.6",
+      "version": "0.3.8",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "license": "MIT OR Apache-2.0",
       "license_election": "MIT",
@@ -6497,29 +6497,6 @@
       ]
     },
     {
-      "name": "rustc_version",
-      "version": "0.4.1",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "license": "MIT OR Apache-2.0",
-      "license_election": "MIT",
-      "members": [
-        {
-          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
-          "start": 701724,
-          "end": 712571,
-          "origin": "crate-archive",
-          "path": "LICENSE-APACHE"
-        },
-        {
-          "sha256": "c9a75f18b9ab2927829a208fc6aa2cf4e63b8420887ba29cdb265d6619ae82d5",
-          "start": 847433,
-          "end": 848504,
-          "origin": "crate-archive",
-          "path": "LICENSE-MIT"
-        }
-      ]
-    },
-    {
       "name": "rusticata-macros",
       "version": "4.1.0",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
@@ -6829,29 +6806,6 @@
           "end": 1003149,
           "origin": "crate-archive",
           "path": "LICENSE-GPLv2"
-        }
-      ]
-    },
-    {
-      "name": "semver",
-      "version": "1.0.28",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "license": "MIT OR Apache-2.0",
-      "license_election": "MIT",
-      "members": [
-        {
-          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
-          "start": 399815,
-          "end": 409538,
-          "origin": "crate-archive",
-          "path": "LICENSE-APACHE"
-        },
-        {
-          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
-          "start": 146944,
-          "end": 147967,
-          "origin": "crate-archive",
-          "path": "LICENSE-MIT"
         }
       ]
     },
