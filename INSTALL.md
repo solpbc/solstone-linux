@@ -459,7 +459,9 @@ the login screen, and the time after you log out. A separate session you log in 
 another computer, such as a remote login, is never taken in. Sharing the desktop that's in
 front of the screen doesn't stop intake.
 
-When your screen is locked, the solstone app stops taking in the screen until you unlock it.
+When your screen is locked, the solstone app stops taking in the screen, but not sound,
+until you unlock it. That needs a desktop that reports the lock. On some, such as LXQt,
+the app can't tell, so locking alone doesn't keep your screen out of your journal.
 
 If the panel icon says "can't reach your desktop", your session is in front but the
 solstone app can't connect to it. Log out and back in to fix that. `solstone-linux doctor` shows which session it is following.
