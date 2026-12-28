@@ -383,3 +383,17 @@ linux.tray.waitingforyourdesktop = menunggu desktop Anda
 linux.tray.waitingnoneofyoursessionsisinfront = menunggu (tidak ada sesi Anda yang di depan)
 
 linux.tray.waitingyoursessionisntinfront = menunggu (sesi Anda tidak di depan)
+
+linux.cli.autofailed = aplikasi tidak dapat memastikan pengaturan pembaruan otomatis Anda. masuk ke desktop dan jalankan solstone-linux update --automatic status. untuk bantuan, kunjungi support.solstone.app.
+
+linux.cli.autoinactive = pembaruan otomatis aktif, tetapi pemeriksaan harian tidak terjadwal. untuk menyiapkannya lagi, jalankan solstone-linux update --automatic on di terminal.
+
+linux.cli.automatic = periksa atau ubah pembaruan otomatis untuk aplikasi yang diinstal terpisah
+
+linux.cli.autooff = pembaruan otomatis nonaktif. untuk mengaktifkannya, jalankan solstone-linux update --automatic on di terminal.
+
+linux.cli.autoon = pembaruan otomatis aktif. aplikasi memeriksa sekali sehari. untuk menonaktifkannya, jalankan solstone-linux update --automatic off di terminal.
+
+linux.cli.autopaused = pembaruan otomatis dijeda setelah dua upaya yang gagal. untuk melanjutkan pemeriksaan harian, jalankan solstone-linux update --automatic on di terminal.
+
+linux.cli.autounavailable = perintah ini berfungsi jika penginstal solstone hanya menyiapkan aplikasi di folder home Anda. jika penginstal tersebut juga menyiapkan jurnal Anda, jalankan solstone update --automatic status.

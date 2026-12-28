@@ -3407,22 +3407,78 @@ linux.terminal.reason.httpstatuscode = journal 返回了错误 { $code }
 
 linux.terminal.reason.unknowncode = 未知原因（{ $code }）
 
-linux.welcome.saveretrying = 这台设备暂时无法保存你的选择。solstone 应用运行期间该选择仍会生效，solstone 应用会继续尝试保存它。
+linux.welcome.saveretrying = 这台设备暂时无法保存你的选择。solstone 应用运行期间，你的选择仍会生效，应用也会继续尝试保存。
 
 linux.window.keptpartial = { $size }（部分）
 
-linux.windows.blocked = 应用无法启动用来隔离网页内容与应用其余部分的沙盒。保留你当前的安装。如需帮助，访问 support.solstone.app。
+linux.windows.blocked = 应用无法启动用来隔离网页内容与应用其余部分的沙盒。在 solstone 应用中打开“你的 journal”，然后选择“检查状态”查看选项。
 
-linux.windows.cantopen = glow 和卡片暂时无法打开，你的 journal 会在浏览器中打开，而不是在独立窗口中打开。
+linux.windows.cantopen = journal 窗口、glow 和卡片目前无法打开。
 
 linux.windows.fix = 要修复此问题，在终端中运行以下命令：
 
 linux.windows.glowandtiles = glow 和卡片暂时无法打开。
 
-linux.windows.journalonly = 你的 journal 会在浏览器中打开，而不是在独立窗口中打开。
+linux.windows.journalonly = 你的 journal 目前无法在独立窗口中打开。
 
 linux.windows.missing = 这台电脑缺少：{ $names }
 
-linux.windows.notice = glow 和卡片目前无法打开。在终端中运行 { $command } 查看详细信息。
+linux.windows.notice = glow 和卡片目前无法打开。在 solstone 应用中打开“你的 journal”，或在终端中运行 { $command } 查看详细信息。
 
 linux.windows.unknownpackage = 要修复此问题，使用包管理器安装包含缺失内容的软件包。
+
+linux.cli.autofailed = 应用无法确认你的自动更新设置。登录到桌面后，运行 solstone-linux update --automatic status。如需帮助，访问 support.solstone.app。
+
+linux.cli.autoinactive = 自动更新已开启，但尚未安排每日检查。如需重新设置，在终端中运行 solstone-linux update --automatic on。
+
+linux.cli.automatic = 检查或更改单独安装的应用的自动更新
+
+linux.cli.autooff = 自动更新已关闭。如需开启，在终端中运行 solstone-linux update --automatic on。
+
+linux.cli.autoon = 自动更新已开启。应用每天检查一次。如需关闭，在终端中运行 solstone-linux update --automatic off。
+
+linux.cli.autopaused = 两次尝试失败后，自动更新已暂停。如需恢复每日检查，在终端中运行 solstone-linux update --automatic on。
+
+linux.cli.autounavailable = 仅当 solstone 安装程序只在你的主文件夹中设置了应用时，此命令才适用。如果它同时设置了你的 journal，运行 solstone update --automatic status。
+
+linux.windows.approve = 请求批准
+
+linux.windows.cancelled = 设置已取消。你稍后可以在这里重试。
+
+linux.windows.checking = 正在检查窗口…
+
+linux.windows.damaged = 应用无法验证其设置文件。更新 solstone 应用后重试。如需帮助，访问 support.solstone.app。
+
+linux.windows.failed = 应用无法完成设置。选择“检查状态”重试。如需帮助，访问 support.solstone.app。
+
+linux.windows.incomplete = 你的 linux 登录账户的设置未完成。选择“检查状态”重试。
+
+linux.windows.inlineall = journal 窗口、glow 和卡片目前无法打开。
+
+linux.windows.inlinejournal = 你的 journal 目前无法在独立窗口中打开。
+
+linux.windows.missingtools = 这台电脑缺少应用完成设置所需的内容。向管理员寻求帮助。如需详细信息，访问 support.solstone.app。
+
+linux.windows.newer = 这台电脑上的窗口服务版本较新。更新 solstone 应用，然后选择“检查状态”。
+
+linux.windows.noadmin = linux 无法获得批准。向管理员寻求帮助，然后在这里重试。
+
+linux.windows.offer = 这台电脑需要获得权限，才能将网页内容与应用其余部分隔离开。你可以继续使用应用，并在浏览器中打开你的 journal。
+
+linux.windows.options = 设置窗口
+
+linux.windows.pending = 正在等待 linux 完成设置…
+
+linux.windows.permission = 管理员可以允许应用为你的 linux 登录账户安全地启动这些窗口。linux 会请求批准运行 dpkg。这会安装一个系统服务，在窗口需要时检查已签名的应用文件。
+
+linux.windows.ready = 窗口已通过检查。选择“打开你的 journal”，或重试打开 glow 或你的卡片。
+
+linux.windows.remove = 管理员可以移除 solstone-window-service。这会为这台电脑上的所有人关闭使用该服务的窗口。
+
+linux.windows.servicefailed = 启动这些窗口的服务未通过检查。选择“检查状态”重试。如需帮助，访问 support.solstone.app。
+
+linux.windows.unavailable = 应用目前无法在这台电脑上设置这些窗口。你仍可以在浏览器中使用你的 journal。如需帮助，访问 support.solstone.app。
+
+linux.windows.updates = 你的应用留在你的主文件夹中。普通更新不会再次询问。
+
+linux.windows.waiting = 正在检查这些窗口所需的内容…

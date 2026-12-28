@@ -4048,22 +4048,78 @@ linux.terminal.reason.httpstatuscode = o diário retornou erro { $code }
 
 linux.terminal.reason.unknowncode = motivo desconhecido ({ $code })
 
-linux.welcome.saveretrying = este dispositivo não conseguiu salvar sua escolha ainda. ela continua ativa enquanto o app solstone estiver em execução, e o app solstone continua tentando salvá-la.
+linux.welcome.saveretrying = este dispositivo não conseguiu salvar sua escolha ainda. enquanto o app solstone estiver em execução, sua escolha continua valendo e o app continua tentando salvá-la.
 
 linux.window.keptpartial = { $size } (parcial)
 
-linux.windows.blocked = o app não conseguiu iniciar o sandbox que mantém o conteúdo web separado do resto do app. mantenha sua instalação atual. para ajuda, visite support.solstone.app.
+linux.windows.blocked = o app não conseguiu iniciar o sandbox que mantém o conteúdo web separado do resto do app. no app solstone, abra "seu diário" e escolha "verificar o estado" para ver as opções.
 
-linux.windows.cantopen = o glow e os tiles ainda não podem abrir, e o seu diário abre no navegador em vez da própria janela.
+linux.windows.cantopen = a janela do diário, o glow e os tiles não podem abrir agora.
 
 linux.windows.fix = para corrigir, execute isto em um terminal:
 
 linux.windows.glowandtiles = o glow e os tiles ainda não podem abrir.
 
-linux.windows.journalonly = o seu diário abre no navegador em vez da própria janela.
+linux.windows.journalonly = seu diário não pode abrir na própria janela agora.
 
 linux.windows.missing = faltando neste computador: { $names }
 
-linux.windows.notice = o glow e os tiles não podem abrir agora. execute { $command } em um terminal para ver detalhes.
+linux.windows.notice = o glow e os tiles não podem abrir agora. abra "seu diário" no app solstone ou execute { $command } em um terminal para ver detalhes.
 
 linux.windows.unknownpackage = para corrigir, use seu gerenciador de pacotes para instalar os pacotes que incluem o que está faltando.
+
+linux.cli.autofailed = o app não conseguiu confirmar suas configurações de atualização automática. entre na sua área de trabalho e execute solstone-linux update --automatic status. para ajuda, visite support.solstone.app.
+
+linux.cli.autoinactive = as atualizações automáticas estão ativadas, mas a verificação diária não está programada. para configurar de novo, execute solstone-linux update --automatic on em um terminal.
+
+linux.cli.automatic = verificar ou alterar as atualizações automáticas do app instalado separadamente
+
+linux.cli.autooff = as atualizações automáticas estão desativadas. para ativá-las, execute solstone-linux update --automatic on em um terminal.
+
+linux.cli.autoon = as atualizações automáticas estão ativadas. o app verifica uma vez por dia. para desativá-las, execute solstone-linux update --automatic off em um terminal.
+
+linux.cli.autopaused = as atualizações automáticas entraram em pausa após duas tentativas com falha. para retomar as verificações diárias, execute solstone-linux update --automatic on em um terminal.
+
+linux.cli.autounavailable = este comando funciona quando o instalador solstone configurou apenas o app na sua pasta pessoal. se ele também configurou seu diário, execute solstone update --automatic status.
+
+linux.windows.approve = pedir aprovação
+
+linux.windows.cancelled = a configuração foi cancelada. você pode tentar novamente aqui mais tarde.
+
+linux.windows.checking = verificando as janelas…
+
+linux.windows.damaged = o app não conseguiu verificar seus arquivos de configuração. atualize o app solstone e tente novamente. para ajuda, visite support.solstone.app.
+
+linux.windows.failed = o app não conseguiu concluir a configuração. escolha "verificar o estado" para tentar novamente. para ajuda, visite support.solstone.app.
+
+linux.windows.incomplete = a configuração não terminou para o seu login do linux. escolha "verificar o estado" para tentar novamente.
+
+linux.windows.inlineall = a janela do diário, o glow e os tiles não podem abrir agora.
+
+linux.windows.inlinejournal = seu diário não pode abrir na própria janela agora.
+
+linux.windows.missingtools = falta neste computador algo de que o app precisa para a configuração. peça ajuda a um administrador. para detalhes, visite support.solstone.app.
+
+linux.windows.newer = este computador tem uma versão mais recente do serviço de janelas. atualize o app solstone e depois escolha "verificar o estado".
+
+linux.windows.noadmin = o linux não conseguiu aprovação. peça ajuda a um administrador e tente novamente aqui.
+
+linux.windows.offer = este computador precisa de permissão para manter o conteúdo web separado do resto do app. você pode continuar usando o app e abrir seu diário no navegador.
+
+linux.windows.options = configurar janelas
+
+linux.windows.pending = aguardando o linux concluir a configuração…
+
+linux.windows.permission = um administrador pode permitir que o app inicie essas janelas com segurança para o seu login do linux. o linux vai pedir aprovação para executar dpkg. isso instala um serviço do sistema que verifica os arquivos assinados do app quando uma janela precisa dele.
+
+linux.windows.ready = as janelas passaram nas verificações. escolha "abrir seu diário" ou tente o glow ou seu tile novamente.
+
+linux.windows.remove = um administrador pode remover solstone-window-service. isso fecha as janelas que usam esse serviço para todas as pessoas neste computador.
+
+linux.windows.servicefailed = o serviço que inicia essas janelas não passou na verificação. escolha "verificar o estado" para tentar novamente. para ajuda, visite support.solstone.app.
+
+linux.windows.unavailable = o app não consegue configurar essas janelas neste computador agora. você ainda pode usar seu diário no navegador. para ajuda, visite support.solstone.app.
+
+linux.windows.updates = seu app fica na sua pasta pessoal. as atualizações comuns não vão pedir de novo.
+
+linux.windows.waiting = verificando do que essas janelas precisam…

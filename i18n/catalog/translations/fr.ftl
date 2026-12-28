@@ -3664,22 +3664,78 @@ linux.terminal.reason.httpstatuscode = le journal a renvoyé une erreur { $code 
 
 linux.terminal.reason.unknowncode = raison inconnue ({ $code })
 
-linux.welcome.saveretrying = cet appareil n’a pas encore pu enregistrer ton choix. il reste actif tant que l’app solstone fonctionne, et l’app solstone continue d’essayer de l’enregistrer.
+linux.welcome.saveretrying = cet appareil n’a pas encore pu enregistrer ton choix. tant que l’app solstone fonctionne, ton choix reste en vigueur et l’app continue d’essayer de l’enregistrer.
 
 linux.window.keptpartial = { $size } (partiel)
 
-linux.windows.blocked = l’app n’a pas pu démarrer le bac à sable qui sépare le contenu web du reste de l’app. conserve ton installation actuelle. pour obtenir de l’aide, consulte support.solstone.app.
+linux.windows.blocked = l’app n’a pas pu démarrer le bac à sable qui sépare le contenu web du reste de l’app. dans l’app solstone, ouvre "ton journal" et choisis "vérifier l’état" pour voir les options.
 
-linux.windows.cantopen = lueur et tuiles ne peuvent pas encore s’ouvrir, et ton journal s’ouvre dans le navigateur au lieu de sa propre fenêtre.
+linux.windows.cantopen = la fenêtre du journal, lueur et tuiles ne peuvent pas s’ouvrir pour l’instant.
 
 linux.windows.fix = pour résoudre le problème, exécute ceci dans un terminal :
 
 linux.windows.glowandtiles = lueur et tuiles ne peuvent pas encore s’ouvrir.
 
-linux.windows.journalonly = ton journal s’ouvre dans le navigateur au lieu de sa propre fenêtre.
+linux.windows.journalonly = ton journal ne peut pas s’ouvrir dans sa propre fenêtre pour l’instant.
 
 linux.windows.missing = il manque sur cet ordinateur : { $names }
 
-linux.windows.notice = lueur et tuiles ne peuvent pas s’ouvrir pour l’instant. exécute { $command } dans un terminal pour voir les détails.
+linux.windows.notice = lueur et tuiles ne peuvent pas s’ouvrir pour l’instant. ouvre "ton journal" dans l’app solstone ou exécute { $command } dans un terminal pour voir les détails.
 
 linux.windows.unknownpackage = pour résoudre le problème, utilise ton gestionnaire de paquets pour installer les paquets qui contiennent ce qui manque.
+
+linux.cli.autofailed = l’app n’a pas pu confirmer tes paramètres de mise à jour automatique. ouvre une session de bureau et exécute solstone-linux update --automatic status. pour obtenir de l’aide, consulte support.solstone.app.
+
+linux.cli.autoinactive = les mises à jour automatiques sont activées, mais la vérification quotidienne n’est pas planifiée. pour la reconfigurer, exécute solstone-linux update --automatic on dans un terminal.
+
+linux.cli.automatic = vérifier ou modifier les mises à jour automatiques de l’app installée seule
+
+linux.cli.autooff = les mises à jour automatiques sont désactivées. pour les activer, exécute solstone-linux update --automatic on dans un terminal.
+
+linux.cli.autoon = les mises à jour automatiques sont activées. l’app effectue une vérification par jour. pour les désactiver, exécute solstone-linux update --automatic off dans un terminal.
+
+linux.cli.autopaused = les mises à jour automatiques sont en pause après deux tentatives infructueuses. pour reprendre les vérifications quotidiennes, exécute solstone-linux update --automatic on dans un terminal.
+
+linux.cli.autounavailable = cette commande fonctionne quand le programme d’installation solstone a configuré uniquement l’app dans ton dossier personnel. s’il a aussi configuré ton journal, exécute solstone update --automatic status.
+
+linux.windows.approve = demander l’autorisation
+
+linux.windows.cancelled = la configuration a été annulée. tu peux réessayer ici plus tard.
+
+linux.windows.checking = vérification des fenêtres…
+
+linux.windows.damaged = l’app n’a pas pu vérifier ses fichiers d’installation. mets à jour l’app solstone et réessaie. pour obtenir de l’aide, consulte support.solstone.app.
+
+linux.windows.failed = l’app n’a pas pu terminer la configuration. choisis "vérifier l’état" pour réessayer. pour obtenir de l’aide, consulte support.solstone.app.
+
+linux.windows.incomplete = la configuration ne s’est pas terminée pour ton compte utilisateur linux. choisis "vérifier l’état" pour réessayer.
+
+linux.windows.inlineall = la fenêtre du journal, lueur et tuiles ne peuvent pas s’ouvrir pour l’instant.
+
+linux.windows.inlinejournal = ton journal ne peut pas s’ouvrir dans sa propre fenêtre pour l’instant.
+
+linux.windows.missingtools = il manque sur cet ordinateur un élément dont l’app a besoin pour la configuration. demande de l’aide à un administrateur. pour plus de détails, consulte support.solstone.app.
+
+linux.windows.newer = cet ordinateur dispose d’une version plus récente du service de fenêtres. mets à jour l’app solstone, puis choisis "vérifier l’état".
+
+linux.windows.noadmin = linux n’a pas pu obtenir l’autorisation. demande de l’aide à un administrateur, puis réessaie ici.
+
+linux.windows.offer = cet ordinateur a besoin d’une autorisation pour séparer le contenu web du reste de l’app. tu peux continuer à utiliser l’app et ouvrir ton journal dans ton navigateur.
+
+linux.windows.options = configurer les fenêtres
+
+linux.windows.pending = en attente de la fin de la configuration par linux…
+
+linux.windows.permission = un administrateur peut autoriser l’app à démarrer ces fenêtres en toute sécurité pour ton compte linux. linux demandera l’autorisation d’exécuter dpkg. cela installe un service système qui vérifie les fichiers signés de l’app quand une fenêtre en a besoin.
+
+linux.windows.ready = les fenêtres ont réussi leurs vérifications. choisis "ouvrir ton journal" ou réessaie lueur ou ta tuile.
+
+linux.windows.remove = un administrateur peut supprimer solstone-window-service. cette action ferme les fenêtres qui l’utilisent pour toutes les personnes sur cet ordinateur.
+
+linux.windows.servicefailed = le service qui démarre ces fenêtres n’a pas réussi sa vérification. choisis "vérifier l’état" pour réessayer. pour obtenir de l’aide, consulte support.solstone.app.
+
+linux.windows.unavailable = l’app ne peut pas configurer ces fenêtres sur cet ordinateur pour l’instant. tu peux toujours utiliser ton journal dans ton navigateur. pour obtenir de l’aide, consulte support.solstone.app.
+
+linux.windows.updates = ton app reste dans ton dossier personnel. les mises à jour ordinaires ne redemanderont pas d’autorisation.
+
+linux.windows.waiting = vérification de ce dont ces fenêtres ont besoin…

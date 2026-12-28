@@ -3515,22 +3515,78 @@ linux.terminal.reason.httpstatuscode = जर्नल ने त्रुटि
 
 linux.terminal.reason.unknowncode = कारण मालूम नहीं ({ $code })
 
-linux.welcome.saveretrying = यह डिवाइस अभी आपका विकल्प सहेज नहीं सका। आपका विकल्प solstone ऐप के चलते समय सक्रिय रहता है, और solstone ऐप इसे सहेजने की कोशिश करता रहता है।
+linux.welcome.saveretrying = यह डिवाइस अभी आपका विकल्प सहेज नहीं सका। जब तक solstone ऐप चल रहा है, आपका विकल्प लागू रहता है और ऐप इसे सहेजने की कोशिश करता रहता है।
 
 linux.window.keptpartial = { $size } (आंशिक)
 
-linux.windows.blocked = ऐप उस सैंडबॉक्स को शुरू नहीं कर सका जो वेब सामग्री को बाकी ऐप से अलग रखता है। अपना मौजूदा इंस्टॉलेशन बनाए रखें। मदद के लिए support.solstone.app पर जाएँ।
+linux.windows.blocked = ऐप उस सैंडबॉक्स को शुरू नहीं कर सका जो वेब सामग्री को बाकी ऐप से अलग रखता है। solstone ऐप में "आपका जर्नल" खोलें और विकल्पों के लिए "स्थिति जाँचें" चुनें।
 
-linux.windows.cantopen = ग्लो और टाइलें अभी खुल नहीं सकते, और आपका जर्नल अपनी विंडो के बजाय ब्राउज़र में खुलता है।
+linux.windows.cantopen = जर्नल विंडो, ग्लो और टाइलें अभी खुल नहीं सकते।
 
 linux.windows.fix = इसे ठीक करने के लिए टर्मिनल में यह चलाएँ:
 
 linux.windows.glowandtiles = ग्लो और टाइलें अभी खुल नहीं सकते।
 
-linux.windows.journalonly = आपका जर्नल अपनी विंडो के बजाय ब्राउज़र में खुलता है।
+linux.windows.journalonly = आपका जर्नल अभी अपनी विंडो में नहीं खुल सकता।
 
 linux.windows.missing = इस कंप्यूटर पर मौजूद नहीं: { $names }
 
-linux.windows.notice = ग्लो और टाइलें अभी खुल नहीं सकते। विवरण के लिए टर्मिनल में { $command } चलाएँ।
+linux.windows.notice = ग्लो और टाइलें अभी खुल नहीं सकते। विवरण के लिए solstone ऐप में "आपका जर्नल" खोलें या टर्मिनल में { $command } चलाएँ।
 
 linux.windows.unknownpackage = इसे ठीक करने के लिए अपने पैकेज मैनेजर से वे पैकेज इंस्टॉल करें जिनमें गुम फ़ाइलें शामिल हैं।
+
+linux.cli.autofailed = ऐप आपकी अपने आप अपडेट होने की सेटिंग्स की पुष्टि नहीं कर सका। अपने डेस्कटॉप में साइन इन करें और solstone-linux update --automatic status चलाएँ। मदद के लिए support.solstone.app पर जाएँ।
+
+linux.cli.autoinactive = अपने आप अपडेट चालू हैं, पर रोज़ाना की जाँच शेड्यूल नहीं है। इसे फिर सेट अप करने के लिए टर्मिनल में solstone-linux update --automatic on चलाएँ।
+
+linux.cli.automatic = अलग से इंस्टॉल किए गए ऐप के लिए अपने आप अपडेट जाँचें या बदलें
+
+linux.cli.autooff = अपने आप अपडेट बंद हैं। इन्हें चालू करने के लिए टर्मिनल में solstone-linux update --automatic on चलाएँ।
+
+linux.cli.autoon = अपने आप अपडेट चालू हैं। ऐप दिन में एक बार जाँच करता है। इन्हें बंद करने के लिए टर्मिनल में solstone-linux update --automatic off चलाएँ।
+
+linux.cli.autopaused = दो विफल कोशिशों के बाद अपने आप अपडेट रुक गए। रोज़ाना की जाँच फिर शुरू करने के लिए टर्मिनल में solstone-linux update --automatic on चलाएँ।
+
+linux.cli.autounavailable = यह कमांड तब काम करता है जब solstone इंस्टॉलर ने आपके होम फ़ोल्डर में सिर्फ़ ऐप सेट अप किया हो। अगर उसने आपका जर्नल भी सेट अप किया है, तो solstone update --automatic status चलाएँ।
+
+linux.windows.approve = मंज़ूरी माँगें
+
+linux.windows.cancelled = सेटअप रद्द हो गया। बाद में यहाँ फिर कोशिश की जा सकती है।
+
+linux.windows.checking = विंडो की जाँच हो रही है…
+
+linux.windows.damaged = ऐप अपनी सेटअप फ़ाइलों को सत्यापित नहीं कर सका। solstone ऐप अपडेट करें और फिर कोशिश करें। मदद के लिए support.solstone.app पर जाएँ।
+
+linux.windows.failed = ऐप सेटअप पूरा नहीं कर सका। फिर कोशिश करने के लिए "स्थिति जाँचें" चुनें। मदद के लिए support.solstone.app पर जाएँ।
+
+linux.windows.incomplete = आपके Linux लॉगिन के लिए सेटअप पूरा नहीं हुआ। फिर कोशिश करने के लिए "स्थिति जाँचें" चुनें।
+
+linux.windows.inlineall = जर्नल विंडो, ग्लो और टाइलें अभी खुल नहीं सकते।
+
+linux.windows.inlinejournal = आपका जर्नल अभी अपनी विंडो में नहीं खुल सकता।
+
+linux.windows.missingtools = इस कंप्यूटर में कोई ऐसी चीज़ मौजूद नहीं है जिसकी ऐप को सेटअप के लिए ज़रूरत है। किसी एडमिनिस्ट्रेटर से मदद माँगें। विवरण के लिए support.solstone.app पर जाएँ।
+
+linux.windows.newer = इस कंप्यूटर पर विंडो सेवा का नया वर्शन है। solstone ऐप अपडेट करें, फिर "स्थिति जाँचें" चुनें।
+
+linux.windows.noadmin = Linux को मंज़ूरी नहीं मिल सकी। किसी एडमिनिस्ट्रेटर से मदद लें, इसके बाद यहाँ फिर कोशिश करें।
+
+linux.windows.offer = इस कंप्यूटर को वेब सामग्री को बाकी ऐप से अलग रखने की अनुमति की ज़रूरत है। आप ऐप का इस्तेमाल जारी रख सकते हैं और अपना जर्नल ब्राउज़र में खोल सकते हैं।
+
+linux.windows.options = विंडो सेट अप करें
+
+linux.windows.pending = Linux के सेटअप पूरा करने की प्रतीक्षा है…
+
+linux.windows.permission = कोई एडमिनिस्ट्रेटर ऐप को आपके Linux लॉगिन के लिए ये विंडो सुरक्षित रूप से शुरू करने की अनुमति दे सकता है। Linux dpkg चलाने की मंज़ूरी माँगेगा। इससे एक सिस्टम सेवा इंस्टॉल होती है जो ज़रूरत पड़ने पर साइन की गई ऐप फ़ाइलों की जाँच करती है।
+
+linux.windows.ready = विंडो की जाँच पूरी हो गई। "अपना जर्नल खोलें" चुनें या ग्लो या अपनी टाइल को फिर आज़माएँ।
+
+linux.windows.remove = कोई एडमिनिस्ट्रेटर solstone-window-service को हटा सकता है। इससे इस कंप्यूटर पर सभी लोगों के लिए इसका इस्तेमाल करने वाली विंडो बंद हो जाती हैं।
+
+linux.windows.servicefailed = इन विंडो को शुरू करने वाली सेवा जाँच में सफल नहीं हुई। फिर कोशिश करने के लिए "स्थिति जाँचें" चुनें। मदद के लिए support.solstone.app पर जाएँ।
+
+linux.windows.unavailable = ऐप अभी इस कंप्यूटर पर ये विंडो सेट अप नहीं कर सकता। आपका जर्नल अब भी ब्राउज़र में इस्तेमाल किया जा सकता है। मदद के लिए support.solstone.app पर जाएँ।
+
+linux.windows.updates = आपका ऐप आपके होम फ़ोल्डर में ही रहता है। सामान्य अपडेट में फिर नहीं पूछा जाएगा।
+
+linux.windows.waiting = जाँच हो रही है कि इन विंडो को क्या चाहिए…

@@ -3664,22 +3664,78 @@ linux.terminal.reason.httpstatuscode = il diario ha restituito l'errore { $code 
 
 linux.terminal.reason.unknowncode = motivo sconosciuto ({ $code })
 
-linux.welcome.saveretrying = questo dispositivo non ha ancora potuto salvare la tua scelta. resta attiva mentre l'app di solstone è in esecuzione, e l'app di solstone continua a provare a salvarla.
+linux.welcome.saveretrying = questo dispositivo non ha ancora potuto salvare la tua scelta. finché l'app di solstone è in esecuzione, la scelta resta valida e l'app continua a provare a salvarla.
 
 linux.window.keptpartial = { $size } (parziale)
 
-linux.windows.blocked = l'app non è riuscita ad avviare la sandbox che tiene separati i contenuti web dal resto dell'app. mantieni la tua installazione attuale. per aiuto, visita support.solstone.app.
+linux.windows.blocked = l'app non è riuscita ad avviare la sandbox che tiene separati i contenuti web dal resto dell'app. nell'app di solstone, apri "il tuo diario" e scegli "controlla lo stato" per le opzioni.
 
-linux.windows.cantopen = glow e i riquadri non possono ancora aprirsi, e il tuo diario si apre nel browser invece che nella propria finestra.
+linux.windows.cantopen = la finestra del diario, glow e i riquadri non possono aprirsi in questo momento.
 
 linux.windows.fix = per risolvere, esegui questo in un terminale:
 
 linux.windows.glowandtiles = glow e i riquadri non possono ancora aprirsi.
 
-linux.windows.journalonly = il tuo diario si apre nel browser invece che nella propria finestra.
+linux.windows.journalonly = il tuo diario non può aprirsi nella propria finestra in questo momento.
 
 linux.windows.missing = componenti mancanti su questo computer: { $names }
 
-linux.windows.notice = glow e i riquadri non possono aprirsi in questo momento. esegui { $command } in un terminale per i dettagli.
+linux.windows.notice = glow e i riquadri non possono aprirsi in questo momento. apri "il tuo diario" nell'app di solstone o esegui { $command } in un terminale per i dettagli.
 
 linux.windows.unknownpackage = per risolvere, usa il tuo gestore di pacchetti per installare i pacchetti che contengono ciò che manca.
+
+linux.cli.autofailed = l'app non è riuscita a confermare le impostazioni degli aggiornamenti automatici. accedi al desktop ed esegui solstone-linux update --automatic status. per aiuto, visita support.solstone.app.
+
+linux.cli.autoinactive = gli aggiornamenti automatici sono attivi, ma il controllo giornaliero non è pianificato. per configurarlo di nuovo, esegui solstone-linux update --automatic on in un terminale.
+
+linux.cli.automatic = controlla o modifica gli aggiornamenti automatici per l'app installata da sola
+
+linux.cli.autooff = gli aggiornamenti automatici sono disattivati. per attivarli, esegui solstone-linux update --automatic on in un terminale.
+
+linux.cli.autoon = gli aggiornamenti automatici sono attivi. l'app controlla una volta al giorno. per disattivarli, esegui solstone-linux update --automatic off in un terminale.
+
+linux.cli.autopaused = gli aggiornamenti automatici sono in pausa dopo due tentativi non riusciti. per riprendere i controlli giornalieri, esegui solstone-linux update --automatic on in un terminale.
+
+linux.cli.autounavailable = questo comando funziona quando il programma di installazione di solstone ha configurato solo l'app nella tua cartella home. se ha configurato anche il tuo diario, esegui solstone update --automatic status.
+
+linux.windows.approve = richiedi approvazione
+
+linux.windows.cancelled = la configurazione è stata annullata. puoi riprovare qui più tardi.
+
+linux.windows.checking = controllo delle finestre in corso…
+
+linux.windows.damaged = l'app non è riuscita a verificare i file di configurazione. aggiorna l'app di solstone e riprova. per aiuto, visita support.solstone.app.
+
+linux.windows.failed = l'app non è riuscita a completare la configurazione. scegli "controlla lo stato" per riprovare. per aiuto, visita support.solstone.app.
+
+linux.windows.incomplete = la configurazione non è terminata per il tuo account linux. scegli "controlla lo stato" per riprovare.
+
+linux.windows.inlineall = la finestra del diario, glow e i riquadri non possono aprirsi in questo momento.
+
+linux.windows.inlinejournal = il tuo diario non può aprirsi nella propria finestra in questo momento.
+
+linux.windows.missingtools = a questo computer manca qualcosa che serve all'app per la configurazione. chiedi aiuto a un amministratore. per i dettagli, visita support.solstone.app.
+
+linux.windows.newer = questo computer ha una versione più recente del servizio delle finestre. aggiorna l'app di solstone, poi scegli "controlla lo stato".
+
+linux.windows.noadmin = linux non è riuscito a ottenere l'approvazione. chiedi aiuto a un amministratore, poi riprova qui.
+
+linux.windows.offer = questo computer ha bisogno del permesso per tenere separati i contenuti web dal resto dell'app. puoi continuare a usare l'app e aprire il tuo diario nel browser.
+
+linux.windows.options = configura le finestre
+
+linux.windows.pending = in attesa che linux completi la configurazione…
+
+linux.windows.permission = un amministratore può consentire all'app di avviare queste finestre in sicurezza per il tuo account linux. linux chiederà l'approvazione per eseguire dpkg. installa un servizio di sistema che controlla i file firmati dell'app quando una finestra ne ha bisogno.
+
+linux.windows.ready = le finestre hanno superato i controlli. scegli "apri il tuo diario" oppure riprova glow o il tuo riquadro.
+
+linux.windows.remove = un amministratore può rimuovere solstone-window-service. questo chiude le finestre che lo usano per tutte le persone su questo computer.
+
+linux.windows.servicefailed = il servizio che avvia queste finestre non ha superato il controllo. scegli "controlla lo stato" per riprovare. per aiuto, visita support.solstone.app.
+
+linux.windows.unavailable = l'app non può configurare queste finestre su questo computer in questo momento. puoi comunque usare il tuo diario nel browser. per aiuto, visita support.solstone.app.
+
+linux.windows.updates = l'app resta nella tua cartella home. gli aggiornamenti ordinari non lo chiederanno più.
+
+linux.windows.waiting = controllo di ciò che serve a queste finestre in corso…

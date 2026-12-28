@@ -3519,22 +3519,78 @@ linux.terminal.reason.httpstatuscode = Journal lieferte Fehler { $code }
 
 linux.terminal.reason.unknowncode = unbekannter Grund ({ $code })
 
-linux.welcome.saveretrying = dieses Gerät konnte deine Auswahl noch nicht speichern. sie bleibt aktiv, solange die solstone-App läuft, und die solstone-App versucht weiter, sie zu speichern.
+linux.welcome.saveretrying = dieses Gerät konnte deine Auswahl noch nicht speichern. solange die solstone-App läuft, bleibt deine Auswahl wirksam, und die App versucht weiter, sie zu speichern.
 
 linux.window.keptpartial = { $size } (teilweise)
 
-linux.windows.blocked = die App konnte die Sandbox nicht starten, die Webinhalte vom Rest der App trennt. behalte deine aktuelle Installation. Hilfe findest du unter support.solstone.app.
+linux.windows.blocked = die App konnte die Sandbox nicht starten, die Webinhalte vom Rest der App trennt. öffne in der solstone-App "dein Journal" und wähle "Status prüfen", um die Optionen zu sehen.
 
-linux.windows.cantopen = Glow und Kacheln lassen sich noch nicht öffnen, und dein Journal öffnet sich im Browser statt in einem eigenen Fenster.
+linux.windows.cantopen = das Journalfenster, Glow und Kacheln lassen sich gerade nicht öffnen.
 
 linux.windows.fix = zur Behebung führe das im Terminal aus:
 
 linux.windows.glowandtiles = Glow und Kacheln lassen sich noch nicht öffnen.
 
-linux.windows.journalonly = dein Journal öffnet sich im Browser statt in einem eigenen Fenster.
+linux.windows.journalonly = dein Journal lässt sich gerade nicht in einem eigenen Fenster öffnen.
 
 linux.windows.missing = nicht auf diesem Computer vorhanden: { $names }
 
-linux.windows.notice = Glow und Kacheln lassen sich gerade nicht öffnen. führe { $command } für Details im Terminal aus.
+linux.windows.notice = Glow und Kacheln lassen sich gerade nicht öffnen. öffne "dein Journal" in der solstone-App oder führe { $command } für Details im Terminal aus.
 
 linux.windows.unknownpackage = zur Behebung installiere über deine Paketverwaltung die Pakete, die das Fehlende enthalten.
+
+linux.cli.autofailed = die App konnte deine Einstellungen für automatische Aktualisierungen nicht bestätigen. melde dich in deiner Desktop-Sitzung an und führe solstone-linux update --automatic status aus. Hilfe findest du unter support.solstone.app.
+
+linux.cli.autoinactive = automatische Aktualisierungen sind an, aber die tägliche Prüfung ist nicht eingeplant. um sie wieder einzurichten, führe solstone-linux update --automatic on im Terminal aus.
+
+linux.cli.automatic = automatische Aktualisierungen für die eigenständig installierte App prüfen oder ändern
+
+linux.cli.autooff = automatische Aktualisierungen sind aus. um sie einzuschalten, führe solstone-linux update --automatic on im Terminal aus.
+
+linux.cli.autoon = automatische Aktualisierungen sind an. die App prüft einmal täglich. um sie auszuschalten, führe solstone-linux update --automatic off im Terminal aus.
+
+linux.cli.autopaused = automatische Aktualisierungen wurden nach zwei fehlgeschlagenen Versuchen pausiert. um die täglichen Prüfungen fortzusetzen, führe solstone-linux update --automatic on im Terminal aus.
+
+linux.cli.autounavailable = dieser Befehl funktioniert, wenn das solstone-Installationsprogramm nur die App in deinem Home-Verzeichnis eingerichtet hat. wenn es auch dein Journal eingerichtet hat, führe solstone update --automatic status aus.
+
+linux.windows.approve = Genehmigung anfordern
+
+linux.windows.cancelled = die Einrichtung wurde abgebrochen. du kannst es hier später noch einmal versuchen.
+
+linux.windows.checking = die Fenster werden geprüft…
+
+linux.windows.damaged = die App konnte ihre Einrichtungsdateien nicht überprüfen. aktualisiere die solstone-App und versuch es noch einmal. Hilfe findest du unter support.solstone.app.
+
+linux.windows.failed = die App konnte die Einrichtung nicht abschließen. wähle "Status prüfen", um es erneut zu versuchen. Hilfe findest du unter support.solstone.app.
+
+linux.windows.incomplete = die Einrichtung wurde für dein Linux-Benutzerkonto nicht abgeschlossen. wähle "Status prüfen", um es erneut zu versuchen.
+
+linux.windows.inlineall = das Journalfenster, Glow und Kacheln lassen sich gerade nicht öffnen.
+
+linux.windows.inlinejournal = dein Journal lässt sich gerade nicht in einem eigenen Fenster öffnen.
+
+linux.windows.missingtools = auf diesem Computer fehlt etwas, das die App für die Einrichtung benötigt. bitte jemanden mit Administratorrechten um Hilfe. Details findest du unter support.solstone.app.
+
+linux.windows.newer = auf diesem Computer ist eine neuere Version des Fensterdiensts installiert. aktualisiere die solstone-App und wähle dann "Status prüfen".
+
+linux.windows.noadmin = Linux konnte keine Genehmigung einholen. bitte jemanden mit Administratorrechten um Hilfe und versuch es hier noch einmal.
+
+linux.windows.offer = dieser Computer benötigt eine Berechtigung, um Webinhalte vom Rest der App getrennt zu halten. du kannst die App weiter verwenden und dein Journal im Browser öffnen.
+
+linux.windows.options = Fenster einrichten
+
+linux.windows.pending = wartet darauf, dass Linux die Einrichtung abschließt…
+
+linux.windows.permission = jemand mit Administratorrechten kann erlauben, dass die App diese Fenster für dein Linux-Benutzerkonto sicher startet. Linux fragt nach Genehmigung für dpkg. das installiert einen Systemdienst, der die signierten App-Dateien bei Bedarf prüft.
+
+linux.windows.ready = die Fenster haben ihre Prüfungen bestanden. wähle "dein Journal öffnen" oder versuch es noch einmal mit Glow oder deiner Kachel.
+
+linux.windows.remove = jemand mit Administratorrechten kann solstone-window-service entfernen. dadurch werden die Fenster, die ihn nutzen, für alle auf diesem Computer geschlossen.
+
+linux.windows.servicefailed = der Dienst, der diese Fenster startet, hat seine Prüfung nicht bestanden. wähle "Status prüfen", um es erneut zu versuchen. Hilfe findest du unter support.solstone.app.
+
+linux.windows.unavailable = die App kann diese Fenster auf diesem Computer gerade nicht einrichten. du kannst dein Journal weiterhin in deinem Browser verwenden. Hilfe findest du unter support.solstone.app.
+
+linux.windows.updates = deine App bleibt in deinem Home-Verzeichnis. normale Aktualisierungen fragen nicht erneut nach.
+
+linux.windows.waiting = es wird geprüft, was diese Fenster benötigen…

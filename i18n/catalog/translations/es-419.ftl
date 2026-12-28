@@ -3654,22 +3654,78 @@ linux.terminal.reason.httpstatuscode = el diario devolvió el error { $code }
 
 linux.terminal.reason.unknowncode = motivo desconocido ({ $code })
 
-linux.welcome.saveretrying = este dispositivo todavía no pudo guardar tu elección. sigue activa mientras la app de solstone esté en ejecución, y la app de solstone sigue intentando guardarla.
+linux.welcome.saveretrying = este dispositivo todavía no pudo guardar tu elección. mientras la app de solstone esté en ejecución, tu elección sigue vigente y la app sigue intentando guardarla.
 
 linux.window.keptpartial = { $size } (parcial)
 
-linux.windows.blocked = la app no pudo iniciar el entorno aislado que mantiene el contenido web separado del resto de la app. conserva tu instalación actual. para ayuda, visita support.solstone.app.
+linux.windows.blocked = la app no pudo iniciar el entorno aislado que mantiene el contenido web separado del resto de la app. en la app de solstone, abre "tu diario" y elige "revisar el estado" para ver opciones.
 
-linux.windows.cantopen = glow y mosaicos todavía no pueden abrirse, y tu diario se abre en el navegador en lugar de en su propia ventana.
+linux.windows.cantopen = la ventana del diario, glow y mosaicos no pueden abrirse en este momento.
 
 linux.windows.fix = para solucionarlo, ejecuta esto en una terminal:
 
 linux.windows.glowandtiles = glow y mosaicos todavía no pueden abrirse.
 
-linux.windows.journalonly = tu diario se abre en el navegador en lugar de en su propia ventana.
+linux.windows.journalonly = tu diario no puede abrirse en su propia ventana en este momento.
 
 linux.windows.missing = falta en esta computadora: { $names }
 
-linux.windows.notice = glow y mosaicos no pueden abrirse ahora mismo. ejecuta { $command } en una terminal para ver detalles.
+linux.windows.notice = glow y mosaicos no pueden abrirse en este momento. abre "tu diario" en la app de solstone o ejecuta { $command } en una terminal para ver detalles.
 
 linux.windows.unknownpackage = para solucionarlo, usa tu gestor de paquetes para instalar los paquetes que incluyen lo que falta.
+
+linux.cli.autofailed = la app no pudo confirmar tu configuración de actualizaciones automáticas. inicia sesión en tu escritorio y ejecuta solstone-linux update --automatic status. para obtener ayuda, visita support.solstone.app.
+
+linux.cli.autoinactive = las actualizaciones automáticas están activadas, pero la búsqueda diaria no está programada. para configurarla de nuevo, ejecuta solstone-linux update --automatic on en una terminal.
+
+linux.cli.automatic = revisar o cambiar las actualizaciones automáticas de la app instalada por separado
+
+linux.cli.autooff = las actualizaciones automáticas están desactivadas. para activarlas, ejecuta solstone-linux update --automatic on en una terminal.
+
+linux.cli.autoon = las actualizaciones automáticas están activadas. la app busca actualizaciones una vez al día. para desactivarlas, ejecuta solstone-linux update --automatic off en una terminal.
+
+linux.cli.autopaused = las actualizaciones automáticas se pausaron tras dos intentos fallidos. para reanudar las búsquedas diarias, ejecuta solstone-linux update --automatic on en una terminal.
+
+linux.cli.autounavailable = este comando funciona cuando el instalador de solstone configuró solo la app en tu carpeta personal. si también configuró tu diario, ejecuta solstone update --automatic status.
+
+linux.windows.approve = pedir aprobación
+
+linux.windows.cancelled = se canceló la configuración. puedes volver a intentarlo aquí más tarde.
+
+linux.windows.checking = revisando las ventanas…
+
+linux.windows.damaged = la app no pudo verificar sus archivos de configuración. actualiza la app de solstone y vuelve a intentarlo. para obtener ayuda, visita support.solstone.app.
+
+linux.windows.failed = la app no pudo completar la configuración. elige "revisar el estado" para volver a intentarlo. para obtener ayuda, visita support.solstone.app.
+
+linux.windows.incomplete = la configuración no terminó para tu cuenta de linux. elige "revisar el estado" para volver a intentarlo.
+
+linux.windows.inlineall = la ventana del diario, glow y mosaicos no pueden abrirse en este momento.
+
+linux.windows.inlinejournal = tu diario no puede abrirse en su propia ventana en este momento.
+
+linux.windows.missingtools = a esta computadora le falta algo que la app necesita para la configuración. pide ayuda a un administrador. para ver detalles, visita support.solstone.app.
+
+linux.windows.newer = esta computadora tiene una versión más reciente del servicio de ventanas. actualiza la app de solstone y luego elige "revisar el estado".
+
+linux.windows.noadmin = linux no pudo obtener aprobación. pide ayuda a un administrador y luego vuelve a intentarlo aquí.
+
+linux.windows.offer = esta computadora necesita permiso para mantener el contenido web separado del resto de la app. puedes seguir usando la app y abrir tu diario en el navegador.
+
+linux.windows.options = configurar ventanas
+
+linux.windows.pending = esperando a que linux termine la configuración…
+
+linux.windows.permission = un administrador puede permitir que la app inicie estas ventanas con seguridad para tu cuenta de linux. linux pedirá aprobación para ejecutar dpkg. esto instala un servicio del sistema que revisa los archivos firmados de la app cuando una ventana lo necesita.
+
+linux.windows.ready = las ventanas pasaron sus revisiones. elige "abrir tu diario" o prueba glow o tu mosaico de nuevo.
+
+linux.windows.remove = un administrador puede quitar solstone-window-service. esto cierra las ventanas que lo usan para todas las personas en esta computadora.
+
+linux.windows.servicefailed = el servicio que inicia estas ventanas no pasó su revisión. elige "revisar el estado" para volver a intentarlo. para obtener ayuda, visita support.solstone.app.
+
+linux.windows.unavailable = la app no puede configurar estas ventanas en esta computadora en este momento. todavía puedes usar tu diario en el navegador. para obtener ayuda, visita support.solstone.app.
+
+linux.windows.updates = tu app permanece en tu carpeta personal. las actualizaciones normales no volverán a pedirlo.
+
+linux.windows.waiting = revisando qué necesitan estas ventanas…

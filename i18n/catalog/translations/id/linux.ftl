@@ -3384,22 +3384,64 @@ linux.terminal.reason.httpstatuscode = jurnal mengembalikan kesalahan { $code }
 
 linux.terminal.reason.unknowncode = alasan tidak dikenal ({ $code })
 
-linux.welcome.saveretrying = perangkat ini belum dapat menyimpan pilihan Anda. pilihan tetap aktif selama aplikasi solstone berjalan, dan aplikasi solstone terus mencoba menyimpannya.
+linux.welcome.saveretrying = perangkat ini belum dapat menyimpan pilihan Anda. selama aplikasi solstone berjalan, pilihan Anda tetap berlaku dan aplikasi terus mencoba menyimpannya.
 
 linux.window.keptpartial = { $size } (sebagian)
 
-linux.windows.blocked = aplikasi tidak dapat memulai sandbox yang memisahkan konten web dari bagian lain aplikasi. pertahankan instalasi Anda saat ini. untuk bantuan, kunjungi support.solstone.app.
+linux.windows.blocked = aplikasi tidak dapat memulai sandbox yang memisahkan konten web dari bagian lain aplikasi. di aplikasi solstone, buka "jurnal Anda" dan pilih "periksa status" untuk melihat opsi.
 
-linux.windows.cantopen = glow dan petak belum dapat dibuka, dan jurnal Anda terbuka di browser, bukan di jendelanya sendiri.
+linux.windows.cantopen = jendela jurnal, glow, dan petak tidak dapat dibuka saat ini.
 
 linux.windows.fix = untuk memperbaikinya, jalankan ini di terminal:
 
 linux.windows.glowandtiles = glow dan petak belum dapat dibuka.
 
-linux.windows.journalonly = jurnal Anda terbuka di browser, bukan di jendelanya sendiri.
+linux.windows.journalonly = jurnal Anda tidak dapat dibuka di jendelanya sendiri saat ini.
 
 linux.windows.missing = tidak ada di komputer ini: { $names }
 
-linux.windows.notice = glow dan petak tidak dapat dibuka saat ini. jalankan { $command } di terminal untuk detailnya.
+linux.windows.notice = glow dan petak tidak dapat dibuka saat ini. buka "jurnal Anda" di aplikasi solstone atau jalankan { $command } di terminal untuk detailnya.
 
 linux.windows.unknownpackage = untuk memperbaikinya, gunakan pengelola paket Anda untuk menginstal paket yang berisi komponen yang tidak ada.
+
+linux.windows.approve = minta persetujuan
+
+linux.windows.cancelled = penyiapan dibatalkan. Anda dapat mencoba lagi di sini nanti.
+
+linux.windows.checking = memeriksa jendela…
+
+linux.windows.damaged = aplikasi tidak dapat memverifikasi file penyiapannya. perbarui aplikasi solstone dan coba lagi. untuk bantuan, kunjungi support.solstone.app.
+
+linux.windows.failed = aplikasi tidak dapat menyelesaikan penyiapan. pilih "periksa status" untuk mencoba lagi. untuk bantuan, kunjungi support.solstone.app.
+
+linux.windows.incomplete = penyiapan tidak selesai untuk akun linux Anda. pilih "periksa status" untuk mencoba lagi.
+
+linux.windows.inlineall = jendela jurnal, glow, dan petak tidak dapat dibuka saat ini.
+
+linux.windows.inlinejournal = jurnal Anda tidak dapat dibuka di jendelanya sendiri saat ini.
+
+linux.windows.missingtools = komputer ini tidak memiliki sesuatu yang diperlukan aplikasi untuk penyiapan. minta bantuan administrator. untuk detailnya, kunjungi support.solstone.app.
+
+linux.windows.newer = komputer ini memiliki versi layanan jendela yang lebih baru. perbarui aplikasi solstone, lalu pilih "periksa status".
+
+linux.windows.noadmin = linux tidak dapat memperoleh persetujuan. minta bantuan administrator, lalu coba lagi di sini.
+
+linux.windows.offer = komputer ini memerlukan izin untuk memisahkan konten web dari bagian lain aplikasi. Anda tetap dapat menggunakan aplikasi dan membuka jurnal Anda di browser.
+
+linux.windows.options = siapkan jendela
+
+linux.windows.pending = menunggu linux menyelesaikan penyiapan…
+
+linux.windows.permission = administrator dapat mengizinkan aplikasi memulai jendela ini dengan aman untuk akun linux Anda. linux akan meminta persetujuan untuk menjalankan dpkg. proses ini menginstal layanan sistem yang memeriksa file aplikasi bertanda tangan saat diperlukan jendela.
+
+linux.windows.ready = jendela lolos pemeriksaan. pilih "buka jurnal Anda" atau coba glow atau petak Anda lagi.
+
+linux.windows.remove = administrator dapat menghapus solstone-window-service. tindakan ini menutup jendela yang menggunakannya untuk semua orang di komputer ini.
+
+linux.windows.servicefailed = layanan yang memulai jendela ini tidak lolos pemeriksaan. pilih "periksa status" untuk mencoba lagi. untuk bantuan, kunjungi support.solstone.app.
+
+linux.windows.unavailable = aplikasi tidak dapat menyiapkan jendela ini di komputer ini saat ini. Anda tetap dapat menggunakan jurnal Anda di browser. untuk bantuan, kunjungi support.solstone.app.
+
+linux.windows.updates = aplikasi Anda tetap berada di folder home Anda. pembaruan biasa tidak akan meminta persetujuan lagi.
+
+linux.windows.waiting = memeriksa apa yang diperlukan jendela ini…

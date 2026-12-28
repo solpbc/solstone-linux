@@ -3376,22 +3376,78 @@ linux.terminal.reason.httpstatuscode = journal ส่งกลับข้อผ
 
 linux.terminal.reason.unknowncode = ไม่ทราบเหตุผล ({ $code })
 
-linux.welcome.saveretrying = อุปกรณ์นี้ยังบันทึกตัวเลือกของคุณไม่ได้ ตัวเลือกนี้ยังมีผลระหว่างที่แอป solstone ทำงาน และแอป solstone กำลังลองบันทึกต่อเรื่อย ๆ
+linux.welcome.saveretrying = อุปกรณ์นี้ยังบันทึกตัวเลือกของคุณไม่ได้ ระหว่างที่แอป solstone ทำงาน ตัวเลือกนี้ยังมีผล และแอปกำลังลองบันทึกต่อเรื่อย ๆ
 
 linux.window.keptpartial = { $size } (บางส่วน)
 
-linux.windows.blocked = แอปเริ่มแซนด์บ็อกซ์ที่แยกเนื้อหาเว็บออกจากส่วนอื่นของแอปไม่ได้ ให้คงการติดตั้งปัจจุบันไว้ ดูความช่วยเหลือได้ที่ support.solstone.app
+linux.windows.blocked = แอปเริ่มแซนด์บ็อกซ์ที่แยกเนื้อหาเว็บออกจากส่วนอื่นของแอปไม่ได้ ในแอป solstone ให้เปิด "journal ของคุณ" แล้วเลือก "ตรวจสอบสถานะ" เพื่อดูตัวเลือก
 
-linux.windows.cantopen = ยังเปิด glow และไทล์ไม่ได้ และ journal ของคุณจะเปิดในเบราว์เซอร์แทนที่จะเปิดในหน้าต่างแยกของตัวเอง
+linux.windows.cantopen = ตอนนี้เปิดหน้าต่าง journal รวมถึง glow และไทล์ไม่ได้
 
 linux.windows.fix = วิธีแก้ไข ให้รันคำสั่งนี้ในเทอร์มินัล:
 
 linux.windows.glowandtiles = ยังเปิด glow และไทล์ไม่ได้
 
-linux.windows.journalonly = journal ของคุณจะเปิดในเบราว์เซอร์แทนที่จะเปิดในหน้าต่างแยกของตัวเอง
+linux.windows.journalonly = ตอนนี้เปิด journal ของคุณในหน้าต่างแยกของตัวเองไม่ได้
 
 linux.windows.missing = สิ่งที่ขาดไปจากคอมพิวเตอร์เครื่องนี้: { $names }
 
-linux.windows.notice = ตอนนี้เปิด glow และไทล์ไม่ได้ รัน { $command } ในเทอร์มินัลเพื่อดูรายละเอียด
+linux.windows.notice = ตอนนี้เปิด glow และไทล์ไม่ได้ เปิด "journal ของคุณ" ในแอป solstone หรือรัน { $command } ในเทอร์มินัลเพื่อดูรายละเอียด
 
 linux.windows.unknownpackage = วิธีแก้ไข ให้ใช้ตัวจัดการแพ็กเกจติดตั้งแพ็กเกจที่มีไฟล์ที่ขาดไป
+
+linux.cli.autofailed = แอปยืนยันการตั้งค่าการอัปเดตอัตโนมัติไม่ได้ ลงชื่อเข้าใช้เดสก์ท็อปของคุณแล้วรัน solstone-linux update --automatic status ดูความช่วยเหลือได้ที่ support.solstone.app
+
+linux.cli.autoinactive = การอัปเดตอัตโนมัติเปิดอยู่ แต่ยังไม่ได้กำหนดเวลาการตรวจสอบรายวัน หากต้องการตั้งค่าอีกครั้ง ให้รัน solstone-linux update --automatic on ในเทอร์มินัล
+
+linux.cli.automatic = ตรวจสอบหรือเปลี่ยนการอัปเดตอัตโนมัติสำหรับแอปที่ติดตั้งแยกต่างหาก
+
+linux.cli.autooff = การอัปเดตอัตโนมัติปิดอยู่ หากต้องการเปิด ให้รัน solstone-linux update --automatic on ในเทอร์มินัล
+
+linux.cli.autoon = การอัปเดตอัตโนมัติเปิดอยู่ แอปจะตรวจสอบวันละครั้ง หากต้องการปิด ให้รัน solstone-linux update --automatic off ในเทอร์มินัล
+
+linux.cli.autopaused = การอัปเดตอัตโนมัติหยุดชั่วคราวหลังลองไม่สำเร็จ 2 ครั้ง หากต้องการให้ตรวจสอบรายวันต่อ ให้รัน solstone-linux update --automatic on ในเทอร์มินัล
+
+linux.cli.autounavailable = คำสั่งนี้ใช้ได้เมื่อตัวติดตั้ง solstone ตั้งค่าเฉพาะแอปในโฟลเดอร์หลักของคุณ หากตั้งค่า journal ของคุณด้วย ให้รัน solstone update --automatic status
+
+linux.windows.approve = ขออนุมัติ
+
+linux.windows.cancelled = ยกเลิกการตั้งค่าแล้ว คุณลองอีกครั้งที่นี่ได้ภายหลัง
+
+linux.windows.checking = กำลังตรวจสอบหน้าต่าง…
+
+linux.windows.damaged = แอปยืนยันไฟล์ตั้งค่าไม่ได้ อัปเดตแอป solstone แล้วลองอีกครั้ง ดูความช่วยเหลือได้ที่ support.solstone.app
+
+linux.windows.failed = แอปตั้งค่าไม่เสร็จ เลือก "ตรวจสอบสถานะ" เพื่อลองอีกครั้ง ดูความช่วยเหลือได้ที่ support.solstone.app
+
+linux.windows.incomplete = การตั้งค่าสำหรับการเข้าสู่ระบบ linux ของคุณยังไม่เสร็จ เลือก "ตรวจสอบสถานะ" เพื่อลองอีกครั้ง
+
+linux.windows.inlineall = ตอนนี้เปิดหน้าต่าง journal รวมถึง glow และไทล์ไม่ได้
+
+linux.windows.inlinejournal = ตอนนี้เปิด journal ของคุณในหน้าต่างแยกของตัวเองไม่ได้
+
+linux.windows.missingtools = คอมพิวเตอร์เครื่องนี้ขาดสิ่งที่แอปต้องใช้ในการตั้งค่า ขอความช่วยเหลือจากผู้ดูแลระบบ ดูรายละเอียดได้ที่ support.solstone.app
+
+linux.windows.newer = คอมพิวเตอร์เครื่องนี้มีบริการหน้าต่างเวอร์ชันใหม่กว่า อัปเดตแอป solstone แล้วเลือก "ตรวจสอบสถานะ"
+
+linux.windows.noadmin = linux ขออนุมัติไม่ได้ ขอความช่วยเหลือจากผู้ดูแลระบบ แล้วลองอีกครั้งที่นี่
+
+linux.windows.offer = คอมพิวเตอร์เครื่องนี้ต้องได้รับสิทธิ์เพื่อแยกเนื้อหาเว็บออกจากส่วนอื่นของแอป คุณยังใช้แอปต่อและเปิด journal ของคุณในเบราว์เซอร์ได้
+
+linux.windows.options = ตั้งค่าหน้าต่าง
+
+linux.windows.pending = กำลังรอให้ linux ตั้งค่าเสร็จ…
+
+linux.windows.permission = ผู้ดูแลระบบอนุญาตให้แอปเปิดหน้าต่างเหล่านี้ได้อย่างปลอดภัยสำหรับการเข้าสู่ระบบ linux ของคุณได้ linux จะขออนุมัติเพื่อรัน dpkg โดยจะติดตั้งบริการระบบที่ตรวจสอบไฟล์แอปที่ลงนามแล้วเมื่อหน้าต่างต้องใช้
+
+linux.windows.ready = หน้าต่างผ่านการตรวจสอบแล้ว เลือก "เปิด journal ของคุณ" หรือลองเปิด glow หรือไทล์ของคุณอีกครั้ง
+
+linux.windows.remove = ผู้ดูแลระบบนำ solstone-window-service ออกได้ การทำเช่นนี้จะปิดหน้าต่างที่ใช้บริการนี้สำหรับทุกคนบนคอมพิวเตอร์เครื่องนี้
+
+linux.windows.servicefailed = บริการที่เปิดหน้าต่างเหล่านี้ไม่ผ่านการตรวจสอบ เลือก "ตรวจสอบสถานะ" เพื่อลองอีกครั้ง ดูความช่วยเหลือได้ที่ support.solstone.app
+
+linux.windows.unavailable = ตอนนี้แอปตั้งค่าหน้าต่างเหล่านี้บนคอมพิวเตอร์เครื่องนี้ไม่ได้ คุณยังใช้ journal ของคุณในเบราว์เซอร์ได้ ดูความช่วยเหลือได้ที่ support.solstone.app
+
+linux.windows.updates = แอปของคุณยังอยู่ในโฟลเดอร์หลัก การอัปเดตทั่วไปจะไม่ถามอีก
+
+linux.windows.waiting = กำลังตรวจสอบสิ่งที่หน้าต่างเหล่านี้ต้องใช้…
