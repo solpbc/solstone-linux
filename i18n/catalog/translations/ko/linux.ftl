@@ -3412,7 +3412,7 @@ linux.windows.permission = 관리자는 사용 중인 linux 로그인 계정에�
 
 linux.windows.updates = 앱은 홈 폴더에 그대로 있습니다. 일반 업데이트에서는 다시 묻지 않습니다.
 
-linux.windows.remove = 관리자는 solstone-window-service 패키지를 제거할 수 있습니다. 제거하면 이 컴퓨터를 쓰는 모든 사람에게서 이 서비스를 사용하는 창이 닫힙니다.
+linux.windows.remove = 관리자는 solstone-window-service 패키지를 제거할 수 있습니다. 제거하면 이 컴퓨터를 쓰는 모든 사람의 창 중 이 서비스를 사용하는 창이 닫힙니다.
 
 linux.windows.approve = 승인 요청
 
