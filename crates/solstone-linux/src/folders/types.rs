@@ -327,6 +327,8 @@ pub struct PreviewSummary {
     pub mount_content_bytes: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub estimate: Option<BackfillEstimate>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub excluded_packages: Vec<String>,
 }
 
 /// Platform metadata attached to a folder activity event.
@@ -446,6 +448,12 @@ pub struct FolderSummary {
     pub older_photo_history_scanned: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub photo_status: Option<PhotoCollectionStatus>,
+    #[serde(default)]
+    pub include_software_packages: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub excluded_packages: Vec<String>,
+    #[serde(default)]
+    pub software_packages_rechecking: bool,
 }
 
 /// Complete folders source document serialized across D-Bus.

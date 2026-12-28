@@ -2119,4 +2119,35 @@ pub mod folders {
     pub fn photos_open_failed() -> &'static str {
         text!("linux.addmore.openfailed")
     }
+    pub fn software_left_out() -> &'static str {
+        text!("linux.folders.software.leftout")
+    }
+    pub fn software_heading() -> &'static str {
+        text!("linux.folders.software.heading")
+    }
+    pub fn software_toggle() -> &'static str {
+        text!("linux.folders.software.toggle")
+    }
+    pub fn software_show_all(count: u64) -> String {
+        let formatted = crate::screenshots::group(count);
+        message!("linux.folders.software.showall", "count" => formatted.as_str())
+    }
+    pub fn software_off_note() -> &'static str {
+        text!("linux.folders.software.offnote")
+    }
+    pub fn software_on_note() -> &'static str {
+        text!("linux.folders.software.onnote")
+    }
+    pub fn software_stays_note() -> &'static str {
+        text!("linux.folders.software.staysnote")
+    }
+    pub fn software_confirm_title() -> &'static str {
+        text!("linux.folders.software.confirmtitle")
+    }
+    pub fn software_confirm_body() -> &'static str {
+        text!("linux.folders.software.confirmbody")
+    }
+    pub fn software_confirm_action() -> &'static str {
+        text!("linux.folders.software.confirmaction")
+    }
 }

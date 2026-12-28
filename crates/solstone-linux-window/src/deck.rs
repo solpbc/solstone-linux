@@ -13166,6 +13166,9 @@ mod tests {
                 has_held_out_photo_history: false,
                 older_photo_history_scanned: false,
                 photo_status: None,
+                include_software_packages: false,
+                excluded_packages: Vec::new(),
+                software_packages_rechecking: false,
             }],
             ..Default::default()
         });

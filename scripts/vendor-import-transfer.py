@@ -86,7 +86,7 @@ def main() -> None:
         files["Cargo.toml"] = f"# From solpbc/solstone-linux {rev}\n".encode() + manifest
     elif args.folder_eligibility:
         package = "solstone-folder-eligibility"
-        names = ["src/eligibility.rs"]
+        names = ["src/eligibility.rs", "src/software_packages.rs"]
         if (args.desktop / "Rust").is_dir() or (args.desktop / "ImportArchive").is_dir():
             names.append("ffi/folder.h")
         files = {name: git("show", f"{rev}:crates/solstone-folder-sync/{name}") for name in names}

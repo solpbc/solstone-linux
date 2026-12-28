@@ -289,6 +289,10 @@ pub enum FolderActionRequest {
         id: String,
         enabled: bool,
     },
+    SetIncludeSoftwarePackages {
+        id: String,
+        enabled: bool,
+    },
     SetFacet {
         id: String,
         facet: Option<FacetOption>,
@@ -892,13 +896,21 @@ async fn bounded_walk(
     fs_impl: &Arc<dyn FolderFs>,
     root: PathBuf,
     recents: crate::screenshots::proof::Recents,
+    include_software_packages: bool,
     timeout: Duration,
 ) -> Result<Result<engine::WalkOutcome, ListingError>, IoBoundError> {
     let fs_ref = Arc::clone(fs_impl);
     let key = root.clone();
     io_gate
         .run(key, timeout, move |cancel| {
-            fs_ref.walk(&root, &recents, &cancel)
+            let empty_cache = HashMap::new();
+            fs_ref.walk_with_options(
+                &root,
+                &recents,
+                &cancel,
+                &empty_cache,
+                include_software_packages,
+            )
         })
         .await
 }
@@ -909,13 +921,20 @@ async fn bounded_walk_cached(
     root: PathBuf,
     recents: crate::screenshots::proof::Recents,
     png_cache: Arc<HashMap<engine::PngStamp, bool>>,
+    include_software_packages: bool,
     timeout: Duration,
 ) -> Result<Result<engine::WalkOutcome, ListingError>, IoBoundError> {
     let fs_ref = Arc::clone(fs_impl);
     let key = root.clone();
     io_gate
         .run(key, timeout, move |cancel| {
-            fs_ref.walk_with_png_cache(&root, &recents, &cancel, &png_cache)
+            fs_ref.walk_with_options(
+                &root,
+                &recents,
+                &cancel,
+                &png_cache,
+                include_software_packages,
+            )
         })
         .await
 }
@@ -1810,7 +1829,8 @@ async fn run_worker(
                     .into_iter()
                     .map(|(id, root)| {
                         let png_cache = eng.png_mark_cache_snapshot(&id);
-                        (id, root, png_cache)
+                        let include_sw = eng.includes_software_packages(&id);
+                        (id, root, png_cache, include_sw)
                     })
                     .collect();
                 (targets_with_cache, recents)
@@ -1819,7 +1839,7 @@ async fn run_worker(
             .ok()
             .flatten();
             if let Some((targets, recents)) = scan_inputs {
-                for (folder_id, root, png_cache) in targets {
+                for (folder_id, root, png_cache, include_sw) in targets {
                     if *shutdown_rx.borrow() || wake.restart_pending() {
                         break;
                     }
@@ -1829,6 +1849,7 @@ async fn run_worker(
                         root,
                         recents.clone(),
                         png_cache,
+                        include_sw,
                         timeouts.walk,
                     )
                     .await
@@ -2231,19 +2252,25 @@ async fn run_worker(
                     FolderActionRequest::Preview { id, span } => {
                         let id_lookup = id.clone();
                         let target = folder_worker::with_state(&mut state, move |eng| {
-                            eng.folder_path(&id_lookup)
-                                .map(|root| (root, eng.load_recents()))
+                            eng.folder_path(&id_lookup).map(|root| {
+                                (
+                                    root,
+                                    eng.load_recents(),
+                                    eng.includes_software_packages(&id_lookup),
+                                )
+                            })
                         })
                         .await
                         .ok()
                         .flatten()
                         .flatten();
-                        let preview = if let Some((root, recents)) = target {
+                        let preview = if let Some((root, recents, include_sw)) = target {
                             let walk = match bounded_walk(
                                 &io_gate,
                                 &fs_impl,
                                 root,
                                 recents,
+                                include_sw,
                                 timeouts.walk,
                             )
                             .await
@@ -2290,16 +2317,28 @@ async fn run_worker(
                     FolderActionRequest::Confirm { id, span } => {
                         let id_lookup = id.clone();
                         let target = folder_worker::with_state(&mut state, move |eng| {
-                            eng.folder_path(&id_lookup)
-                                .map(|root| (root, eng.load_recents()))
+                            eng.folder_path(&id_lookup).map(|root| {
+                                (
+                                    root,
+                                    eng.load_recents(),
+                                    eng.includes_software_packages(&id_lookup),
+                                )
+                            })
                         })
                         .await
                         .ok()
                         .flatten()
                         .flatten();
-                        if let Some((root, recents)) = target {
-                            match bounded_walk(&io_gate, &fs_impl, root, recents, timeouts.walk)
-                                .await
+                        if let Some((root, recents, include_sw)) = target {
+                            match bounded_walk(
+                                &io_gate,
+                                &fs_impl,
+                                root,
+                                recents,
+                                include_sw,
+                                timeouts.walk,
+                            )
+                            .await
                             {
                                 Ok(Ok(walk)) => {
                                     let paused_probe = *paused_rx.borrow();
@@ -2368,16 +2407,28 @@ async fn run_worker(
                         let id_lookup = id.clone();
                         let target = folder_worker::with_state(&mut state, move |eng| {
                             eng.folder_path(&id_lookup).map(|root| {
-                                (root, eng.load_recents(), eng.is_setting_up(&id_lookup))
+                                (
+                                    root,
+                                    eng.load_recents(),
+                                    eng.is_setting_up(&id_lookup),
+                                    eng.includes_software_packages(&id_lookup),
+                                )
                             })
                         })
                         .await
                         .ok()
                         .flatten()
                         .flatten();
-                        if let Some((root, recents, setting_up)) = target {
-                            match bounded_walk(&io_gate, &fs_impl, root, recents, timeouts.walk)
-                                .await
+                        if let Some((root, recents, setting_up, include_sw)) = target {
+                            match bounded_walk(
+                                &io_gate,
+                                &fs_impl,
+                                root,
+                                recents,
+                                include_sw,
+                                timeouts.walk,
+                            )
+                            .await
                             {
                                 Ok(Ok(walk)) if setting_up => {
                                     let id_apply = id.clone();
@@ -2464,8 +2515,13 @@ async fn run_worker(
                             if eng.is_photo_path_opted_in(&id_lookup) {
                                 None
                             } else {
-                                eng.folder_path(&id_lookup)
-                                    .map(|root| (root, eng.load_recents()))
+                                eng.folder_path(&id_lookup).map(|root| {
+                                    (
+                                        root,
+                                        eng.load_recents(),
+                                        eng.includes_software_packages(&id_lookup),
+                                    )
+                                })
                             }
                         })
                         .await
@@ -2473,12 +2529,17 @@ async fn run_worker(
                         .flatten()
                         .flatten();
                         let listing = match target {
-                            Some((root, recents)) => {
-                                bounded_walk(&io_gate, &fs_impl, root, recents, timeouts.walk)
-                                    .await
-                                    .ok()
-                                    .and_then(Result::ok)
-                            }
+                            Some((root, recents, include_sw)) => bounded_walk(
+                                &io_gate,
+                                &fs_impl,
+                                root,
+                                recents,
+                                include_sw,
+                                timeouts.walk,
+                            )
+                            .await
+                            .ok()
+                            .and_then(Result::ok),
                             None => None,
                         };
                         let id_set = id.clone();
@@ -2529,6 +2590,9 @@ fn apply_action(engine: &mut Engine, req: FolderActionRequest) {
         }
         FolderActionRequest::SetReadMountContents { id, enabled } => {
             engine.set_read_mount_contents(&id, enabled);
+        }
+        FolderActionRequest::SetIncludeSoftwarePackages { id, enabled } => {
+            engine.set_include_software_packages(&id, enabled);
         }
         FolderActionRequest::SetFacet { id, facet } => {
             engine.set_facet(&id, facet);
@@ -3105,6 +3169,7 @@ mod tests {
                     png_marks_probed: Vec::new(),
                     png_marks_cached: Vec::new(),
                     png_mark_disk_probes: 0,
+                    ..Default::default()
                 })
             }
             fn stage_remote_file(
@@ -4800,6 +4865,7 @@ mod tests {
                     png_marks_probed: Vec::new(),
                     png_marks_cached: Vec::new(),
                     png_mark_disk_probes: 0,
+                    ..Default::default()
                 })
             }
             fn stage_remote_file(

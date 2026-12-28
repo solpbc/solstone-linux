@@ -9,6 +9,7 @@
 use solstone_folder_sync::photo_contract::{PhotoCollectionState, journal_folder_detail_path};
 use solstone_i18n::text;
 use std::cell::{Cell, RefCell};
+use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use gtk::glib;
@@ -340,6 +341,237 @@ fn preview_status_line(preview: &PreviewSummary) -> String {
     }
 }
 
+struct SoftwarePackagesWidgets {
+    steady_section: bool,
+    container: gtk::Box,
+    heading: gtk::Label,
+    names_box: gtk::Box,
+    show_all_btn: gtk::Button,
+    switch: gtk::Switch,
+    confirm_card: Option<gtk::Box>,
+    confirm_btn: Option<gtk::Button>,
+    cancel_btn: Option<gtk::Button>,
+    note_label: gtk::Label,
+    stays_note_label: gtk::Label,
+    rendered_paths: RefCell<Vec<String>>,
+}
+
+impl SoftwarePackagesWidgets {
+    fn new(steady_section: bool) -> Self {
+        let interface = r#"<interface>
+          <object class="GtkLabel" id="heading">
+            <property name="accessible-role">heading</property>
+          </object>
+          <object class="GtkBox" id="names">
+            <property name="orientation">vertical</property>
+            <property name="spacing">2</property>
+            <property name="accessible-role">list</property>
+          </object>
+          <object class="GtkLabel" id="toggle"/>
+          <object class="GtkBox" id="notes">
+            <property name="orientation">vertical</property>
+            <property name="spacing">4</property>
+          </object>
+          <object class="GtkLabel" id="note"/>
+          <object class="GtkLabel" id="stays"/>
+          <object class="GtkSwitch" id="switch">
+            <accessibility>
+              <relation name="labelled-by">toggle</relation>
+              <relation name="described-by">notes</relation>
+            </accessibility>
+          </object>
+        </interface>"#;
+        let builder = gtk::Builder::from_string(interface);
+
+        let container = gtk::Box::new(gtk::Orientation::Vertical, 6);
+        container.set_visible(false);
+        if !steady_section {
+            container.set_margin_top(6);
+        }
+
+        let heading: gtk::Label = builder
+            .object("heading")
+            .expect("software heading widget present");
+        heading.set_text(copy::software_left_out());
+        heading.add_css_class("sol-section");
+        heading.add_css_class("sol-faint");
+        heading.set_halign(gtk::Align::Start);
+        heading.set_xalign(0.0);
+        crate::format::wrap_label(&heading);
+        if steady_section {
+            heading.add_css_class("sol-rule");
+        }
+        container.append(&heading);
+
+        let names_box: gtk::Box = builder.object("names").expect("software names box present");
+        names_box.set_visible(false);
+        container.append(&names_box);
+
+        let show_all_btn = gtk::Button::with_label("");
+        show_all_btn.add_css_class("sol-back");
+        show_all_btn.set_has_frame(false);
+        show_all_btn.set_halign(gtk::Align::Start);
+        show_all_btn.set_visible(false);
+        container.append(&show_all_btn);
+
+        let toggle_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        let toggle_label: gtk::Label = builder
+            .object("toggle")
+            .expect("software toggle label present");
+        toggle_label.set_text(copy::software_toggle());
+        toggle_label.add_css_class("sol-ink");
+        toggle_label.set_halign(gtk::Align::Start);
+        toggle_label.set_xalign(0.0);
+        toggle_label.set_hexpand(true);
+        crate::format::wrap_label(&toggle_label);
+        let switch: gtk::Switch = builder.object("switch").expect("software switch present");
+        switch.add_css_class("sol-switch");
+        switch.set_valign(gtk::Align::Center);
+        toggle_row.append(&toggle_label);
+        toggle_row.append(&switch);
+        container.append(&toggle_row);
+
+        let (confirm_card, confirm_btn, cancel_btn) = if steady_section {
+            let card = gtk::Box::new(gtk::Orientation::Vertical, 6);
+            card.add_css_class("sol-remote-card");
+            card.set_visible(false);
+            let title = ink(note_label(Some(copy::software_confirm_title())));
+            title.add_css_class("sol-state");
+            let body = note_label(Some(copy::software_confirm_body()));
+            let btns = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+            let confirm = action(copy::software_confirm_action());
+            let cancel = action(solstone_linux::copy::obsidian_cancel());
+            btns.append(&confirm);
+            btns.append(&cancel);
+            card.append(&title);
+            card.append(&body);
+            card.append(&btns);
+            container.append(&card);
+            (Some(card), Some(confirm), Some(cancel))
+        } else {
+            (None, None, None)
+        };
+
+        let notes_box: gtk::Box = builder.object("notes").expect("software notes box present");
+        let note_label: gtk::Label = builder.object("note").expect("software note label present");
+        note_label.set_text(copy::software_off_note());
+        note_label.add_css_class("sol-faint");
+        note_label.add_css_class("sol-quiet");
+        note_label.set_halign(gtk::Align::Start);
+        note_label.set_xalign(0.0);
+        crate::format::wrap_label(&note_label);
+
+        let stays_note_label: gtk::Label = builder
+            .object("stays")
+            .expect("software stays note label present");
+        stays_note_label.set_text(copy::software_stays_note());
+        stays_note_label.add_css_class("sol-faint");
+        stays_note_label.add_css_class("sol-quiet");
+        stays_note_label.set_halign(gtk::Align::Start);
+        stays_note_label.set_xalign(0.0);
+        crate::format::wrap_label(&stays_note_label);
+        stays_note_label.set_visible(false);
+
+        notes_box.append(&note_label);
+        notes_box.append(&stays_note_label);
+        container.append(&notes_box);
+
+        Self {
+            steady_section,
+            container,
+            heading,
+            names_box,
+            show_all_btn,
+            switch,
+            confirm_card,
+            confirm_btn,
+            cancel_btn,
+            note_label,
+            stays_note_label,
+            rendered_paths: RefCell::new(Vec::new()),
+        }
+    }
+
+    fn paint(
+        &self,
+        visible: bool,
+        returning: bool,
+        on: bool,
+        excluded: &[String],
+        expanded: bool,
+        confirming: bool,
+    ) {
+        let steady_section = self.steady_section;
+        self.container.set_visible(visible);
+        if !visible {
+            if let Some(card) = &self.confirm_card {
+                card.set_visible(false);
+            }
+            return;
+        }
+
+        if on {
+            if steady_section {
+                self.heading.set_text(copy::software_heading());
+                self.heading.set_visible(true);
+            } else {
+                self.heading.set_visible(false);
+            }
+            self.names_box.set_visible(false);
+            self.show_all_btn.set_visible(false);
+        } else {
+            self.heading.set_text(copy::software_left_out());
+            self.heading.set_visible(true);
+            let show_count = if excluded.len() <= 4 || expanded {
+                excluded.len()
+            } else {
+                3
+            };
+            let visible_paths = &excluded[..show_count];
+            if self.rendered_paths.borrow().as_slice() != visible_paths {
+                *self.rendered_paths.borrow_mut() = visible_paths.to_vec();
+                while let Some(child) = self.names_box.first_child() {
+                    self.names_box.remove(&child);
+                }
+                for path in visible_paths {
+                    let row = gtk::Label::builder()
+                        .label(path)
+                        .accessible_role(gtk::AccessibleRole::ListItem)
+                        .halign(gtk::Align::Start)
+                        .xalign(0.0)
+                        .wrap(true)
+                        .wrap_mode(gtk::pango::WrapMode::WordChar)
+                        .build();
+                    row.add_css_class("sol-ink");
+                    self.names_box.append(&row);
+                }
+            }
+            self.names_box.set_visible(!visible_paths.is_empty());
+            if show_count < excluded.len() {
+                self.show_all_btn
+                    .set_label(&copy::software_show_all(excluded.len() as u64));
+                self.show_all_btn.set_visible(true);
+            } else {
+                self.show_all_btn.set_visible(false);
+            }
+        }
+
+        if self.switch.is_active() != on {
+            self.switch.set_active(on);
+        }
+        if let Some(card) = &self.confirm_card {
+            card.set_visible(confirming && !on);
+        }
+        self.note_label.set_text(if on {
+            copy::software_on_note()
+        } else {
+            copy::software_off_note()
+        });
+        self.stays_note_label
+            .set_visible(!on && (steady_section || returning));
+    }
+}
+
 pub struct FoldersSection {
     pub root: gtk::Box,
     confirmed: Cell<bool>,
@@ -398,6 +630,10 @@ pub struct FoldersSection {
     kind_checks: [gtk::CheckButton; 6],
     kinds_error: gtk::Label,
     kinds_note: gtk::Label,
+
+    // Software packages (steady-state section + setup preview block)
+    detail_software: SoftwarePackagesWidgets,
+    preview_software: SoftwarePackagesWidgets,
 
     // Shared folder photo selection settings
     photos_box: gtk::Box,
@@ -471,6 +707,8 @@ pub struct FoldersSection {
     span: Cell<Span>,
     backfill_open: Cell<bool>,
     mount_confirm_open: Cell<bool>,
+    software_confirm_open: Cell<bool>,
+    software_expanded: RefCell<BTreeSet<String>>,
     remove_confirm_open: Cell<bool>,
     busy: Cell<bool>,
     painting: Cell<bool>,
@@ -665,6 +903,10 @@ impl FoldersSection {
         kinds_note.set_visible(false);
         kinds_box.append(&kinds_note);
         detail_box.append(&kinds_box);
+
+        // Software packages section (on or paused folders only)
+        let detail_software = SoftwarePackagesWidgets::new(true);
+        detail_box.append(&detail_software.container);
 
         // Shared folder photo selection settings (shown only when journal advertises folder_photos)
         let photos_box = gtk::Box::new(gtk::Orientation::Vertical, 6);
@@ -865,6 +1107,7 @@ impl FoldersSection {
         let preview_est_values = ink(note_label(None));
         let preview_est_gloss = note_label(Some(copy::est_gloss()));
         preview_est_gloss.add_css_class("sol-quiet");
+        let preview_software = SoftwarePackagesWidgets::new(false);
         let preview_scope = note_label(Some(copy::scope_note()));
         preview_scope.add_css_class("sol-quiet");
         let preview_retry = action(shots_copy::s12_action());
@@ -876,6 +1119,7 @@ impl FoldersSection {
         preview_card.append(&preview_est_heading);
         preview_card.append(&preview_est_values);
         preview_card.append(&preview_est_gloss);
+        preview_card.append(&preview_software.container);
         preview_card.append(&preview_scope);
         preview_card.append(&preview_retry);
         chooser_box.append(&preview_card);
@@ -998,6 +1242,8 @@ impl FoldersSection {
             kind_checks,
             kinds_error,
             kinds_note,
+            detail_software,
+            preview_software,
             photos_box,
             photos_opt_in_row,
             photos_use_switch,
@@ -1058,6 +1304,8 @@ impl FoldersSection {
             span: Cell::new(Span::Last30Days),
             backfill_open: Cell::new(false),
             mount_confirm_open: Cell::new(false),
+            software_confirm_open: Cell::new(false),
+            software_expanded: RefCell::new(BTreeSet::new()),
             remove_confirm_open: Cell::new(false),
             busy: Cell::new(false),
             painting: Cell::new(false),
@@ -1136,8 +1384,97 @@ impl FoldersSection {
                     *s.selected_id.borrow_mut() = None;
                     s.backfill_open.set(false);
                     s.mount_confirm_open.set(false);
+                    s.software_confirm_open.set(false);
                     s.remove_confirm_open.set(false);
                     s.clear_photos_open_error();
+                    s.repaint_from_cached();
+                }
+            });
+        }
+
+        // Software packages switches, show-all buttons, and steady-state confirmation
+        {
+            let weak = Rc::downgrade(self);
+            self.preview_software
+                .switch
+                .connect_state_set(move |_, on| {
+                    let Some(s) = weak.upgrade() else {
+                        return glib::Propagation::Proceed;
+                    };
+                    if s.painting.get() {
+                        return glib::Propagation::Proceed;
+                    }
+                    if let Some(id) = s.selected() {
+                        s.run_action(
+                            FolderActionRequest::SetIncludeSoftwarePackages { id, enabled: on },
+                            false,
+                        );
+                    }
+                    glib::Propagation::Proceed
+                });
+        }
+        {
+            let weak = Rc::downgrade(self);
+            self.detail_software
+                .switch
+                .connect_state_set(move |sw, on| {
+                    let Some(s) = weak.upgrade() else {
+                        return glib::Propagation::Proceed;
+                    };
+                    if s.painting.get() {
+                        return glib::Propagation::Proceed;
+                    }
+                    if on {
+                        s.software_confirm_open.set(true);
+                        s.painting.set(true);
+                        sw.set_active(false);
+                        s.painting.set(false);
+                        s.repaint_from_cached();
+                        return glib::Propagation::Stop;
+                    }
+                    s.software_confirm_open.set(false);
+                    if let Some(id) = s.selected() {
+                        s.run_action(
+                            FolderActionRequest::SetIncludeSoftwarePackages { id, enabled: false },
+                            false,
+                        );
+                    }
+                    glib::Propagation::Proceed
+                });
+        }
+        if let Some(confirm_btn) = &self.detail_software.confirm_btn {
+            let weak = Rc::downgrade(self);
+            confirm_btn.connect_clicked(move |_| {
+                if let Some(s) = weak.upgrade()
+                    && let Some(id) = s.selected()
+                {
+                    s.software_confirm_open.set(false);
+                    s.run_action(
+                        FolderActionRequest::SetIncludeSoftwarePackages { id, enabled: true },
+                        false,
+                    );
+                }
+            });
+        }
+        if let Some(cancel_btn) = &self.detail_software.cancel_btn {
+            let weak = Rc::downgrade(self);
+            cancel_btn.connect_clicked(move |_| {
+                if let Some(s) = weak.upgrade() {
+                    s.software_confirm_open.set(false);
+                    s.repaint_from_cached();
+                }
+            });
+        }
+        for show_all in [
+            &self.preview_software.show_all_btn,
+            &self.detail_software.show_all_btn,
+        ] {
+            let weak = Rc::downgrade(self);
+            show_all.connect_clicked(move |_| {
+                if let Some(s) = weak.upgrade()
+                    && let Some(id) = s.selected()
+                {
+                    s.software_expanded.borrow_mut().insert(id);
                     s.repaint_from_cached();
                 }
             });
@@ -1544,6 +1881,7 @@ impl FoldersSection {
                         &[
                             &s.remove_confirm_open,
                             &s.mount_confirm_open,
+                            &s.software_confirm_open,
                             &s.backfill_open,
                         ],
                     )
@@ -1605,6 +1943,7 @@ impl FoldersSection {
         *self.selected_id.borrow_mut() = Some(id);
         self.backfill_open.set(false);
         self.mount_confirm_open.set(false);
+        self.software_confirm_open.set(false);
         self.remove_confirm_open.set(false);
         self.clear_photos_open_error();
         self.repaint_from_cached();
@@ -1717,6 +2056,7 @@ impl FoldersSection {
                     *section.selected_id.borrow_mut() = Some(added.id.clone());
                     section.backfill_open.set(false);
                     section.mount_confirm_open.set(false);
+                    section.software_confirm_open.set(false);
                     section.remove_confirm_open.set(false);
                 }
                 crate::deck::take_folders(doc);
@@ -1768,6 +2108,11 @@ impl FoldersSection {
         self.bring_older_button.set_sensitive(can_start);
         self.mount_switch.set_sensitive(!busy);
         self.mount_confirm_btn.set_sensitive(!busy);
+        self.preview_software.switch.set_sensitive(!busy);
+        self.detail_software.switch.set_sensitive(!busy);
+        if let Some(btn) = &self.detail_software.confirm_btn {
+            btn.set_sensitive(!busy);
+        }
         self.photos_use_switch
             .set_sensitive(can_start || self.photos_use_switch.is_active() && !busy);
         self.photos_interp_mixed.set_sensitive(!busy);
@@ -1819,6 +2164,7 @@ impl FoldersSection {
             *self.selected_id.borrow_mut() = None;
             self.backfill_open.set(false);
             self.mount_confirm_open.set(false);
+            self.software_confirm_open.set(false);
             self.remove_confirm_open.set(false);
         }
 
@@ -2092,6 +2438,25 @@ impl FoldersSection {
         }
         self.kinds_error.set_visible(!folder.kinds.any_selected());
         self.kinds_note.set_visible(!setting_up);
+
+        // Software packages steady-state section (on or paused folders only)
+        let software_expanded = self.software_expanded.borrow().contains(&folder.id);
+        let steady_folder = matches!(folder.mode, FolderMode::On | FolderMode::Paused);
+        if folder.include_software_packages || !steady_folder {
+            self.software_confirm_open.set(false);
+        }
+        let show_detail_software = steady_folder
+            && (folder.include_software_packages
+                || !folder.excluded_packages.is_empty()
+                || folder.software_packages_rechecking);
+        self.detail_software.paint(
+            show_detail_software,
+            folder.returning,
+            folder.include_software_packages,
+            &folder.excluded_packages,
+            software_expanded,
+            self.software_confirm_open.get(),
+        );
 
         // Shared folder photo selection section
         let photo_pres = photo_section_presentation(doc, folder);
@@ -2445,6 +2810,24 @@ impl FoldersSection {
                         .set_sensitive(folder.kinds.any_selected() && !self.busy.get());
                 }
             }
+            let preview_excluded: &[String] = matching_preview
+                .filter(|p| !p.failed)
+                .map(|p| p.excluded_packages.as_slice())
+                .unwrap_or(folder.excluded_packages.as_slice());
+            let show_preview_software = setting_up
+                && (folder.include_software_packages
+                    || !preview_excluded.is_empty()
+                    || folder.software_packages_rechecking);
+            self.preview_software.paint(
+                show_preview_software,
+                folder.returning,
+                folder.include_software_packages,
+                preview_excluded,
+                software_expanded,
+                false,
+            );
+        } else {
+            self.preview_software.container.set_visible(false);
         }
 
         // Facts
@@ -2675,6 +3058,9 @@ mod tests {
             has_held_out_photo_history: false,
             older_photo_history_scanned: false,
             photo_status: None,
+            include_software_packages: false,
+            excluded_packages: Vec::new(),
+            software_packages_rechecking: false,
         };
 
         // 1. Legacy journal (None / Some(false)) hides all folder-photo UI.

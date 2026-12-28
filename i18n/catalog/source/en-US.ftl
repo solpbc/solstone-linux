@@ -1362,6 +1362,16 @@ linux.folders.photos.exportgeneric = this looks like a photo export. open your j
 linux.folders.photos.chooseinjournal = choose what comes in
 linux.folders.photos.chooseolderinjournal = choose older photos in your journal
 linux.folders.photos.openjournal = open in your journal
+linux.folders.software.leftout = software packages left out
+linux.folders.software.heading = software packages
+linux.folders.software.toggle = bring in software packages
+linux.folders.software.showall = show all { $count }
+linux.folders.software.offnote = toolkits, code libraries and build output usually aren't your own work, so they stay out unless you turn this on.
+linux.folders.software.onnote = toolkits, code libraries and build output come in too, but only what matches the kinds and range you chose.
+linux.folders.software.staysnote = what's already in your journal stays.
+linux.folders.software.confirmtitle = bring in software packages?
+linux.folders.software.confirmbody = anything inside them that matches the kinds and range you chose will go into your journal. that can be thousands of files, and they stay there if you turn this off later.
+linux.folders.software.confirmaction = bring them in
 linux.home.addmoresub = this computer, your journal, imports
 linux.home.allrunningcount = { $count ->
     [one] running quietly ({ $display })

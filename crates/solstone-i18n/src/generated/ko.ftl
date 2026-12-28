@@ -1416,6 +1416,26 @@ m6c696e75782e666f6c646572732e72656d6f766568656164696e67 = solstone 앱에서 { $
 
 m6c696e75782e666f6c646572732e73636f70656e6f7465 = 하위 폴더를 포함합니다. 완료되지 않은 다운로드는 완료될 때까지 대기하고, 숨겨진 파일은 건너뜁니다.
 
+m6c696e75782e666f6c646572732e736f6674776172652e636f6e6669726d616374696f6e = bring them in
+
+m6c696e75782e666f6c646572732e736f6674776172652e636f6e6669726d626f6479 = anything inside them that matches the kinds and range you chose will go into your journal. that can be thousands of files, and they stay there if you turn this off later.
+
+m6c696e75782e666f6c646572732e736f6674776172652e636f6e6669726d7469746c65 = bring in software packages?
+
+m6c696e75782e666f6c646572732e736f6674776172652e68656164696e67 = software packages
+
+m6c696e75782e666f6c646572732e736f6674776172652e6c6566746f7574 = software packages left out
+
+m6c696e75782e666f6c646572732e736f6674776172652e6f66666e6f7465 = toolkits, code libraries and build output usually aren't your own work, so they stay out unless you turn this on.
+
+m6c696e75782e666f6c646572732e736f6674776172652e6f6e6e6f7465 = toolkits, code libraries and build output come in too, but only what matches the kinds and range you chose.
+
+m6c696e75782e666f6c646572732e736f6674776172652e73686f77616c6c = show all { $count }
+
+m6c696e75782e666f6c646572732e736f6674776172652e73746179736e6f7465 = what's already in your journal stays.
+
+m6c696e75782e666f6c646572732e736f6674776172652e746f67676c65 = bring in software packages
+
 m6c696e75782e666f6c646572732e737461727466726f6d746f646179 = 오늘부터 시작
 
 m6c696e75782e666f6c646572732e7374617973 = 폴더에서 파일을 삭제하거나, 폴더를 일시 중지하거나 꺼도 이미 내 저널에 있는 것은 그대로 남습니다.

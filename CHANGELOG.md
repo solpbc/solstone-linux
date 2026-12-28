@@ -5,13 +5,14 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed
+
+- folders you add or already have now leave out software packages (toolkits, code libraries and build output) by default. the setup preview and folder page list what's left out, with a switch to bring them in. files from them that are already in your journal stay there.
+- small wording fixes.
+
 ### Fixed
 
 - when you copied an old file into a folder you'd already turned on, it could show up years back in your journal.
-
-### Changed
-
-- small wording fixes.
 
 ## [2.0.84] - 2026-12-28
 

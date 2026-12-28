@@ -1454,6 +1454,26 @@ m6c696e75782e666f6c646572732e72656d6f766568656164696e67 = remove { $folder } fro
 
 m6c696e75782e666f6c646572732e73636f70656e6f7465 = includes subfolders. unfinished downloads wait until they finish; hidden files are skipped.
 
+m6c696e75782e666f6c646572732e736f6674776172652e636f6e6669726d616374696f6e = bring them in
+
+m6c696e75782e666f6c646572732e736f6674776172652e636f6e6669726d626f6479 = anything inside them that matches the kinds and range you chose will go into your journal. that can be thousands of files, and they stay there if you turn this off later.
+
+m6c696e75782e666f6c646572732e736f6674776172652e636f6e6669726d7469746c65 = bring in software packages?
+
+m6c696e75782e666f6c646572732e736f6674776172652e68656164696e67 = software packages
+
+m6c696e75782e666f6c646572732e736f6674776172652e6c6566746f7574 = software packages left out
+
+m6c696e75782e666f6c646572732e736f6674776172652e6f66666e6f7465 = toolkits, code libraries and build output usually aren't your own work, so they stay out unless you turn this on.
+
+m6c696e75782e666f6c646572732e736f6674776172652e6f6e6e6f7465 = toolkits, code libraries and build output come in too, but only what matches the kinds and range you chose.
+
+m6c696e75782e666f6c646572732e736f6674776172652e73686f77616c6c = show all { $count }
+
+m6c696e75782e666f6c646572732e736f6674776172652e73746179736e6f7465 = what's already in your journal stays.
+
+m6c696e75782e666f6c646572732e736f6674776172652e746f67676c65 = bring in software packages
+
 m6c696e75782e666f6c646572732e737461727466726f6d746f646179 = start from today
 
 m6c696e75782e666f6c646572732e7374617973 = what's already in your journal stays if you delete a file from the folder, pause, or turn this off.

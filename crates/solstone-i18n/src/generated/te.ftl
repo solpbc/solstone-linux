@@ -1454,6 +1454,26 @@ m6c696e75782e666f6c646572732e72656d6f766568656164696e67 = solstone యాప్ 
 
 m6c696e75782e666f6c646572732e73636f70656e6f7465 = ఉపఫోల్డర్‌లు కూడా చేరతాయి. పూర్తి కాని డౌన్‌లోడ్‌లు పూర్తయ్యే వరకు వేచి ఉంటాయి. దాచిన ఫైళ్లు దాటవేయబడతాయి.
 
+m6c696e75782e666f6c646572732e736f6674776172652e636f6e6669726d616374696f6e = bring them in
+
+m6c696e75782e666f6c646572732e736f6674776172652e636f6e6669726d626f6479 = anything inside them that matches the kinds and range you chose will go into your journal. that can be thousands of files, and they stay there if you turn this off later.
+
+m6c696e75782e666f6c646572732e736f6674776172652e636f6e6669726d7469746c65 = bring in software packages?
+
+m6c696e75782e666f6c646572732e736f6674776172652e68656164696e67 = software packages
+
+m6c696e75782e666f6c646572732e736f6674776172652e6c6566746f7574 = software packages left out
+
+m6c696e75782e666f6c646572732e736f6674776172652e6f66666e6f7465 = toolkits, code libraries and build output usually aren't your own work, so they stay out unless you turn this on.
+
+m6c696e75782e666f6c646572732e736f6674776172652e6f6e6e6f7465 = toolkits, code libraries and build output come in too, but only what matches the kinds and range you chose.
+
+m6c696e75782e666f6c646572732e736f6674776172652e73686f77616c6c = show all { $count }
+
+m6c696e75782e666f6c646572732e736f6674776172652e73746179736e6f7465 = what's already in your journal stays.
+
+m6c696e75782e666f6c646572732e736f6674776172652e746f67676c65 = bring in software packages
+
 m6c696e75782e666f6c646572732e737461727466726f6d746f646179 = ఈ రోజు నుండి ప్రారంభించండి
 
 m6c696e75782e666f6c646572732e7374617973 = మీరు ఫోల్డర్ నుండి ఫైల్‌ను తొలగించినా, పాజ్ చేసినా లేదా దీన్ని ఆఫ్ చేసినా, ఇప్పటికే మీ జర్నల్‌లో ఉన్నది అక్కడే ఉంటుంది.

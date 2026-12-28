@@ -494,6 +494,17 @@ pub struct PhotoFolderState {
     /// Last recognized archive export hint (e.g. Google Takeout), if any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recognized_export: Option<RecognizedExportHint>,
+    /// Persisted mirror of whether the journal's chosen photo range includes
+    /// historical photos (`status.is_photo_history_opted_in()`). Survives app
+    /// restarts, offline periods, and paused states where `last_status` is `None`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub history_opted_in: bool,
+    /// Software-package prefixes just uncovered by turning software packages ON
+    /// while shared photos are active. Held here until pre-existing package PNGs
+    /// are either placed in `pre_opt_in_excluded` (`!history_opted_in`) or probed
+    /// into `items` and routed through a full scan (`history_opted_in`).
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub uncovered_software_prefixes: BTreeSet<String>,
     /// Runtime-only server collection identity (`device_cid` + `folder_id`).
     /// Never written to disk (zero journal/device identity in persisted state).
     #[serde(skip)]
@@ -559,6 +570,8 @@ impl Default for PhotoFolderState {
             pending_removed_ids: BTreeSet::new(),
             pending_wanted: BTreeMap::new(),
             recognized_export: None,
+            history_opted_in: false,
+            uncovered_software_prefixes: BTreeSet::new(),
             runtime_collection: None,
             last_status: None,
             status_refresh_needed: false,
@@ -699,6 +712,8 @@ impl PhotoFolderState {
         self.activate_on_full_scan = true;
         self.needs_walk_before_full_scan = false;
         self.older_photo_history_scan_requested = false;
+        self.history_opted_in = false;
+        self.uncovered_software_prefixes.clear();
         self.pending_initial_range = Some(RangeSpec::none());
         self.interpretation_dirty = false;
         self.keep_originals_dirty = false;
@@ -793,6 +808,8 @@ impl PhotoFolderState {
         self.keep_originals_dirty = false;
         self.facet_dirty = false;
         self.older_photo_history_scan_requested = false;
+        self.history_opted_in = false;
+        self.uncovered_software_prefixes.clear();
         self.runtime_collection = None;
         self.last_status = None;
         self.status_refresh_needed = false;
@@ -859,8 +876,13 @@ impl PhotoFolderState {
         if status.has_chosen_range() && self.pending_initial_range.take().is_some() {
             persisted_changed = true;
         }
+        let status_history = status.is_photo_history_opted_in();
+        if self.history_opted_in != status_history {
+            self.history_opted_in = status_history;
+            persisted_changed = true;
+        }
         // A range chosen before this walk says nothing about files still to list.
-        if status.is_photo_history_opted_in()
+        if status_history
             && self.older_photo_history_scan_requested
             && !self.needs_walk_before_full_scan
         {
@@ -911,6 +933,151 @@ impl PhotoFolderState {
         self.pre_opt_in_excluded
             .iter()
             .any(|entry| entry.rel_path == rel_path)
+    }
+
+    /// Whether historical photo selection is active (survives restarts when
+    /// `last_status` has not yet hydrated).
+    #[must_use]
+    pub fn has_photo_history_opted_in(&self) -> bool {
+        self.older_photo_history_scan_requested
+            || self.history_opted_in
+            || self
+                .last_status
+                .as_ref()
+                .is_some_and(PhotoCollectionStatus::is_photo_history_opted_in)
+    }
+
+    /// Record software-package prefixes uncovered when the owner flips software
+    /// packages ON so pre-existing package PNGs never leak into `scan/changes`.
+    pub fn note_uncovered_software_prefixes(
+        &mut self,
+        prefixes: impl IntoIterator<Item = String>,
+    ) -> bool {
+        let mut changed = false;
+        for prefix in prefixes {
+            if !prefix.is_empty() && self.uncovered_software_prefixes.insert(prefix) {
+                changed = true;
+            }
+        }
+        changed
+    }
+
+    /// Clear any pending uncovered software-package prefixes (e.g. when software
+    /// packages are turned back OFF).
+    pub fn clear_uncovered_software_prefixes(&mut self) -> bool {
+        if self.uncovered_software_prefixes.is_empty() {
+            return false;
+        }
+        self.uncovered_software_prefixes.clear();
+        true
+    }
+
+    /// Whether `rel_path` lies under any pending uncovered software-package prefix.
+    #[must_use]
+    pub fn is_under_uncovered_software_prefix(&self, rel_path: &str) -> bool {
+        self.uncovered_software_prefixes
+            .iter()
+            .any(|prefix| path_matches_prefix(rel_path, prefix))
+    }
+
+    /// Hold out pre-existing package photos before `plan_metadata_probes` when
+    /// historical photo selection is NOT active, avoiding any EXIF/header reads
+    /// or `scan/changes` emissions on excluded software packages.
+    pub fn hold_out_uncovered_software_photos(
+        &mut self,
+        all_walked_files: &[WalkedPhotoFile],
+        blocked_prefixes: &BTreeSet<String>,
+    ) -> bool {
+        if self.uncovered_software_prefixes.is_empty() || self.has_photo_history_opted_in() {
+            return false;
+        }
+        let mut changed = false;
+        let tracked: BTreeSet<&str> = self.items.values().map(|i| i.rel_path.as_str()).collect();
+        let mut excluded: BTreeSet<String> = self
+            .pre_opt_in_excluded
+            .iter()
+            .map(|e| e.rel_path.clone())
+            .collect();
+        for file in all_walked_files {
+            if file.is_screenshot
+                || is_photo_library_package_path(&file.rel_path)
+                || !is_still_photo(file)
+            {
+                continue;
+            }
+            if !self.is_under_uncovered_software_prefix(&file.rel_path) {
+                continue;
+            }
+            if tracked.contains(file.rel_path.as_str()) || excluded.contains(&file.rel_path) {
+                continue;
+            }
+            excluded.insert(file.rel_path.clone());
+            self.pre_opt_in_excluded.push(PreOptInEntry::of(file));
+            changed = true;
+        }
+        let clearable: Vec<String> = self
+            .uncovered_software_prefixes
+            .iter()
+            .filter(|prefix| !prefix_overlaps_blocked(prefix, blocked_prefixes))
+            .cloned()
+            .collect();
+        for prefix in clearable {
+            if self.uncovered_software_prefixes.remove(&prefix) {
+                changed = true;
+            }
+        }
+        changed
+    }
+
+    /// After `apply_walk_and_probes`, retire any uncovered software-package prefix
+    /// whose subtree was listed without error and whose still photos have all been
+    /// probed into `items` (or rejected/held out), unblocking `next_photo_full_scan`.
+    pub fn complete_uncovered_software_prefixes(
+        &mut self,
+        photo_files: &[WalkedPhotoFile],
+        blocked_prefixes: &BTreeSet<String>,
+    ) -> bool {
+        if self.uncovered_software_prefixes.is_empty() {
+            return false;
+        }
+        if !self.has_photo_history_opted_in() {
+            return self.hold_out_uncovered_software_photos(photo_files, blocked_prefixes);
+        }
+        let tracked: BTreeSet<&str> = self.items.values().map(|i| i.rel_path.as_str()).collect();
+        let excluded: BTreeSet<&str> = self
+            .pre_opt_in_excluded
+            .iter()
+            .map(|e| e.rel_path.as_str())
+            .collect();
+        let clearable: Vec<String> = self
+            .uncovered_software_prefixes
+            .iter()
+            .filter(|prefix| {
+                if prefix_overlaps_blocked(prefix, blocked_prefixes) {
+                    return false;
+                }
+                !photo_files.iter().any(|file| {
+                    if file.is_screenshot
+                        || is_photo_library_package_path(&file.rel_path)
+                        || !path_matches_prefix(&file.rel_path, prefix)
+                        || excluded.contains(file.rel_path.as_str())
+                        || tracked.contains(file.rel_path.as_str())
+                    {
+                        return false;
+                    }
+                    self.rejected_headers.get(&file.rel_path)
+                        != Some(&(file.size_bytes, file.mtime_ms))
+                })
+            })
+            .cloned()
+            .collect();
+        let mut changed = false;
+        for prefix in clearable {
+            if self.uncovered_software_prefixes.remove(&prefix) {
+                changed = true;
+            }
+        }
+        changed
     }
 
     /// Follow the held-out files through a listing, before anything new is looked
@@ -1463,6 +1630,9 @@ impl PhotoFolderState {
                     insert_inode_first_wins(&mut by_inode, ino, &cid);
                 }
                 seen_candidate_ids.insert(cid);
+                if self.is_under_uncovered_software_prefix(&file.rel_path) {
+                    self.needs_full_scan = true;
+                }
                 changed = true;
                 continue;
             }
@@ -1517,6 +1687,9 @@ impl PhotoFolderState {
                     }
                     seen_candidate_ids.insert(cid);
                     self.rejected_headers.remove(&file.rel_path);
+                    if self.is_under_uncovered_software_prefix(&file.rel_path) {
+                        self.needs_full_scan = true;
+                    }
                     changed = true;
                 }
                 PhotoEdgeMetadataResult::CloudOnly => {
@@ -1559,6 +1732,9 @@ impl PhotoFolderState {
                         insert_inode_first_wins(&mut by_inode, ino, &cid);
                     }
                     seen_candidate_ids.insert(cid);
+                    if self.is_under_uncovered_software_prefix(&file.rel_path) {
+                        self.needs_full_scan = true;
+                    }
                     changed = true;
                 }
                 PhotoEdgeMetadataResult::NotSupportedStill => {
@@ -1567,13 +1743,15 @@ impl PhotoFolderState {
                     changed = true;
                 }
                 PhotoEdgeMetadataResult::Unavailable => {
-                    // A photo missed in the initial inventory or a requested history
-                    // scan must not turn into a new arrival when it becomes readable.
-                    if self.needs_walk_before_full_scan
+                    // A photo missed in the initial inventory, a requested history
+                    // scan, or an uncovered software package must not turn into a
+                    // new arrival when it becomes readable.
+                    if (self.needs_walk_before_full_scan
                         && (self.older_photo_history_scan_requested
                             || (!self.scan_completed
                                 && !self.activate_on_full_scan
-                                && !self.bootstrap_zero_scan_pending))
+                                && !self.bootstrap_zero_scan_pending)))
+                        || self.is_under_uncovered_software_prefix(&file.rel_path)
                     {
                         self.pre_opt_in_excluded.push(PreOptInEntry::of(file));
                         changed = true;
@@ -1783,6 +1961,7 @@ impl PhotoFolderState {
             .values()
             .filter(|item| {
                 !item.reprobe_required
+                    && !self.is_under_uncovered_software_prefix(&item.rel_path)
                     && (item.synced_revision.as_deref() != Some(item.revision.as_str())
                         || item.synced_rel_path.as_deref() != Some(item.rel_path.as_str())
                         || item.synced_availability != Some(item.candidate.availability))
@@ -2556,6 +2735,20 @@ fn path_under_dir(rel_path: &str, dir_rel: &str) -> bool {
         || rel_path
             .strip_prefix(dir_rel)
             .is_some_and(|rest| rest.starts_with('/'))
+}
+
+fn path_matches_prefix(rel_path: &str, prefix: &str) -> bool {
+    if cfg!(windows) {
+        crate::software_packages::path_in_prefix_ci(rel_path, prefix)
+    } else {
+        crate::software_packages::path_in_prefix(rel_path, prefix)
+    }
+}
+
+fn prefix_overlaps_blocked(prefix: &str, blocked: &BTreeSet<String>) -> bool {
+    blocked
+        .iter()
+        .any(|b| path_matches_prefix(prefix, b) || path_matches_prefix(b, prefix))
 }
 
 /// Convenience helper for platform edges implementing `inspect_metadata`:
@@ -5585,5 +5778,183 @@ mod tests {
             None,
             vec![lease2],
         ));
+    }
+
+    #[test]
+    fn uncovered_software_photos_respect_none_and_persisted_history_across_probe_timeout() {
+        let pkg_a = WalkedPhotoFile {
+            rel_path: "sdk/icon_a.png".to_owned(),
+            extension: Some("png".to_owned()),
+            inode: Some((1, 10)),
+            lasting_id: None,
+            size_bytes: 1024,
+            mtime_ms: 1_700_000_000_000,
+            resident: true,
+            is_placeholder: false,
+            is_screenshot: false,
+            on_mount: false,
+        };
+        let pkg_b = WalkedPhotoFile {
+            rel_path: "sdk/icon_b.png".to_owned(),
+            extension: Some("png".to_owned()),
+            inode: Some((1, 11)),
+            lasting_id: None,
+            size_bytes: 2048,
+            mtime_ms: 1_700_000_000_000,
+            resident: true,
+            is_placeholder: false,
+            is_screenshot: false,
+            on_mount: false,
+        };
+
+        // 1. Range "none" (!has_photo_history_opted_in): holds out before probes with 0 probes planned.
+        let mut st_none = PhotoFolderState {
+            scan_completed: true,
+            needs_full_scan: false,
+            ..PhotoFolderState::default()
+        };
+        assert!(st_none.note_uncovered_software_prefixes(["sdk".to_owned()]));
+        assert!(
+            st_none.hold_out_uncovered_software_photos(
+                &[pkg_a.clone(), pkg_b.clone()],
+                &BTreeSet::new()
+            )
+        );
+        assert!(st_none.is_pre_opt_in_excluded("sdk/icon_a.png"));
+        assert!(st_none.is_pre_opt_in_excluded("sdk/icon_b.png"));
+        assert!(st_none.uncovered_software_prefixes.is_empty());
+        assert!(
+            st_none
+                .plan_metadata_probes(
+                    &[pkg_a.clone(), pkg_b.clone()],
+                    &[pkg_a.clone(), pkg_b.clone()],
+                    true,
+                )
+                .is_empty()
+        );
+        assert!(st_none.build_pending_changes("f1", true).is_empty());
+
+        // 2. Bounded range ("30d") persisted across restart (last_status == None):
+        // probe timeout leaves sdk in uncovered_software_prefixes and blocks scan/changes;
+        // once all probes finish, sdk clears and needs_full_scan is armed with all PNGs in items.
+        let mut st_hist = PhotoFolderState {
+            scan_completed: true,
+            needs_full_scan: false,
+            ..PhotoFolderState::default()
+        };
+        let mut est = BTreeMap::new();
+        est.insert(
+            "30d".to_owned(),
+            crate::photo_contract::CollectionRangeEstimate {
+                covered: true,
+                delta_photos: 0,
+                ..Default::default()
+            },
+        );
+        let status_30d = PhotoCollectionStatus {
+            contract_version: 1,
+            collection: PhotoCollectionRef::Folder {
+                device_cid: "dev1".to_owned(),
+                folder_id: "f1".to_owned(),
+            },
+            display_name: "Docs".to_owned(),
+            state: PhotoCollectionState::On,
+            substate: "steady".to_owned(),
+            interpretation: Some(FolderInterpretation::Mixed),
+            keep_originals: false,
+            selection_revision: Some("rev-1".to_owned()),
+            attention: None,
+            device_attention: Vec::new(),
+            counts: Default::default(),
+            history_estimates: est,
+            upgrade_state: crate::photo_contract::FolderPhotoUpgradeState::SharedPhotoPathActive,
+            recognized_export: None,
+        };
+        assert!(st_hist.hydrate_status(status_30d));
+        assert!(st_hist.history_opted_in);
+        assert!(st_hist.note_uncovered_software_prefixes(["sdk".to_owned()]));
+        // Simulate restart: JSON round-trip drops runtime-only `last_status`.
+        let mut reloaded = read_state(&st_hist.to_json_bytes().unwrap());
+        assert!(reloaded.last_status.is_none());
+        assert!(reloaded.has_photo_history_opted_in());
+        assert!(
+            !reloaded.hold_out_uncovered_software_photos(
+                &[pkg_a.clone(), pkg_b.clone()],
+                &BTreeSet::new()
+            )
+        );
+        let reqs = reloaded.plan_metadata_probes(
+            &[pkg_a.clone(), pkg_b.clone()],
+            &[pkg_a.clone(), pkg_b.clone()],
+            true,
+        );
+        assert_eq!(reqs.len(), 2);
+
+        let extracted = ExtractedPhotoMetadata {
+            width: Some(128),
+            height: Some(128),
+            format: Some(crate::photo_metadata::StillFormat::Png),
+            ..ExtractedPhotoMetadata::default()
+        };
+        // Simulate partial probe timeout: only icon_a completes on pass 1.
+        let probe_a = PhotoMetadataProbeResult {
+            request: reqs[0].clone(),
+            outcome: PhotoEdgeMetadataResult::Extracted(Box::new(extracted.clone())),
+        };
+        reloaded.apply_walk_and_probes(
+            &[pkg_a.clone(), pkg_b.clone()],
+            &[pkg_a.clone(), pkg_b.clone()],
+            vec![probe_a],
+            true,
+            &BTreeSet::new(),
+            &BTreeSet::new(),
+            true,
+        );
+        reloaded.complete_uncovered_software_prefixes(
+            &[pkg_a.clone(), pkg_b.clone()],
+            &BTreeSet::new(),
+        );
+        assert!(reloaded.needs_full_scan);
+        assert!(
+            reloaded.uncovered_software_prefixes.contains("sdk"),
+            "sdk must remain pending until icon_b is probed"
+        );
+        assert!(
+            reloaded.build_pending_changes("f1", true).is_empty(),
+            "scan/changes must never emit uncovered package PNGs"
+        );
+
+        // Pass 2 completes icon_b probe -> sdk clears and full scan carries both PNGs.
+        let probe_b = PhotoMetadataProbeResult {
+            request: reqs[1].clone(),
+            outcome: PhotoEdgeMetadataResult::Extracted(Box::new(extracted)),
+        };
+        reloaded.apply_walk_and_probes(
+            &[pkg_a.clone(), pkg_b.clone()],
+            &[pkg_a.clone(), pkg_b.clone()],
+            vec![probe_b],
+            true,
+            &BTreeSet::new(),
+            &BTreeSet::new(),
+            true,
+        );
+        reloaded.complete_uncovered_software_prefixes(
+            &[pkg_a.clone(), pkg_b.clone()],
+            &BTreeSet::new(),
+        );
+        assert!(reloaded.uncovered_software_prefixes.is_empty());
+        assert!(reloaded.needs_full_scan);
+        assert_eq!(reloaded.items.len(), 2);
+        let (_, batches, _) = reloaded.build_full_scan(
+            "f1",
+            "scan-1".to_owned(),
+            "Docs",
+            "dev",
+            "linux",
+            FolderInterpretation::Mixed,
+            false,
+            None,
+        );
+        assert_eq!(batches[0].candidates.len(), 2);
     }
 }

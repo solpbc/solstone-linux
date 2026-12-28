@@ -23,14 +23,39 @@ pub struct Inventory {
 impl Inventory {
     #[must_use]
     pub fn sight(&self, path: &str, modified: i64, now: i64, known: bool) -> Arrival {
+        self.sight_with(path, modified, now, known, false)
+    }
+
+    /// ASCII case-insensitive twin of [`Self::sight`] for case-insensitive
+    /// filesystems (Windows NTFS, macOS/iOS APFS).
+    #[must_use]
+    pub fn sight_ci(&self, path: &str, modified: i64, now: i64, known: bool) -> Arrival {
+        self.sight_with(path, modified, now, known, true)
+    }
+
+    fn sight_with(
+        &self,
+        path: &str,
+        modified: i64,
+        now: i64,
+        known: bool,
+        case_insensitive: bool,
+    ) -> Arrival {
         if let Some(first) = self.settling.get(path) {
             return *first;
         }
-        let skipped = known
-            || self.skipped.contains(path)
-            || path
-                .match_indices('/')
-                .any(|(i, _)| self.outside.contains(&path[..i]));
+        let in_outside = if case_insensitive {
+            path.match_indices('/').any(|(i, _)| {
+                let ancestor = &path[..i];
+                self.outside
+                    .iter()
+                    .any(|p| p.eq_ignore_ascii_case(ancestor))
+            })
+        } else {
+            path.match_indices('/')
+                .any(|(i, _)| self.outside.contains(&path[..i]))
+        };
+        let skipped = known || self.skipped.contains(path) || in_outside;
         let already_there = if skipped {
             Some(true)
         } else {
@@ -46,6 +71,27 @@ impl Inventory {
             already_there,
             at_ms,
         }
+    }
+
+    /// Mark one previously outside prefix as covered after [`Self::finish`] has
+    /// recorded any skipped or settling files seen inside it.
+    pub fn cover_prefix(&mut self, prefix: &str) {
+        self.outside.remove(prefix);
+    }
+
+    /// ASCII case-insensitive twin of [`Self::cover_prefix`].
+    pub fn cover_prefix_ci(&mut self, prefix: &str) {
+        self.outside.retain(|p| !p.eq_ignore_ascii_case(prefix));
+    }
+
+    #[must_use]
+    pub fn has_outside(&self, prefix: &str) -> bool {
+        self.outside.contains(prefix)
+    }
+
+    #[must_use]
+    pub fn has_outside_ci(&self, prefix: &str) -> bool {
+        self.outside.iter().any(|p| p.eq_ignore_ascii_case(prefix))
     }
 
     pub fn defer(&mut self, path: &str, sight: Arrival) {
@@ -114,5 +160,32 @@ mod tests {
         );
         assert_eq!(inventory.sight("clouds/x", 5, 300, false).at_ms, 300);
         assert_eq!(inventory.sight("new", 200, 300, false).at_ms, 200);
+    }
+
+    #[test]
+    fn cover_prefix_and_case_insensitive_outside_work_across_incomplete_walks() {
+        let mut inventory = Inventory::default();
+        let outside = BTreeSet::from(["locked".to_owned(), "Node_Modules".to_owned()]);
+        inventory.finish(100, true, &outside, &BTreeSet::new(), |_| false);
+        assert_eq!(
+            inventory.sight_ci("node_modules/a.js", 5, 200, false),
+            Arrival {
+                already_there: Some(true),
+                at_ms: 5,
+            }
+        );
+        // Incomplete walk keeps locked outside, while covering Node_Modules clears only it.
+        let kept = BTreeSet::from(["locked".to_owned()]);
+        inventory.finish(200, false, &kept, &BTreeSet::new(), |_| false);
+        inventory.cover_prefix_ci("node_modules");
+        assert!(!inventory.has_outside_ci("Node_Modules"));
+        assert!(inventory.has_outside("locked"));
+        assert_eq!(
+            inventory.sight_ci("node_modules/new.js", 5, 300, false),
+            Arrival {
+                already_there: Some(false),
+                at_ms: 300,
+            }
+        );
     }
 }

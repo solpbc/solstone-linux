@@ -30,7 +30,10 @@ use solstone_folder_sync::photo_sync::{
 
 use crate::screenshots::proof::Recents;
 
-use super::engine::{PngStamp, WalkOutcome, walk_folder_system, walk_folder_system_with_cache};
+use super::engine::{
+    PngStamp, WalkOutcome, walk_folder_system, walk_folder_system_with_cache,
+    walk_folder_system_with_options,
+};
 use super::metadata::system_time_ms;
 
 static TEMP_SEQ: AtomicU64 = AtomicU64::new(1);
@@ -778,6 +781,17 @@ pub trait FolderFs: Send + Sync + 'static {
         let _ = png_cache;
         self.walk(root, recents, cancel)
     }
+    fn walk_with_options(
+        &self,
+        root: &Path,
+        recents: &Recents,
+        cancel: &AtomicBool,
+        png_cache: &HashMap<PngStamp, bool>,
+        include_software_packages: bool,
+    ) -> Result<WalkOutcome, ListingError> {
+        let _ = include_software_packages;
+        self.walk_with_png_cache(root, recents, cancel, png_cache)
+    }
     fn stage_remote_file(
         &self,
         root: &Path,
@@ -817,6 +831,17 @@ impl FolderFs for SystemFolderFs {
         png_cache: &HashMap<PngStamp, bool>,
     ) -> Result<WalkOutcome, ListingError> {
         walk_folder_system_with_cache(root, recents, cancel, png_cache)
+    }
+
+    fn walk_with_options(
+        &self,
+        root: &Path,
+        recents: &Recents,
+        cancel: &AtomicBool,
+        png_cache: &HashMap<PngStamp, bool>,
+        include_software_packages: bool,
+    ) -> Result<WalkOutcome, ListingError> {
+        walk_folder_system_with_options(root, recents, cancel, png_cache, include_software_packages)
     }
 
     fn stage_remote_file(
@@ -878,6 +903,23 @@ impl FolderFs for CountingFolderFs {
         png_cache: &HashMap<PngStamp, bool>,
     ) -> Result<WalkOutcome, ListingError> {
         SystemFolderFs.walk_with_png_cache(root, recents, cancel, png_cache)
+    }
+
+    fn walk_with_options(
+        &self,
+        root: &Path,
+        recents: &Recents,
+        cancel: &AtomicBool,
+        png_cache: &HashMap<PngStamp, bool>,
+        include_software_packages: bool,
+    ) -> Result<WalkOutcome, ListingError> {
+        SystemFolderFs.walk_with_options(
+            root,
+            recents,
+            cancel,
+            png_cache,
+            include_software_packages,
+        )
     }
 
     fn stage_remote_file(
