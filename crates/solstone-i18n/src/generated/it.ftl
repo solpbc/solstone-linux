@@ -218,7 +218,7 @@ m6c696e75782e636c692e6175746f6661696c6564 = l'app non è riuscita a confermare l
 
 m6c696e75782e636c692e6175746f696e616374697665 = gli aggiornamenti automatici sono attivi, ma il controllo giornaliero non è pianificato. per configurarlo di nuovo, esegui solstone-linux update --automatic on in un terminale.
 
-m6c696e75782e636c692e6175746f6d61746963 = controlla o modifica gli aggiornamenti automatici per l'app installata da sola
+m6c696e75782e636c692e6175746f6d61746963 = controlla o modifica gli aggiornamenti automatici quando è installata solo l'app
 
 m6c696e75782e636c692e6175746f6f6666 = gli aggiornamenti automatici sono disattivati. per attivarli, esegui solstone-linux update --automatic on in un terminale.
 

@@ -4068,7 +4068,7 @@ linux.windows.notice = o glow e os tiles não podem abrir agora. abra "seu diár
 
 linux.windows.unknownpackage = para corrigir, use seu gerenciador de pacotes para instalar os pacotes que incluem o que está faltando.
 
-linux.cli.autofailed = o app não conseguiu confirmar suas configurações de atualização automática. entre na sua área de trabalho e execute solstone-linux update --automatic status. para ajuda, visite support.solstone.app.
+linux.cli.autofailed = o app não conseguiu confirmar suas configurações de atualização automática. entre na sua sessão da área de trabalho e execute solstone-linux update --automatic status. para ajuda, visite support.solstone.app.
 
 linux.cli.autoinactive = as atualizações automáticas estão ativadas, mas a verificação diária não está programada. para configurar de novo, execute solstone-linux update --automatic on em um terminal.
 
@@ -4088,7 +4088,7 @@ linux.windows.cancelled = a configuração foi cancelada. você pode tentar nova
 
 linux.windows.checking = verificando as janelas…
 
-linux.windows.damaged = o app não conseguiu verificar seus arquivos de configuração. atualize o app solstone e tente novamente. para ajuda, visite support.solstone.app.
+linux.windows.damaged = o app não conseguiu verificar os próprios arquivos de configuração. atualize o app solstone e tente novamente. para ajuda, visite support.solstone.app.
 
 linux.windows.failed = o app não conseguiu concluir a configuração. escolha "verificar o estado" para tentar novamente. para ajuda, visite support.solstone.app.
 

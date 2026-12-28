@@ -3670,7 +3670,7 @@ linux.window.keptpartial = { $size } (partiel)
 
 linux.windows.blocked = l’app n’a pas pu démarrer le bac à sable qui sépare le contenu web du reste de l’app. dans l’app solstone, ouvre "ton journal" et choisis "vérifier l’état" pour voir les options.
 
-linux.windows.cantopen = la fenêtre du journal, lueur et tuiles ne peuvent pas s’ouvrir pour l’instant.
+linux.windows.cantopen = la fenêtre du journal, la lueur et les tuiles ne peuvent pas s’ouvrir pour l’instant.
 
 linux.windows.fix = pour résoudre le problème, exécute ceci dans un terminal :
 
@@ -3710,7 +3710,7 @@ linux.windows.failed = l’app n’a pas pu terminer la configuration. choisis "
 
 linux.windows.incomplete = la configuration ne s’est pas terminée pour ton compte utilisateur linux. choisis "vérifier l’état" pour réessayer.
 
-linux.windows.inlineall = la fenêtre du journal, lueur et tuiles ne peuvent pas s’ouvrir pour l’instant.
+linux.windows.inlineall = la fenêtre du journal, la lueur et les tuiles ne peuvent pas s’ouvrir pour l’instant.
 
 linux.windows.inlinejournal = ton journal ne peut pas s’ouvrir dans sa propre fenêtre pour l’instant.
 
@@ -3728,7 +3728,7 @@ linux.windows.pending = en attente de la fin de la configuration par linux…
 
 linux.windows.permission = un administrateur peut autoriser l’app à démarrer ces fenêtres en toute sécurité pour ton compte linux. linux demandera l’autorisation d’exécuter dpkg. cela installe un service système qui vérifie les fichiers signés de l’app quand une fenêtre en a besoin.
 
-linux.windows.ready = les fenêtres ont réussi leurs vérifications. choisis "ouvrir ton journal" ou réessaie lueur ou ta tuile.
+linux.windows.ready = les fenêtres ont réussi leurs vérifications. choisis "ouvrir ton journal" ou réessaie la lueur ou ta tuile.
 
 linux.windows.remove = un administrateur peut supprimer solstone-window-service. cette action ferme les fenêtres qui l’utilisent pour toutes les personnes sur cet ordinateur.
 

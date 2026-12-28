@@ -3688,7 +3688,7 @@ linux.cli.autofailed = l'app non è riuscita a confermare le impostazioni degli 
 
 linux.cli.autoinactive = gli aggiornamenti automatici sono attivi, ma il controllo giornaliero non è pianificato. per configurarlo di nuovo, esegui solstone-linux update --automatic on in un terminale.
 
-linux.cli.automatic = controlla o modifica gli aggiornamenti automatici per l'app installata da sola
+linux.cli.automatic = controlla o modifica gli aggiornamenti automatici quando è installata solo l'app
 
 linux.cli.autooff = gli aggiornamenti automatici sono disattivati. per attivarli, esegui solstone-linux update --automatic on in un terminale.
 

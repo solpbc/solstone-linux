@@ -3660,7 +3660,7 @@ linux.window.keptpartial = { $size } (parcial)
 
 linux.windows.blocked = la app no pudo iniciar el entorno aislado que mantiene el contenido web separado del resto de la app. en la app de solstone, abre "tu diario" y elige "revisar el estado" para ver opciones.
 
-linux.windows.cantopen = la ventana del diario, glow y mosaicos no pueden abrirse en este momento.
+linux.windows.cantopen = la ventana del diario, glow y los mosaicos no pueden abrirse en este momento.
 
 linux.windows.fix = para solucionarlo, ejecuta esto en una terminal:
 
@@ -3700,7 +3700,7 @@ linux.windows.failed = la app no pudo completar la configuración. elige "revisa
 
 linux.windows.incomplete = la configuración no terminó para tu cuenta de linux. elige "revisar el estado" para volver a intentarlo.
 
-linux.windows.inlineall = la ventana del diario, glow y mosaicos no pueden abrirse en este momento.
+linux.windows.inlineall = la ventana del diario, glow y los mosaicos no pueden abrirse en este momento.
 
 linux.windows.inlinejournal = tu diario no puede abrirse en su propia ventana en este momento.
 

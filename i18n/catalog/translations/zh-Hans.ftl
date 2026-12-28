@@ -3439,7 +3439,7 @@ linux.cli.autoon = 自动更新已开启。应用每天检查一次。如需关�
 
 linux.cli.autopaused = 两次尝试失败后，自动更新已暂停。如需恢复每日检查，在终端中运行 solstone-linux update --automatic on。
 
-linux.cli.autounavailable = 仅当 solstone 安装程序只在你的主文件夹中设置了应用时，此命令才适用。如果它同时设置了你的 journal，运行 solstone update --automatic status。
+linux.cli.autounavailable = 仅当 solstone 安装程序在你的主文件夹中只设置了应用时，此命令才适用。如果它同时设置了你的 journal，运行 solstone update --automatic status。
 
 linux.windows.approve = 请求批准
 

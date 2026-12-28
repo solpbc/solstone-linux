@@ -4066,7 +4066,7 @@ m6c696e75782e77696e646f77732e626c6f636b6564 = la app no pudo iniciar el entorno 
 
 m6c696e75782e77696e646f77732e63616e63656c6c6564 = se canceló la configuración. puedes volver a intentarlo aquí más tarde.
 
-m6c696e75782e77696e646f77732e63616e746f70656e = la ventana del diario, glow y mosaicos no pueden abrirse en este momento.
+m6c696e75782e77696e646f77732e63616e746f70656e = la ventana del diario, glow y los mosaicos no pueden abrirse en este momento.
 
 m6c696e75782e77696e646f77732e636865636b696e67 = revisando las ventanas…
 
@@ -4080,7 +4080,7 @@ m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = glow y mosaicos todavía
 
 m6c696e75782e77696e646f77732e696e636f6d706c657465 = la configuración no terminó para tu cuenta de linux. elige "revisar el estado" para volver a intentarlo.
 
-m6c696e75782e77696e646f77732e696e6c696e65616c6c = la ventana del diario, glow y mosaicos no pueden abrirse en este momento.
+m6c696e75782e77696e646f77732e696e6c696e65616c6c = la ventana del diario, glow y los mosaicos no pueden abrirse en este momento.
 
 m6c696e75782e77696e646f77732e696e6c696e656a6f75726e616c = tu diario no puede abrirse en su propia ventana en este momento.
 

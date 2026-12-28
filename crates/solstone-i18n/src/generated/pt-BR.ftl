@@ -214,7 +214,7 @@ m6c696e75782e636c692e6167726565776974686f75746265696e6761736b6564 = concordar se
 
 m6c696e75782e636c692e616e6f74686572636f70796f66746865736f6c73746f6e656170706973616c726561647972756e6e696e67 = Outra cópia do app solstone já está em execução neste login, então esta não iniciou. Pare a outra cópia e tente novamente.
 
-m6c696e75782e636c692e6175746f6661696c6564 = o app não conseguiu confirmar suas configurações de atualização automática. entre na sua área de trabalho e execute solstone-linux update --automatic status. para ajuda, visite support.solstone.app.
+m6c696e75782e636c692e6175746f6661696c6564 = o app não conseguiu confirmar suas configurações de atualização automática. entre na sua sessão da área de trabalho e execute solstone-linux update --automatic status. para ajuda, visite support.solstone.app.
 
 m6c696e75782e636c692e6175746f696e616374697665 = as atualizações automáticas estão ativadas, mas a verificação diária não está programada. para configurar de novo, execute solstone-linux update --automatic on em um terminal.
 
@@ -4070,7 +4070,7 @@ m6c696e75782e77696e646f77732e63616e746f70656e = a janela do diário, o glow e os
 
 m6c696e75782e77696e646f77732e636865636b696e67 = verificando as janelas…
 
-m6c696e75782e77696e646f77732e64616d61676564 = o app não conseguiu verificar seus arquivos de configuração. atualize o app solstone e tente novamente. para ajuda, visite support.solstone.app.
+m6c696e75782e77696e646f77732e64616d61676564 = o app não conseguiu verificar os próprios arquivos de configuração. atualize o app solstone e tente novamente. para ajuda, visite support.solstone.app.
 
 m6c696e75782e77696e646f77732e6661696c6564 = o app não conseguiu concluir a configuração. escolha "verificar o estado" para tentar novamente. para ajuda, visite support.solstone.app.
 

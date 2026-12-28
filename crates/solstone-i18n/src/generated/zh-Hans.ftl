@@ -218,7 +218,7 @@ m6c696e75782e636c692e6175746f6f6e = 自动更新已开启。应用每天检查�
 
 m6c696e75782e636c692e6175746f706175736564 = 两次尝试失败后，自动更新已暂停。如需恢复每日检查，在终端中运行 solstone-linux update --automatic on。
 
-m6c696e75782e636c692e6175746f756e617661696c61626c65 = 仅当 solstone 安装程序只在你的主文件夹中设置了应用时，此命令才适用。如果它同时设置了你的 journal，运行 solstone update --automatic status。
+m6c696e75782e636c692e6175746f756e617661696c61626c65 = 仅当 solstone 安装程序在你的主文件夹中只设置了应用时，此命令才适用。如果它同时设置了你的 journal，运行 solstone update --automatic status。
 
 m6c696e75782e636c692e62726f77736572656e64706f696e7469736e6f7474727573746564 = 浏览器端点不受信任
 

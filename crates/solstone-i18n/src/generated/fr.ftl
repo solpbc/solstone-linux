@@ -4066,7 +4066,7 @@ m6c696e75782e77696e646f77732e626c6f636b6564 = l’app n’a pas pu démarrer le 
 
 m6c696e75782e77696e646f77732e63616e63656c6c6564 = la configuration a été annulée. tu peux réessayer ici plus tard.
 
-m6c696e75782e77696e646f77732e63616e746f70656e = la fenêtre du journal, lueur et tuiles ne peuvent pas s’ouvrir pour l’instant.
+m6c696e75782e77696e646f77732e63616e746f70656e = la fenêtre du journal, la lueur et les tuiles ne peuvent pas s’ouvrir pour l’instant.
 
 m6c696e75782e77696e646f77732e636865636b696e67 = vérification des fenêtres…
 
@@ -4080,7 +4080,7 @@ m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = lueur et tuiles ne peuve
 
 m6c696e75782e77696e646f77732e696e636f6d706c657465 = la configuration ne s’est pas terminée pour ton compte utilisateur linux. choisis "vérifier l’état" pour réessayer.
 
-m6c696e75782e77696e646f77732e696e6c696e65616c6c = la fenêtre du journal, lueur et tuiles ne peuvent pas s’ouvrir pour l’instant.
+m6c696e75782e77696e646f77732e696e6c696e65616c6c = la fenêtre du journal, la lueur et les tuiles ne peuvent pas s’ouvrir pour l’instant.
 
 m6c696e75782e77696e646f77732e696e6c696e656a6f75726e616c = ton journal ne peut pas s’ouvrir dans sa propre fenêtre pour l’instant.
 
@@ -4104,7 +4104,7 @@ m6c696e75782e77696e646f77732e70656e64696e67 = en attente de la fin de la configu
 
 m6c696e75782e77696e646f77732e7065726d697373696f6e = un administrateur peut autoriser l’app à démarrer ces fenêtres en toute sécurité pour ton compte linux. linux demandera l’autorisation d’exécuter dpkg. cela installe un service système qui vérifie les fichiers signés de l’app quand une fenêtre en a besoin.
 
-m6c696e75782e77696e646f77732e7265616479 = les fenêtres ont réussi leurs vérifications. choisis "ouvrir ton journal" ou réessaie lueur ou ta tuile.
+m6c696e75782e77696e646f77732e7265616479 = les fenêtres ont réussi leurs vérifications. choisis "ouvrir ton journal" ou réessaie la lueur ou ta tuile.
 
 m6c696e75782e77696e646f77732e72656d6f7665 = un administrateur peut supprimer solstone-window-service. cette action ferme les fenêtres qui l’utilisent pour toutes les personnes sur cet ordinateur.
 
