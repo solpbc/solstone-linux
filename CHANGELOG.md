@@ -5,35 +5,36 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [2.0.84] - 2026-12-28
+
 ### Added
 
-- on some ubuntu and linux mint systems, if the journal window, glow or tiles need permission to open safely, you can now ask for one-time setup in "your journal". you can keep using the app while you decide.
-- the solstone app can now update itself on linux even when your journal runs on another computer. if you already installed just the app in your home folder, run the installer with `--components desktop --upgrade`, then run `solstone-linux update --automatic on`.
+- on some ubuntu and linux mint systems, if the solstone installer put the app in your home folder, and the journal window, glow or tiles need permission to open safely, you can now ask for one-time setup in "your journal". you can keep using the app while you decide.
+- if the solstone installer set up just the app in your home folder, the app can now update itself on linux, even when your journal runs on another computer. new installs like that have automatic updates on unless you turn them off. for an earlier install like that, including one that moved from solstone for tmux, run `curl -fsSL https://solstone.app/install.sh | sh -s -- --components desktop --upgrade`, then run `solstone-linux update --automatic on`. if that last command refuses, visit support.solstone.app.
+
+### Changed
+
+- if you installed the system package, and the journal window, glow or tiles can't open, `solstone-linux doctor` no longer shows the command that turns on the package's window permission rules (AppArmor). for help, visit support.solstone.app.
 
 ### Fixed
 
 - security fix. on linux, the helpers that display your journal could receive commands meant for the journal window.
 - security fix. on linux, clicking a button in a tile could cut text or put it on your clipboard even if you didn't choose cut or copy.
 - security fix. on linux, other apps could read text you selected in glow, even if you never copied it.
-- on linux, if the app can't keep web content separate, "your journal" now shows which windows can't open. choose "check status" to try the checks again.
-- on linux, if the solstone app stopped unexpectedly, you could lose several minutes of audio. audio is now saved on your computer every few seconds.
-- in a folder you've added, a file your journal couldn't read could get stuck waiting. now just the file's details go into your journal, like its name and when it changed.
 - security fix. if you turned off screen, audio or terminal while the solstone app was starting and closed the window, material from that source could still go into your journal.
-- if the solstone app stopped unexpectedly and restarted right away, part of your screen or audio could be missing from your journal. the app now checks for unfinished screen and audio files on your computer, even after a quick restart.
-
-- when you moved from solstone for tmux, some terminal sessions could be missing from your journal. this could happen if a session name included a capital letter or a space. terminal session files that changed during the move could also be deleted from your computer.
-- after a lot of browsing, new pages could stop reaching your journal even when no pages were waiting to sync.
-
 - security fix. sound from a pause could turn up in your journal after you resumed. if you resumed quickly, part of your screen could too. pause now stops both before the app says it's paused.
 - security fix. the solstone extension could keep taking in pages for your journal while your screen was locked or someone else was signed in. this could happen at startup or with "activity only" on and desktop activity off or paused.
 - security fix. if you turned terminal off while moving from solstone for tmux, the move could turn it back on. it now stays off.
+- on linux, if the app can't keep web content separate, "your journal" now shows which windows can't open. choose "check status" to try the checks again.
+- on linux, if the solstone app stopped unexpectedly, you could lose several minutes of audio. audio is now saved on your computer every few seconds.
+- in a folder you've added, a file your journal couldn't read could get stuck waiting. now just the file's details go into your journal, like its name and when it changed.
+- if the solstone app stopped unexpectedly and restarted right away, part of your screen or audio could be missing from your journal. the app now checks for unfinished screen and audio files on your computer, even after a quick restart.
+- when you moved from solstone for tmux, some terminal sessions could be missing from your journal. this could happen if a session name included a capital letter or a space. terminal session files that changed during the move could also be deleted from your computer.
+- after a lot of browsing, new pages could stop reaching your journal even when no pages were waiting to sync.
 - quiet sounds and short clips could be missing from your journal.
-- restarting the app could lose browser pages waiting to sync. if you had removed a page, restarting could also stop new pages from reaching your journal.
-
+- restarting the app could lose browser pages waiting to sync. if you had removed a page from your journal, restarting could also stop new pages from reaching it. this update prevents both, but doesn't repair a computer where new pages have already stopped reaching your journal. for help, visit support.solstone.app.
 - when you paused a download of your journal export, it could keep going. if you resumed right away, the download could start over. both are fixed.
-
 - if an import stopped while copying a HEIC or HEIF photo, you could get an error when you tried to remove it. you can now remove the unfinished import.
-
 - `solstone-linux doctor` now tells you when the journal window and glow or tiles fail for different reasons. if the sandbox can't start, it no longer tells you to uninstall the app and switch to a system package.
 
 ## [2.0.83] - 2026-12-27
