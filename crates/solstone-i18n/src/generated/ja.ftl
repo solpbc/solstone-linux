@@ -206,19 +206,19 @@ m6c696e75782e636c692e6167726565776974686f75746265696e6761736b6564 = 確認を求
 
 m6c696e75782e636c692e616e6f74686572636f70796f66746865736f6c73746f6e656170706973616c726561647972756e6e696e67 = このアカウントでsolstoneアプリの別のコピーがすでに実行中のため、このコピーは起動しませんでした。もう一方のコピーを停止して、もう一度お試しください。
 
-m6c696e75782e636c692e6175746f6661696c6564 = the app couldn't confirm your automatic update settings. sign in to your desktop and run solstone-linux update --automatic status. for help, visit support.solstone.app.
+m6c696e75782e636c692e6175746f6661696c6564 = アプリは自動アップデートの設定を確認できませんでした。デスクトップにログインして、solstone-linux update --automatic statusを実行してください。ヘルプが必要な場合は、support.solstone.appにアクセスしてください。
 
-m6c696e75782e636c692e6175746f696e616374697665 = automatic updates are on, but the daily check isn't scheduled. to set it up again, run solstone-linux update --automatic on in a terminal.
+m6c696e75782e636c692e6175746f696e616374697665 = 自動アップデートはオンですが、毎日の確認が予定されていません。もう一度セットアップするには、ターミナルでsolstone-linux update --automatic onを実行してください。
 
-m6c696e75782e636c692e6175746f6d61746963 = check or change automatic updates for the app installed on its own
+m6c696e75782e636c692e6175746f6d61746963 = 単独でインストールしたアプリの自動アップデートを確認または変更する
 
-m6c696e75782e636c692e6175746f6f6666 = automatic updates are off. to turn them on, run solstone-linux update --automatic on in a terminal.
+m6c696e75782e636c692e6175746f6f6666 = 自動アップデートはオフです。オンにするには、ターミナルでsolstone-linux update --automatic onを実行してください。
 
-m6c696e75782e636c692e6175746f6f6e = automatic updates are on. the app checks once a day. to turn them off, run solstone-linux update --automatic off in a terminal.
+m6c696e75782e636c692e6175746f6f6e = 自動アップデートはオンです。アプリは1日に1回確認します。オフにするには、ターミナルでsolstone-linux update --automatic offを実行してください。
 
-m6c696e75782e636c692e6175746f706175736564 = automatic updates paused after two failed attempts. to resume daily checks, run solstone-linux update --automatic on in a terminal.
+m6c696e75782e636c692e6175746f706175736564 = 2回失敗したため、自動アップデートを一時停止しました。毎日の確認を再開するには、ターミナルでsolstone-linux update --automatic onを実行してください。
 
-m6c696e75782e636c692e6175746f756e617661696c61626c65 = this command works when the solstone installer set up just the app in your home folder. if it also set up your journal, run solstone update --automatic status.
+m6c696e75782e636c692e6175746f756e617661696c61626c65 = このコマンドは、solstoneインストーラーがホームフォルダにアプリだけをセットアップした場合に使えます。ジャーナルも一緒にセットアップした場合は、solstone update --automatic statusを実行してください。
 
 m6c696e75782e636c692e62726f77736572656e64706f696e7469736e6f7474727573746564 = ブラウザのエンドポイントは信頼されていません
 
@@ -3102,7 +3102,7 @@ m6c696e75782e77656c636f6d652e72616e6765 = 先にジャーナルを接続する�
 
 m6c696e75782e77656c636f6d652e73617665 = このデバイスは選択を保存できませんでした。もう一度お試しください。
 
-m6c696e75782e77656c636f6d652e736176657265747279696e67 = this device couldn't save your choice yet. while the solstone app runs, your choice stays in effect and the app keeps trying to save it.
+m6c696e75782e77656c636f6d652e736176657265747279696e67 = このデバイスは、まだ選択を保存できていません。選択はsolstoneアプリが動いている間は有効で、solstoneアプリが保存を引き続き試みます。
 
 m6c696e75782e77656c636f6d652e73657276696365 = ペアリングリンクを使うには、ホームからsolstoneアプリを起動してください。
 
@@ -3782,61 +3782,61 @@ m6c696e75782e77696e646f772e796f75726a6f75726e616c = ジャーナル
 
 m6c696e75782e77696e646f772e796f75726a6f75726e616c2e766334336664346435 = 自分の · ジャーナル
 
-m6c696e75782e77696e646f77732e617070726f7665 = ask for approval
+m6c696e75782e77696e646f77732e617070726f7665 = 承認を求める
 
-m6c696e75782e77696e646f77732e626c6f636b6564 = the app couldn't start the sandbox that keeps web content separate from the rest of the app. in the solstone app, open "your journal" and choose "check status" for options.
+m6c696e75782e77696e646f77732e626c6f636b6564 = アプリは、ウェブの内容をアプリのほかの部分から切り離しておくサンドボックスを起動できませんでした。solstoneアプリで「ジャーナル」を開き、「状態を確認」を選んで、選択肢を見てください。
 
-m6c696e75782e77696e646f77732e63616e63656c6c6564 = setup was canceled. you can try again here later.
+m6c696e75782e77696e646f77732e63616e63656c6c6564 = セットアップはキャンセルされました。あとでここからもう一度試せます。
 
-m6c696e75782e77696e646f77732e63616e746f70656e = the journal window, glow and tiles can't open right now.
+m6c696e75782e77696e646f77732e63616e746f70656e = 現在、ジャーナルウィンドウ、glow、タイルを開けません。
 
-m6c696e75782e77696e646f77732e636865636b696e67 = checking the windows…
+m6c696e75782e77696e646f77732e636865636b696e67 = ウィンドウを確認しています…
 
-m6c696e75782e77696e646f77732e64616d61676564 = the app couldn't verify its setup files. update the solstone app and try again. for help, visit support.solstone.app.
+m6c696e75782e77696e646f77732e64616d61676564 = アプリはセットアップ用のファイルを検証できませんでした。solstoneアプリをアップデートしてから、もう一度お試しください。ヘルプが必要な場合は、support.solstone.appにアクセスしてください。
 
-m6c696e75782e77696e646f77732e6661696c6564 = the app couldn't finish setup. choose "check status" to try again. for help, visit support.solstone.app.
+m6c696e75782e77696e646f77732e6661696c6564 = アプリはセットアップを完了できませんでした。もう一度試すには、「状態を確認」を選んでください。ヘルプが必要な場合は、support.solstone.appにアクセスしてください。
 
 m6c696e75782e77696e646f77732e666978 = 直すには、ターミナルで次を実行してください:
 
 m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = glowとタイルはまだ開けません。
 
-m6c696e75782e77696e646f77732e696e636f6d706c657465 = setup didn't finish for your linux login. choose "check status" to try again.
+m6c696e75782e77696e646f77732e696e636f6d706c657465 = お使いのlinuxログインでのセットアップが完了しませんでした。もう一度試すには、「状態を確認」を選んでください。
 
-m6c696e75782e77696e646f77732e696e6c696e65616c6c = the journal window, glow and tiles can't open right now.
+m6c696e75782e77696e646f77732e696e6c696e65616c6c = 現在、ジャーナルウィンドウ、glow、タイルを開けません。
 
-m6c696e75782e77696e646f77732e696e6c696e656a6f75726e616c = your journal can't open in its own window right now.
+m6c696e75782e77696e646f77732e696e6c696e656a6f75726e616c = 現在、ジャーナルを専用のウィンドウで開けません。
 
-m6c696e75782e77696e646f77732e6a6f75726e616c6f6e6c79 = your journal can't open in its own window right now.
+m6c696e75782e77696e646f77732e6a6f75726e616c6f6e6c79 = 現在、ジャーナルを専用のウィンドウで開けません。
 
 m6c696e75782e77696e646f77732e6d697373696e67 = このコンピューターにないもの: { $names }
 
-m6c696e75782e77696e646f77732e6d697373696e67746f6f6c73 = this computer is missing something the app needs for setup. ask an administrator for help. for details, visit support.solstone.app.
+m6c696e75782e77696e646f77732e6d697373696e67746f6f6c73 = このコンピューターには、アプリのセットアップに必要なものが足りません。管理者に相談してください。詳細を見るには、support.solstone.appにアクセスしてください。
 
-m6c696e75782e77696e646f77732e6e65776572 = this computer has a newer version of the window service. update the solstone app, then choose "check status".
+m6c696e75782e77696e646f77732e6e65776572 = このコンピューターには、より新しいバージョンのウィンドウサービスがあります。solstoneアプリをアップデートしてから、「状態を確認」を選んでください。
 
-m6c696e75782e77696e646f77732e6e6f61646d696e = linux couldn't get approval. ask an administrator for help, then try again here.
+m6c696e75782e77696e646f77732e6e6f61646d696e = linuxで承認を得られませんでした。管理者に相談してから、ここでもう一度お試しください。
 
-m6c696e75782e77696e646f77732e6e6f74696365 = glow and tiles can't open right now. open "your journal" in the solstone app or run { $command } in a terminal for details.
+m6c696e75782e77696e646f77732e6e6f74696365 = 現在、glowとタイルを開けません。詳細を見るには、solstoneアプリで「ジャーナル」を開くか、ターミナルで{ $command }を実行してください。
 
-m6c696e75782e77696e646f77732e6f66666572 = this computer needs permission to keep web content separate from the rest of the app. you can keep using the app and open your journal in your browser.
+m6c696e75782e77696e646f77732e6f66666572 = このコンピューターでウェブの内容をアプリのほかの部分から切り離しておくには、許可が必要です。アプリは引き続き使えます。ジャーナルはブラウザで開けます。
 
-m6c696e75782e77696e646f77732e6f7074696f6e73 = set up windows
+m6c696e75782e77696e646f77732e6f7074696f6e73 = ウィンドウをセットアップ
 
-m6c696e75782e77696e646f77732e70656e64696e67 = waiting for linux to finish setup…
+m6c696e75782e77696e646f77732e70656e64696e67 = linuxでのセットアップの完了を待っています…
 
-m6c696e75782e77696e646f77732e7065726d697373696f6e = an administrator can let the app start these windows safely for your linux login. linux will ask for approval to run dpkg. it installs a system service that checks the signed app files when a window needs it.
+m6c696e75782e77696e646f77732e7065726d697373696f6e = 管理者が承認すると、アプリはお使いのlinuxログインで、これらのウィンドウを安全に起動できるようになります。linuxが、dpkgの実行について承認を求めます。dpkgは、ウィンドウで必要になったときに署名済みのアプリのファイルを確認するシステムサービスをインストールします。
 
-m6c696e75782e77696e646f77732e7265616479 = the windows passed their checks. choose "open your journal" or try glow or your tile again.
+m6c696e75782e77696e646f77732e7265616479 = ウィンドウはチェックに通りました。「ジャーナルを開く」を選ぶか、glowまたはタイルをもう一度お試しください。
 
-m6c696e75782e77696e646f77732e72656d6f7665 = an administrator can remove solstone-window-service. this closes the windows that use it for everyone on this computer.
+m6c696e75782e77696e646f77732e72656d6f7665 = 管理者はsolstone-window-serviceをアンインストールできます。アンインストールすると、このコンピューターを使うすべての人について、このサービスを使っているウィンドウが閉じます。
 
-m6c696e75782e77696e646f77732e736572766963656661696c6564 = the service that starts these windows didn't pass its check. choose "check status" to try again. for help, visit support.solstone.app.
+m6c696e75782e77696e646f77732e736572766963656661696c6564 = これらのウィンドウを起動するサービスがチェックに通りませんでした。もう一度試すには、「状態を確認」を選んでください。ヘルプが必要な場合は、support.solstone.appにアクセスしてください。
 
-m6c696e75782e77696e646f77732e756e617661696c61626c65 = the app can't set up these windows on this computer right now. you can still use your journal in your browser. for help, visit support.solstone.app.
+m6c696e75782e77696e646f77732e756e617661696c61626c65 = 現在、アプリはこのコンピューターでこれらのウィンドウをセットアップできません。ジャーナルは引き続きブラウザで使えます。ヘルプが必要な場合は、support.solstone.appにアクセスしてください。
 
 m6c696e75782e77696e646f77732e756e6b6e6f776e7061636b616765 = 直すには、パッケージマネージャーで、足りないものを含むパッケージをインストールしてください。
 
-m6c696e75782e77696e646f77732e75706461746573 = your app stays in your home folder. ordinary updates won't ask again.
+m6c696e75782e77696e646f77732e75706461746573 = アプリはホームフォルダに置かれたままです。通常のアップデートで、もう一度承認を求められることはありません。
 
-m6c696e75782e77696e646f77732e77616974696e67 = checking what these windows need…
+m6c696e75782e77696e646f77732e77616974696e67 = これらのウィンドウに必要なものを確認しています…
 

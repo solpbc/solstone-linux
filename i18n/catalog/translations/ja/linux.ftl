@@ -3371,14 +3371,56 @@ linux.window.wontstartatlogin = このコンピューターにログインして
 linux.window.yourjournal = ジャーナル
 
 linux.window.yourjournal.vc43fd4d5 = 自分の · ジャーナル
-linux.windows.blocked = アプリは、ウェブの内容をアプリのほかの部分から切り離しておくサンドボックスを起動できませんでした。現在インストールされているものは、そのまま残してください。ヘルプが必要な場合は、support.solstone.appにアクセスしてください。
-linux.windows.cantopen = glowとタイルはまだ開けません。ジャーナルは専用のウィンドウではなく、ブラウザで開きます。
+linux.windows.blocked = アプリは、ウェブの内容をアプリのほかの部分から切り離しておくサンドボックスを起動できませんでした。solstoneアプリで「ジャーナル」を開き、「状態を確認」を選んで、選択肢を見てください。
+linux.windows.cantopen = 現在、ジャーナルウィンドウ、glow、タイルを開けません。
 linux.windows.fix = 直すには、ターミナルで次を実行してください:
 linux.windows.glowandtiles = glowとタイルはまだ開けません。
-linux.windows.journalonly = ジャーナルは専用のウィンドウではなく、ブラウザで開きます。
+linux.windows.inlineall = 現在、ジャーナルウィンドウ、glow、タイルを開けません。
+
+linux.windows.inlinejournal = 現在、ジャーナルを専用のウィンドウで開けません。
+
+linux.windows.journalonly = 現在、ジャーナルを専用のウィンドウで開けません。
 linux.windows.missing = このコンピューターにないもの: { $names }
-linux.windows.notice = 現在、glowとタイルを開けません。詳細を見るには、ターミナルで{ $command }を実行してください。
+linux.windows.notice = 現在、glowとタイルを開けません。詳細を見るには、solstoneアプリで「ジャーナル」を開くか、ターミナルで{ $command }を実行してください。
 linux.windows.unknownpackage = 直すには、パッケージマネージャーで、足りないものを含むパッケージをインストールしてください。
+
+linux.windows.offer = このコンピューターでウェブの内容をアプリのほかの部分から切り離しておくには、許可が必要です。アプリは引き続き使えます。ジャーナルはブラウザで開けます。
+
+linux.windows.options = ウィンドウをセットアップ
+
+linux.windows.permission = 管理者が承認すると、アプリはお使いのlinuxログインで、これらのウィンドウを安全に起動できるようになります。linuxが、dpkgの実行について承認を求めます。dpkgは、ウィンドウで必要になったときに署名済みのアプリのファイルを確認するシステムサービスをインストールします。
+
+linux.windows.updates = アプリはホームフォルダに置かれたままです。通常のアップデートで、もう一度承認を求められることはありません。
+
+linux.windows.remove = 管理者はsolstone-window-serviceをアンインストールできます。アンインストールすると、このコンピューターを使うすべての人について、このサービスを使っているウィンドウが閉じます。
+
+linux.windows.approve = 承認を求める
+
+linux.windows.waiting = これらのウィンドウに必要なものを確認しています…
+
+linux.windows.pending = linuxでのセットアップの完了を待っています…
+
+linux.windows.checking = ウィンドウを確認しています…
+
+linux.windows.ready = ウィンドウはチェックに通りました。「ジャーナルを開く」を選ぶか、glowまたはタイルをもう一度お試しください。
+
+linux.windows.cancelled = セットアップはキャンセルされました。あとでここからもう一度試せます。
+
+linux.windows.noadmin = linuxで承認を得られませんでした。管理者に相談してから、ここでもう一度お試しください。
+
+linux.windows.incomplete = お使いのlinuxログインでのセットアップが完了しませんでした。もう一度試すには、「状態を確認」を選んでください。
+
+linux.windows.failed = アプリはセットアップを完了できませんでした。もう一度試すには、「状態を確認」を選んでください。ヘルプが必要な場合は、support.solstone.appにアクセスしてください。
+
+linux.windows.servicefailed = これらのウィンドウを起動するサービスがチェックに通りませんでした。もう一度試すには、「状態を確認」を選んでください。ヘルプが必要な場合は、support.solstone.appにアクセスしてください。
+
+linux.windows.newer = このコンピューターには、より新しいバージョンのウィンドウサービスがあります。solstoneアプリをアップデートしてから、「状態を確認」を選んでください。
+
+linux.windows.damaged = アプリはセットアップ用のファイルを検証できませんでした。solstoneアプリをアップデートしてから、もう一度お試しください。ヘルプが必要な場合は、support.solstone.appにアクセスしてください。
+
+linux.windows.unavailable = 現在、アプリはこのコンピューターでこれらのウィンドウをセットアップできません。ジャーナルは引き続きブラウザで使えます。ヘルプが必要な場合は、support.solstone.appにアクセスしてください。
+
+linux.windows.missingtools = このコンピューターには、アプリのセットアップに必要なものが足りません。管理者に相談してください。詳細を見るには、support.solstone.appにアクセスしてください。
 
 linux.technical.delete = 削除
 

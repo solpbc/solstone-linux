@@ -332,6 +332,20 @@ linux.tray.connectedwaitingunconfirmed = 接続済み · 同期待ち
 
 linux.tray.connecting = 接続しています…
 
+linux.cli.automatic = 単独でインストールしたアプリの自動アップデートを確認または変更する
+
+linux.cli.autoon = 自動アップデートはオンです。アプリは1日に1回確認します。オフにするには、ターミナルでsolstone-linux update --automatic offを実行してください。
+
+linux.cli.autooff = 自動アップデートはオフです。オンにするには、ターミナルでsolstone-linux update --automatic onを実行してください。
+
+linux.cli.autopaused = 2回失敗したため、自動アップデートを一時停止しました。毎日の確認を再開するには、ターミナルでsolstone-linux update --automatic onを実行してください。
+
+linux.cli.autoinactive = 自動アップデートはオンですが、毎日の確認が予定されていません。もう一度セットアップするには、ターミナルでsolstone-linux update --automatic onを実行してください。
+
+linux.cli.autounavailable = このコマンドは、solstoneインストーラーがホームフォルダにアプリだけをセットアップした場合に使えます。ジャーナルも一緒にセットアップした場合は、solstone update --automatic statusを実行してください。
+
+linux.cli.autofailed = アプリは自動アップデートの設定を確認できませんでした。デスクトップにログインして、solstone-linux update --automatic statusを実行してください。ヘルプが必要な場合は、support.solstone.appにアクセスしてください。
+
 linux.tray.idlescreeninactive = 待機中（画面は使われていません）
 
 linux.tray.n15minutes = 15分
