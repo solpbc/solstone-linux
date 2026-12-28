@@ -1002,6 +1002,15 @@ impl Custody {
         let mut found = HashSet::new();
         for directory in self.layout.periods()? {
             let open = directory.parent() == Some(self.layout.open().as_path());
+            if open {
+                // A period marker that never got its name. It precedes every
+                // page and is never read.
+                match fs::remove_file(directory.join(format!(".{PERIOD_FILE}.tmp"))) {
+                    Ok(()) => sync_dir(&directory)?,
+                    Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+                    Err(error) => return Err(error),
+                }
+            }
             if fs::read_dir(&directory)?.next().transpose()?.is_none()
                 || (open && empty_setup(&directory)?)
             {
@@ -1241,8 +1250,9 @@ impl Proof {
         Ok(meta.len())
     }
 
-    // A plausible offset inside a record is not a commit boundary. A
-    // complete extra record could have lost its receipt and its evidence.
+    // A plausible offset inside a record is not a commit boundary. Bytes past
+    // the last receipt were never acknowledged (the payload, then the receipt,
+    // are synced before the reply), so `recover_open` drops them.
     fn check_recovery(&self, directory: &Path, open: bool) -> io::Result<()> {
         let length = self.check_payload(directory, open)?;
         if length > FILE_MAX as u64 {
@@ -1254,7 +1264,6 @@ impl Proof {
                 .lines
                 .iter()
                 .any(|r| pages[r.end as usize - 1] != b'\n')
-            || pages[self.end() as usize..].contains(&b'\n')
         {
             return Err(io::Error::other("unproven browser record boundary"));
         }
@@ -1337,18 +1346,26 @@ fn read_dirs(root: &Path) -> io::Result<Vec<PathBuf>> {
     Ok(paths)
 }
 
-// Metadata is durable before the first page is written. Once there are
-// any bytes, missing proof is ambiguous and normal validation must apply.
+// Metadata is durable before the first page is written, and nothing in a
+// period is acknowledged until its first receipt line is whole, so until then
+// its payload is as good as empty. `open` still refuses an accepted identity
+// that has no payload, before any removal.
 fn empty_setup(directory: &Path) -> io::Result<bool> {
+    let receipted = match fs::read(directory.join(RECEIPTS_FILE)) {
+        Ok(bytes) => bytes.contains(&b'\n'),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => false,
+        Err(error) => return Err(error),
+    };
     for entry in fs::read_dir(directory)? {
         let entry = entry?;
         if !entry.file_type()?.is_file() {
             return Ok(false);
         }
-        if entry.file_name() != PERIOD_FILE
-            && ((entry.file_name() != super::PAGES_FILENAME && entry.file_name() != RECEIPTS_FILE)
-                || entry.metadata()?.len() != 0)
-        {
+        let name = entry.file_name();
+        if name != PERIOD_FILE && name != super::PAGES_FILENAME && name != RECEIPTS_FILE {
+            return Ok(false);
+        }
+        if receipted && name != PERIOD_FILE && entry.metadata()?.len() != 0 {
             return Ok(false);
         }
     }
@@ -2118,6 +2135,75 @@ mod tests {
     }
 
     #[test]
+    fn a_complete_record_without_a_receipt_is_dropped_on_reopen() {
+        // What a kill between the payload write and the receipt write leaves.
+        let temp = tempfile::tempdir().unwrap();
+        let now = at(10, 1, 0);
+        let mut custody = Custody::open(layout(&temp), now).unwrap();
+        let period =
+            accepted(custody.accept(&batch(&custody, 1, snapshot("c1", "kept"), now), now));
+        drop(custody);
+        let pages = temp
+            .path()
+            .join("browser/open")
+            .join(&period)
+            .join(crate::browser::PAGES_FILENAME);
+        let committed = fs::read(&pages).unwrap();
+        OpenOptions::new()
+            .append(true)
+            .open(&pages)
+            .unwrap()
+            .write_all(b"{\"t\":\"segment\"}\n")
+            .unwrap();
+        let mut custody = Custody::open(layout(&temp), now).unwrap();
+        assert_eq!(fs::read(&pages).unwrap(), committed);
+        accepted(custody.accept(&batch(&custody, 2, snapshot("c1", "after"), now), now));
+    }
+
+    #[test]
+    fn a_first_write_without_its_receipt_does_not_stop_the_store() {
+        for receipts in [None, Some(&b""[..]), Some(&b"{\"inst"[..])] {
+            let temp = tempfile::tempdir().unwrap();
+            let now = at(10, 1, 0);
+            let mut custody = Custody::open(layout(&temp), now).unwrap();
+            let period =
+                accepted(custody.accept(&batch(&custody, 1, snapshot("c1", "first"), now), now));
+            drop(custody);
+            let directory = temp.path().join("browser/open").join(&period);
+            // Before the receipt is whole, nothing has been accepted either.
+            fs::remove_file(layout(&temp).evidence()).unwrap();
+            fs::remove_file(directory.join(RECEIPTS_FILE)).unwrap();
+            if let Some(partial) = receipts {
+                fs::write(directory.join(RECEIPTS_FILE), partial).unwrap();
+            }
+            let mut custody = Custody::open(layout(&temp), now).unwrap();
+            assert!(!directory.exists());
+            accepted(custody.accept(&batch(&custody, 1, snapshot("c1", "resent"), now), now));
+        }
+    }
+
+    #[test]
+    fn an_accepted_batch_that_lost_its_receipt_is_still_refused_and_kept() {
+        for partial in [None, Some(&b"{\"inst"[..])] {
+            let temp = tempfile::tempdir().unwrap();
+            let now = at(10, 1, 0);
+            let mut custody = Custody::open(layout(&temp), now).unwrap();
+            let period =
+                accepted(custody.accept(&batch(&custody, 1, snapshot("c1", "accepted"), now), now));
+            drop(custody);
+            let directory = temp.path().join("browser/open").join(&period);
+            let pages = directory.join(crate::browser::PAGES_FILENAME);
+            let held = fs::read(&pages).unwrap();
+            fs::remove_file(directory.join(RECEIPTS_FILE)).unwrap();
+            if let Some(bytes) = partial {
+                fs::write(directory.join(RECEIPTS_FILE), bytes).unwrap();
+            }
+            assert!(Custody::open(layout(&temp), now).is_err());
+            assert_eq!(fs::read(&pages).unwrap(), held);
+        }
+    }
+
+    #[test]
     fn bytes_left_by_a_failed_write_are_overwritten_and_never_covered() {
         let temp = tempfile::tempdir().unwrap();
         let now = at(10, 1, 0);
@@ -2534,7 +2620,7 @@ mod tests {
     }
 
     #[test]
-    fn only_empty_first_setup_recovers() {
+    fn a_first_setup_without_a_whole_receipt_recovers() {
         for (payload, receipts) in [
             (None, None),
             (Some(""), None),
@@ -2561,19 +2647,25 @@ mod tests {
             if let Some(bytes) = receipts {
                 fs::write(dir.join(RECEIPTS_FILE), bytes).unwrap();
             }
-            let opened = Custody::open(layout, now);
-            if let Some(bytes) = receipts.filter(|r| !r.is_empty()) {
-                assert!(opened.is_err());
-                assert_eq!(fs::read(dir.join(RECEIPTS_FILE)).unwrap(), bytes.as_bytes());
-            } else if let Some(bytes) = payload.filter(|p| !p.is_empty()) {
-                assert!(opened.is_err());
-                assert_eq!(fs::read(&pages).unwrap(), bytes.as_bytes());
-            } else {
-                let mut custody = opened.unwrap();
-                let new = batch(&custody, 2, snapshot("c", "new"), now);
-                accepted(custody.accept(&new, now));
-                assert!(!dir.exists());
-            }
+            let mut custody = Custody::open(layout, now).unwrap();
+            let new = batch(&custody, 2, snapshot("c", "new"), now);
+            accepted(custody.accept(&new, now));
+            assert!(!dir.exists());
+        }
+    }
+
+    #[test]
+    fn a_period_marker_that_was_never_named_does_not_stop_the_store() {
+        for partial in [&b""[..], &b"{\"period_id\":"[..]] {
+            let temp = tempfile::tempdir().unwrap();
+            let layout = layout(&temp);
+            let dir = layout.open().join("period");
+            create_private_dir(&dir).unwrap();
+            fs::write(dir.join(format!(".{PERIOD_FILE}.tmp")), partial).unwrap();
+            let now = at(10, 0, 0);
+            let mut custody = Custody::open(layout, now).unwrap();
+            assert!(!dir.exists());
+            accepted(custody.accept(&batch(&custody, 1, snapshot("c", "new"), now), now));
         }
     }
 
