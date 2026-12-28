@@ -3585,7 +3585,7 @@ linux.windows.permission = jemand mit Administratorrechten kann erlauben, dass d
 
 linux.windows.ready = die Fenster haben ihre Prüfungen bestanden. wähle "dein Journal öffnen" oder versuch es noch einmal mit Glow oder deiner Kachel.
 
-linux.windows.remove = jemand mit Administratorrechten kann solstone-window-service entfernen. dadurch werden die Fenster, die ihn nutzen, für alle auf diesem Computer geschlossen.
+linux.windows.remove = jemand mit Administratorrechten kann solstone-window-service entfernen. dadurch werden die Fenster, die diesen Dienst nutzen, für alle auf diesem Computer geschlossen.
 
 linux.windows.servicefailed = der Dienst, der diese Fenster startet, hat seine Prüfung nicht bestanden. wähle "Status prüfen", um es erneut zu versuchen. Hilfe findest du unter support.solstone.app.
 

@@ -214,19 +214,19 @@ m6c696e75782e636c692e6167726565776974686f75746265696e6761736b6564 = accetta senz
 
 m6c696e75782e636c692e616e6f74686572636f70796f66746865736f6c73746f6e656170706973616c726561647972756e6e696e67 = Un'altra copia dell'app di solstone è già in esecuzione per questo login, quindi questa non si è avviata. Ferma l'altra copia, poi riprova.
 
-m6c696e75782e636c692e6175746f6661696c6564 = the app couldn't confirm your automatic update settings. sign in to your desktop and run solstone-linux update --automatic status. for help, visit support.solstone.app.
+m6c696e75782e636c692e6175746f6661696c6564 = l'app non è riuscita a confermare le impostazioni degli aggiornamenti automatici. accedi al desktop ed esegui solstone-linux update --automatic status. per aiuto, visita support.solstone.app.
 
-m6c696e75782e636c692e6175746f696e616374697665 = automatic updates are on, but the daily check isn't scheduled. to set it up again, run solstone-linux update --automatic on in a terminal.
+m6c696e75782e636c692e6175746f696e616374697665 = gli aggiornamenti automatici sono attivi, ma il controllo giornaliero non è pianificato. per configurarlo di nuovo, esegui solstone-linux update --automatic on in un terminale.
 
-m6c696e75782e636c692e6175746f6d61746963 = check or change automatic updates for the app installed on its own
+m6c696e75782e636c692e6175746f6d61746963 = controlla o modifica gli aggiornamenti automatici per l'app installata da sola
 
-m6c696e75782e636c692e6175746f6f6666 = automatic updates are off. to turn them on, run solstone-linux update --automatic on in a terminal.
+m6c696e75782e636c692e6175746f6f6666 = gli aggiornamenti automatici sono disattivati. per attivarli, esegui solstone-linux update --automatic on in un terminale.
 
-m6c696e75782e636c692e6175746f6f6e = automatic updates are on. the app checks once a day. to turn them off, run solstone-linux update --automatic off in a terminal.
+m6c696e75782e636c692e6175746f6f6e = gli aggiornamenti automatici sono attivi. l'app controlla una volta al giorno. per disattivarli, esegui solstone-linux update --automatic off in un terminale.
 
-m6c696e75782e636c692e6175746f706175736564 = automatic updates paused after two failed attempts. to resume daily checks, run solstone-linux update --automatic on in a terminal.
+m6c696e75782e636c692e6175746f706175736564 = gli aggiornamenti automatici sono in pausa dopo due tentativi non riusciti. per riprendere i controlli giornalieri, esegui solstone-linux update --automatic on in un terminale.
 
-m6c696e75782e636c692e6175746f756e617661696c61626c65 = this command works when the solstone installer set up just the app in your home folder. if it also set up your journal, run solstone update --automatic status.
+m6c696e75782e636c692e6175746f756e617661696c61626c65 = questo comando funziona quando il programma di installazione di solstone ha configurato solo l'app nella tua cartella home. se ha configurato anche il tuo diario, esegui solstone update --automatic status.
 
 m6c696e75782e636c692e62726f77736572656e64706f696e7469736e6f7474727573746564 = l'endpoint del browser non è attendibile
 
@@ -3288,7 +3288,7 @@ m6c696e75782e77656c636f6d652e72616e6765 = connetti prima il tuo diario, così do
 
 m6c696e75782e77656c636f6d652e73617665 = questo dispositivo non ha potuto salvare la tua scelta. riprova.
 
-m6c696e75782e77656c636f6d652e736176657265747279696e67 = this device couldn't save your choice yet. while the solstone app runs, your choice stays in effect and the app keeps trying to save it.
+m6c696e75782e77656c636f6d652e736176657265747279696e67 = questo dispositivo non ha ancora potuto salvare la tua scelta. finché l'app di solstone è in esecuzione, la scelta resta valida e l'app continua a provare a salvarla.
 
 m6c696e75782e77656c636f6d652e73657276696365 = avvia l'app di solstone dalla schermata di inizio per usare un link di abbinamento.
 
@@ -4060,61 +4060,61 @@ m6c696e75782e77696e646f772e796f75726a6f75726e616c = il tuo diario
 
 m6c696e75782e77696e646f772e796f75726a6f75726e616c2e766334336664346435 = tuo · diario
 
-m6c696e75782e77696e646f77732e617070726f7665 = ask for approval
+m6c696e75782e77696e646f77732e617070726f7665 = richiedi approvazione
 
-m6c696e75782e77696e646f77732e626c6f636b6564 = the app couldn't start the sandbox that keeps web content separate from the rest of the app. in the solstone app, open "your journal" and choose "check status" for options.
+m6c696e75782e77696e646f77732e626c6f636b6564 = l'app non è riuscita ad avviare la sandbox che tiene separati i contenuti web dal resto dell'app. nell'app di solstone, apri "il tuo diario" e scegli "controlla lo stato" per le opzioni.
 
-m6c696e75782e77696e646f77732e63616e63656c6c6564 = setup was canceled. you can try again here later.
+m6c696e75782e77696e646f77732e63616e63656c6c6564 = la configurazione è stata annullata. puoi riprovare qui più tardi.
 
-m6c696e75782e77696e646f77732e63616e746f70656e = the journal window, glow and tiles can't open right now.
+m6c696e75782e77696e646f77732e63616e746f70656e = la finestra del diario, glow e i riquadri non possono aprirsi in questo momento.
 
-m6c696e75782e77696e646f77732e636865636b696e67 = checking the windows…
+m6c696e75782e77696e646f77732e636865636b696e67 = controllo delle finestre in corso…
 
-m6c696e75782e77696e646f77732e64616d61676564 = the app couldn't verify its setup files. update the solstone app and try again. for help, visit support.solstone.app.
+m6c696e75782e77696e646f77732e64616d61676564 = l'app non è riuscita a verificare i file di configurazione. aggiorna l'app di solstone e riprova. per aiuto, visita support.solstone.app.
 
-m6c696e75782e77696e646f77732e6661696c6564 = the app couldn't finish setup. choose "check status" to try again. for help, visit support.solstone.app.
+m6c696e75782e77696e646f77732e6661696c6564 = l'app non è riuscita a completare la configurazione. scegli "controlla lo stato" per riprovare. per aiuto, visita support.solstone.app.
 
 m6c696e75782e77696e646f77732e666978 = per risolvere, esegui questo in un terminale:
 
 m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = glow e i riquadri non possono ancora aprirsi.
 
-m6c696e75782e77696e646f77732e696e636f6d706c657465 = setup didn't finish for your linux login. choose "check status" to try again.
+m6c696e75782e77696e646f77732e696e636f6d706c657465 = la configurazione non è terminata per il tuo account linux. scegli "controlla lo stato" per riprovare.
 
-m6c696e75782e77696e646f77732e696e6c696e65616c6c = the journal window, glow and tiles can't open right now.
+m6c696e75782e77696e646f77732e696e6c696e65616c6c = la finestra del diario, glow e i riquadri non possono aprirsi in questo momento.
 
-m6c696e75782e77696e646f77732e696e6c696e656a6f75726e616c = your journal can't open in its own window right now.
+m6c696e75782e77696e646f77732e696e6c696e656a6f75726e616c = il tuo diario non può aprirsi nella propria finestra in questo momento.
 
-m6c696e75782e77696e646f77732e6a6f75726e616c6f6e6c79 = your journal can't open in its own window right now.
+m6c696e75782e77696e646f77732e6a6f75726e616c6f6e6c79 = il tuo diario non può aprirsi nella propria finestra in questo momento.
 
 m6c696e75782e77696e646f77732e6d697373696e67 = componenti mancanti su questo computer: { $names }
 
-m6c696e75782e77696e646f77732e6d697373696e67746f6f6c73 = this computer is missing something the app needs for setup. ask an administrator for help. for details, visit support.solstone.app.
+m6c696e75782e77696e646f77732e6d697373696e67746f6f6c73 = a questo computer manca qualcosa che serve all'app per la configurazione. chiedi aiuto a un amministratore. per i dettagli, visita support.solstone.app.
 
-m6c696e75782e77696e646f77732e6e65776572 = this computer has a newer version of the window service. update the solstone app, then choose "check status".
+m6c696e75782e77696e646f77732e6e65776572 = questo computer ha una versione più recente del servizio delle finestre. aggiorna l'app di solstone, poi scegli "controlla lo stato".
 
-m6c696e75782e77696e646f77732e6e6f61646d696e = linux couldn't get approval. ask an administrator for help, then try again here.
+m6c696e75782e77696e646f77732e6e6f61646d696e = linux non è riuscito a ottenere l'approvazione. chiedi aiuto a un amministratore, poi riprova qui.
 
-m6c696e75782e77696e646f77732e6e6f74696365 = glow and tiles can't open right now. open "your journal" in the solstone app or run { $command } in a terminal for details.
+m6c696e75782e77696e646f77732e6e6f74696365 = glow e i riquadri non possono aprirsi in questo momento. apri "il tuo diario" nell'app di solstone o esegui { $command } in un terminale per i dettagli.
 
-m6c696e75782e77696e646f77732e6f66666572 = this computer needs permission to keep web content separate from the rest of the app. you can keep using the app and open your journal in your browser.
+m6c696e75782e77696e646f77732e6f66666572 = questo computer ha bisogno del permesso per tenere separati i contenuti web dal resto dell'app. puoi continuare a usare l'app e aprire il tuo diario nel browser.
 
-m6c696e75782e77696e646f77732e6f7074696f6e73 = set up windows
+m6c696e75782e77696e646f77732e6f7074696f6e73 = configura le finestre
 
-m6c696e75782e77696e646f77732e70656e64696e67 = waiting for linux to finish setup…
+m6c696e75782e77696e646f77732e70656e64696e67 = in attesa che linux completi la configurazione…
 
-m6c696e75782e77696e646f77732e7065726d697373696f6e = an administrator can let the app start these windows safely for your linux login. linux will ask for approval to run dpkg. it installs a system service that checks the signed app files when a window needs it.
+m6c696e75782e77696e646f77732e7065726d697373696f6e = un amministratore può consentire all'app di avviare queste finestre in sicurezza per il tuo account linux. linux chiederà l'approvazione per eseguire dpkg. installa un servizio di sistema che controlla i file firmati dell'app quando una finestra ne ha bisogno.
 
-m6c696e75782e77696e646f77732e7265616479 = the windows passed their checks. choose "open your journal" or try glow or your tile again.
+m6c696e75782e77696e646f77732e7265616479 = le finestre hanno superato i controlli. scegli "apri il tuo diario" oppure riprova glow o il tuo riquadro.
 
-m6c696e75782e77696e646f77732e72656d6f7665 = an administrator can remove solstone-window-service. this closes the windows that use it for everyone on this computer.
+m6c696e75782e77696e646f77732e72656d6f7665 = un amministratore può rimuovere solstone-window-service. questo chiude le finestre che lo usano per tutte le persone su questo computer.
 
-m6c696e75782e77696e646f77732e736572766963656661696c6564 = the service that starts these windows didn't pass its check. choose "check status" to try again. for help, visit support.solstone.app.
+m6c696e75782e77696e646f77732e736572766963656661696c6564 = il servizio che avvia queste finestre non ha superato il controllo. scegli "controlla lo stato" per riprovare. per aiuto, visita support.solstone.app.
 
-m6c696e75782e77696e646f77732e756e617661696c61626c65 = the app can't set up these windows on this computer right now. you can still use your journal in your browser. for help, visit support.solstone.app.
+m6c696e75782e77696e646f77732e756e617661696c61626c65 = l'app non può configurare queste finestre su questo computer in questo momento. puoi comunque usare il tuo diario nel browser. per aiuto, visita support.solstone.app.
 
 m6c696e75782e77696e646f77732e756e6b6e6f776e7061636b616765 = per risolvere, usa il tuo gestore di pacchetti per installare i pacchetti che contengono ciò che manca.
 
-m6c696e75782e77696e646f77732e75706461746573 = your app stays in your home folder. ordinary updates won't ask again.
+m6c696e75782e77696e646f77732e75706461746573 = l'app resta nella tua cartella home. gli aggiornamenti ordinari non lo chiederanno più.
 
-m6c696e75782e77696e646f77732e77616974696e67 = checking what these windows need…
+m6c696e75782e77696e646f77732e77616974696e67 = controllo di ciò che serve a queste finestre in corso…
 

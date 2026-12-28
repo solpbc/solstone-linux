@@ -206,19 +206,19 @@ m6c696e75782e636c692e6167726565776974686f75746265696e6761736b6564 = 不经询问
 
 m6c696e75782e636c692e616e6f74686572636f70796f66746865736f6c73746f6e656170706973616c726561647972756e6e696e67 = 当前登录会话中已有另一个 solstone 应用实例在运行，因此本次启动未能完成。停止另一个实例后重试。
 
-m6c696e75782e636c692e6175746f6661696c6564 = the app couldn't confirm your automatic update settings. sign in to your desktop and run solstone-linux update --automatic status. for help, visit support.solstone.app.
+m6c696e75782e636c692e6175746f6661696c6564 = 应用无法确认你的自动更新设置。登录到桌面后，运行 solstone-linux update --automatic status。如需帮助，访问 support.solstone.app。
 
-m6c696e75782e636c692e6175746f696e616374697665 = automatic updates are on, but the daily check isn't scheduled. to set it up again, run solstone-linux update --automatic on in a terminal.
+m6c696e75782e636c692e6175746f696e616374697665 = 自动更新已开启，但尚未安排每日检查。如需重新设置，在终端中运行 solstone-linux update --automatic on。
 
-m6c696e75782e636c692e6175746f6d61746963 = check or change automatic updates for the app installed on its own
+m6c696e75782e636c692e6175746f6d61746963 = 检查或更改单独安装的应用的自动更新
 
-m6c696e75782e636c692e6175746f6f6666 = automatic updates are off. to turn them on, run solstone-linux update --automatic on in a terminal.
+m6c696e75782e636c692e6175746f6f6666 = 自动更新已关闭。如需开启，在终端中运行 solstone-linux update --automatic on。
 
-m6c696e75782e636c692e6175746f6f6e = automatic updates are on. the app checks once a day. to turn them off, run solstone-linux update --automatic off in a terminal.
+m6c696e75782e636c692e6175746f6f6e = 自动更新已开启。应用每天检查一次。如需关闭，在终端中运行 solstone-linux update --automatic off。
 
-m6c696e75782e636c692e6175746f706175736564 = automatic updates paused after two failed attempts. to resume daily checks, run solstone-linux update --automatic on in a terminal.
+m6c696e75782e636c692e6175746f706175736564 = 两次尝试失败后，自动更新已暂停。如需恢复每日检查，在终端中运行 solstone-linux update --automatic on。
 
-m6c696e75782e636c692e6175746f756e617661696c61626c65 = this command works when the solstone installer set up just the app in your home folder. if it also set up your journal, run solstone update --automatic status.
+m6c696e75782e636c692e6175746f756e617661696c61626c65 = 仅当 solstone 安装程序只在你的主文件夹中设置了应用时，此命令才适用。如果它同时设置了你的 journal，运行 solstone update --automatic status。
 
 m6c696e75782e636c692e62726f77736572656e64706f696e7469736e6f7474727573746564 = 浏览器端点不受信任
 
@@ -3102,7 +3102,7 @@ m6c696e75782e77656c636f6d652e72616e6765 = 先连接你的 journal，这样你只
 
 m6c696e75782e77656c636f6d652e73617665 = 这台设备无法保存你的选择。重试。
 
-m6c696e75782e77656c636f6d652e736176657265747279696e67 = this device couldn't save your choice yet. while the solstone app runs, your choice stays in effect and the app keeps trying to save it.
+m6c696e75782e77656c636f6d652e736176657265747279696e67 = 这台设备暂时无法保存你的选择。solstone 应用运行期间，你的选择仍会生效，应用也会继续尝试保存。
 
 m6c696e75782e77656c636f6d652e73657276696365 = 从主页启动 solstone 应用以使用配对链接。
 
@@ -3782,61 +3782,61 @@ m6c696e75782e77696e646f772e796f75726a6f75726e616c = 你的 journal
 
 m6c696e75782e77696e646f772e796f75726a6f75726e616c2e766334336664346435 = 你的 · journal
 
-m6c696e75782e77696e646f77732e617070726f7665 = ask for approval
+m6c696e75782e77696e646f77732e617070726f7665 = 请求批准
 
-m6c696e75782e77696e646f77732e626c6f636b6564 = the app couldn't start the sandbox that keeps web content separate from the rest of the app. in the solstone app, open "your journal" and choose "check status" for options.
+m6c696e75782e77696e646f77732e626c6f636b6564 = 应用无法启动用来隔离网页内容与应用其余部分的沙盒。在 solstone 应用中打开“你的 journal”，然后选择“检查状态”查看选项。
 
-m6c696e75782e77696e646f77732e63616e63656c6c6564 = setup was canceled. you can try again here later.
+m6c696e75782e77696e646f77732e63616e63656c6c6564 = 设置已取消。你稍后可以在这里重试。
 
-m6c696e75782e77696e646f77732e63616e746f70656e = the journal window, glow and tiles can't open right now.
+m6c696e75782e77696e646f77732e63616e746f70656e = journal 窗口、glow 和卡片目前无法打开。
 
-m6c696e75782e77696e646f77732e636865636b696e67 = checking the windows…
+m6c696e75782e77696e646f77732e636865636b696e67 = 正在检查窗口…
 
-m6c696e75782e77696e646f77732e64616d61676564 = the app couldn't verify its setup files. update the solstone app and try again. for help, visit support.solstone.app.
+m6c696e75782e77696e646f77732e64616d61676564 = 应用无法验证其设置文件。更新 solstone 应用后重试。如需帮助，访问 support.solstone.app。
 
-m6c696e75782e77696e646f77732e6661696c6564 = the app couldn't finish setup. choose "check status" to try again. for help, visit support.solstone.app.
+m6c696e75782e77696e646f77732e6661696c6564 = 应用无法完成设置。选择“检查状态”重试。如需帮助，访问 support.solstone.app。
 
 m6c696e75782e77696e646f77732e666978 = 要修复此问题，在终端中运行以下命令：
 
 m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = glow 和卡片暂时无法打开。
 
-m6c696e75782e77696e646f77732e696e636f6d706c657465 = setup didn't finish for your linux login. choose "check status" to try again.
+m6c696e75782e77696e646f77732e696e636f6d706c657465 = 你的 linux 登录账户的设置未完成。选择“检查状态”重试。
 
-m6c696e75782e77696e646f77732e696e6c696e65616c6c = the journal window, glow and tiles can't open right now.
+m6c696e75782e77696e646f77732e696e6c696e65616c6c = journal 窗口、glow 和卡片目前无法打开。
 
-m6c696e75782e77696e646f77732e696e6c696e656a6f75726e616c = your journal can't open in its own window right now.
+m6c696e75782e77696e646f77732e696e6c696e656a6f75726e616c = 你的 journal 目前无法在独立窗口中打开。
 
-m6c696e75782e77696e646f77732e6a6f75726e616c6f6e6c79 = your journal can't open in its own window right now.
+m6c696e75782e77696e646f77732e6a6f75726e616c6f6e6c79 = 你的 journal 目前无法在独立窗口中打开。
 
 m6c696e75782e77696e646f77732e6d697373696e67 = 这台电脑缺少：{ $names }
 
-m6c696e75782e77696e646f77732e6d697373696e67746f6f6c73 = this computer is missing something the app needs for setup. ask an administrator for help. for details, visit support.solstone.app.
+m6c696e75782e77696e646f77732e6d697373696e67746f6f6c73 = 这台电脑缺少应用完成设置所需的内容。向管理员寻求帮助。如需详细信息，访问 support.solstone.app。
 
-m6c696e75782e77696e646f77732e6e65776572 = this computer has a newer version of the window service. update the solstone app, then choose "check status".
+m6c696e75782e77696e646f77732e6e65776572 = 这台电脑上的窗口服务版本较新。更新 solstone 应用，然后选择“检查状态”。
 
-m6c696e75782e77696e646f77732e6e6f61646d696e = linux couldn't get approval. ask an administrator for help, then try again here.
+m6c696e75782e77696e646f77732e6e6f61646d696e = linux 无法获得批准。向管理员寻求帮助，然后在这里重试。
 
-m6c696e75782e77696e646f77732e6e6f74696365 = glow and tiles can't open right now. open "your journal" in the solstone app or run { $command } in a terminal for details.
+m6c696e75782e77696e646f77732e6e6f74696365 = glow 和卡片目前无法打开。在 solstone 应用中打开“你的 journal”，或在终端中运行 { $command } 查看详细信息。
 
-m6c696e75782e77696e646f77732e6f66666572 = this computer needs permission to keep web content separate from the rest of the app. you can keep using the app and open your journal in your browser.
+m6c696e75782e77696e646f77732e6f66666572 = 这台电脑需要获得权限，才能将网页内容与应用其余部分隔离开。你可以继续使用应用，并在浏览器中打开你的 journal。
 
-m6c696e75782e77696e646f77732e6f7074696f6e73 = set up windows
+m6c696e75782e77696e646f77732e6f7074696f6e73 = 设置窗口
 
-m6c696e75782e77696e646f77732e70656e64696e67 = waiting for linux to finish setup…
+m6c696e75782e77696e646f77732e70656e64696e67 = 正在等待 linux 完成设置…
 
-m6c696e75782e77696e646f77732e7065726d697373696f6e = an administrator can let the app start these windows safely for your linux login. linux will ask for approval to run dpkg. it installs a system service that checks the signed app files when a window needs it.
+m6c696e75782e77696e646f77732e7065726d697373696f6e = 管理员可以允许应用为你的 linux 登录账户安全地启动这些窗口。linux 会请求批准运行 dpkg。这会安装一个系统服务，在窗口需要时检查已签名的应用文件。
 
-m6c696e75782e77696e646f77732e7265616479 = the windows passed their checks. choose "open your journal" or try glow or your tile again.
+m6c696e75782e77696e646f77732e7265616479 = 窗口已通过检查。选择“打开你的 journal”，或重试打开 glow 或你的卡片。
 
-m6c696e75782e77696e646f77732e72656d6f7665 = an administrator can remove solstone-window-service. this closes the windows that use it for everyone on this computer.
+m6c696e75782e77696e646f77732e72656d6f7665 = 管理员可以移除 solstone-window-service。这会为这台电脑上的所有人关闭使用该服务的窗口。
 
-m6c696e75782e77696e646f77732e736572766963656661696c6564 = the service that starts these windows didn't pass its check. choose "check status" to try again. for help, visit support.solstone.app.
+m6c696e75782e77696e646f77732e736572766963656661696c6564 = 启动这些窗口的服务未通过检查。选择“检查状态”重试。如需帮助，访问 support.solstone.app。
 
-m6c696e75782e77696e646f77732e756e617661696c61626c65 = the app can't set up these windows on this computer right now. you can still use your journal in your browser. for help, visit support.solstone.app.
+m6c696e75782e77696e646f77732e756e617661696c61626c65 = 应用目前无法在这台电脑上设置这些窗口。你仍可以在浏览器中使用你的 journal。如需帮助，访问 support.solstone.app。
 
 m6c696e75782e77696e646f77732e756e6b6e6f776e7061636b616765 = 要修复此问题，使用包管理器安装包含缺失内容的软件包。
 
-m6c696e75782e77696e646f77732e75706461746573 = your app stays in your home folder. ordinary updates won't ask again.
+m6c696e75782e77696e646f77732e75706461746573 = 你的应用留在你的主文件夹中。普通更新不会再次询问。
 
-m6c696e75782e77696e646f77732e77616974696e67 = checking what these windows need…
+m6c696e75782e77696e646f77732e77616974696e67 = 正在检查这些窗口所需的内容…
 

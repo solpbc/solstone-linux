@@ -3432,7 +3432,7 @@ linux.windows.options = siapkan jendela
 
 linux.windows.pending = menunggu linux menyelesaikan penyiapan…
 
-linux.windows.permission = administrator dapat mengizinkan aplikasi memulai jendela ini dengan aman untuk akun linux Anda. linux akan meminta persetujuan untuk menjalankan dpkg. proses ini menginstal layanan sistem yang memeriksa file aplikasi bertanda tangan saat diperlukan jendela.
+linux.windows.permission = administrator dapat mengizinkan aplikasi memulai jendela ini dengan aman untuk akun linux Anda. linux akan meminta persetujuan untuk menjalankan dpkg. proses ini menginstal layanan sistem yang memeriksa file aplikasi bertanda tangan saat jendela memerlukannya.
 
 linux.windows.ready = jendela lolos pemeriksaan. pilih "buka jurnal Anda" atau coba glow atau petak Anda lagi.
 

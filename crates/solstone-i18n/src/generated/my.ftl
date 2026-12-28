@@ -206,19 +206,19 @@ m6c696e75782e636c692e6167726565776974686f75746265696e6761736b6564 = မမေး
 
 m6c696e75782e636c692e616e6f74686572636f70796f66746865736f6c73746f6e656170706973616c726561647972756e6e696e67 = ဤဝင်ရောက်မှုတွင် solstone အက်ပ်၏ နောက်ထပ်မိတ္တူ အလုပ်လုပ်နေပြီးသားဖြစ်သဖြင့် ဤတစ်ခု မစတင်ခဲ့ပါ။ အခြားမိတ္တူကို ရပ်ပြီး ထပ်စမ်းပါ။
 
-m6c696e75782e636c692e6175746f6661696c6564 = the app couldn't confirm your automatic update settings. sign in to your desktop and run solstone-linux update --automatic status. for help, visit support.solstone.app.
+m6c696e75782e636c692e6175746f6661696c6564 = အက်ပ်သည် သင့်အလိုအလျောက် အပ်ဒိတ် ဆက်တင်များကို အတည်ပြုမရပါ။ ဒက်စတော့ ဆက်ရှင်သို့ ဝင်ပြီး solstone-linux update --automatic status ကို လုပ်ဆောင်ပါ။ အကူအညီအတွက် support.solstone.app သို့ ဝင်ရောက်ကြည့်ရှုပါ။
 
-m6c696e75782e636c692e6175746f696e616374697665 = automatic updates are on, but the daily check isn't scheduled. to set it up again, run solstone-linux update --automatic on in a terminal.
+m6c696e75782e636c692e6175746f696e616374697665 = အလိုအလျောက် အပ်ဒိတ်များ ဖွင့်ထားသော်လည်း နေ့စဉ် စစ်ဆေးမှုကို အချိန်သတ်မှတ်မထားပါ။ ပြန်လည် စီစဉ်သတ်မှတ်ရန် တာမီနယ်တွင် solstone-linux update --automatic on ကို လုပ်ဆောင်ပါ။
 
-m6c696e75782e636c692e6175746f6d61746963 = check or change automatic updates for the app installed on its own
+m6c696e75782e636c692e6175746f6d61746963 = သီးခြား ထည့်သွင်းထားသည့် အက်ပ်အတွက် အလိုအလျောက် အပ်ဒိတ်များကို စစ်ဆေး သို့မဟုတ် ပြောင်းလဲ
 
-m6c696e75782e636c692e6175746f6f6666 = automatic updates are off. to turn them on, run solstone-linux update --automatic on in a terminal.
+m6c696e75782e636c692e6175746f6f6666 = အလိုအလျောက် အပ်ဒိတ်များ ပိတ်ထားသည်။ ဖွင့်ရန် တာမီနယ်တွင် solstone-linux update --automatic on ကို လုပ်ဆောင်ပါ။
 
-m6c696e75782e636c692e6175746f6f6e = automatic updates are on. the app checks once a day. to turn them off, run solstone-linux update --automatic off in a terminal.
+m6c696e75782e636c692e6175746f6f6e = အလိုအလျောက် အပ်ဒိတ်များ ဖွင့်ထားသည်။ အက်ပ်သည် တစ်နေ့တစ်ကြိမ် စစ်ဆေးသည်။ ပိတ်ရန် တာမီနယ်တွင် solstone-linux update --automatic off ကို လုပ်ဆောင်ပါ။
 
-m6c696e75782e636c692e6175746f706175736564 = automatic updates paused after two failed attempts. to resume daily checks, run solstone-linux update --automatic on in a terminal.
+m6c696e75782e636c692e6175746f706175736564 = နှစ်ကြိမ် မအောင်မြင်ပြီးနောက် အလိုအလျောက် အပ်ဒိတ်များကို ခဏရပ်ထားသည်။ နေ့စဉ် စစ်ဆေးမှုများ ဆက်လုပ်ရန် တာမီနယ်တွင် solstone-linux update --automatic on ကို လုပ်ဆောင်ပါ။
 
-m6c696e75782e636c692e6175746f756e617661696c61626c65 = this command works when the solstone installer set up just the app in your home folder. if it also set up your journal, run solstone update --automatic status.
+m6c696e75782e636c692e6175746f756e617661696c61626c65 = ဤကွန်မန်းသည် solstone ထည့်သွင်းရေးပရိုဂရမ်က သင့်ပင်မဖိုင်တွဲတွင် အက်ပ်ကိုသာ စီစဉ်သတ်မှတ်ထားသည့်အခါ အလုပ်လုပ်သည်။ သင့်ဂျာနယ်ကိုလည်း စီစဉ်သတ်မှတ်ထားပါက solstone update --automatic status ကို လုပ်ဆောင်ပါ။
 
 m6c696e75782e636c692e62726f77736572656e64706f696e7469736e6f7474727573746564 = ဘရောက်ဇာ ဆက်သွယ်ရာလိပ်စာကို ယုံကြည်မထားပါ
 
@@ -3102,7 +3102,7 @@ m6c696e75782e77656c636f6d652e72616e6765 = မည်မျှ ယခင်အထ�
 
 m6c696e75782e77656c636f6d652e73617665 = ဤစက်က သင့်ရွေးချယ်မှုကို သိမ်းမရပါ။ ထပ်စမ်းပါ။
 
-m6c696e75782e77656c636f6d652e736176657265747279696e67 = this device couldn't save your choice yet. while the solstone app runs, your choice stays in effect and the app keeps trying to save it.
+m6c696e75782e77656c636f6d652e736176657265747279696e67 = ဤစက်သည် သင့်ရွေးချယ်မှုကို မသိမ်းနိုင်သေးပါ။ solstone အက်ပ် လည်ပတ်နေစဉ်အတွင်း သင့်ရွေးချယ်မှုသည် အကျုံးဝင်နေပြီး အက်ပ်က သိမ်းရန် ဆက်လက် ကြိုးစားနေသည်။
 
 m6c696e75782e77656c636f6d652e73657276696365 = တွဲချိတ်လင့်ခ် သုံးရန် ပင်မမှ solstone အက်ပ်ကို စတင်ပါ။
 
@@ -3782,61 +3782,61 @@ m6c696e75782e77696e646f772e796f75726a6f75726e616c = သင့်ဂျာနယ�
 
 m6c696e75782e77696e646f772e796f75726a6f75726e616c2e766334336664346435 = သင့် · ဂျာနယ်
 
-m6c696e75782e77696e646f77732e617070726f7665 = ask for approval
+m6c696e75782e77696e646f77732e617070726f7665 = ခွင့်ပြုချက် တောင်း
 
-m6c696e75782e77696e646f77732e626c6f636b6564 = the app couldn't start the sandbox that keeps web content separate from the rest of the app. in the solstone app, open "your journal" and choose "check status" for options.
+m6c696e75782e77696e646f77732e626c6f636b6564 = ဝဘ်အကြောင်းအရာကို အက်ပ်၏ ကျန်အပိုင်းများနှင့် ခွဲထားသည့် sandbox ကို အက်ပ်က စတင်မရပါ။ solstone အက်ပ်တွင် "သင့်ဂျာနယ်" ကို ဖွင့်ပြီး ရွေးချယ်စရာများအတွက် "အခြေအနေ စစ်ဆေး" ကို ရွေးပါ။
 
-m6c696e75782e77696e646f77732e63616e63656c6c6564 = setup was canceled. you can try again here later.
+m6c696e75782e77696e646f77732e63616e63656c6c6564 = စီစဉ်သတ်မှတ်မှုကို ပယ်ဖျက်လိုက်သည်။ နောက်မှ ဤနေရာတွင် ထပ်စမ်းနိုင်သည်။
 
-m6c696e75782e77696e646f77732e63616e746f70656e = the journal window, glow and tiles can't open right now.
+m6c696e75782e77696e646f77732e63616e746f70656e = ဂျာနယ်ဝင်းဒိုး၊ glow နှင့် tiles တို့ ယခု ဖွင့်မရပါ။
 
-m6c696e75782e77696e646f77732e636865636b696e67 = checking the windows…
+m6c696e75782e77696e646f77732e636865636b696e67 = ဝင်းဒိုးများကို စစ်ဆေးနေသည်…
 
-m6c696e75782e77696e646f77732e64616d61676564 = the app couldn't verify its setup files. update the solstone app and try again. for help, visit support.solstone.app.
+m6c696e75782e77696e646f77732e64616d61676564 = အက်ပ်သည် ၎င်း၏ စီစဉ်သတ်မှတ်မှု ဖိုင်များကို အတည်ပြုမရပါ။ solstone အက်ပ်ကို အပ်ဒိတ်လုပ်ပြီး ထပ်စမ်းပါ။ အကူအညီအတွက် support.solstone.app သို့ ဝင်ရောက်ကြည့်ရှုပါ။
 
-m6c696e75782e77696e646f77732e6661696c6564 = the app couldn't finish setup. choose "check status" to try again. for help, visit support.solstone.app.
+m6c696e75782e77696e646f77732e6661696c6564 = အက်ပ်သည် စီစဉ်သတ်မှတ်မှုကို အပြီးသတ်မရပါ။ ထပ်စမ်းရန် "အခြေအနေ စစ်ဆေး" ကို ရွေးပါ။ အကူအညီအတွက် support.solstone.app သို့ ဝင်ရောက်ကြည့်ရှုပါ။
 
 m6c696e75782e77696e646f77732e666978 = ပြင်ဆင်ရန် တာမီနယ်တွင် ဤကွန်မန်းကို လုပ်ဆောင်ပါ:
 
 m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = glow နှင့် tiles တို့ ဖွင့်မရသေးပါ။
 
-m6c696e75782e77696e646f77732e696e636f6d706c657465 = setup didn't finish for your linux login. choose "check status" to try again.
+m6c696e75782e77696e646f77732e696e636f6d706c657465 = သင့် linux စနစ်ထဲဝင်ခြင်းအတွက် စီစဉ်သတ်မှတ်မှု မပြီးသေးပါ။ ထပ်စမ်းရန် "အခြေအနေ စစ်ဆေး" ကို ရွေးပါ။
 
-m6c696e75782e77696e646f77732e696e6c696e65616c6c = the journal window, glow and tiles can't open right now.
+m6c696e75782e77696e646f77732e696e6c696e65616c6c = ဂျာနယ်ဝင်းဒိုး၊ glow နှင့် tiles တို့ ယခု ဖွင့်မရပါ။
 
-m6c696e75782e77696e646f77732e696e6c696e656a6f75726e616c = your journal can't open in its own window right now.
+m6c696e75782e77696e646f77732e696e6c696e656a6f75726e616c = သင့်ဂျာနယ်သည် ယခု ကိုယ်ပိုင်ဝင်းဒိုးဖြင့် ဖွင့်မရပါ။
 
-m6c696e75782e77696e646f77732e6a6f75726e616c6f6e6c79 = your journal can't open in its own window right now.
+m6c696e75782e77696e646f77732e6a6f75726e616c6f6e6c79 = သင့်ဂျာနယ်သည် ယခု ကိုယ်ပိုင်ဝင်းဒိုးဖြင့် ဖွင့်မရပါ။
 
 m6c696e75782e77696e646f77732e6d697373696e67 = ဤကွန်ပျူတာတွင် မရှိပါ: { $names }
 
-m6c696e75782e77696e646f77732e6d697373696e67746f6f6c73 = this computer is missing something the app needs for setup. ask an administrator for help. for details, visit support.solstone.app.
+m6c696e75782e77696e646f77732e6d697373696e67746f6f6c73 = ဤကွန်ပျူတာတွင် စီစဉ်သတ်မှတ်မှုအတွက် အက်ပ် လိုအပ်သည့် အရာတစ်ခု မရှိပါ။ စီမံခန့်ခွဲသူထံ အကူအညီ တောင်းပါ။ အသေးစိတ်အတွက် support.solstone.app သို့ ဝင်ရောက်ကြည့်ရှုပါ။
 
-m6c696e75782e77696e646f77732e6e65776572 = this computer has a newer version of the window service. update the solstone app, then choose "check status".
+m6c696e75782e77696e646f77732e6e65776572 = ဤကွန်ပျူတာတွင် ဝင်းဒိုးဝန်ဆောင်မှု၏ ပိုသစ်သည့် ဗားရှင်း ရှိနေသည်။ solstone အက်ပ်ကို အပ်ဒိတ်လုပ်ပြီး "အခြေအနေ စစ်ဆေး" ကို ရွေးပါ။
 
-m6c696e75782e77696e646f77732e6e6f61646d696e = linux couldn't get approval. ask an administrator for help, then try again here.
+m6c696e75782e77696e646f77732e6e6f61646d696e = linux သည် ခွင့်ပြုချက် မရပါ။ စီမံခန့်ခွဲသူထံ အကူအညီ တောင်းပြီး ဤနေရာတွင် ထပ်စမ်းပါ။
 
-m6c696e75782e77696e646f77732e6e6f74696365 = glow and tiles can't open right now. open "your journal" in the solstone app or run { $command } in a terminal for details.
+m6c696e75782e77696e646f77732e6e6f74696365 = glow နှင့် tiles တို့ ယခု ဖွင့်မရပါ။ အသေးစိတ်အတွက် solstone အက်ပ်တွင် "သင့်ဂျာနယ်" ကို ဖွင့်ပါ သို့မဟုတ် တာမီနယ်တွင် { $command } ကို လုပ်ဆောင်ပါ။
 
-m6c696e75782e77696e646f77732e6f66666572 = this computer needs permission to keep web content separate from the rest of the app. you can keep using the app and open your journal in your browser.
+m6c696e75782e77696e646f77732e6f66666572 = ဝဘ်အကြောင်းအရာကို အက်ပ်၏ ကျန်အပိုင်းများနှင့် ခွဲထားရန် ဤကွန်ပျူတာတွင် ခွင့်ပြုချက် လိုအပ်သည်။ အက်ပ်ကို ဆက်သုံးနိုင်ပြီး သင့်ဂျာနယ်ကို ဘရောက်ဇာတွင် ဖွင့်နိုင်သည်။
 
-m6c696e75782e77696e646f77732e6f7074696f6e73 = set up windows
+m6c696e75782e77696e646f77732e6f7074696f6e73 = ဝင်းဒိုးများ စီစဉ်သတ်မှတ်
 
-m6c696e75782e77696e646f77732e70656e64696e67 = waiting for linux to finish setup…
+m6c696e75782e77696e646f77732e70656e64696e67 = linux က စီစဉ်သတ်မှတ်မှု အပြီးသတ်သည်အထိ စောင့်နေသည်…
 
-m6c696e75782e77696e646f77732e7065726d697373696f6e = an administrator can let the app start these windows safely for your linux login. linux will ask for approval to run dpkg. it installs a system service that checks the signed app files when a window needs it.
+m6c696e75782e77696e646f77732e7065726d697373696f6e = စီမံခန့်ခွဲသူက သင့် linux စနစ်ထဲဝင်ခြင်းအတွက် ဤဝင်းဒိုးများကို အက်ပ် လုံခြုံစွာ စတင်နိုင်ရန် ခွင့်ပြုနိုင်သည်။ dpkg လုပ်ဆောင်ရန် linux က ခွင့်ပြုချက် တောင်းမည်။ ဝင်းဒိုး လိုအပ်ချိန်တွင် လက်မှတ်ထိုးထားသည့် အက်ပ်ဖိုင်များ စစ်သည့် စနစ်ဝန်ဆောင်မှု ထည့်သွင်းသည်။
 
-m6c696e75782e77696e646f77732e7265616479 = the windows passed their checks. choose "open your journal" or try glow or your tile again.
+m6c696e75782e77696e646f77732e7265616479 = ဝင်းဒိုးများသည် စစ်ဆေးမှုများကို အောင်မြင်ခဲ့သည်။ "ဂျာနယ်ကို ဖွင့်" ကို ရွေးပါ သို့မဟုတ် glow သို့မဟုတ် သင့် tile ကို ထပ်စမ်းပါ။
 
-m6c696e75782e77696e646f77732e72656d6f7665 = an administrator can remove solstone-window-service. this closes the windows that use it for everyone on this computer.
+m6c696e75782e77696e646f77732e72656d6f7665 = စီမံခန့်ခွဲသူက solstone-window-service ကို ဖယ်ရှားနိုင်သည်။ ယင်းသည် ဤကွန်ပျူတာရှိ လူတိုင်းအတွက် ၎င်းကို သုံးသည့် ဝင်းဒိုးများကို ပိတ်လိုက်သည်။
 
-m6c696e75782e77696e646f77732e736572766963656661696c6564 = the service that starts these windows didn't pass its check. choose "check status" to try again. for help, visit support.solstone.app.
+m6c696e75782e77696e646f77732e736572766963656661696c6564 = ဤဝင်းဒိုးများကို စတင်သည့် ဝန်ဆောင်မှုသည် စစ်ဆေးမှု မအောင်မြင်ပါ။ ထပ်စမ်းရန် "အခြေအနေ စစ်ဆေး" ကို ရွေးပါ။ အကူအညီအတွက် support.solstone.app သို့ ဝင်ရောက်ကြည့်ရှုပါ။
 
-m6c696e75782e77696e646f77732e756e617661696c61626c65 = the app can't set up these windows on this computer right now. you can still use your journal in your browser. for help, visit support.solstone.app.
+m6c696e75782e77696e646f77732e756e617661696c61626c65 = အက်ပ်သည် ယခု ဤကွန်ပျူတာတွင် ဤဝင်းဒိုးများကို စီစဉ်သတ်မှတ်မရပါ။ သင့်ဂျာနယ်ကို ဘရောက်ဇာတွင် ဆက်သုံးနိုင်သည်။ အကူအညီအတွက် support.solstone.app သို့ ဝင်ရောက်ကြည့်ရှုပါ။
 
 m6c696e75782e77696e646f77732e756e6b6e6f776e7061636b616765 = ပြင်ဆင်ရန် ပက်ကေ့ချ် စီမံကိရိယာဖြင့် မရှိသည့်အရာများ ပါဝင်သော ပက်ကေ့ချ်များကို ထည့်သွင်းပါ။
 
-m6c696e75782e77696e646f77732e75706461746573 = your app stays in your home folder. ordinary updates won't ask again.
+m6c696e75782e77696e646f77732e75706461746573 = သင့်အက်ပ်သည် သင့်ပင်မဖိုင်တွဲတွင် ဆက်ရှိနေသည်။ သာမန် အပ်ဒိတ်များသည် ထပ်မတောင်းပါ။
 
-m6c696e75782e77696e646f77732e77616974696e67 = checking what these windows need…
+m6c696e75782e77696e646f77732e77616974696e67 = ဤဝင်းဒိုးများ လိုအပ်သည်များကို စစ်ဆေးနေသည်…
 

@@ -206,19 +206,19 @@ m6c696e75782e636c692e6167726565776974686f75746265696e6761736b6564 = setujui tanp
 
 m6c696e75782e636c692e616e6f74686572636f70796f66746865736f6c73746f6e656170706973616c726561647972756e6e696e67 = Salinan lain aplikasi solstone sudah berjalan untuk akun ini, sehingga salinan ini tidak dimulai. Hentikan salinan lainnya, lalu coba lagi.
 
-m6c696e75782e636c692e6175746f6661696c6564 = the app couldn't confirm your automatic update settings. sign in to your desktop and run solstone-linux update --automatic status. for help, visit support.solstone.app.
+m6c696e75782e636c692e6175746f6661696c6564 = aplikasi tidak dapat memastikan pengaturan pembaruan otomatis Anda. masuk ke desktop dan jalankan solstone-linux update --automatic status. untuk bantuan, kunjungi support.solstone.app.
 
-m6c696e75782e636c692e6175746f696e616374697665 = automatic updates are on, but the daily check isn't scheduled. to set it up again, run solstone-linux update --automatic on in a terminal.
+m6c696e75782e636c692e6175746f696e616374697665 = pembaruan otomatis aktif, tetapi pemeriksaan harian tidak terjadwal. untuk menyiapkannya lagi, jalankan solstone-linux update --automatic on di terminal.
 
-m6c696e75782e636c692e6175746f6d61746963 = check or change automatic updates for the app installed on its own
+m6c696e75782e636c692e6175746f6d61746963 = periksa atau ubah pembaruan otomatis untuk aplikasi yang diinstal terpisah
 
-m6c696e75782e636c692e6175746f6f6666 = automatic updates are off. to turn them on, run solstone-linux update --automatic on in a terminal.
+m6c696e75782e636c692e6175746f6f6666 = pembaruan otomatis nonaktif. untuk mengaktifkannya, jalankan solstone-linux update --automatic on di terminal.
 
-m6c696e75782e636c692e6175746f6f6e = automatic updates are on. the app checks once a day. to turn them off, run solstone-linux update --automatic off in a terminal.
+m6c696e75782e636c692e6175746f6f6e = pembaruan otomatis aktif. aplikasi memeriksa sekali sehari. untuk menonaktifkannya, jalankan solstone-linux update --automatic off di terminal.
 
-m6c696e75782e636c692e6175746f706175736564 = automatic updates paused after two failed attempts. to resume daily checks, run solstone-linux update --automatic on in a terminal.
+m6c696e75782e636c692e6175746f706175736564 = pembaruan otomatis dijeda setelah dua upaya yang gagal. untuk melanjutkan pemeriksaan harian, jalankan solstone-linux update --automatic on di terminal.
 
-m6c696e75782e636c692e6175746f756e617661696c61626c65 = this command works when the solstone installer set up just the app in your home folder. if it also set up your journal, run solstone update --automatic status.
+m6c696e75782e636c692e6175746f756e617661696c61626c65 = perintah ini berfungsi jika penginstal solstone hanya menyiapkan aplikasi di folder home Anda. jika penginstal tersebut juga menyiapkan jurnal Anda, jalankan solstone update --automatic status.
 
 m6c696e75782e636c692e62726f77736572656e64706f696e7469736e6f7474727573746564 = endpoint browser tidak tepercaya
 
@@ -3102,7 +3102,7 @@ m6c696e75782e77656c636f6d652e72616e6765 = hubungkan jurnal Anda terlebih dahulu 
 
 m6c696e75782e77656c636f6d652e73617665 = perangkat ini tidak dapat menyimpan pilihan Anda. coba lagi.
 
-m6c696e75782e77656c636f6d652e736176657265747279696e67 = this device couldn't save your choice yet. while the solstone app runs, your choice stays in effect and the app keeps trying to save it.
+m6c696e75782e77656c636f6d652e736176657265747279696e67 = perangkat ini belum dapat menyimpan pilihan Anda. selama aplikasi solstone berjalan, pilihan Anda tetap berlaku dan aplikasi terus mencoba menyimpannya.
 
 m6c696e75782e77656c636f6d652e73657276696365 = mulai aplikasi solstone dari beranda untuk menggunakan tautan pemasangan.
 
@@ -3782,61 +3782,61 @@ m6c696e75782e77696e646f772e796f75726a6f75726e616c = jurnal Anda
 
 m6c696e75782e77696e646f772e796f75726a6f75726e616c2e766334336664346435 = jurnal · Anda
 
-m6c696e75782e77696e646f77732e617070726f7665 = ask for approval
+m6c696e75782e77696e646f77732e617070726f7665 = minta persetujuan
 
-m6c696e75782e77696e646f77732e626c6f636b6564 = the app couldn't start the sandbox that keeps web content separate from the rest of the app. in the solstone app, open "your journal" and choose "check status" for options.
+m6c696e75782e77696e646f77732e626c6f636b6564 = aplikasi tidak dapat memulai sandbox yang memisahkan konten web dari bagian lain aplikasi. di aplikasi solstone, buka "jurnal Anda" dan pilih "periksa status" untuk melihat opsi.
 
-m6c696e75782e77696e646f77732e63616e63656c6c6564 = setup was canceled. you can try again here later.
+m6c696e75782e77696e646f77732e63616e63656c6c6564 = penyiapan dibatalkan. Anda dapat mencoba lagi di sini nanti.
 
-m6c696e75782e77696e646f77732e63616e746f70656e = the journal window, glow and tiles can't open right now.
+m6c696e75782e77696e646f77732e63616e746f70656e = jendela jurnal, glow, dan petak tidak dapat dibuka saat ini.
 
-m6c696e75782e77696e646f77732e636865636b696e67 = checking the windows…
+m6c696e75782e77696e646f77732e636865636b696e67 = memeriksa jendela…
 
-m6c696e75782e77696e646f77732e64616d61676564 = the app couldn't verify its setup files. update the solstone app and try again. for help, visit support.solstone.app.
+m6c696e75782e77696e646f77732e64616d61676564 = aplikasi tidak dapat memverifikasi file penyiapannya. perbarui aplikasi solstone dan coba lagi. untuk bantuan, kunjungi support.solstone.app.
 
-m6c696e75782e77696e646f77732e6661696c6564 = the app couldn't finish setup. choose "check status" to try again. for help, visit support.solstone.app.
+m6c696e75782e77696e646f77732e6661696c6564 = aplikasi tidak dapat menyelesaikan penyiapan. pilih "periksa status" untuk mencoba lagi. untuk bantuan, kunjungi support.solstone.app.
 
 m6c696e75782e77696e646f77732e666978 = untuk memperbaikinya, jalankan ini di terminal:
 
 m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = glow dan petak belum dapat dibuka.
 
-m6c696e75782e77696e646f77732e696e636f6d706c657465 = setup didn't finish for your linux login. choose "check status" to try again.
+m6c696e75782e77696e646f77732e696e636f6d706c657465 = penyiapan tidak selesai untuk akun linux Anda. pilih "periksa status" untuk mencoba lagi.
 
-m6c696e75782e77696e646f77732e696e6c696e65616c6c = the journal window, glow and tiles can't open right now.
+m6c696e75782e77696e646f77732e696e6c696e65616c6c = jendela jurnal, glow, dan petak tidak dapat dibuka saat ini.
 
-m6c696e75782e77696e646f77732e696e6c696e656a6f75726e616c = your journal can't open in its own window right now.
+m6c696e75782e77696e646f77732e696e6c696e656a6f75726e616c = jurnal Anda tidak dapat dibuka di jendelanya sendiri saat ini.
 
-m6c696e75782e77696e646f77732e6a6f75726e616c6f6e6c79 = your journal can't open in its own window right now.
+m6c696e75782e77696e646f77732e6a6f75726e616c6f6e6c79 = jurnal Anda tidak dapat dibuka di jendelanya sendiri saat ini.
 
 m6c696e75782e77696e646f77732e6d697373696e67 = tidak ada di komputer ini: { $names }
 
-m6c696e75782e77696e646f77732e6d697373696e67746f6f6c73 = this computer is missing something the app needs for setup. ask an administrator for help. for details, visit support.solstone.app.
+m6c696e75782e77696e646f77732e6d697373696e67746f6f6c73 = komputer ini tidak memiliki sesuatu yang diperlukan aplikasi untuk penyiapan. minta bantuan administrator. untuk detailnya, kunjungi support.solstone.app.
 
-m6c696e75782e77696e646f77732e6e65776572 = this computer has a newer version of the window service. update the solstone app, then choose "check status".
+m6c696e75782e77696e646f77732e6e65776572 = komputer ini memiliki versi layanan jendela yang lebih baru. perbarui aplikasi solstone, lalu pilih "periksa status".
 
-m6c696e75782e77696e646f77732e6e6f61646d696e = linux couldn't get approval. ask an administrator for help, then try again here.
+m6c696e75782e77696e646f77732e6e6f61646d696e = linux tidak dapat memperoleh persetujuan. minta bantuan administrator, lalu coba lagi di sini.
 
-m6c696e75782e77696e646f77732e6e6f74696365 = glow and tiles can't open right now. open "your journal" in the solstone app or run { $command } in a terminal for details.
+m6c696e75782e77696e646f77732e6e6f74696365 = glow dan petak tidak dapat dibuka saat ini. buka "jurnal Anda" di aplikasi solstone atau jalankan { $command } di terminal untuk detailnya.
 
-m6c696e75782e77696e646f77732e6f66666572 = this computer needs permission to keep web content separate from the rest of the app. you can keep using the app and open your journal in your browser.
+m6c696e75782e77696e646f77732e6f66666572 = komputer ini memerlukan izin untuk memisahkan konten web dari bagian lain aplikasi. Anda tetap dapat menggunakan aplikasi dan membuka jurnal Anda di browser.
 
-m6c696e75782e77696e646f77732e6f7074696f6e73 = set up windows
+m6c696e75782e77696e646f77732e6f7074696f6e73 = siapkan jendela
 
-m6c696e75782e77696e646f77732e70656e64696e67 = waiting for linux to finish setup…
+m6c696e75782e77696e646f77732e70656e64696e67 = menunggu linux menyelesaikan penyiapan…
 
-m6c696e75782e77696e646f77732e7065726d697373696f6e = an administrator can let the app start these windows safely for your linux login. linux will ask for approval to run dpkg. it installs a system service that checks the signed app files when a window needs it.
+m6c696e75782e77696e646f77732e7065726d697373696f6e = administrator dapat mengizinkan aplikasi memulai jendela ini dengan aman untuk akun linux Anda. linux akan meminta persetujuan untuk menjalankan dpkg. proses ini menginstal layanan sistem yang memeriksa file aplikasi bertanda tangan saat jendela memerlukannya.
 
-m6c696e75782e77696e646f77732e7265616479 = the windows passed their checks. choose "open your journal" or try glow or your tile again.
+m6c696e75782e77696e646f77732e7265616479 = jendela lolos pemeriksaan. pilih "buka jurnal Anda" atau coba glow atau petak Anda lagi.
 
-m6c696e75782e77696e646f77732e72656d6f7665 = an administrator can remove solstone-window-service. this closes the windows that use it for everyone on this computer.
+m6c696e75782e77696e646f77732e72656d6f7665 = administrator dapat menghapus solstone-window-service. tindakan ini menutup jendela yang menggunakannya untuk semua orang di komputer ini.
 
-m6c696e75782e77696e646f77732e736572766963656661696c6564 = the service that starts these windows didn't pass its check. choose "check status" to try again. for help, visit support.solstone.app.
+m6c696e75782e77696e646f77732e736572766963656661696c6564 = layanan yang memulai jendela ini tidak lolos pemeriksaan. pilih "periksa status" untuk mencoba lagi. untuk bantuan, kunjungi support.solstone.app.
 
-m6c696e75782e77696e646f77732e756e617661696c61626c65 = the app can't set up these windows on this computer right now. you can still use your journal in your browser. for help, visit support.solstone.app.
+m6c696e75782e77696e646f77732e756e617661696c61626c65 = aplikasi tidak dapat menyiapkan jendela ini di komputer ini saat ini. Anda tetap dapat menggunakan jurnal Anda di browser. untuk bantuan, kunjungi support.solstone.app.
 
 m6c696e75782e77696e646f77732e756e6b6e6f776e7061636b616765 = untuk memperbaikinya, gunakan pengelola paket Anda untuk menginstal paket yang berisi komponen yang tidak ada.
 
-m6c696e75782e77696e646f77732e75706461746573 = your app stays in your home folder. ordinary updates won't ask again.
+m6c696e75782e77696e646f77732e75706461746573 = aplikasi Anda tetap berada di folder home Anda. pembaruan biasa tidak akan meminta persetujuan lagi.
 
-m6c696e75782e77696e646f77732e77616974696e67 = checking what these windows need…
+m6c696e75782e77696e646f77732e77616974696e67 = memeriksa apa yang diperlukan jendela ini…
 

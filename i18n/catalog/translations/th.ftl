@@ -3382,7 +3382,7 @@ linux.window.keptpartial = { $size } (บางส่วน)
 
 linux.windows.blocked = แอปเริ่มแซนด์บ็อกซ์ที่แยกเนื้อหาเว็บออกจากส่วนอื่นของแอปไม่ได้ ในแอป solstone ให้เปิด "journal ของคุณ" แล้วเลือก "ตรวจสอบสถานะ" เพื่อดูตัวเลือก
 
-linux.windows.cantopen = ตอนนี้เปิดหน้าต่าง journal รวมถึง glow และไทล์ไม่ได้
+linux.windows.cantopen = ตอนนี้เปิดหน้าต่าง journal และ glow และไทล์ไม่ได้
 
 linux.windows.fix = วิธีแก้ไข ให้รันคำสั่งนี้ในเทอร์มินัล:
 
@@ -3422,7 +3422,7 @@ linux.windows.failed = แอปตั้งค่าไม่เสร็จ �
 
 linux.windows.incomplete = การตั้งค่าสำหรับการเข้าสู่ระบบ linux ของคุณยังไม่เสร็จ เลือก "ตรวจสอบสถานะ" เพื่อลองอีกครั้ง
 
-linux.windows.inlineall = ตอนนี้เปิดหน้าต่าง journal รวมถึง glow และไทล์ไม่ได้
+linux.windows.inlineall = ตอนนี้เปิดหน้าต่าง journal และ glow และไทล์ไม่ได้
 
 linux.windows.inlinejournal = ตอนนี้เปิด journal ของคุณในหน้าต่างแยกของตัวเองไม่ได้
 
