@@ -1416,6 +1416,14 @@ linux.glow.state.micselectedmissing = निवडलेला मायक्�
 
 linux.glow.state.micunavailable = मायक्रोफोन उपलब्ध नाही · फक्त टाइपिंग
 
+linux.glow.state.nolock = ग्लो उघडू शकत नाही: स्क्रीन लॉक तपासता येत नाही. तपशील पहा
+
+linux.glow.state.nolock.details = सपोर्टसाठी तपशील:
+
+linux.glow.state.nolock.explain = तुम्ही स्क्रीन लॉक केल्यावर ग्लो बंद व्हावा, म्हणून ती लॉक आहे की नाही हे ॲपला कळते तेव्हाच तो उघडतो. या कॉम्प्युटरवर ॲपला ते कळू शकले नाही. मदतीसाठी { $url } ला भेट द्या.
+
+linux.glow.state.nolock.notice = तुमची स्क्रीन कधी लॉक झाली आहे हे ॲपला कळत नसल्याने ग्लो उघडू शकत नाही. तपशिलासाठी solstone ॲप उघडा आणि "ग्लो" निवडा.
+
 linux.glow.state.notready = ग्लो या डिव्हाइसवर अजून तयार नाही. तुमच्या जर्नलमधून त्याचे सेटअप पूर्ण होणे अजून बाकी आहे.
 
 linux.glow.state.notready.retry = पुन्हा प्रयत्न करा
