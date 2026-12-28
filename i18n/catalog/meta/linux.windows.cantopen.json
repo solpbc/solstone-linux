@@ -1,6 +1,6 @@
 {
-  "description": "First sentence in doctor and at the end of an install, when a library or a system rule keeps these windows from opening. More sentences follow.",
-  "context": "First sentence in doctor and at the end of an install, when a library or a system rule keeps these windows from opening. More sentences follow.",
+  "description": "Diagnostic when no protected window can start. Browser recovery has its own outcome.",
+  "context": "Diagnostic when no protected window can start. Browser recovery has its own outcome.",
   "surfaces": [
     "linux"
   ],
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 260,
-  "source_revision": "87fbca2ccbcd84e4968264bd2a982329c80ec71a2f7f6731648a637e66c1da3d",
+  "source_revision": "a3f4a34c894fba215afb328198491449bb5b8a54ba442257c514104d713f393f",
   "risk": "routine",
   "auto_merge": true,
   "protected_slots": []

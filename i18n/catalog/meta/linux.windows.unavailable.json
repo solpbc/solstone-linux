@@ -1,0 +1,17 @@
+{
+  "description": "A confirmed sandbox refusal without a supported remedy.",
+  "context": "A confirmed sandbox refusal without a supported remedy.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 260,
+  "source_revision": "1b44b2871be73eb9d4ce94996a7c56ab114e91a24fc42c2ba0270541e7befc11",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -1,6 +1,6 @@
 {
-  "description": "After the names of the affected windows, explain why the app leaves them closed. The owner can keep using the rest of the app.",
-  "context": "After the names of the affected windows, explain why the app leaves them closed. The owner can keep using the rest of the app.",
+  "description": "Diagnostic following the affected window names. The quoted labels are the journal pane and status button.",
+  "context": "Diagnostic following the affected window names. The quoted labels are the journal pane and status button.",
   "surfaces": [
     "linux"
   ],
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 260,
-  "source_revision": "39c711388b972418d689a55f3212926e09154b2bcd5d60061afdb2cfc2216968",
+  "source_revision": "5c36a22df0f25ba53fe0538efa665201339b767c658c81c19da20538899f83cb",
   "risk": "routine",
   "auto_merge": true,
   "protected_slots": []

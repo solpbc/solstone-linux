@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+if [ "$1" = remove ]; then
+    /usr/bin/python3 -IS /usr/lib/solstone-windows/v1/register.py remove
+fi

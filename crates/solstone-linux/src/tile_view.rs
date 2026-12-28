@@ -37,6 +37,7 @@ use crate::private_link::{LinkOutcome, PrivateLinkCapability, TilesApiOutcome};
 use crate::tiles::{Availability, LockRevision, PinItem, PinOrigin, TilesHandle};
 use crate::upload::UploadClient;
 use crate::windows::Obstacle;
+use solstone_window_runtime::{channel::Role, journal::Host};
 
 /// How long the window has to say `sealed`, and then `opened`.
 const HELPER_STEP: Duration = Duration::from_secs(8);
@@ -156,7 +157,54 @@ pub(crate) trait Launcher: Send + Sync {
 pub(crate) struct HelperIo {
     pub(crate) input: Pin<Box<dyn AsyncWrite + Send>>,
     pub(crate) output: Pin<Box<dyn AsyncBufRead + Send>>,
-    pub(crate) child: Option<tokio::process::Child>,
+    pub(crate) child: Option<HelperProcess>,
+}
+
+pub(crate) enum HelperProcess {
+    Local(tokio::process::Child),
+    Service(Arc<Host>),
+}
+
+enum Target {
+    Local(u32),
+    Service(Arc<Host>),
+}
+
+impl HelperProcess {
+    fn target(&self) -> Option<Target> {
+        match self {
+            Self::Local(child) => child.id().map(Target::Local),
+            Self::Service(host) => Some(Target::Service(Arc::clone(host))),
+        }
+    }
+
+    pub(crate) fn stop(&mut self) {
+        match self {
+            Self::Local(child) => {
+                let _ = child.start_kill();
+            }
+            Self::Service(host) => {
+                let _ = host.kill();
+            }
+        }
+    }
+
+    pub(crate) async fn wait(&mut self) -> io::Result<()> {
+        match self {
+            Self::Local(child) => child.wait().await.map(|_| ()),
+            // systemd reaps the service. It is never this process's child.
+            Self::Service(_) => Ok(()),
+        }
+    }
+}
+
+impl Drop for HelperProcess {
+    fn drop(&mut self) {
+        // Also covers late completion of a cancelled blocking transfer.
+        if let Self::Service(host) = self {
+            let _ = host.kill();
+        }
+    }
 }
 
 pub(crate) struct SystemLauncher;
@@ -190,6 +238,36 @@ impl SystemLauncher {
         ))
     }
 
+    pub(crate) fn spawn_command(mut command: tokio::process::Command) -> io::Result<HelperIo> {
+        if let Some(wrapper) =
+            crate::windows::service_for(command.as_std(), Role::Tile, HELPER_STEP)?
+        {
+            let (host, stream) =
+                solstone_window_runtime::display::tile(&wrapper, command.as_std())?;
+            Self::service_io(host, stream)
+        } else {
+            let mut child = command.spawn()?;
+            let input = child.stdin.take().ok_or(io::ErrorKind::BrokenPipe)?;
+            let output = child.stdout.take().ok_or(io::ErrorKind::BrokenPipe)?;
+            Ok(HelperIo {
+                input: Box::pin(input),
+                output: Box::pin(BufReader::new(output)),
+                child: Some(HelperProcess::Local(child)),
+            })
+        }
+    }
+
+    fn service_io(host: Host, stream: std::os::unix::net::UnixStream) -> io::Result<HelperIo> {
+        let child = HelperProcess::Service(Arc::new(host));
+        stream.set_nonblocking(true)?;
+        let (output, input) = tokio::net::UnixStream::from_std(stream)?.into_split();
+        Ok(HelperIo {
+            input: Box::pin(input),
+            output: Box::pin(BufReader::new(output)),
+            child: Some(child),
+        })
+    }
+
     pub(crate) async fn command_with_env_async<F>(env: F) -> io::Result<tokio::process::Command>
     where
         F: FnOnce() -> Vec<(&'static str, String)> + Send + 'static,
@@ -211,21 +289,14 @@ async fn spawn_launcher(launcher: Arc<dyn Launcher>) -> io::Result<HelperIo> {
 impl Launcher for SystemLauncher {
     fn check(&self) -> BoxFuture<'_, Result<(), Obstacle>> {
         Box::pin(async {
-            tokio::task::spawn_blocking(crate::windows::tiles)
+            tokio::task::spawn_blocking(crate::windows::can_try_tile)
                 .await
                 .unwrap_or_else(|_| Err(Obstacle::default()))
         })
     }
 
     fn spawn(&self) -> io::Result<HelperIo> {
-        let mut child = Self::command()?.spawn()?;
-        let input = child.stdin.take().ok_or(io::ErrorKind::BrokenPipe)?;
-        let output = child.stdout.take().ok_or(io::ErrorKind::BrokenPipe)?;
-        Ok(HelperIo {
-            input: Box::pin(input),
-            output: Box::pin(BufReader::new(output)),
-            child: Some(child),
-        })
+        Self::spawn_command(Self::command()?)
     }
 }
 
@@ -315,13 +386,13 @@ struct Slot {
 /// a window that went on its own.
 #[derive(Default)]
 struct WindowKill {
-    pid: Mutex<Option<u32>>,
+    target: Mutex<Option<Target>>,
     killed: AtomicBool,
 }
 
 impl WindowKill {
-    fn set(&self, pid: Option<u32>) {
-        *self.pid.lock().unwrap_or_else(|p| p.into_inner()) = pid;
+    fn set(&self, target: Option<Target>) {
+        *self.target.lock().unwrap_or_else(|p| p.into_inner()) = target;
     }
 
     fn killed(&self) -> bool {
@@ -331,11 +402,17 @@ impl WindowKill {
     /// End the window now, whatever the relay is waiting on.
     fn kill(&self) {
         self.killed.store(true, Ordering::SeqCst);
-        let guard = self.pid.lock().unwrap_or_else(|p| p.into_inner());
-        if let Some(pid) = *guard
-            && let Some(pid) = rustix::process::Pid::from_raw(pid as i32)
-        {
-            let _ = rustix::process::kill_process(pid, rustix::process::Signal::KILL);
+        let guard = self.target.lock().unwrap_or_else(|p| p.into_inner());
+        match guard.as_ref() {
+            Some(Target::Service(host)) => {
+                let _ = host.kill();
+            }
+            Some(Target::Local(id)) => {
+                if let Some(pid) = rustix::process::Pid::from_raw(*id as i32) {
+                    let _ = rustix::process::kill_process(pid, rustix::process::Signal::KILL);
+                }
+            }
+            None => {}
         }
     }
 }
@@ -1019,7 +1096,9 @@ impl Stop {
             Self::Offline => Some(Notice::Offline),
             Self::Busy => Some(Notice::Busy),
             Self::NotAvailable => Some(Notice::Closed),
-            Self::CantOpenHere => Some(Notice::CantOpenHere(None)),
+            Self::CantOpenHere => Some(Notice::CantOpenHere(Some(
+                crate::windows::Obstacle::tile_notice(),
+            ))),
         }
     }
 }
@@ -1238,11 +1317,14 @@ impl Inner {
         controls: mpsc::UnboundedReceiver<Control>,
         package: &Package,
     ) -> Result<Window, (Stop, Option<Window>)> {
-        let Ok(io) = spawn_launcher(Arc::clone(&self.launcher)).await else {
+        let deadline = tokio::time::Instant::now() + HELPER_STEP;
+        let Ok(Ok(io)) =
+            tokio::time::timeout_at(deadline, spawn_launcher(Arc::clone(&self.launcher))).await
+        else {
             return Err((Stop::CantOpenHere, None));
         };
         let mut window = Window::start(self, open, io, controls, open.wake.clone());
-        match window.first_line().await {
+        match window.first_line(deadline).await {
             None => return Err((Stop::Gone, Some(window))),
             Some(Some(line)) if line == "sealed" => {}
             Some(other) => {
@@ -1464,7 +1546,7 @@ struct Window {
     writer: mpsc::UnboundedSender<String>,
     controls: mpsc::UnboundedReceiver<Control>,
     kill: Arc<WindowKill>,
-    child: Option<tokio::process::Child>,
+    child: Option<HelperProcess>,
     /// Reads from a host the owner reloaded away: their ids are below this.
     stale_below: Arc<AtomicU64>,
     /// The owner closed the window (it said `closed`).
@@ -1499,7 +1581,7 @@ impl Window {
             child,
         } = io;
         open.window
-            .set(child.as_ref().and_then(tokio::process::Child::id));
+            .set(child.as_ref().and_then(HelperProcess::target));
         if open.window.killed() {
             // Closed while it started.
             open.window.kill();
@@ -1530,9 +1612,14 @@ impl Window {
         let ended = Arc::clone(&open.ended);
         tokio::spawn(async move {
             let mut last_read = 0u64;
+            let mut sealed = false;
             loop {
                 let line = read_bounded_line(&mut output, MAX_HELPER_LINE).await;
                 let (line, end) = match line {
+                    Ok(Some(text)) if !sealed => {
+                        sealed = text == "sealed";
+                        (Line::Text(text), !sealed)
+                    }
                     Ok(Some(text)) if text == "input" => {
                         // Only the time matters; the actor never sees it.
                         *input_seen.lock().unwrap_or_else(|p| p.into_inner()) =
@@ -1625,8 +1712,8 @@ impl Window {
     }
 
     /// The window's first word. `None` when a close came first.
-    async fn first_line(&mut self) -> Option<Option<String>> {
-        let deadline = tokio::time::sleep(HELPER_STEP);
+    async fn first_line(&mut self, until: tokio::time::Instant) -> Option<Option<String>> {
+        let deadline = tokio::time::sleep_until(until);
         tokio::pin!(deadline);
         loop {
             tokio::select! {
@@ -1740,11 +1827,11 @@ impl Window {
     async fn end(mut self) {
         self.ended.store(true, Ordering::SeqCst);
         self.send("close".to_owned());
+        self.kill.set(None);
         if let Some(mut child) = self.child.take() {
-            let _ = child.start_kill();
+            child.stop();
             let _ = tokio::time::timeout(Duration::from_secs(2), child.wait()).await;
         }
-        self.kill.set(None);
         if self.crashed && !self.kill.killed() {
             self.inner.desk.notify(Notice::Closed);
         }
@@ -1757,7 +1844,7 @@ impl Window {
 }
 
 /// One line, at most `max` bytes. `None` at the end of the stream.
-async fn read_bounded_line<R: AsyncBufRead + Unpin + ?Sized>(
+pub(crate) async fn read_bounded_line<R: AsyncBufRead + Unpin + ?Sized>(
     reader: &mut R,
     max: usize,
 ) -> io::Result<Option<String>> {

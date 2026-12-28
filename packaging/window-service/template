@@ -1,0 +1,32 @@
+[Unit]
+PartOf=solstone-window-{uid}-{role}.socket
+CollectMode=inactive-or-failed
+
+[Service]
+ExecStart=/usr/lib/solstone-windows/v1/service activate {role} {uid} {gid} {verifier} {group}
+StandardInput=socket
+StandardOutput=null
+StandardError=journal
+TimeoutStopSec=2s
+ProtectSystem=strict
+PrivateIPC=yes
+PrivateDevices=yes
+PrivatePIDs=yes
+ProtectControlGroups=yes
+NoNewPrivileges=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6
+StateDirectory=solstone-windows/{uid}
+StateDirectoryMode=0700
+TemporaryFileSystem=/tmp:mode=1777 /run:mode=755 /var:mode=755
+TemporaryFileSystem=/run/solstone-window-stage:nodev,nosuid,mode=0700,size=400M,uid={verifier},gid={group}
+TasksMax=192
+MemoryMax=1024M
+MemorySwapMax=0
+UMask=0077
+RootDirectory=/usr/lib/solstone-windows/v1/{root}
+MountAPIVFS=yes
+BindLogSockets=no
+ReadOnlyPaths=+/sys
+BindReadOnlyPaths=/usr /etc/passwd /etc/group /etc/fonts /etc/ld.so.cache /tmp/.X11-unix:/run/solstone-displays
+{access}

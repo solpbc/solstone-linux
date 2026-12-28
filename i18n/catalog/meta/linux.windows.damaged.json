@@ -1,0 +1,17 @@
+{
+  "description": "Signed package verification failed.",
+  "context": "Signed package verification failed.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 260,
+  "source_revision": "9c30b03df2a9bae515ebd5ddacf011b5327981b46284f647b692042554ebeedd",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

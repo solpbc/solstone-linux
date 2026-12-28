@@ -14,8 +14,7 @@ use std::{
     time::{Duration, Instant},
 };
 use tokio::{
-    io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
-    process::ChildStdin,
+    io::{AsyncBufReadExt, AsyncWrite, AsyncWriteExt},
     sync::mpsc,
     time::timeout,
 };
@@ -127,7 +126,7 @@ impl Session {
         &mut self,
         typing: bool,
         settings: &Settings,
-        out: &mut ChildStdin,
+        out: &mut Output,
     ) -> io::Result<()> {
         let elapsed = self.start.elapsed();
         let ms = elapsed.as_millis() as u64;
@@ -163,14 +162,54 @@ impl Session {
         self.draft.checkpoint(ms)
     }
 }
-async fn line(out: &mut ChildStdin, text: &str) -> io::Result<()> {
+struct Output {
+    pipe: std::pin::Pin<Box<dyn AsyncWrite + Send>>,
+    stop: Arc<AtomicBool>,
+}
+
+// Capture waits for draft cleanup on lock. It must never wait for the
+// launcher, a late handoff or the window to drain its pipe.
+async fn interruptible<T>(
+    stop: &AtomicBool,
+    work: impl Future<Output = io::Result<T>>,
+) -> io::Result<Option<T>> {
+    let mut tick = tokio::time::interval(Duration::from_millis(40));
+    tokio::pin!(work);
+    loop {
+        if stop.load(Ordering::Acquire) {
+            return Ok(None);
+        }
+        tokio::select! {
+            biased;
+            _ = tick.tick() => {}
+            result = &mut work => return result.map(Some),
+        }
+    }
+}
+
+async fn line(out: &mut Output, text: &str) -> io::Result<()> {
+    let bytes = format!("{text}\n");
     timeout(
         Duration::from_secs(2),
-        out.write_all(format!("{text}\n").as_bytes()),
+        interruptible(&out.stop, out.pipe.write_all(bytes.as_bytes())),
     )
-    .await?
+    .await??
+    .ok_or_else(|| io::ErrorKind::Interrupted.into())
 }
-async fn signal(out: &mut ChildStdin, msg: Value) -> io::Result<()> {
+
+async fn sealed<R: tokio::io::AsyncBufRead + Unpin>(reader: &mut R) -> io::Result<()> {
+    if crate::tile_view::read_bounded_line(reader, 6)
+        .await?
+        .as_deref()
+        == Some("sealed")
+    {
+        Ok(())
+    } else {
+        Err(io::ErrorKind::NotConnected.into())
+    }
+}
+
+async fn signal(out: &mut Output, msg: Value) -> io::Result<()> {
     line(
         out,
         &format!("ready {}", b64_encode(&serde_json::to_vec(&msg)?)),
@@ -243,11 +282,26 @@ pub(super) async fn run(
     settings: Settings,
     stop: Arc<AtomicBool>,
 ) -> io::Result<()> {
-    let mut command =
-        prepare_command_with(crate::desktop_session::display_environment_for_children).await?;
-    let mut child = command.spawn()?;
-    let mut out = child.stdin.take().ok_or(io::ErrorKind::BrokenPipe)?;
-    let mut input = BufReader::new(child.stdout.take().ok_or(io::ErrorKind::BrokenPipe)?).lines();
+    let opening = async {
+        let command =
+            prepare_command_with(crate::desktop_session::display_environment_for_children).await?;
+        let mut pipes = tokio::task::spawn_blocking(move || SystemLauncher::spawn_command(command))
+            .await
+            .map_err(io::Error::other)??;
+        sealed(&mut pipes.output).await?;
+        Ok(pipes)
+    };
+    let pipes = timeout(Duration::from_secs(8), interruptible(&stop, opening))
+        .await
+        .map_err(|_| io::ErrorKind::NotConnected)?
+        .map_err(|_| io::ErrorKind::NotConnected)?;
+    let Some(pipes) = pipes else { return Ok(()) };
+    let mut child = pipes.child.ok_or(io::ErrorKind::BrokenPipe)?;
+    let mut out = Output {
+        pipe: pipes.input,
+        stop: Arc::clone(&stop),
+    };
+    let mut input = pipes.output.lines();
     let mut session: Option<Session> = None;
     let mut begin = Instant::now();
     let mut heartbeat = tokio::time::interval(Duration::from_millis(40));
@@ -258,7 +312,24 @@ pub(super) async fn run(
     let mut accepted = settings.guided;
     let mut cancelled = false;
     let mut last_wall = std::time::SystemTime::now();
-    let result:io::Result<()>=async{
+    let result: io::Result<()> = async {
+        if stop.load(Ordering::Acquire) || !peer.valid() {return Ok(())}
+        use solstone_i18n::text;
+        line(&mut out,"glow").await?;
+        for (name,value) in [
+            ("name",text!("linux.glow.name")),("close",text!("linux.glow.close.a11y")),
+            ("editor",text!("linux.glow.editor.placeholder.a11y")),
+            ("typing",text!("linux.glow.mode.type.a11y")),("voice",text!("linux.glow.mode.voice.a11y")),
+            ("lost",text!("linux.glow.state.miclost")),("missing",text!("linux.glow.state.micmissing")),
+            ("selected",text!("linux.glow.state.micselectedmissing")),("unavailable",text!("linux.glow.state.micunavailable"))
+        ]{line(&mut out,&format!("text {name} {}",b64_encode(value.as_bytes()))).await?;}
+        if let Some(entries) = guide_texts(settings.guided) {
+            for (name, value) in entries {
+                line(&mut out, &format!("text {name} {}", b64_encode(value.as_bytes()))).await?;
+            }
+        }
+        line(&mut out,&scene.commands).await?;
+
         loop{
             if stop.load(Ordering::Acquire)||!peer.valid(){break}
             let next=tokio::select! {
@@ -271,23 +342,6 @@ pub(super) async fn run(
                     let Some(msg)=msg? else{break};
                     let (verb,args)=msg.split_once(' ').unwrap_or((&msg,""));
                     match verb{
-                        "sealed"=>{
-                            use solstone_i18n::text;
-                            line(&mut out,"glow").await?;
-                            for (name,value) in [
-                                ("name",text!("linux.glow.name")),("close",text!("linux.glow.close.a11y")),
-                                ("editor",text!("linux.glow.editor.placeholder.a11y")),
-                                ("typing",text!("linux.glow.mode.type.a11y")),("voice",text!("linux.glow.mode.voice.a11y")),
-                                ("lost",text!("linux.glow.state.miclost")),("missing",text!("linux.glow.state.micmissing")),
-                                ("selected",text!("linux.glow.state.micselectedmissing")),("unavailable",text!("linux.glow.state.micunavailable"))
-                            ]{line(&mut out,&format!("text {name} {}",b64_encode(value.as_bytes()))).await?;}
-                            if let Some(entries) = guide_texts(settings.guided) {
-                                for (name, value) in entries {
-                                    line(&mut out, &format!("text {name} {}", b64_encode(value.as_bytes()))).await?;
-                                }
-                            }
-                            line(&mut out,&scene.commands).await?;
-                        }
                         "opened"=>{}
                         "data"=>{
                             let (token,data)=args.split_once(' ').ok_or(io::ErrorKind::InvalidData)?;
@@ -387,7 +441,7 @@ pub(super) async fn run(
         }
         Ok(())
     }.await;
-    let _ = child.start_kill();
+    child.stop();
     let closed = if let Some(s) = &mut session {
         s.close().await
     } else if cancelled || stop.load(Ordering::Acquire) || !peer.valid() {
@@ -395,8 +449,15 @@ pub(super) async fn run(
     } else {
         Err(io::ErrorKind::NotConnected.into())
     };
-    child.wait().await?;
     closed?;
+    if stop.load(Ordering::Acquire)
+        && result
+            .as_ref()
+            .is_err_and(|e| e.kind() == io::ErrorKind::Interrupted)
+    {
+        return Ok(());
+    }
+    interruptible(&stop, child.wait()).await?;
     result
 }
 
@@ -522,4 +583,47 @@ fn glow_live_prepare_command_offloads_env_probe_off_two_worker_runtime() {
         t1.await.unwrap().unwrap();
         t2.await.unwrap().unwrap();
     });
+}
+
+#[tokio::test]
+async fn glow_requires_the_complete_seal_before_ready() {
+    for bytes in [
+        b"".as_slice(),
+        b"sealed",
+        b"sealed extra\n",
+        b"sealed\r\n",
+        b"data 1 e30=\n",
+        b"input\nsealed\n",
+    ] {
+        assert!(sealed(&mut &*bytes).await.is_err());
+    }
+    let mut input = &b"sealed\ndata 1 e30=\n"[..];
+    sealed(&mut input).await.unwrap();
+    assert_eq!(input, b"data 1 e30=\n");
+}
+
+#[tokio::test(start_paused = true)]
+async fn lock_interrupts_a_stalled_handshake_and_a_full_output_pipe() {
+    let stop = Arc::new(AtomicBool::new(false));
+    let (tx, _rx) = tokio::io::duplex(1);
+    let mut output = Output {
+        pipe: Box::pin(tx),
+        stop: Arc::clone(&stop),
+    };
+    let task = tokio::spawn(async move { line(&mut output, "wait").await });
+    let flag = Arc::clone(&stop);
+    let held = tokio::spawn(async move {
+        interruptible(&flag, std::future::pending::<io::Result<()>>()).await
+    });
+    tokio::task::yield_now().await;
+    stop.store(true, Ordering::Release);
+    timeout(Duration::from_millis(100), async {
+        assert!(held.await.unwrap().unwrap().is_none());
+        assert_eq!(
+            task.await.unwrap().unwrap_err().kind(),
+            io::ErrorKind::Interrupted
+        );
+    })
+    .await
+    .unwrap();
 }

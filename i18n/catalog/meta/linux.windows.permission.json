@@ -1,0 +1,17 @@
+{
+  "description": "In the setup details before approval. Keep the system command dpkg literal.",
+  "context": "In the setup details before approval. Keep the system command dpkg literal.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 260,
+  "source_revision": "60f6b905b3c30c980aba792d703753fa7b8a5d5b81a3a4983901ab564a5eb9b2",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

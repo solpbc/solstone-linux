@@ -10,7 +10,7 @@ use std::{
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
     sync::Arc,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -77,8 +77,70 @@ pub(crate) enum PresentOutcome {
     Refused,
 }
 
+/// The desktop call has twenty seconds, including five for a fresh browser
+/// bootstrap on failure. Never spend that reserve on a service transfer.
+pub(crate) struct LaunchGuard<'a> {
+    current: &'a dyn Fn() -> bool,
+    until: Instant,
+}
+
+impl<'a> LaunchGuard<'a> {
+    pub(crate) fn new(current: &'a dyn Fn() -> bool) -> Self {
+        Self {
+            current,
+            until: Instant::now() + Duration::from_secs(13),
+        }
+    }
+
+    fn remaining(&self) -> io::Result<Duration> {
+        if !(self.current)() {
+            return Err(io::ErrorKind::Interrupted.into());
+        }
+        self.until
+            .checked_duration_since(Instant::now())
+            .filter(|d| !d.is_zero())
+            .ok_or_else(|| io::ErrorKind::TimedOut.into())
+    }
+}
+
+enum ViewerProcess {
+    Child(Child),
+    Service(solstone_window_runtime::journal::Host),
+}
+
+impl ViewerProcess {
+    fn exited(&mut self) -> io::Result<bool> {
+        match self {
+            Self::Child(child) => Ok(child.try_wait()?.is_some()),
+            Self::Service(host) => host.exited(Duration::ZERO),
+        }
+    }
+
+    #[cfg(all(test, feature = "full-tests"))]
+    fn id(&self) -> u32 {
+        let Self::Child(child) = self else {
+            panic!("expected fixture child")
+        };
+        child.id()
+    }
+}
+
+impl Drop for ViewerProcess {
+    fn drop(&mut self) {
+        match self {
+            Self::Child(child) => {
+                let _ = child.kill();
+                let _ = child.wait();
+            }
+            Self::Service(host) => {
+                let _ = host.kill();
+            }
+        }
+    }
+}
+
 pub(crate) struct JournalViewer {
-    process: Child,
+    process: ViewerProcess,
     channel: UnixStream,
     config: ViewerLaunchConfig,
     pub(super) events: Option<UnixStream>,
@@ -90,13 +152,8 @@ impl JournalViewer {
         program: &Path,
         config: &ViewerLaunchConfig,
         listener: Option<io::Result<std::net::TcpListener>>,
+        guard: &LaunchGuard<'_>,
     ) -> io::Result<Self> {
-        let (channel, peer) = UnixStream::pair()?;
-        let timeout = Some(Duration::from_secs(8));
-        channel.set_read_timeout(timeout)?;
-        channel.set_write_timeout(timeout)?;
-        let input = OwnedFd::from(peer.try_clone()?);
-        let output = OwnedFd::from(peer);
         // Started by the running app, which may predate the desktop's display.
         let mut command = Command::new(program);
         command
@@ -138,11 +195,32 @@ impl JournalViewer {
         if reservation.is_some() {
             command.env("SOLSTONE_JOURNAL_RESERVE", "1");
         }
-        let process = command
-            .stdin(Stdio::from(input))
-            .stdout(Stdio::from(output))
-            .stderr(Stdio::null())
-            .spawn()?;
+        let route = crate::windows::service_for(
+            &command,
+            solstone_window_runtime::channel::Role::Journal,
+            guard.remaining()?.min(Duration::from_secs(5)),
+        )?;
+        let (process, channel) = if let Some(wrapper) = route {
+            // The bounded transfer takes at most six seconds, plus a second for settings.
+            if guard.remaining()? < Duration::from_secs(7) {
+                return Err(io::ErrorKind::TimedOut.into());
+            }
+            let (host, stream) = solstone_window_runtime::journal::connect(&wrapper, &command)?;
+            (ViewerProcess::Service(host), stream)
+        } else {
+            guard.remaining()?;
+            let (channel, peer) = UnixStream::pair()?;
+            let timeout = Some(Duration::from_secs(8));
+            channel.set_read_timeout(timeout)?;
+            channel.set_write_timeout(timeout)?;
+            let child = command
+                .stdin(Stdio::from(OwnedFd::from(peer.try_clone()?)))
+                .stdout(Stdio::from(OwnedFd::from(peer)))
+                .stderr(Stdio::null())
+                .spawn()?;
+            (ViewerProcess::Child(child), channel)
+        };
+        guard.remaining()?;
         let mut viewer = Self {
             process,
             channel,
@@ -162,6 +240,7 @@ impl JournalViewer {
         url: &str,
         config: &ViewerLaunchConfig,
         view: Option<&NumberedView>,
+        guard: &LaunchGuard<'_>,
     ) -> io::Result<()> {
         let executable = crate::service::current_executable()?;
         let parent = executable.parent().ok_or(io::ErrorKind::InvalidInput)?;
@@ -172,6 +251,7 @@ impl JournalViewer {
             config,
             config.port.map(channel::listener),
             view,
+            guard,
         )
     }
 
@@ -182,7 +262,15 @@ impl JournalViewer {
         url: &str,
         config: &ViewerLaunchConfig,
     ) -> io::Result<()> {
-        Self::launch(slot, program, url, config, None, None)
+        Self::launch(
+            slot,
+            program,
+            url,
+            config,
+            None,
+            None,
+            &LaunchGuard::new(&|| true),
+        )
     }
 
     fn launch(
@@ -192,20 +280,21 @@ impl JournalViewer {
         config: &ViewerLaunchConfig,
         listener: Option<io::Result<std::net::TcpListener>>,
         view: Option<&NumberedView>,
+        guard: &LaunchGuard<'_>,
     ) -> io::Result<()> {
         if let Some(viewer) = slot {
             let needs_restart = !viewer.config.same_process_identity(config)
-                || viewer.process.try_wait()?.is_some()
+                || viewer.process.exited()?
                 || (viewer.config.tiles != config.tiles && viewer.set_tiles(config.tiles).is_err());
             if needs_restart {
                 *slot = None;
             }
         }
         if slot.is_none() {
-            *slot = Some(Self::start(program, config, listener)?);
+            *slot = Some(Self::start(program, config, listener, guard)?);
         }
         let viewer = slot.as_mut().ok_or(io::ErrorKind::BrokenPipe)?;
-        let result = viewer.navigate(url, view);
+        let result = viewer.navigate(url, view, guard);
         if result.is_err() {
             *slot = None;
         }
@@ -223,9 +312,9 @@ impl JournalViewer {
         if !viewer.config.same_process_identity(config) {
             return PresentOutcome::NotOpen;
         }
-        match viewer.process.try_wait() {
-            Ok(None) => {}
-            Ok(Some(_)) | Err(_) => {
+        match viewer.process.exited() {
+            Ok(false) => {}
+            Ok(true) | Err(_) => {
                 *slot = None;
                 return PresentOutcome::NotOpen;
             }
@@ -252,7 +341,7 @@ impl JournalViewer {
     }
 
     pub(crate) fn is_alive(&mut self) -> bool {
-        matches!(self.process.try_wait(), Ok(None))
+        matches!(self.process.exited(), Ok(false))
     }
 
     pub(crate) fn set_tiles(&mut self, tiles: bool) -> io::Result<()> {
@@ -274,11 +363,25 @@ impl JournalViewer {
         Ok(reply[0])
     }
 
-    fn navigate(&mut self, url: &str, view: Option<&NumberedView>) -> io::Result<()> {
+    fn navigate(
+        &mut self,
+        url: &str,
+        view: Option<&NumberedView>,
+        guard: &LaunchGuard<'_>,
+    ) -> io::Result<()> {
         // A fixed-size reply acknowledges the committed destination, not merely spawn.
+        self.channel
+            .set_write_timeout(Some(guard.remaining()?.min(Duration::from_secs(1))))?;
         writeln!(self.channel, "{url}{}", NumberedView::suffix(view))?;
         let mut reply = [0];
+        self.channel
+            .set_read_timeout(Some(guard.remaining()?.min(Duration::from_secs(8))))?;
         self.channel.read_exact(&mut reply)?;
+        guard.remaining()?;
+        self.channel
+            .set_read_timeout(Some(Duration::from_secs(8)))?;
+        self.channel
+            .set_write_timeout(Some(Duration::from_secs(8)))?;
         if reply[0] == b'+' {
             Ok(())
         } else {
@@ -290,8 +393,6 @@ impl JournalViewer {
 impl Drop for JournalViewer {
     fn drop(&mut self) {
         let _ = self.channel.shutdown(std::net::Shutdown::Both);
-        let _ = self.process.kill();
-        let _ = self.process.wait();
     }
 }
 
@@ -299,6 +400,66 @@ impl Drop for JournalViewer {
 mod tests {
     use super::*;
     use std::{fs, os::unix::fs::PermissionsExt};
+
+    #[test]
+    fn service_receives_reservation_and_only_current_navigation() {
+        use std::os::unix::process::ExitStatusExt;
+        let Some((mut child, host, channel)) = crate::windows::test_service(
+            r#"
+import struct
+data, ancillary, flags, addr = s.recvmsg(1, socket.CMSG_SPACE(8))
+assert data == b'R' and not flags
+[(level, kind, fds)] = ancillary
+assert (level, kind) == (socket.SOL_SOCKET,socket.SCM_RIGHTS)
+first, second = struct.unpack('ii', fds)
+listener = socket.socket(fileno=first)
+assert listener.getsockopt(socket.SOL_SOCKET, socket.SO_ACCEPTCONN)
+assert listener.getsockname()[0] == '127.0.0.1'
+os.write(second,struct.pack('!H',listener.getsockname()[1]))
+assert s.makefile('rb').readline() == b'current\n'
+s.sendall(b'+')
+"#,
+        ) else {
+            return;
+        };
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let mut events = channel::reserve(&channel, listener).unwrap();
+        let mut viewer = JournalViewer {
+            process: ViewerProcess::Service(host),
+            channel,
+            config: ViewerLaunchConfig {
+                port: Some(port),
+                title: String::new(),
+                storage: None,
+                tiles: false,
+            },
+            events: None,
+            refresh: None,
+        };
+        let expired = LaunchGuard {
+            current: &|| true,
+            until: Instant::now(),
+        };
+        for (guard, kind) in [
+            (expired, io::ErrorKind::TimedOut),
+            (LaunchGuard::new(&|| false), io::ErrorKind::Interrupted),
+        ] {
+            assert_eq!(
+                viewer.navigate("stale", None, &guard).unwrap_err().kind(),
+                kind
+            );
+        }
+        viewer
+            .navigate("current", None, &LaunchGuard::new(&|| true))
+            .unwrap();
+        let mut reply = [0; 2];
+        events.read_exact(&mut reply).unwrap();
+        assert_eq!(u16::from_be_bytes(reply), port);
+        assert!(viewer.is_alive());
+        drop(viewer);
+        assert_eq!(child.wait().unwrap().signal(), Some(9));
+    }
 
     fn write_fake_viewer(dir: &Path, log_path: &Path, reply: char) -> PathBuf {
         let script = dir.join("fake-viewer.sh");
@@ -342,7 +503,16 @@ mod tests {
         let mut slot = None;
         let mut open = |config: &ViewerLaunchConfig, view: Option<NumberedView>| {
             let url = "http://127.0.0.1:4100/_bridge/bootstrap?t=1";
-            JournalViewer::launch(&mut slot, &program, url, config, None, view.as_ref()).unwrap();
+            JournalViewer::launch(
+                &mut slot,
+                &program,
+                url,
+                config,
+                None,
+                view.as_ref(),
+                &LaunchGuard::new(&|| true),
+            )
+            .unwrap();
             slot.as_ref().unwrap().process.id()
         };
         let first = open(&config, view(3, "token-1"));
@@ -405,12 +575,16 @@ mod tests {
             &config,
             Some(Err(io::ErrorKind::PermissionDenied.into())),
             None,
+            &LaunchGuard::new(&|| true),
         )
         .unwrap();
         let mut viewer = slot.take().unwrap();
         assert!(viewer.events.is_none());
         viewer.channel.shutdown(std::net::Shutdown::Both).unwrap();
-        assert!(viewer.process.wait().unwrap().success());
+        let ViewerProcess::Child(child) = &mut viewer.process else {
+            panic!("expected child")
+        };
+        assert!(child.wait().unwrap().success());
     }
 
     #[test]

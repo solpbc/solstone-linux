@@ -333,9 +333,69 @@ pub fn run_doctor(checks: &mut dyn DoctorChecks, output: &mut dyn io::Write) -> 
     if failures == 0 { 0 } else { 1 }
 }
 
-/// For the journal pane. Blocks while checking both launchers.
-pub fn sandbox_notice() -> Option<String> {
-    crate::windows::all().err()?.sandbox_notice()
+pub use crate::windows::setup::Availability as WindowSetup;
+pub use solstone_window_runtime::setup::{
+    Authorization as WindowAuthorization, Outcome as WindowOutcome,
+};
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct WindowStatus {
+    pub ready: bool,
+    pub notice: Option<String>,
+    pub setup: WindowSetup,
+}
+
+impl WindowStatus {
+    pub fn can_request(&self) -> bool {
+        matches!(self.setup, WindowSetup::Offer | WindowSetup::Repair)
+    }
+}
+
+pub struct WindowApproval(solstone_window_runtime::setup::Setup);
+
+impl WindowApproval {
+    /// Only after the visible choice and a fresh matching preflight.
+    pub fn authorize(self) -> WindowAuthorization {
+        self.0
+            .authorize()
+            .unwrap_or(WindowAuthorization::Finished(WindowOutcome::Failed))
+    }
+}
+
+/// Off the UI thread. No authorization until the caller consumes the returned
+/// package. A stale check discards it without any action.
+pub fn prepare_window_setup() -> (WindowStatus, Option<WindowApproval>) {
+    let Err(failures) = crate::windows::all() else {
+        return (
+            WindowStatus {
+                ready: true,
+                notice: None,
+                setup: WindowSetup::Unavailable,
+            },
+            None,
+        );
+    };
+    let (setup, package) = match crate::windows::setup::prepare(&failures) {
+        Ok((choice, package)) => (choice, Some(WindowApproval(package))),
+        Err(reason) => (reason, None),
+    };
+    (
+        WindowStatus {
+            ready: false,
+            notice: failures.inline(setup),
+            setup,
+        },
+        package,
+    )
+}
+
+pub fn window_status() -> WindowStatus {
+    prepare_window_setup().0
+}
+
+/// dpkg may finish without registering the initiating account.
+pub fn windows_registered() -> bool {
+    crate::windows::setup::registered()
 }
 
 /// For the installer: a known problem with the app's windows and its fix, or nothing.

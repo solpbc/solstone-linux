@@ -7,6 +7,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ### Added
 
+- on some ubuntu and linux mint systems, if the journal window, glow or tiles need permission to open safely, you can now ask for one-time setup in "your journal". you can keep using the app while you decide.
 - the solstone app can now update itself on linux even when your journal runs on another computer. if you already installed just the app in your home folder, run the installer with `--components desktop --upgrade`, then run `solstone-linux update --automatic on`.
 
 ### Fixed

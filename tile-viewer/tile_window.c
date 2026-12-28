@@ -31,6 +31,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include "../journal-viewer/service-probe.h"
 
 #define MAX_LINE (192u * 1024u)
 #define MAX_RESOURCES 256u
@@ -600,7 +601,8 @@ static void on_line(GObject *src, GAsyncResult *res, gpointer d) {
 int main(int argc, char **argv) {
     /* `--probe`: the launcher's gate. Same checks, then exit before any window. */
     gboolean probe = argc == 2 && strcmp(argv[1], "--probe") == 0;
-    if (argc != 1 && !probe) return 2;
+    gboolean check = argc == 2 && strcmp(argv[1], "--service-probe") == 0;
+    if (argc != 1 && !probe && !check) return 2;
     if (!take_channel()) return 3;
     /* Nothing below runs unless this process is inside the seal. */
     const char *why = sol_tile_seal_check();
@@ -615,6 +617,7 @@ int main(int argc, char **argv) {
     }
     send_line("sealed");
     if (probe) return 0;
+    if (check) return service_probe(channel_out);
     app.loop = g_main_loop_new(NULL, FALSE);
     app.resources = g_ptr_array_new_with_free_func(resource_free);
     app.texts = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_free);

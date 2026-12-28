@@ -1,0 +1,17 @@
+{
+  "description": "Disclosure button in the journal pane. Opens details without starting authorization.",
+  "context": "Disclosure button in the journal pane. Opens details without starting authorization.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 260,
+  "source_revision": "55837c99b75d3bdb96fbcf3b66e850459af145f3c7d3c2c675c1e108962a9fa6",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

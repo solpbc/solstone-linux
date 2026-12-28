@@ -1,0 +1,17 @@
+{
+  "description": "Package configured but one or both socket registrations did not complete.",
+  "context": "Package configured but one or both socket registrations did not complete.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 260,
+  "source_revision": "217dcfca0cc265de72aeafb5ecccc6e78a440e86597405dd59fcd9b4c18e2919",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

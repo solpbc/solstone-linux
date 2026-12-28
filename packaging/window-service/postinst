@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+if [ "$1" = configure ] && [ -n "${PKEXEC_UID:-}" ]; then
+    # Account registration can be retried independently of package installation.
+    /usr/bin/python3 -IS /usr/lib/solstone-windows/v1/register.py configure ||
+        echo 'solstone window registration did not finish' >&2
+fi

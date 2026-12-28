@@ -160,7 +160,7 @@ pub(crate) fn journal_archive_path(authority: PayloadAuthority) -> String {
         .to_owned()
 }
 
-pub(crate) const PAYLOAD_AUTHORITY: [PayloadAuthority; 110] = [
+pub(crate) const PAYLOAD_AUTHORITY: [PayloadAuthority; 111] = [
     PayloadAuthority {
         source: "target/release/solstone-linux",
         installed: "/usr/bin/solstone-linux",
@@ -287,6 +287,7 @@ pub(crate) const PAYLOAD_AUTHORITY: [PayloadAuthority; 110] = [
         "usr/share/solstone-linux/apparmor/solstone-linux-tile",
         0o644
     ),
+    runtime!("usr/share/solstone-linux/window-service.deb", 0o644),
     runtime!("opt/solstone-webkit/bin/journal", 0o755),
     runtime!("opt/solstone-webkit/bin/tile", 0o755),
     runtime!(

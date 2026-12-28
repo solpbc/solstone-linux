@@ -8,6 +8,7 @@ members = [
     "crates/solstone-agent-sessions",
     "crates/solstone-terminal",
     "crates/solstone-vault",
+    "crates/solstone-window-runtime",
     "crates/solstone-folder-sync",
     "crates/solstone-import-archive",
     "crates/solstone-import-transfer",

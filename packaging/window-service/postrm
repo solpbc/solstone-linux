@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+if [ "$1" = purge ]; then
+    # Remove only our account files. Retain the locked verifier uid.
+    for dir in /var/lib/solstone-windows/[0-9]*; do
+        [ -d "$dir" ] && [ ! -L "$dir" ] || continue
+        /usr/bin/rm -f -- "$dir/generation" "$dir/account"
+        /usr/bin/rmdir --ignore-fail-on-non-empty -- "$dir"
+    done
+    if [ -d /var/lib/solstone-windows ]; then
+        /usr/bin/rmdir --ignore-fail-on-non-empty /var/lib/solstone-windows
+    fi
+fi

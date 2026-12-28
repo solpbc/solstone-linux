@@ -1,0 +1,17 @@
+{
+  "description": "Button that requests system authorization after checking again.",
+  "context": "Button that requests system authorization after checking again.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 260,
+  "source_revision": "d2f7b7ce524f2a2e74a89dbac9a75f30f5f0f10df3ea87fba694de80f258297f",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

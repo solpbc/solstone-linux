@@ -2786,7 +2786,13 @@ impl OpenJournalCapability {
     }
 
     pub(crate) fn open_at_path(&self, path: &str) -> Result<(), ()> {
-        self.open_at_path_with(path, open_viewer, launch_journal_browser_in_scope)
+        self.open_guarded(
+            path,
+            None,
+            || true,
+            open_viewer,
+            launch_journal_browser_in_scope,
+        )
     }
 
     pub(crate) fn open_at_path_if(&self, path: &str, current: impl Fn() -> bool) -> Result<(), ()> {
@@ -2816,6 +2822,7 @@ impl OpenJournalCapability {
         )
     }
 
+    #[cfg(all(test, feature = "full-tests"))]
     pub(crate) fn open_at_path_with<V, B>(
         &self,
         path: &str,
@@ -2830,7 +2837,13 @@ impl OpenJournalCapability {
         ) -> io::Result<()>,
         B: FnOnce(&str) -> Result<(), ()>,
     {
-        self.open_guarded(path, None, || true, try_viewer, try_browser)
+        self.open_guarded(
+            path,
+            None,
+            || true,
+            |slot, url, config, _| try_viewer(slot, url, config),
+            try_browser,
+        )
     }
 
     /// Open the journal at a view by its number in the menu. Only its own window
@@ -2852,8 +2865,8 @@ impl OpenJournalCapability {
             "/",
             Some(view),
             || true,
-            |slot, url, config| {
-                crate::journal_viewer::JournalViewer::open(slot, url, config, Some(view))
+            |slot, url, config, guard| {
+                crate::journal_viewer::JournalViewer::open(slot, url, config, Some(view), guard)
             },
             launch_journal_browser_in_scope,
         )
@@ -2873,6 +2886,7 @@ impl OpenJournalCapability {
             &mut Option<crate::journal_viewer::JournalViewer>,
             &str,
             &crate::journal_viewer::ViewerLaunchConfig,
+            &crate::journal_viewer::LaunchGuard<'_>,
         ) -> io::Result<()>,
         B: FnOnce(&str) -> Result<(), ()>,
     {
@@ -2881,6 +2895,8 @@ impl OpenJournalCapability {
             Self::drop_viewer(&target);
             return Err(());
         }
+        let live = || Self::context_is_live(&target) && current();
+        let guard = crate::journal_viewer::LaunchGuard::new(&live);
         let mut viewer_refused_present = false;
         if path == "/" {
             // Acquire `gate` before `viewer`, matching `open_inner`'s lock order.
@@ -2920,7 +2936,7 @@ impl OpenJournalCapability {
                         return Err(());
                     }
                     let config = Self::launch_config(&target);
-                    try_viewer(&mut viewer, url, &config).map_err(|_| ())
+                    try_viewer(&mut viewer, url, &config, &guard).map_err(|_| ())
                 })
                 .is_ok()
         {
@@ -3003,8 +3019,9 @@ fn open_viewer(
     slot: &mut Option<crate::journal_viewer::JournalViewer>,
     url: &str,
     config: &crate::journal_viewer::ViewerLaunchConfig,
+    guard: &crate::journal_viewer::LaunchGuard<'_>,
 ) -> io::Result<()> {
-    crate::journal_viewer::JournalViewer::open(slot, url, config, None)
+    crate::journal_viewer::JournalViewer::open(slot, url, config, None, guard)
 }
 
 fn launch_journal_browser_in_scope(target: &str) -> Result<(), ()> {
@@ -9657,7 +9674,7 @@ pub(crate) mod tests {
                 "/app/transcripts/20261206",
                 None,
                 || current.get(),
-                |_, _, _| {
+                |_, _, _, _| {
                     viewed = true;
                     current.set(!retire);
                     Err(io::Error::other("viewer refused"))

@@ -4,7 +4,11 @@
 //! Why the journal window, tiles and glow can't open on this computer, and what
 //! the owner can do about it. Their launchers' `--check` says what is wrong.
 
+pub(crate) mod setup;
+
 use solstone_i18n::{message, text};
+use solstone_window_runtime::channel::Role;
+use std::{io, path::PathBuf};
 use std::{os::unix::process::ExitStatusExt, path::Path, process::Command, time::Duration};
 
 /// At least twice the slowest cold check measured on a supported distribution
@@ -31,13 +35,179 @@ pub(crate) struct Obstacle {
     pub(crate) missing: Vec<String>,
     /// The check failed. It does not identify a particular policy.
     pub(crate) blocked: bool,
+    pub(crate) service_failed: bool,
     /// Technical details for local doctor only, never raw launcher output.
     pub(crate) detail: Option<String>,
 }
 
 /// Whether glow and tiles can open. Blocks while their launcher checks its files.
 pub(crate) fn tiles() -> Result<(), Obstacle> {
-    check("solstone-linux-tile")
+    check(Role::Tile)
+}
+
+fn launcher(role: Role) -> &'static str {
+    match role {
+        Role::Tile => "solstone-linux-tile",
+        Role::Journal => "solstone-linux-journal",
+    }
+}
+
+fn registered(role: Role) -> Option<PathBuf> {
+    if !role.registered() {
+        return None;
+    }
+    installed_wrapper()
+}
+
+fn installed_wrapper() -> Option<PathBuf> {
+    home_wrapper().filter(|wrapper| solstone_window_runtime::has_proof(wrapper))
+}
+
+fn home_wrapper() -> Option<PathBuf> {
+    let executable = crate::service::current_executable().ok()?;
+    let wrapper = executable.parent()?.parent()?;
+    (executable.parent()? == wrapper.join("bin") && home_layout(wrapper))
+        .then(|| wrapper.to_owned())
+}
+
+// Only for diagnostics. Admission always requires the signed installer proof.
+fn home_layout(wrapper: &Path) -> bool {
+    let Some(directory) = wrapper.parent() else {
+        return false;
+    };
+    let Some((version, digest)) = directory
+        .file_name()
+        .and_then(|s| s.to_str())
+        .and_then(|s| s.rsplit_once('-'))
+    else {
+        return false;
+    };
+    !version.is_empty()
+        && digest.len() == 12
+        && digest.bytes().all(|b| b.is_ascii_hexdigit())
+        && wrapper.ends_with(format!(
+            "solstone-linux-{version}-linux-{}",
+            std::env::consts::ARCH
+        ))
+}
+
+#[cfg(test)]
+#[test]
+fn recognize_home_layout_without_relying_on_the_proof() {
+    let wrapper = format!("solstone-linux-2.0.84-linux-{}", std::env::consts::ARCH);
+    assert!(home_layout(
+        &Path::new("/prefix/2.0.84-abcdef012345").join(&wrapper)
+    ));
+    for parent in [
+        "/usr",
+        "/prefix/2.0.83-abcdef012345",
+        "/prefix/2.0.84-invalid",
+    ] {
+        assert!(!home_layout(&Path::new(parent).join(&wrapper)));
+    }
+    assert!(!home_layout(Path::new("/usr")));
+}
+
+fn route<T>(candidate: Option<T>, check: Result<(), Obstacle>) -> Result<Option<T>, Obstacle> {
+    match (candidate, check) {
+        (_, Ok(())) => Ok(None),
+        (Some(candidate), Err(reason)) if reason.blocked => Ok(Some(candidate)),
+        (_, Err(reason)) => Err(reason),
+    }
+}
+
+/// The tile opener checks before claiming a slot. Permission to try a
+/// registered launch does not establish that it can show a tile.
+pub(crate) fn can_try_tile() -> Result<(), Obstacle> {
+    route(registered(Role::Tile), ordinary(Role::Tile)).map(|_| ())
+}
+
+/// Choose the ordinary launcher whenever it works. Check against the same
+/// display environment as this launch, without changing daemon globals.
+pub(crate) fn service_for(
+    command: &Command,
+    role: Role,
+    budget: Duration,
+) -> io::Result<Option<PathBuf>> {
+    let Some(wrapper) = registered(role) else {
+        return Ok(None);
+    };
+    let program = wrapper.join("bin").join(launcher(role));
+    if command.get_program() != program.as_os_str() {
+        return Ok(None);
+    }
+    let mut probe = Command::new(program);
+    for (key, value) in command.get_envs() {
+        if let Some(value) = value {
+            probe.env(key, value);
+        } else {
+            probe.env_remove(key);
+        }
+    }
+    let result = answer(probe.arg("--check"), budget.min(CHECK_TIMEOUT));
+    route(Some(wrapper), result).map_err(|_| io::ErrorKind::NotConnected.into())
+}
+
+#[cfg(all(test, feature = "full-tests"))]
+pub(crate) fn test_service(
+    script: &str,
+) -> Option<(
+    std::process::Child,
+    solstone_window_runtime::journal::Host,
+    std::os::unix::net::UnixStream,
+)> {
+    use solstone_window_runtime::journal::Host;
+    use std::io::Read;
+    use std::os::unix::net::UnixListener;
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("service");
+    let listener = UnixListener::bind(&path).unwrap();
+    let mut child = Command::new("python3")
+        .arg("-ISc")
+        .arg(format!(
+            r#"
+import os, signal, socket, sys
+signal.alarm(10)
+s = socket.socket(socket.AF_UNIX)
+s.connect(sys.argv[1])
+os.write(1,b'+')
+{script}
+signal.pause()
+"#
+        ))
+        .arg(path)
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    child.stdout.take().unwrap().read_exact(&mut [0]).unwrap();
+    let (stream, _) = listener.accept().unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(3)))
+        .unwrap();
+    match Host::peer(&stream) {
+        Err(e) if e.raw_os_error() == Some(rustix::io::Errno::NOPROTOOPT.raw_os_error()) => {
+            child.kill().unwrap();
+            child.wait().unwrap();
+            None
+        }
+        result => Some((child, result.unwrap(), stream)),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn only_the_registered_role_and_explicit_denial_select_service() {
+    assert_eq!(route(Some(1), Ok(())), Ok(None));
+    assert_eq!(route(Some(1), classify(Some(3), b"blocked\n")), Ok(Some(1)));
+    assert!(route(None::<u8>, classify(Some(3), b"blocked\n")).is_err());
+    for result in [
+        classify(Some(1), b"blocked\n"),
+        classify(Some(3), b"blocked\nextra\n"),
+        classify(Some(1), b"missing bwrap\n"),
+        Err(Obstacle::default()),
+    ] {
+        assert!(route(Some(1), result).is_err());
+    }
 }
 
 /// Failures from separate checks need not have the same cause or remedy.
@@ -65,16 +235,41 @@ impl WindowFailures {
         }
     }
 
-    /// The journal pane shows only a confirmed sandbox failure. The browser
-    /// attempt has its own result and may also have failed.
-    pub(crate) fn sandbox_notice(&self) -> Option<String> {
-        let problem = self.0.iter().find(|problem| problem.blocked)?;
-        let summary = match problem.affected {
-            Affected::All => text!("linux.windows.inlineall"),
-            Affected::Journal => text!("linux.windows.inlinejournal"),
-            Affected::GlowAndTiles => text!("linux.windows.glowandtiles"),
-        };
-        Some(format!("{summary} {}", text!("linux.windows.blocked")))
+    /// Keep a second, unrelated diagnosis alongside the policy result.
+    pub(crate) fn inline(&self, setup: setup::Availability) -> Option<String> {
+        use setup::Availability;
+        if setup == Availability::Damaged && !self.0.iter().any(Obstacle::known) {
+            return Some(text!("linux.windows.damaged").to_owned());
+        }
+        if !self.0.iter().any(Obstacle::known) {
+            return None;
+        }
+        let mut notices = Vec::new();
+        for problem in &self.0 {
+            if !problem.blocked && !problem.service_failed {
+                if let Some(detail) = Self(vec![problem.clone()]).explain("", true) {
+                    notices.push(detail);
+                }
+                continue;
+            }
+            let summary = match problem.affected {
+                Affected::All => text!("linux.windows.inlineall"),
+                Affected::Journal => text!("linux.windows.inlinejournal"),
+                Affected::GlowAndTiles => text!("linux.windows.glowandtiles"),
+            };
+            let detail = match setup {
+                Availability::Offer | Availability::Repair => text!("linux.windows.offer"),
+                Availability::ServiceFailed if problem.service_failed => {
+                    text!("linux.windows.servicefailed")
+                }
+                Availability::NewerPackage => text!("linux.windows.newer"),
+                Availability::Damaged => text!("linux.windows.damaged"),
+                Availability::MissingTools => text!("linux.windows.missingtools"),
+                _ => text!("linux.windows.unavailable"),
+            };
+            notices.push(format!("{summary} {detail}"));
+        }
+        Some(notices.join("\n"))
     }
 
     /// The installer prints only problems with known remedies. Doctor also
@@ -117,7 +312,7 @@ impl WindowFailures {
 pub(crate) fn all() -> Result<(), WindowFailures> {
     std::thread::scope(|scope| {
         let tiles = scope.spawn(tiles);
-        let journal = check("solstone-linux-journal");
+        let journal = check(Role::Journal);
         WindowFailures::combine(
             tiles.join().unwrap_or_else(|_| Err(Obstacle::default())),
             journal,
@@ -125,7 +320,40 @@ pub(crate) fn all() -> Result<(), WindowFailures> {
     })
 }
 
-fn check(program: &str) -> Result<(), Obstacle> {
+fn check(role: Role) -> Result<(), Obstacle> {
+    let result = ordinary(role);
+    if !matches!(&result, Err(e) if e.blocked) || !role.registered() {
+        return result;
+    }
+    let mut command = Command::new(launcher(role));
+    command.envs(crate::desktop_session::display_environment_for_children());
+    let Some(wrapper) = installed_wrapper() else {
+        return result;
+    };
+    let probe = solstone_window_runtime::display::probe(&wrapper, &command, role);
+    if probe
+        .as_ref()
+        .is_err_and(solstone_window_runtime::channel::account_state_error)
+    {
+        return Err(Obstacle {
+            service_failed: true,
+            detail: Some("account-state".into()),
+            ..Default::default()
+        });
+    }
+    registered_result(probe.is_ok())
+}
+
+fn registered_result(ready: bool) -> Result<(), Obstacle> {
+    ready.then_some(()).ok_or_else(|| Obstacle {
+        service_failed: true,
+        detail: Some("window-service".into()),
+        ..Obstacle::default()
+    })
+}
+
+fn ordinary(role: Role) -> Result<(), Obstacle> {
+    let program = launcher(role);
     let Some(program) = crate::service::current_executable()
         .ok()
         .and_then(|executable| Some(executable.parent()?.join(program)))
@@ -239,15 +467,17 @@ impl Obstacle {
     }
 
     fn known(&self) -> bool {
-        self.blocked || !self.missing.is_empty()
+        self.blocked || self.service_failed || !self.missing.is_empty()
     }
 
     /// For a desktop notification, which can't be copied from. Nothing when the
     /// cause isn't known.
     pub(crate) fn notice(&self) -> Option<String> {
-        self.known().then(|| {
-            message!("linux.windows.notice", "command" => "solstone-linux doctor").to_string()
-        })
+        self.known().then(Self::tile_notice)
+    }
+
+    pub(crate) fn tile_notice() -> String {
+        message!("linux.windows.notice", "command" => "solstone-linux doctor").to_string()
     }
 
     /// What is wrong and the command that fixes it, on lines that start with
@@ -269,7 +499,12 @@ impl Obstacle {
             ));
         }
         if self.missing.is_empty() {
-            said.push_str(&format!("\n{indent}{}", text!("linux.windows.blocked")));
+            let detail = if self.service_failed {
+                text!("linux.windows.servicefailed")
+            } else {
+                text!("linux.windows.blocked")
+            };
+            said.push_str(&format!("\n{indent}{detail}"));
             return Some(said);
         }
         let command =
@@ -367,33 +602,22 @@ mod tests {
     }
 
     #[test]
-    fn only_a_refusal_reaches_the_journal_pane() {
-        let blocked = classify(Some(3), b"blocked\n");
-        let notice = |tiles, journal| {
-            WindowFailures::combine(tiles, journal)
+    fn inline_results_preserve_both_causes_and_hide_an_inconclusive_check() {
+        let notice = |a, b| {
+            WindowFailures::combine(a, b)
                 .err()
-                .and_then(|failures| failures.sandbox_notice())
+                .and_then(|f| f.inline(setup::Availability::Unavailable))
         };
-        let expected = |summary| Some(format!("{summary} {}", text!("linux.windows.blocked")));
-        assert_eq!(
-            notice(blocked.clone(), blocked.clone()),
-            expected(text!("linux.windows.inlineall"))
-        );
-        for other in [
-            Ok(()),
-            classify(Some(3), b"missing bwrap\n"),
-            classify(Some(4), b"blocked\n"),
-            classify(None, b""),
+        assert_eq!(notice(Err(Obstacle::default()), Ok(())), None);
+        let blocked = classify(Some(3), b"blocked\n");
+        let missing = classify(Some(1), b"missing libtest.so\n");
+        for result in [
+            notice(blocked.clone(), missing.clone()),
+            notice(missing, blocked),
         ] {
-            assert_eq!(notice(other.clone(), other.clone()), None);
-            assert_eq!(
-                notice(blocked.clone(), other.clone()),
-                expected(text!("linux.windows.glowandtiles"))
-            );
-            assert_eq!(
-                notice(other, blocked.clone()),
-                expected(text!("linux.windows.inlinejournal"))
-            );
+            let result = result.unwrap();
+            assert!(result.contains("libtest.so"));
+            assert!(result.contains(text!("linux.windows.unavailable")));
         }
     }
 
@@ -526,7 +750,7 @@ mod tests {
     fn sandbox_failure_never_recommends_switching_installs_or_changing_policy() {
         let blocked = lacking(&[], true);
         let said = blocked.explain_for(Some(Manager::Apt), "").unwrap();
-        assert!(said.contains("support.solstone.app"));
+        assert!(said.contains(text!("linux.windows.blocked")));
         assert!(!said.contains("sudo") && !said.contains("--uninstall"));
         let unknown_library = lacking(&["libnew.so.9", "bwrap"], true);
         let said = unknown_library.explain_for(Some(Manager::Apt), "").unwrap();

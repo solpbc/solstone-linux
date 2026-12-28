@@ -1,0 +1,17 @@
+{
+  "description": "An older package cannot register this account.",
+  "context": "An older package cannot register this account.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 260,
+  "source_revision": "4bff09af859f7638bb167bc7048398b927121e24942e4b56db8a74cb091894f9",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -1,0 +1,17 @@
+{
+  "description": "No system authorization agent or approval refused.",
+  "context": "No system authorization agent or approval refused.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 260,
+  "source_revision": "193a8b462b93d0220bc8984f2be424180c85c9ec4138b489ccc0e07c5fb90b0b",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

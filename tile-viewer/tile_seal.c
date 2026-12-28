@@ -5,6 +5,12 @@
 #include "tile_seal.h"
 
 #include <dlfcn.h>
+#include <errno.h>
+#include <linux/capability.h>
+#include <linux/magic.h>
+#include <sys/prctl.h>
+#include <sys/syscall.h>
+#include <sys/vfs.h>
 #include <net/if.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -28,6 +34,42 @@ gboolean sol_tile_seal_pids_ok(guint count, const char *init_comm) {
        with few processes alone doesn't pass. */
     return count > 0 && count <= SOL_TILE_MAX_PIDS && init_comm &&
            strcmp(init_comm, "bwrap\n") == 0;
+}
+
+gboolean sol_tile_seal_init_ok(guint count, int pid, int parent, gboolean same_proc,
+                               gboolean unprivileged) {
+    return count == 1 && pid == 1 && parent == 0 && same_proc && unprivileged;
+}
+
+static gboolean no_authority(void) {
+    uid_t user, effective, saved;
+    gid_t group, egid, sgid;
+    if (getresuid(&user, &effective, &saved) || user == 0 || effective != user || saved != user ||
+        getresgid(&group, &egid, &sgid) || group == 0 || egid != group || sgid != group ||
+        getgroups(0, NULL) != 0 || prctl(PR_GET_NO_NEW_PRIVS, 0, 0, 0, 0) != 1) return FALSE;
+
+    struct __user_cap_header_struct header = { .version = _LINUX_CAPABILITY_VERSION_3 };
+    struct __user_cap_data_struct caps[_LINUX_CAPABILITY_U32S_3] = {0};
+    if (syscall(SYS_capget, &header, caps) != 0) return FALSE;
+    /* Ambient capabilities are a subset of permitted and inheritable. */
+    for (size_t i = 0; i < G_N_ELEMENTS(caps); i++) {
+        if (caps[i].effective || caps[i].permitted || caps[i].inheritable) return FALSE;
+    }
+    for (int i = 0; i < 128; i++) {
+        int bit = prctl(PR_CAPBSET_READ, i, 0, 0, 0);
+        if (bit < 0) return i > CAP_LAST_CAP && errno == EINVAL;
+        if (bit != 0) return FALSE;
+    }
+    return FALSE;
+}
+
+static gboolean private_init(guint count) {
+    struct statfs fs;
+    struct stat self, init;
+    gboolean same_proc = statfs("/proc", &fs) == 0 && fs.f_type == PROC_SUPER_MAGIC &&
+        stat("/proc/self", &self) == 0 && stat("/proc/1", &init) == 0 &&
+        self.st_dev == init.st_dev && self.st_ino == init.st_ino;
+    return sol_tile_seal_init_ok(count, getpid(), getppid(), same_proc, no_authority());
 }
 
 static guint proc_count(void) {
@@ -134,7 +176,8 @@ const char *sol_tile_seal_check(void) {
     if (!ifaces_sealed()) return "network";
     g_autofree char *init_comm = NULL;
     if (!g_file_get_contents("/proc/1/comm", &init_comm, NULL, NULL)) init_comm = NULL;
-    if (!sol_tile_seal_pids_ok(proc_count(), init_comm)) return "pid_namespace";
+    guint count = proc_count();
+    if (!sol_tile_seal_pids_ok(count, init_comm) && !private_init(count)) return "pid_namespace";
     const char *marker = dlsym(RTLD_DEFAULT, "sol_block_primary_marker");
     if (!marker || strcmp(marker, SOL_TILE_PRIMARY_MARKER) != 0) return "primary_guard";
     return sol_tile_seal_check_files("/", g_getenv);

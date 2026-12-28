@@ -1,0 +1,17 @@
+{
+  "description": "After both roles pass. The owner chooses whether to open again.",
+  "context": "After both roles pass. The owner chooses whether to open again.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 260,
+  "source_revision": "3303ed0c752baf834cc0ff0786e66504e87642d8f9a957e98323b4360847ad3a",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

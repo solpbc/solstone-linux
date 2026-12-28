@@ -15,7 +15,8 @@
 #include <dlfcn.h>
 #include <gtk/gtk.h>
 #include <string.h>
-#include <xcb/xcb.h>
+#define SOL_PRIVATE_IPC true
+#include "../journal-viewer/private-ipc.h"
 
 typedef gboolean (*gdk_clipboard_set_content_fn)(GdkClipboard *, GdkContentProvider *);
 
@@ -36,18 +37,4 @@ gboolean gdk_clipboard_set_content(GdkClipboard *clipboard, GdkContentProvider *
         }
     }
     return real_fn(clipboard, provider);
-}
-/* The X server advertises MIT-SHM but cannot see SysV segments in the
- * helper's private IPC namespace. Mesa's software renderer can then leave
- * stale pixels in both tiles and Glow. Intercept the raw XCB query (not
- * just the extension cache) here in the helper. Querying an empty name
- * gives callers a real cookie and a normal extension-absent reply. */
-xcb_query_extension_cookie_t xcb_query_extension(xcb_connection_t *c, uint16_t len, const char *name) {
-    __typeof__(&xcb_query_extension) next = dlsym(RTLD_NEXT, "xcb_query_extension");
-    if (!next) g_error("Cannot resolve xcb_query_extension");
-    static const char shm[] = "MIT-SHM";
-    if (len == sizeof(shm) - 1 && memcmp(name, shm, len) == 0) {
-        return next(c, 0, "");
-    }
-    return next(c, len, name);
 }

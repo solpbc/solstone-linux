@@ -280,7 +280,11 @@ with no desktop can run the app without GTK, for terminal.
 
 if glow, tiles or the journal window can't open, run `solstone-linux doctor`. it checks the journal window separately from glow and tiles. if a library is missing, it names the library and gives you an install command when it knows which package to use.
 
-on some ubuntu and linux mint systems, the app can't start the sandbox that keeps web content separate from the rest of the app. keep your current installation. you can still use your journal in your browser. for help, visit [support.solstone.app](https://support.solstone.app).
+on some ubuntu and linux mint systems, the app needs permission to keep web content separate from the rest of the app. if you installed the signed app in your home folder, open "your journal" in the solstone app and choose "check status". if you see "set up windows", open it and choose "ask for approval". linux asks an administrator to approve dpkg installing a system service for these windows. setup lets these windows open under your linux login. the app stays in your home folder and ordinary updates need no approval.
+
+you can choose "not now" and come back here later. you can still open your journal in your browser. after the checks pass, choose "open your journal" or try glow or your tile again. if the checks fail, visit [support.solstone.app](https://support.solstone.app).
+
+an administrator can run `sudo dpkg --remove solstone-window-service` to remove the service. this closes the windows that use it for everyone on this computer. it leaves each person's app and journal in place.
 
 ### Pair from a terminal
 

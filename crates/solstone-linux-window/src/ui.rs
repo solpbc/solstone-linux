@@ -23,6 +23,7 @@ use crate::logs::{collect_recent_logs, save_frozen_log};
 
 #[cfg(feature = "spl2")]
 mod verified;
+mod window_setup;
 type Changed = Rc<RefCell<Option<Rc<dyn Fn()>>>>;
 fn notify(changed: &Changed) {
     let update = changed.borrow().clone();
@@ -668,11 +669,20 @@ fn connect_refresh(button: &gtk::Button, controller: Rc<RefCell<Controller>>, ch
 // result. If we return before it arrives, the same task checks again.
 #[derive(Default)]
 struct WindowChecks {
+    finished: Cell<Option<solstone_linux::doctor::WindowOutcome>>,
     running: Cell<bool>,
     stale: Cell<bool>,
 }
 
 impl WindowChecks {
+    // Discard a status snapshot taken before the child exited. Retain the
+    // outcome until a fresh check can actually be shown.
+    fn complete(&self, outcome: solstone_linux::doctor::WindowOutcome) -> bool {
+        self.finished.set(Some(outcome));
+        self.stale.set(self.running.get());
+        !self.running.get()
+    }
+
     fn start(&self, mapped: bool) -> bool {
         mapped && !self.running.replace(true)
     }
@@ -686,62 +696,6 @@ impl WindowChecks {
         self.running.set(repeat);
         repeat
     }
-}
-
-fn sandbox_notice(open: &gtk::Button, check: &gtk::Button) -> gtk::Label {
-    let label = gtk::Label::builder()
-        .halign(gtk::Align::Start)
-        .xalign(0.0)
-        .visible(false)
-        .build();
-    crate::format::wrap_label(&label);
-    let state = Rc::new(WindowChecks::default());
-    let run = {
-        let state = Rc::clone(&state);
-        let weak_label = label.downgrade();
-        move |button: &gtk::Button| {
-            if !state.start(button.is_mapped()) {
-                return;
-            }
-            let state = Rc::clone(&state);
-            let open = button.downgrade();
-            let label = weak_label.clone();
-            glib::MainContext::default().spawn_local(async move {
-                loop {
-                    let result = gio::spawn_blocking(solstone_linux::doctor::sandbox_notice)
-                        .await
-                        .ok()
-                        .flatten();
-                    let mapped = open.upgrade().is_some_and(|button| button.is_mapped());
-                    if state.repeat(mapped) {
-                        continue;
-                    }
-                    if mapped && let Some(label) = label.upgrade() {
-                        label.set_text(result.as_deref().unwrap_or_default());
-                        label.set_visible(result.is_some());
-                    }
-                    break;
-                }
-            });
-        }
-    };
-    open.connect_unmap({
-        let label = label.downgrade();
-        move |_| {
-            state.unmap();
-            if let Some(label) = label.upgrade() {
-                label.set_visible(false);
-            }
-        }
-    });
-    open.connect_map(run.clone());
-    let open = open.downgrade();
-    check.connect_clicked(move |_| {
-        if let Some(button) = open.upgrade() {
-            run(&button);
-        }
-    });
-    label
 }
 
 fn connect_open_journal(
@@ -1312,7 +1266,7 @@ fn create_journal_page(
     container.append(&check_button);
     container.append(&open_button);
     container.append(&open_notice);
-    container.append(&sandbox_notice(&open_button, &check_button));
+    container.append(&window_setup::section(&open_button, &check_button));
     container.append(&held_invite_box);
     container.append(&unknown_journals_box);
 

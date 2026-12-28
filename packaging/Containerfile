@@ -54,13 +54,17 @@ RUN case "$RELEASE_TARGET" in \
 # non-empty guard below so any JSON ordering change fails the build.
 ARG RELEASE_FEATURE=
 RUN case "$RELEASE_FEATURE" in ""|spl2) ;; *) exit 1 ;; esac \
-    && cargo build --locked --release -p solstone-linux -p solstone-linux-window -p rust-release-manifest --features "$RELEASE_FEATURE" \
+    && cargo build --locked --release -p solstone-linux -p solstone-linux-window -p solstone-window-runtime -p rust-release-manifest --features "$RELEASE_FEATURE" \
     && VERSION=$(cargo metadata --locked --format-version 1 --no-deps \
         | sed -n 's/.*"name":"solstone-linux","version":"\([^"]*\)".*/\1/p') \
     && { test -n "$VERSION" \
         || { echo "error: package version mismatch: expected a nonempty solstone-linux version, actual empty" >&2; \
              echo "repair: cargo metadata --locked --format-version 1 --no-deps" >&2; exit 1; }; } \
     && ARCH="${RELEASE_TARGET%%-*}" \
+    && cc -O2 -Wall -Wextra -Werror -fstack-protector-strong -D_FORTIFY_SOURCE=2 -fPIE -pie \
+        -Wl,-z,relro,-z,now packaging/window-service/worker.c -o /tmp/window-worker \
+    && python3 packaging/window-service/build.py target/release/solstone-window-runtime \
+        /tmp/window-worker packaging/journal-root/usr/share/solstone-linux/window-service.deb "$ARCH" "$VERSION" \
     && ROOT="solstone-linux-${VERSION}-linux-${ARCH}" \
     && install -D -m 0755 target/release/solstone-linux "/release-tree/${ROOT}/bin/solstone-linux" \
     && install -D -m 0755 target/release/solstone-linux-window "/release-tree/${ROOT}/bin/solstone-linux-window" \
@@ -76,6 +80,8 @@ RUN case "$RELEASE_FEATURE" in ""|spl2) ;; *) exit 1 ;; esac \
     && cp -a packaging/journal-root/usr/share/. "/release-tree/${ROOT}/share/" \
     && cp -a packaging/journal-root/usr/bin/. "/release-tree/${ROOT}/bin/" \
     && tar -C /release-tree -czf "/release/${ROOT}.tar.gz" "$ROOT" \
+    && tar -C /tmp -xzf "/release/${ROOT}.tar.gz" "${ROOT}/share/solstone-linux/window-service.deb" \
+    && cmp packaging/journal-root/usr/share/solstone-linux/window-service.deb "/tmp/${ROOT}/share/solstone-linux/window-service.deb" \
     && printf '%s\n' "$VERSION" > /release/VERSION
 
 FROM scratch AS proof-runner-export
@@ -110,13 +116,14 @@ RUN actual="$(cargo deb --version)" \
              echo "repair: cargo deb --locked --no-build -p solstone-linux" >&2; exit 1; }; } \
     && DEB_ROOT=$(mktemp -d) \
     && dpkg-deb --raw-extract "$DEB" "$DEB_ROOT" \
+    && cmp packaging/journal-root/usr/share/solstone-linux/window-service.deb "$DEB_ROOT/usr/share/solstone-linux/window-service.deb" \
     && cd "$DEB_ROOT" \
     && find . -path ./DEBIAN -prune -o -type f -printf '%P\0' \
         | LC_ALL=C sort -z \
         | xargs -0 -r md5sum -- > DEBIAN/md5sums \
     && md5_count="$(wc -l < DEBIAN/md5sums)" \
-    && { test "${md5_count}" -eq 111 \
-        || { echo "error: Debian md5 inventory mismatch: expected 111 payloads, actual ${md5_count:-unavailable}" >&2; \
+    && { test "${md5_count}" -eq 112 \
+        || { echo "error: Debian md5 inventory mismatch: expected 112 payloads, actual ${md5_count:-unavailable}" >&2; \
              echo "repair: align the sealing bound with package assets and generated copyright" >&2; exit 1; }; } \
     && chmod 0644 DEBIAN/md5sums \
     && dpkg-deb --root-owner-group -Zxz -z9 --build "$DEB_ROOT" "${DEB}.sealed" >/dev/null \

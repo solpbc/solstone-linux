@@ -257,6 +257,10 @@ fn journal_assets(arch: &str) -> BTreeSet<(String, String, String)> {
             "usr/share/solstone-linux/apparmor/solstone-linux-journal".to_owned(),
             "644",
         ),
+        (
+            "usr/share/solstone-linux/window-service.deb".to_owned(),
+            "644",
+        ),
         ("opt/solstone-webkit/runtime.json".to_owned(), "644"),
         ("opt/solstone-webkit/bin/journal".to_owned(), "755"),
         // The tile window shares the engine.

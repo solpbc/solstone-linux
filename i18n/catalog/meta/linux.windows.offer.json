@@ -1,0 +1,17 @@
+{
+  "description": "In the paired journal pane, after the affected windows when one-time setup can help.",
+  "context": "In the paired journal pane, after the affected windows when one-time setup can help.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 260,
+  "source_revision": "04f75364e2c61b250e76d577b34e8426bdf610468e4051f5bf29fc791ff8bdf5",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -123,7 +123,7 @@ brand-sync:
 	@echo "brand: synced from $(BRAND_DIR)"
 
 test: rust-preflight
-	$(CARGO) test $(CARGO_LOCKED) -p solstone-linux -p solstone-linux-window -p solstone-terminal -p solstone-vault -p solstone-folder-sync -p solstone-import-archive -p solstone-import-transfer -p solstone-i18n -p solstone-notice-presentation -p solstone-agent-sessions
+	$(CARGO) test $(CARGO_LOCKED) -p solstone-linux -p solstone-linux-window -p solstone-terminal -p solstone-vault -p solstone-folder-sync -p solstone-import-archive -p solstone-import-transfer -p solstone-i18n -p solstone-notice-presentation -p solstone-agent-sessions -p solstone-window-runtime
 
 check-observer-contract: rust-preflight
 	@echo "Client-ingest contract bundle: 14.0.0"
@@ -196,6 +196,9 @@ test-tile-x11: build-tile-viewer
 	cc -Wall -Wextra -Werror tile-viewer/test_x11.c -lxcb -o tile-viewer/out/test_x11
 	tile-viewer/out/test_x11
 	LD_PRELOAD=$(CURDIR)/tile-viewer/out/libsol_block_primary.so tile-viewer/out/test_x11 --preloaded
+	cc -Wall -Wextra -Werror -DJOURNAL_TEST tile-viewer/test_x11.c -Wl,--export-dynamic-symbol=xcb_query_extension -lxcb -ldl -o tile-viewer/out/test_journal_x11
+	tile-viewer/out/test_journal_x11
+	tile-viewer/out/test_journal_x11 --private-ipc
 	cc -Wall -Wextra -Werror tile-viewer/test_glow_editor.c $$(pkg-config --cflags --libs gtk4 x11) -o tile-viewer/out/test_glow_editor
 	xvfb-run -a env GDK_BACKEND=x11 G_DEBUG=fatal-criticals LD_PRELOAD=$(CURDIR)/tile-viewer/out/libsol_block_primary.so tile-viewer/out/test_glow_editor
 
@@ -209,14 +212,19 @@ i18n-dev:
 pseudo-locale: rust-preflight
 	python3 scripts/pseudo_locale.py --strict
 
-ci: rust-preflight check-cargo-deny check-observer-contract check-rust-release-manifest check-audit-signed-packet check-i18n
+.PHONY: check-window-service
+check-window-service:
+	python3 -B -m unittest discover -s packaging/window-service
+	cc -fsyntax-only -Wall -Wextra -Werror -O2 -D_FORTIFY_SOURCE=2 packaging/window-service/worker.c
+
+ci: rust-preflight check-cargo-deny check-observer-contract check-rust-release-manifest check-audit-signed-packet check-i18n check-window-service
 	sha256sum -c vendor/solstone-core-structured-exports.sha256
 	sha256sum -c vendor/updater.sha256
 	@echo "Evidence class: host evidence (format, lint, tests, and offline dependency policy)."
 	@echo "This gate does not run target-package validation or the release FLAC soak."
 	$(CARGO) fmt --check
 	$(CARGO) clippy $(CARGO_LOCKED) --all-targets -- -D warnings
-	$(CARGO) test $(CARGO_LOCKED) -p solstone-linux -p solstone-linux-window -p solstone-terminal -p solstone-vault -p solstone-folder-sync -p solstone-import-archive -p solstone-import-transfer -p solstone-i18n -p solstone-notice-presentation -p solstone-agent-sessions
+	$(CARGO) test $(CARGO_LOCKED) -p solstone-linux -p solstone-linux-window -p solstone-terminal -p solstone-vault -p solstone-folder-sync -p solstone-import-archive -p solstone-import-transfer -p solstone-i18n -p solstone-notice-presentation -p solstone-agent-sessions -p solstone-window-runtime
 	$(MAKE) shellcheck
 	cargo deny $(CARGO_LOCKED) --offline check licenses bans sources
 
@@ -224,16 +232,16 @@ ci: rust-preflight check-cargo-deny check-observer-contract check-rust-release-m
 # feature (processes, sockets, host state, wall-clock waits), without running
 # the default-feature test suites a second time. Default-feature compilation is
 # verified by workspace clippy and check-observer-contract above.
-ci-full: rust-preflight check-cargo-deny check-observer-contract check-rust-release-manifest check-audit-signed-packet check-i18n
+ci-full: rust-preflight check-cargo-deny check-observer-contract check-rust-release-manifest check-audit-signed-packet check-i18n check-window-service
 	sha256sum -c vendor/solstone-core-structured-exports.sha256
 	sha256sum -c vendor/updater.sha256
 	@echo "Evidence class: host evidence (format, lint, full tests, and offline dependency policy)."
 	@echo "This gate does not run target-package validation or the release FLAC soak."
 	$(CARGO) fmt --check
 	$(CARGO) clippy $(CARGO_LOCKED) --all-targets -- -D warnings
-	$(CARGO) clippy $(CARGO_LOCKED) -p rust-release-manifest -p solstone-linux -p solstone-terminal --features full-tests --all-targets -- -D warnings
+	$(CARGO) clippy $(CARGO_LOCKED) -p rust-release-manifest -p solstone-linux -p solstone-terminal -p solstone-window-runtime --features full-tests --all-targets -- -D warnings
 	$(CARGO) test $(CARGO_LOCKED) --workspace --exclude rust-release-manifest --exclude solstone-linux --exclude solstone-terminal
-	$(CARGO) test $(CARGO_LOCKED) -p rust-release-manifest -p solstone-linux -p solstone-terminal --features full-tests
+	$(CARGO) test $(CARGO_LOCKED) -p rust-release-manifest -p solstone-linux -p solstone-terminal -p solstone-window-runtime --features full-tests
 	$(MAKE) shellcheck
 	cargo deny $(CARGO_LOCKED) --offline check licenses bans sources
 

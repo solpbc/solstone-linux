@@ -1,0 +1,17 @@
+{
+  "description": "Package installation failed or the result was inconclusive.",
+  "context": "Package installation failed or the result was inconclusive.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 260,
+  "source_revision": "575eead804bb7fc0d8c481f37f419687bc119404ddcb855323064a7e1da1d228",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

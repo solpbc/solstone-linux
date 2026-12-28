@@ -1,0 +1,17 @@
+{
+  "description": "After system setup, before claiming success.",
+  "context": "After system setup, before claiming success.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 260,
+  "source_revision": "54b7cc4a7c99ef4fa6d5462d142f175a49fc063c0cb27b566f88cc7d0e594055",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

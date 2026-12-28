@@ -2078,3 +2078,35 @@ mod live {
         rig.peer.notify_response_gates();
     }
 }
+
+#[cfg(feature = "full-tests")]
+#[tokio::test]
+async fn service_lock_ends_a_stalled_write_and_abandoned_launch_ends_the_host() {
+    use std::os::unix::process::ExitStatusExt;
+    for lock in [true, false] {
+        let Some((mut child, host, stream)) = crate::windows::test_service("") else {
+            return;
+        };
+        let mut pipes = SystemLauncher::service_io(host, stream).unwrap();
+        if lock {
+            let window = WindowKill::default();
+            window.set(pipes.child.as_ref().and_then(HelperProcess::target));
+            let content = vec![0; 4 * 1024 * 1024];
+            let mut write = Box::pin(pipes.input.write_all(&content));
+            assert!(
+                tokio::time::timeout(Duration::from_millis(60), &mut write)
+                    .await
+                    .is_err()
+            );
+            window.kill();
+            assert!(
+                tokio::time::timeout(Duration::from_secs(2), write)
+                    .await
+                    .unwrap()
+                    .is_err()
+            );
+        }
+        drop(pipes);
+        assert_eq!(child.wait().unwrap().signal(), Some(9));
+    }
+}

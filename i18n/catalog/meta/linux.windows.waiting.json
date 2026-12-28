@@ -1,0 +1,17 @@
+{
+  "description": "In progress before offering or requesting setup.",
+  "context": "In progress before offering or requesting setup.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 260,
+  "source_revision": "1f4d7beccb98e00fbd0d4a0e6125d4596d3a470d7439e1a7d15ea66e6f27b4f3",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

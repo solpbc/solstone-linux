@@ -1,0 +1,17 @@
+{
+  "description": "The system service is separate from the home installation.",
+  "context": "The system service is separate from the home installation.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 260,
+  "source_revision": "aa7f992c60147b54bef98e781988bc9c9d5f7aeb50da56f845cb9a1dabd8d76d",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

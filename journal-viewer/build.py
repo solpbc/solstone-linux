@@ -90,6 +90,7 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run([os.environ.get("CC", "cc"), "-O2", "-Wall", "-Wextra", "-Werror",
                     "-Wl,-z,relro,-z,now", "-fstack-protector-strong", "-D_FORTIFY_SOURCE=2",
                     "-I", tmp, str(here / "journal.c"), *flags,
+                    "-Wl,--export-dynamic-symbol=xcb_query_extension", "-ldl",
                     "-o", str(options.output)], check=True)
 
 if options.launcher:

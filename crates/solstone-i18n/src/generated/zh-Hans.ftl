@@ -3782,23 +3782,61 @@ m6c696e75782e77696e646f772e796f75726a6f75726e616c = 你的 journal
 
 m6c696e75782e77696e646f772e796f75726a6f75726e616c2e766334336664346435 = 你的 · journal
 
-m6c696e75782e77696e646f77732e626c6f636b6564 = 应用无法启动用来隔离网页内容与应用其余部分的沙盒。保留你当前的安装。如需帮助，访问 support.solstone.app。
+m6c696e75782e77696e646f77732e617070726f7665 = ask for approval
 
-m6c696e75782e77696e646f77732e63616e746f70656e = glow 和卡片暂时无法打开，你的 journal 会在浏览器中打开，而不是在独立窗口中打开。
+m6c696e75782e77696e646f77732e626c6f636b6564 = the app couldn't start the sandbox that keeps web content separate from the rest of the app. in the solstone app, open "your journal" and choose "check status" for options.
+
+m6c696e75782e77696e646f77732e63616e63656c6c6564 = setup was canceled. you can try again here later.
+
+m6c696e75782e77696e646f77732e63616e746f70656e = the journal window, glow and tiles can't open right now.
+
+m6c696e75782e77696e646f77732e636865636b696e67 = checking the windows…
+
+m6c696e75782e77696e646f77732e64616d61676564 = the app couldn't verify its setup files. update the solstone app and try again. for help, visit support.solstone.app.
+
+m6c696e75782e77696e646f77732e6661696c6564 = the app couldn't finish setup. choose "check status" to try again. for help, visit support.solstone.app.
 
 m6c696e75782e77696e646f77732e666978 = 要修复此问题，在终端中运行以下命令：
 
 m6c696e75782e77696e646f77732e676c6f77616e6474696c6573 = glow 和卡片暂时无法打开。
 
+m6c696e75782e77696e646f77732e696e636f6d706c657465 = setup didn't finish for your linux login. choose "check status" to try again.
+
 m6c696e75782e77696e646f77732e696e6c696e65616c6c = the journal window, glow and tiles can't open right now.
 
 m6c696e75782e77696e646f77732e696e6c696e656a6f75726e616c = your journal can't open in its own window right now.
 
-m6c696e75782e77696e646f77732e6a6f75726e616c6f6e6c79 = 你的 journal 会在浏览器中打开，而不是在独立窗口中打开。
+m6c696e75782e77696e646f77732e6a6f75726e616c6f6e6c79 = your journal can't open in its own window right now.
 
 m6c696e75782e77696e646f77732e6d697373696e67 = 这台电脑缺少：{ $names }
 
-m6c696e75782e77696e646f77732e6e6f74696365 = glow 和卡片目前无法打开。在终端中运行 { $command } 查看详细信息。
+m6c696e75782e77696e646f77732e6d697373696e67746f6f6c73 = this computer is missing something the app needs for setup. ask an administrator for help. for details, visit support.solstone.app.
+
+m6c696e75782e77696e646f77732e6e65776572 = this computer has a newer version of the window service. update the solstone app, then choose "check status".
+
+m6c696e75782e77696e646f77732e6e6f61646d696e = linux couldn't get approval. ask an administrator for help, then try again here.
+
+m6c696e75782e77696e646f77732e6e6f74696365 = glow and tiles can't open right now. open "your journal" in the solstone app or run { $command } in a terminal for details.
+
+m6c696e75782e77696e646f77732e6f66666572 = this computer needs permission to keep web content separate from the rest of the app. you can keep using the app and open your journal in your browser.
+
+m6c696e75782e77696e646f77732e6f7074696f6e73 = set up windows
+
+m6c696e75782e77696e646f77732e70656e64696e67 = waiting for linux to finish setup…
+
+m6c696e75782e77696e646f77732e7065726d697373696f6e = an administrator can let the app start these windows safely for your linux login. linux will ask for approval to run dpkg. it installs a system service that checks the signed app files when a window needs it.
+
+m6c696e75782e77696e646f77732e7265616479 = the windows passed their checks. choose "open your journal" or try glow or your tile again.
+
+m6c696e75782e77696e646f77732e72656d6f7665 = an administrator can remove solstone-window-service. this closes the windows that use it for everyone on this computer.
+
+m6c696e75782e77696e646f77732e736572766963656661696c6564 = the service that starts these windows didn't pass its check. choose "check status" to try again. for help, visit support.solstone.app.
+
+m6c696e75782e77696e646f77732e756e617661696c61626c65 = the app can't set up these windows on this computer right now. you can still use your journal in your browser. for help, visit support.solstone.app.
 
 m6c696e75782e77696e646f77732e756e6b6e6f776e7061636b616765 = 要修复此问题，使用包管理器安装包含缺失内容的软件包。
+
+m6c696e75782e77696e646f77732e75706461746573 = your app stays in your home folder. ordinary updates won't ask again.
+
+m6c696e75782e77696e646f77732e77616974696e67 = checking what these windows need…
 

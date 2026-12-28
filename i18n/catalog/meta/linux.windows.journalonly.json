@@ -1,6 +1,6 @@
 {
-  "description": "Like linux.windows.cantopen, when glow and tiles can open and only the journal window cannot. More sentences follow.",
-  "context": "Like linux.windows.cantopen, when glow and tiles can open and only the journal window cannot. More sentences follow.",
+  "description": "Diagnostic limited to the journal window. Browser recovery has its own outcome.",
+  "context": "Diagnostic limited to the journal window. Browser recovery has its own outcome.",
   "surfaces": [
     "linux"
   ],
@@ -9,8 +9,8 @@
   ],
   "arguments": [],
   "format_intent": "text",
-  "max_length": 160,
-  "source_revision": "8fda0ef857d3131cb3bf478cb2c3b6c40c09005efe12610a3e5f9b2862838f94",
+  "max_length": 260,
+  "source_revision": "6416de5b0fe7fb6696dcba62e152a2fd68ed66ba2b29b061f9736de8734cbd33",
   "risk": "routine",
   "auto_merge": true,
   "protected_slots": []

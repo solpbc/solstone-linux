@@ -305,6 +305,13 @@ static void test_seal(void) {
     expect(sol_tile_seal_ifaces_ok(only_lo), "seal: loopback alone passes");
     expect(!sol_tile_seal_ifaces_ok(with_eth), "seal: any other interface refuses");
     expect(!sol_tile_seal_ifaces_ok(none), "seal: no interfaces at all refuses");
+    expect(sol_tile_seal_init_ok(1, 1, 0, TRUE, TRUE), "seal: isolated init passes");
+    expect(!sol_tile_seal_init_ok(2, 1, 0, TRUE, TRUE), "seal: extra process refuses");
+    expect(!sol_tile_seal_init_ok(0, 1, 0, TRUE, TRUE), "seal: absent proc refuses");
+    expect(!sol_tile_seal_init_ok(1, 2, 0, TRUE, TRUE), "seal: non-init refuses");
+    expect(!sol_tile_seal_init_ok(1, 1, 1, TRUE, TRUE), "seal: visible parent refuses");
+    expect(!sol_tile_seal_init_ok(1, 1, 0, FALSE, TRUE), "seal: mismatched proc refuses");
+    expect(!sol_tile_seal_init_ok(1, 1, 0, TRUE, FALSE), "seal: retained privilege refuses");
     expect(sol_tile_seal_pids_ok(3, "bwrap\n"), "seal: a few pids under bwrap (own namespace) pass");
     expect(sol_tile_seal_pids_ok(SOL_TILE_MAX_PIDS, "bwrap\n"), "seal: the pid bound passes");
     expect(!sol_tile_seal_pids_ok(SOL_TILE_MAX_PIDS + 1, "bwrap\n"), "seal: too many pids refuses");

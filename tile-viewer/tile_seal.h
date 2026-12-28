@@ -20,6 +20,11 @@ gboolean sol_tile_seal_ifaces_ok(const char *const *names);
 #define SOL_TILE_MAX_PIDS 32
 gboolean sol_tile_seal_pids_ok(guint count, const char *init_comm);
 
+/* A system service can run the tile itself as the only process in a
+ * private pid namespace. All identity checks must precede GTK startup. */
+gboolean sol_tile_seal_init_ok(guint count, int pid, int parent, gboolean same_proc,
+                               gboolean unprivileged);
+
 /* TRUE when the bound nsswitch.conf is exactly the sealed one. */
 gboolean sol_tile_seal_nsswitch_ok(const char *content, gsize len);
 

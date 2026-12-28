@@ -1,0 +1,17 @@
+{
+  "description": "Unavailable system setup prerequisites.",
+  "context": "Unavailable system setup prerequisites.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 260,
+  "source_revision": "d1e24b534f78d29f7b681439f9d295bc7c1a546a13d9f9bdd1afa179f29d1c94",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

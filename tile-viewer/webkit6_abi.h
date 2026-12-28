@@ -203,6 +203,7 @@ void webkit_settings_set_media_playback_requires_user_gesture(WebKitSettings *s,
 
 void webkit_web_view_load_uri(WebKitWebView *view, const char *uri);
 const char *webkit_web_view_get_uri(WebKitWebView *view);
+void webkit_web_view_load_html(WebKitWebView *view, const char *html, const char *base_uri);
 const char *webkit_web_view_get_title(WebKitWebView *view);
 void webkit_web_view_stop_loading(WebKitWebView *view);
 WebKitSettings *webkit_web_view_get_settings(WebKitWebView *view);

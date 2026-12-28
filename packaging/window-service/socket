@@ -1,0 +1,11 @@
+[Socket]
+ListenStream=/run/solstone-windows/{uid}-{role}.sock
+SocketUser={uid}
+SocketMode=0600
+Accept=yes
+MaxConnections=4
+TriggerLimitIntervalSec=0
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

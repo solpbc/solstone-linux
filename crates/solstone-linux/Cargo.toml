@@ -12,6 +12,7 @@ repository = "https://github.com/solpbc/solstone-linux"
 workspace = true
 
 [dependencies]
+solstone-window-runtime = { version = "0.1.0", path = "../solstone-window-runtime" }
 solstone-agent-sessions = { version = "0.1.0", path = "../solstone-agent-sessions" }
 http-body-util = { version = "0.1", optional = true }
 hyper = { version = "1", features = ["http1", "client"], optional = true }
@@ -165,6 +166,7 @@ assets = [
     ["../../packaging/activity-helpers/solstone-activity-kwin/contents/code/main.js", "usr/share/solstone-linux/activity-helpers/solstone-activity-kwin/contents/code/main.js", "644"],
     ["../../packaging/journal-root/usr/share/solstone-linux/apparmor/solstone-linux-journal", "usr/share/solstone-linux/apparmor/solstone-linux-journal", "644"],
     ["../../packaging/journal-root/usr/share/solstone-linux/apparmor/solstone-linux-tile", "usr/share/solstone-linux/apparmor/solstone-linux-tile", "644"],
+    ["../../packaging/journal-root/usr/share/solstone-linux/window-service.deb", "usr/share/solstone-linux/window-service.deb", "644"],
     ["../../packaging/journal-root/opt/solstone-webkit/bin/journal", "opt/solstone-webkit/bin/journal", "755"],
     ["../../packaging/journal-root/opt/solstone-webkit/bin/tile", "opt/solstone-webkit/bin/tile", "755"],
     ["../../packaging/journal-root/opt/solstone-webkit/fallback/libatomic.so.1/libatomic.so.1", "opt/solstone-webkit/fallback/libatomic.so.1/libatomic.so.1", "644"],
@@ -287,6 +289,7 @@ assets = [
     { source = "packaging/activity-helpers/solstone-activity-kwin/contents/code/main.js", dest = "/usr/share/solstone-linux/activity-helpers/solstone-activity-kwin/contents/code/main.js", mode = "644" },
     { source = "packaging/journal-root/usr/share/solstone-linux/apparmor/solstone-linux-journal", dest = "/usr/share/solstone-linux/apparmor/solstone-linux-journal", mode = "644" },
     { source = "packaging/journal-root/usr/share/solstone-linux/apparmor/solstone-linux-tile", dest = "/usr/share/solstone-linux/apparmor/solstone-linux-tile", mode = "644" },
+    { source = "packaging/journal-root/usr/share/solstone-linux/window-service.deb", dest = "/usr/share/solstone-linux/window-service.deb", mode = "644" },
     { source = "packaging/journal-root/opt/solstone-webkit/bin/journal", dest = "/opt/solstone-webkit/bin/journal", mode = "755" },
     { source = "packaging/journal-root/opt/solstone-webkit/bin/tile", dest = "/opt/solstone-webkit/bin/tile", mode = "755" },
     { source = "packaging/journal-root/opt/solstone-webkit/fallback/libatomic.so.1/libatomic.so.1", dest = "/opt/solstone-webkit/fallback/libatomic.so.1/libatomic.so.1", mode = "644" },

@@ -1,0 +1,23 @@
+[package]
+name = "solstone-window-runtime"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+publish = false
+
+[dependencies]
+minisign = "0.9"
+nix = { version = "0.31", features = ["socket"] }
+rustix = { version = "1", features = ["fs", "mount", "process", "net", "event"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+solstone-core-installed-payload = { version = "2.0.123", path = "../../vendor/updater/core/crates/solstone-core-installed-payload" }
+tempfile = "3"
+x11rb-protocol = "0.13"
+
+[features]
+full-tests = []
+
+[lints]
+workspace = true

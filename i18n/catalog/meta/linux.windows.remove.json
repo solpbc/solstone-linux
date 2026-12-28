@@ -1,0 +1,17 @@
+{
+  "description": "In the setup details. Keep the package name solstone-window-service literal.",
+  "context": "In the setup details. Keep the package name solstone-window-service literal.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 260,
+  "source_revision": "f8868cb3841b489d2925db99e326fba3522585569fa0cae349e05c711bbfb312",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -1,6 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: AGPL-3.0-only
 # Only the daemon's inherited channel is accepted. The URL never enters argv.
+# solstone-window-service=1 generation=@SECURITY_GENERATION@
 set -eu
 mode=open
 case $# in

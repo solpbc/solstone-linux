@@ -1,0 +1,17 @@
+{
+  "description": "The owner canceled the system authorization dialog.",
+  "context": "The owner canceled the system authorization dialog.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 260,
+  "source_revision": "7ea987a9fb15e7010d073c22635b72f48b086219bc0ce84f2dfaec41af20f143",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

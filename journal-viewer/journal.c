@@ -15,6 +15,8 @@
 #include <netinet/in.h>
 #include <glib/gstdio.h>
 #include "host-contract.h"
+#include "private-ipc.h"
+#include "service-probe.h"
 
 typedef struct {
     GMainLoop *loop;
@@ -834,8 +836,13 @@ static gboolean take_channel(Journal *journal)
     return ok;
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
+    sol_private_ipc = argc >= 2 && strcmp(argv[1], "--private-ipc") == 0;
+    int next = sol_private_ipc ? 2 : 1;
+    gboolean probe = argc == next + 1 && strcmp(argv[next], "--service-probe") == 0;
+    if (argc != next && !probe)
+        return 2;
     Journal journal = { .events = -1, .availability = "unknown", .showing = 1 };
     if (!take_channel(&journal))
         return 1;
@@ -843,6 +850,8 @@ int main(void)
     g_set_prgname("org.solpbc.solstone.Window");
     if (!take_reservation(&journal) || !sandbox_available() || !gtk_init_check())
         return 1;
+    if (probe)
+        return service_probe(journal.reply_fd);
     journal.loop = g_main_loop_new(NULL, FALSE);
     g_autoptr(GMemoryMonitor) memory = g_memory_monitor_dup_default();
     if (journal.reserved_port) {
