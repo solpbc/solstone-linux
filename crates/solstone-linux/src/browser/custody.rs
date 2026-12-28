@@ -158,6 +158,7 @@ struct Period {
     receipts_len: u64,
     contexts: HashSet<(String, String)>,
     has_dir: bool,
+    uncertain_append: bool,
     published_parent: Option<PathBuf>,
 }
 
@@ -192,6 +193,8 @@ pub struct Facts {
 pub struct Custody {
     #[cfg(test)]
     pub(crate) fail_parent_sync: bool,
+    #[cfg(test)]
+    fail_receipt_sync: bool,
     pub(crate) on_sealed: Option<Box<dyn Fn() + Send + Sync>>,
     layout: Layout,
     period: Option<Period>,
@@ -234,6 +237,8 @@ impl Custody {
         let mut custody = Self {
             #[cfg(test)]
             fail_parent_sync: false,
+            #[cfg(test)]
+            fail_receipt_sync: false,
             on_sealed: None,
             layout,
             period: None,
@@ -305,7 +310,8 @@ impl Custody {
 
     pub fn facts(&self, generation: Option<&str>, paused: bool) -> Facts {
         let held = self.held_bytes > 0;
-        let full = self.storage_bytes() >= self.bound;
+        let full = self.storage_bytes() >= self.bound
+            || self.period.as_ref().is_some_and(|p| p.uncertain_append);
         let Some(generation) = generation else {
             return Facts {
                 capture: "not_paired",
@@ -343,6 +349,10 @@ impl Custody {
         {
             self.tick_calls = self.tick_calls.saturating_add(1);
         }
+        if let Err(error) = self.repair_append() {
+            tracing::warn!(%error, "Could not repair an interrupted browser append");
+            return None;
+        }
         if !self.unfinished.is_empty() {
             let pending = std::mem::take(&mut self.unfinished);
             for (mut period, end) in pending {
@@ -364,6 +374,49 @@ impl Custody {
             return None;
         }
         self.rotate(now)
+    }
+
+    // A failed sync can leave a whole receipt visible. Before reusing its identity
+    // or sealing the period, durably undo only the unacknowledged append. If we
+    // crash first, normal startup recovery can still adopt a complete receipt.
+    fn repair_append(&mut self) -> io::Result<()> {
+        let Some(period) = self.period.as_mut().filter(|p| p.uncertain_append) else {
+            return Ok(());
+        };
+        let directory = self.layout.open().join(&period.id);
+        if period.committed == 0 && !directory.try_exists()? {
+            sync_dir(&self.layout.open())?;
+            period.has_dir = false;
+            period.uncertain_append = false;
+            return Ok(());
+        }
+        check_period_files(&directory)?;
+        // The receipt must stop referencing the tail before those pages disappear.
+        for (name, len) in [
+            (RECEIPTS_FILE, period.receipts_len),
+            (super::PAGES_FILENAME, period.committed),
+        ] {
+            let path = directory.join(name);
+            let file = match OpenOptions::new().write(true).open(path) {
+                Err(e) if len == 0 && e.kind() == io::ErrorKind::NotFound => continue,
+                result => result?,
+            };
+            if file.metadata()?.len() < len {
+                return Err(io::Error::other("incomplete browser period"));
+            }
+            file.set_len(len)?;
+            file.sync_data()?;
+        }
+        if period.committed == 0 {
+            if fs::read_dir(&directory)?.next().transpose()?.is_some() && !empty_setup(&directory)?
+            {
+                return Err(io::Error::other("unexpected browser setup"));
+            }
+            remove_empty_setup(&directory)?;
+            period.has_dir = false;
+        }
+        period.uncertain_append = false;
+        Ok(())
     }
 
     fn rotate(&mut self, now: Timestamp) -> Option<String> {
@@ -398,6 +451,10 @@ impl Custody {
                 },
                 None,
             );
+        }
+        if let Err(error) = self.repair_append() {
+            tracing::warn!(%error, "Could not repair an interrupted browser append");
+            return (reject("queue_full"), None);
         }
         if self
             .period
@@ -562,12 +619,17 @@ impl Custody {
         };
         let mut line = serde_json::to_vec(&receipt).map_err(io::Error::other)?;
         line.push(b'\n');
+        period.uncertain_append = true;
         write_at(
             &directory.join(super::PAGES_FILENAME),
             period.committed,
             payload.as_bytes(),
         )?;
         write_at(&directory.join(RECEIPTS_FILE), period.receipts_len, &line)?;
+        #[cfg(test)]
+        if self.fail_receipt_sync {
+            return Err(io::Error::other("browser receipt sync fixture"));
+        }
         if period.committed == 0 {
             // The payload and receipt files are new: make their names durable too.
             sync_dir(&directory)?;
@@ -576,6 +638,7 @@ impl Custody {
             .entry(period.id.clone())
             .or_default()
             .push(receipt);
+        period.uncertain_append = false;
         period.committed = end;
         period.receipts_len += line.len() as u64;
         Ok(period.id.clone())
@@ -655,6 +718,7 @@ impl Custody {
                 receipts_len: proof.offset,
                 contexts: snapshot_contexts(&directory.join(super::PAGES_FILENAME)),
                 has_dir: true,
+                uncertain_append: false,
                 published_parent: None,
             };
             if period.bucket == bucket && self.period.is_none() {
@@ -972,6 +1036,7 @@ impl Custody {
     }
 
     pub fn discard_pending(&mut self) -> io::Result<()> {
+        self.repair_append()?;
         for directory in self.layout.periods()? {
             if self.reserved_uploads.contains(&directory) {
                 continue;
@@ -1078,17 +1143,7 @@ impl Custody {
             }
         }
         for directory in empty {
-            // Keep the setup marker until both empty files are durably
-            // gone, so another interruption still leaves a known state.
-            for name in [super::PAGES_FILENAME, RECEIPTS_FILE, PERIOD_FILE] {
-                match fs::remove_file(directory.join(name)) {
-                    Ok(()) => sync_dir(&directory)?,
-                    Err(error) if error.kind() == io::ErrorKind::NotFound => {}
-                    Err(error) => return Err(error),
-                }
-            }
-            fs::remove_dir(&directory)?;
-            sync_dir(directory.parent().unwrap())?;
+            remove_empty_setup(&directory)?;
         }
         Ok(pending)
     }
@@ -1140,6 +1195,7 @@ fn new_period(now: &Timestamp) -> Period {
         receipts_len: 0,
         contexts: HashSet::new(),
         has_dir: false,
+        uncertain_append: false,
         published_parent: None,
     }
 }
@@ -1350,6 +1406,19 @@ fn read_dirs(root: &Path) -> io::Result<Vec<PathBuf>> {
 // period is acknowledged until its first receipt line is whole, so until then
 // its payload is as good as empty. `open` still refuses an accepted identity
 // that has no payload, before any removal.
+fn remove_empty_setup(directory: &Path) -> io::Result<()> {
+    // Sync even already absent names on a retry after a failed directory sync.
+    // A crash before the last unlink must still leave an identifiable setup.
+    for name in [super::PAGES_FILENAME, RECEIPTS_FILE, PERIOD_FILE] {
+        match fs::remove_file(directory.join(name)) {
+            Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
+            _ => sync_dir(directory)?,
+        }
+    }
+    fs::remove_dir(directory)?;
+    sync_dir(directory.parent().unwrap())
+}
+
 fn empty_setup(directory: &Path) -> io::Result<bool> {
     let receipted = match fs::read(directory.join(RECEIPTS_FILE)) {
         Ok(bytes) => bytes.contains(&b'\n'),
@@ -1565,6 +1634,113 @@ mod tests {
             .into_iter()
             .map(|segment| segment.join(crate::browser::PAGES_FILENAME))
             .collect()
+    }
+
+    #[test]
+    fn failed_first_append_can_be_discarded_or_recovered_mid_cleanup() {
+        for removed in 0..=4 {
+            let temp = tempfile::tempdir().unwrap();
+            let layout = layout(&temp);
+            let now = at(10, 1, 0);
+            let later = at(10, 6, 0);
+            let mut store = Custody::open(layout.clone(), now).unwrap();
+            let old = batch(&store, 1, snapshot("old", "kept"), now);
+            accepted(store.accept(&old, now));
+            store.tick(later);
+            let failed = batch(&store, 2, snapshot("new", "retry"), later);
+            store.fail_receipt_sync = true;
+            assert!(matches!(
+                store.accept(&failed, later).0,
+                Outcome::Rejected { .. }
+            ));
+            let dir = layout.open().join(store.period_id().unwrap());
+            if removed > 0 {
+                fs::write(dir.join(RECEIPTS_FILE), b"").unwrap();
+                for name in [crate::browser::PAGES_FILENAME, RECEIPTS_FILE, PERIOD_FILE]
+                    .iter()
+                    .take(removed)
+                {
+                    fs::remove_file(dir.join(name)).unwrap();
+                }
+                if removed == 4 {
+                    fs::remove_dir(dir).unwrap();
+                    store.repair_append().unwrap();
+                }
+                drop(store);
+                store = Custody::open(layout.clone(), later).unwrap();
+            }
+            assert_eq!(browser_segments(&layout.captures).len(), 1);
+            store.discard_pending().unwrap();
+            assert!(layout.periods().unwrap().is_empty());
+            drop(store);
+            Custody::open(layout, later).unwrap();
+        }
+    }
+
+    #[test]
+    fn failed_receipt_sync_cannot_duplicate_a_retry_across_periods() {
+        for earlier in [false, true] {
+            let temp = tempfile::tempdir().unwrap();
+            let layout = layout(&temp);
+            let now = at(10, 1, 0);
+            let later = at(10, 6, 0);
+            let mut store = Custody::open(layout.clone(), now).unwrap();
+            let old = batch(&store, 1, snapshot("old", "kept"), now);
+            if earlier {
+                accepted(store.accept(&old, now));
+            }
+            let retry = batch(&store, 2, snapshot("new", "retry"), now);
+            store.fail_receipt_sync = true;
+            assert!(matches!(
+                store.accept(&retry, now).0,
+                Outcome::Rejected { .. }
+            ));
+            let dir = layout.open().join(store.period_id().unwrap());
+            assert_eq!(
+                Proof::read(&dir).unwrap().lines.len(),
+                if earlier { 2 } else { 1 }
+            );
+            store.fail_receipt_sync = false;
+            let blocker = dir.join("unexpected");
+            fs::write(&blocker, b"").unwrap();
+            assert!(store.tick(later).is_none());
+            assert!(matches!(
+                store.accept(&retry, later).0,
+                Outcome::Rejected { .. }
+            ));
+            assert_eq!(store.facts(Some("g1"), false).failure, Some("queue_full"));
+            if earlier {
+                assert!(matches!(
+                    store.accept(&old, later).0,
+                    Outcome::Duplicate { .. }
+                ));
+            }
+            fs::remove_file(blocker).unwrap();
+            assert!(store.tick(later).is_some());
+            assert!(!store.facts(Some("g1"), false).full);
+            accepted(store.accept(&retry, later));
+            drop(store);
+            let mut store = Custody::open(layout.clone(), at(10, 11, 0)).unwrap();
+            assert!(matches!(
+                store.accept(&retry, later).0,
+                Outcome::Duplicate { .. }
+            ));
+            if earlier {
+                assert!(matches!(
+                    store.accept(&old, later).0,
+                    Outcome::Duplicate { .. }
+                ));
+            }
+            let segments = browser_segments(&layout.captures);
+            assert_eq!(segments.len(), if earlier { 2 } else { 1 });
+            for segment in segments {
+                assert!(store.reserve_upload(&segment));
+                store.release_upload(&segment);
+                store.remove_confirmed_segment(&segment).unwrap();
+            }
+            drop(store);
+            Custody::open(layout, at(10, 12, 0)).unwrap();
+        }
     }
 
     #[test]
