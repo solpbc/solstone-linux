@@ -155,6 +155,37 @@ const fn char_display_width(ch: char) -> usize {
     if matches!(
         cp,
         0x0300..=0x036F
+            // Vowel signs and viramas that sit on the letter before them: Devanagari,
+            // Telugu, Thai, Burmese. The ones that take a column of their own stay 1.
+            | 0x0900..=0x0902
+            | 0x093A
+            | 0x093C
+            | 0x0941..=0x0948
+            | 0x094D
+            | 0x0951..=0x0957
+            | 0x0962..=0x0963
+            | 0x0C00
+            | 0x0C04
+            | 0x0C3C
+            | 0x0C3E..=0x0C40
+            | 0x0C46..=0x0C48
+            | 0x0C4A..=0x0C4D
+            | 0x0C55..=0x0C56
+            | 0x0C62..=0x0C63
+            | 0x0E31
+            | 0x0E34..=0x0E3A
+            | 0x0E47..=0x0E4E
+            | 0x102D..=0x1030
+            | 0x1032..=0x1037
+            | 0x1039..=0x103A
+            | 0x103D..=0x103E
+            | 0x1058..=0x1059
+            | 0x105E..=0x1060
+            | 0x1071..=0x1074
+            | 0x1082
+            | 0x1085..=0x1086
+            | 0x108D
+            | 0x109D
             | 0x1AB0..=0x1AFF
             | 0x1DC0..=0x1DFF
             | 0x200B..=0x200F
@@ -1037,6 +1068,20 @@ mod tests {
         };
         assert_eq!(detail_col(&ascii), detail_col(&ja));
         assert_eq!(detail_col(&ascii), detail_col(&ko));
+    }
+    #[test]
+    fn marks_that_sit_on_a_letter_take_no_column() {
+        // Counted by hand the way terminals do: one column a letter, none for a mark above
+        // or below it, one for a vowel sign that stands beside it.
+        for (text, columns) in [
+            ("स्क्रीन", 5),
+            ("डेस्कटॉप", 6),
+            ("తెలుగు", 5),
+            ("ที่นี่", 2),
+            ("မြန်မာ", 5),
+        ] {
+            assert_eq!(display_width(text), columns, "{text}");
+        }
     }
     // No Python ancestor: which session capture follows, and why it waits.
     #[test]
