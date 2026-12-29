@@ -33,7 +33,7 @@ use solstone_folder_sync::photo_metadata::{
 };
 use solstone_folder_sync::photo_sync::{
     PHOTO_STATUS_REFRESH_INTERVAL_MS, PhotoFolderState, PhotoIoCounters, PhotoMetadataProbeRequest,
-    PhotoMetadataProbeResult, PreOptInEntry, WalkedPhotoFile,
+    PhotoMetadataProbeResult, PreOptInEntry, WalkedPhotoFile, WantedPhotoPrep,
 };
 use solstone_folder_sync::software_packages::{
     ImmediateDirClass, classify_immediate_dir, detect_tree_packages, is_silent_cache_dir_name,
@@ -69,6 +69,10 @@ const PHOTOS_STATE_DIR: &str = "photos";
 const LEDGER_VERSION: u32 = 1;
 const LEFT_NAMES_KEPT: usize = 10_000;
 const SETTLE_MS: i64 = 2_000;
+/// Maximum interval between idle `ledger.json` checkpoints advancing only
+/// `Inventory::through` (matching the five-minute segment window; clean
+/// shutdown flushes any newer in-memory `through` immediately).
+const INVENTORY_THROUGH_CHECKPOINT_MS: i64 = 300_000;
 const DAY_MS: i64 = 86_400_000;
 const RETRY_MS: [i64; 4] = [30_000, 120_000, 600_000, 1_800_000];
 const PHOTO_SCAN_BUSY_BACKOFF_MS: i64 = 15_000;
@@ -945,6 +949,10 @@ pub struct Engine {
     ledger: Ledger,
     /// While this is set nothing is taken in, sent, deleted or saved.
     list_fault: Option<ListFault>,
+    /// Last `Inventory::through` persisted on disk per folder id, used to avoid
+    /// rewriting `ledger.json` on every five-second idle walk while keeping
+    /// crash-recovery lag bounded.
+    persisted_through: RefCell<HashMap<String, Option<i64>>>,
     /// The list has changes that couldn't be saved yet.
     unsaved: Cell<bool>,
     /// Folders whose photo state couldn't be saved yet.
@@ -1160,6 +1168,14 @@ fn walked_to_photo_files(
 }
 
 impl Engine {
+    fn snapshot_through(ledger: &Ledger) -> HashMap<String, Option<i64>> {
+        ledger
+            .folders
+            .iter()
+            .map(|folder| (folder.id.clone(), folder.inventory.through()))
+            .collect()
+    }
+
     fn load_ledger(state_dir: &Path) -> Result<Ledger, ListFault> {
         let mut ledger = match fs::read(state_dir.join(LEDGER_FILE)) {
             Ok(bytes) => serde_json::from_slice::<Ledger>(&bytes)
@@ -1201,6 +1217,7 @@ impl Engine {
             .filter(|p| p.is_absolute())
             .unwrap_or_else(|| home.join(".local/share"))
             .join("recently-used.xbel");
+        let persisted_through = Self::snapshot_through(&ledger);
         let mut engine = Self {
             state_dir,
             home,
@@ -1209,6 +1226,7 @@ impl Engine {
             clock,
             ledger,
             list_fault,
+            persisted_through: RefCell::new(persisted_through),
             unsaved: Cell::new(false),
             unsaved_photos: RefCell::default(),
             choice_unsaved: Cell::new(false),
@@ -1247,6 +1265,7 @@ impl Engine {
         let ledger = loaded.unwrap_or_else(|_| empty_ledger());
         let (photo_states, unread_photos) =
             load_photo_states(&state_dir, &ledger.folders, clock.now_ms(), false);
+        let persisted_through = Self::snapshot_through(&ledger);
         Self {
             state_dir,
             home,
@@ -1255,6 +1274,7 @@ impl Engine {
             clock,
             ledger,
             list_fault,
+            persisted_through: RefCell::new(persisted_through),
             unsaved: Cell::new(false),
             unsaved_photos: RefCell::default(),
             choice_unsaved: Cell::new(false),
@@ -1683,6 +1703,7 @@ impl Engine {
         let saved = self.write_ledger();
         self.unsaved.set(saved.is_err());
         if saved.is_ok() {
+            *self.persisted_through.borrow_mut() = Self::snapshot_through(&self.ledger);
             self.delete_what_was_let_go();
             if self.setup_owed.take() {
                 let _ = fs::remove_file(self.state_dir.join(SETUP_OWED_FILE));
@@ -1690,6 +1711,25 @@ impl Engine {
             self.note_all_saved();
         }
         saved
+    }
+
+    /// Persist any in-memory `Inventory::through` advance deferred during idle
+    /// walks (called on clean worker shutdown). Skips when the ledger has a read
+    /// fault or an already-failing save (`unsaved`) so shutdown neither touches
+    /// an unreadable file nor repeats a just-failed write.
+    pub fn flush_pending_inventory(&self) {
+        if self.list_fault.is_some() || self.unsaved.get() {
+            return;
+        }
+        let dirty = {
+            let persisted = self.persisted_through.borrow();
+            self.ledger.folders.iter().any(|folder| {
+                folder.inventory.through() != persisted.get(&folder.id).copied().flatten()
+            })
+        };
+        if dirty {
+            let _ = self.save();
+        }
     }
 
     /// The owner is told of a choice that couldn't be saved until nothing is owed.
@@ -2871,6 +2911,8 @@ impl Engine {
             .collect();
         let mut queued_now = 0u64;
         let mut mount_candidates: Vec<MountCandidate> = Vec::new();
+        let mut new_pending: Vec<Option<PendingEvent>> = Vec::new();
+        let mut replaced_indices: HashMap<String, usize> = HashMap::new();
         for file in walk.files {
             // At quit, a later choice such as Off can't wait for this one to be read through.
             let away = called_away.as_ref().map(|away| away()).unwrap_or_default();
@@ -2983,8 +3025,12 @@ impl Engine {
                 let is_backfill = window_end_ms <= stamp.ms;
                 let event_id = event_id_for(&folder.id, &file.rel_path, ActivityVerb::Added, ev_ms);
 
-                folder.pending.retain(|p| p.rel_path != file.rel_path);
-                folder.pending.push(PendingEvent {
+                if let Some(prev_idx) =
+                    replaced_indices.insert(file.rel_path.clone(), new_pending.len())
+                {
+                    new_pending[prev_idx] = None;
+                }
+                new_pending.push(Some(PendingEvent {
                     id: event_id,
                     rel_path: file.rel_path.clone(),
                     previous_path: None,
@@ -3007,7 +3053,7 @@ impl Engine {
                     tries: 0,
                     staged_file: None,
                     from_mount_read: false,
-                });
+                }));
                 folder.files.insert(
                     file.rel_path.clone(),
                     TrackedFile {
@@ -3103,8 +3149,12 @@ impl Engine {
             let is_backfill = window_end_ms <= stamp.ms;
             let event_id = event_id_for(&folder.id, &file.rel_path, ActivityVerb::Added, ev_ms);
 
-            folder.pending.retain(|p| p.rel_path != file.rel_path);
-            folder.pending.push(PendingEvent {
+            if let Some(prev_idx) =
+                replaced_indices.insert(file.rel_path.clone(), new_pending.len())
+            {
+                new_pending[prev_idx] = None;
+            }
+            new_pending.push(Some(PendingEvent {
                 id: event_id,
                 rel_path: file.rel_path.clone(),
                 previous_path: None,
@@ -3127,7 +3177,7 @@ impl Engine {
                 tries: 0,
                 staged_file: None,
                 from_mount_read: false,
-            });
+            }));
             folder.files.insert(
                 file.rel_path.clone(),
                 TrackedFile {
@@ -3149,6 +3199,13 @@ impl Engine {
                 },
             );
             queued_now += 1;
+        }
+
+        if !replaced_indices.is_empty() {
+            folder
+                .pending
+                .retain(|p| !replaced_indices.contains_key(&p.rel_path));
+            folder.pending.extend(new_pending.into_iter().flatten());
         }
 
         mount_candidates.sort_by(|a, b| {
@@ -3765,10 +3822,16 @@ impl Engine {
 
         for file in walk.files {
             seen_paths.insert(file.rel_path.clone());
-            walked_meta.insert(
-                file.rel_path.clone(),
-                (file.size_bytes, file.mtime_ns, file.metadata.clone()),
-            );
+            if self.ledger.folders[idx]
+                .files
+                .get(&file.rel_path)
+                .is_some_and(|t| t.pending_revision_save_ms.is_some())
+            {
+                walked_meta.insert(
+                    file.rel_path.clone(),
+                    (file.size_bytes, file.mtime_ns, file.metadata.clone()),
+                );
+            }
             // Let freshly written files settle before hashing/reading.
             if !settled(now_ms, file.metadata.modified_ms, SETTLE_MS) {
                 unsettled_paths.insert(file.rel_path.clone());
@@ -3994,6 +4057,12 @@ impl Engine {
                                 from_mount_read: false,
                             });
                         }
+                    }
+                    if old_tracked.pending_revision_save_ms.is_some() {
+                        walked_meta.insert(
+                            cand.rel_path.clone(),
+                            (cand.size_bytes, cand.mtime_ns, cand.metadata.clone()),
+                        );
                     }
                     folder.files.insert(cand.rel_path.clone(), old_tracked);
                     if let Some(held) = waiting_text {
@@ -4685,6 +4754,12 @@ impl Engine {
                     let revised = new_hash.is_some() && new_hash != tracked.last_sent_hash;
                     tracked.pending_revision_save_ms = revised.then_some(ev_ms);
                     tracked.pending_revision_hash = if revised { new_hash } else { None };
+                    if revised {
+                        walked_meta.insert(
+                            file.rel_path.clone(),
+                            (file.size_bytes, file.mtime_ns, file.metadata),
+                        );
+                    }
                     self.ledger.folders[idx]
                         .pending
                         .retain(|ev| ev.rel_path != file.rel_path || !ev.is_revision);
@@ -4864,13 +4939,30 @@ impl Engine {
             }
             inventory.cover_prefix(prefix);
         }
+        let same_membership = inventory.same_membership(&folder.inventory);
+        let prev_persisted_through = self
+            .persisted_through
+            .borrow()
+            .get(&folder.id)
+            .copied()
+            .flatten();
+        let through_checkpoint_due = match (inventory.through(), prev_persisted_through) {
+            (Some(_), None) => true,
+            (Some(now_through), Some(saved_through)) => {
+                now_through < saved_through
+                    || now_through.saturating_sub(saved_through) >= INVENTORY_THROUGH_CHECKPOINT_MS
+            }
+            (None, _) => false,
+        };
         if inventory != folder.inventory {
             folder.inventory = inventory;
-            changed = true;
+            if !same_membership || through_checkpoint_due {
+                changed = true;
+            }
         }
-        if changed || released {
+        if changed || released || self.unsaved.get() {
             let _ = self.save();
-            true
+            changed || released || photo_changed
         } else {
             photo_changed
         }
@@ -6632,13 +6724,7 @@ impl Engine {
         folder_id: &str,
         computer_paused: bool,
         conditions: HostReadConditions,
-    ) -> Option<(
-        PathBuf,
-        bool,
-        bool,
-        PhotoFolderState,
-        Vec<CollectionWantedItem>,
-    )> {
+    ) -> Option<(PathBuf, bool, bool, Vec<WantedPhotoPrep>)> {
         let folder = self.ledger.folders.iter().find(|f| f.id == folder_id)?;
         if !self.shared_photo_path_active(folder)
             || !folder.kinds.photos
@@ -6662,18 +6748,12 @@ impl Engine {
         let folder_healthy = folder.attention.is_none();
         let allow_remote =
             folder.reads_mount_contents() && !computer_paused && conditions.hold_reason().is_none();
-        let items: Vec<CollectionWantedItem> = ps
+        let preps: Vec<WantedPhotoPrep> = ps
             .pending_wanted
             .values()
-            .map(|lease| lease.item.clone())
+            .map(|lease| ps.wanted_prep(&lease.item))
             .collect();
-        Some((
-            folder.path.clone(),
-            allow_remote,
-            folder_healthy,
-            ps.clone(),
-            items,
-        ))
+        Some((folder.path.clone(), allow_remote, folder_healthy, preps))
     }
 
     pub fn mark_photo_revision_changed(
@@ -15019,5 +15099,697 @@ mod tests {
                 "readable images under preserved sdk must never leak into photo_state.items"
             );
         }
+    }
+
+    #[test]
+    fn idle_walks_defer_inventory_through_saves_until_checkpoint_or_membership_change() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let tmp = tempfile::tempdir().unwrap();
+        let state = tmp.path().join("state");
+        let root = tmp.path().join("Watched");
+        fs::create_dir_all(&root).unwrap();
+        let t0: i64 = 1_798_500_000_000;
+        write_test_file(&root, "note.md", b"# hello\n", t0 - 60_000);
+
+        let clock = TestClock::new(t0, 0);
+        let mut engine = Engine::open(state.clone(), tmp.path().to_path_buf(), clock.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.set_kinds(
+            &id,
+            FolderKinds {
+                notes: true,
+                documents: false,
+                transcripts: false,
+                photos: false,
+                screenshots: false,
+                other: false,
+            },
+        );
+        engine.confirm_folder(&id, Span::Today).unwrap();
+
+        let ledger_path = state.join(LEDGER_FILE);
+        let bytes_initial = fs::read(&ledger_path).unwrap();
+        let ino_initial = fs::metadata(&ledger_path).unwrap().ino();
+
+        // 1. Five idle walks advancing 5s each (< 300s): 0 rewrites, apply_walk returns false,
+        //    in-memory Inventory::through still advances to t0 + 25_000.
+        for step in 1..=5 {
+            clock.advance_ms(5_000);
+            let walk = walk_folder_system_with_options(
+                &root,
+                &Recents::default(),
+                &AtomicBool::new(false),
+                &HashMap::new(),
+                false,
+            );
+            assert!(
+                !engine.apply_walk(&id, walk),
+                "idle walk {step} must return false"
+            );
+            assert_eq!(fs::read(&ledger_path).unwrap(), bytes_initial);
+            assert_eq!(fs::metadata(&ledger_path).unwrap().ino(), ino_initial);
+            assert_eq!(
+                engine.folders()[0].inventory.through(),
+                Some(t0 + step * 5_000)
+            );
+        }
+
+        // 2. Non-vacuous in-memory `through` freshness: drop a file whose modified_ms sits
+        //    strictly in (persisted_through=t0, latest_walk_through=t0+25_000).
+        let mid_mtime = t0 + 10_000;
+        write_test_file(&root, "copied_old.md", b"# copied\n", mid_mtime);
+        clock.advance_ms(5_000); // now = t0 + 30_000
+        let walk_copy = walk_folder_system_with_options(
+            &root,
+            &Recents::default(),
+            &AtomicBool::new(false),
+            &HashMap::new(),
+            false,
+        );
+        assert!(engine.apply_walk(&id, walk_copy));
+        let ev = engine.folders()[0]
+            .pending
+            .iter()
+            .find(|e| e.rel_path == "copied_old.md")
+            .expect("copied_old.md must be queued");
+        assert_eq!(ev.already_there, Some(false));
+        assert_eq!(ev.event_ms, t0 + 30_000);
+
+        // 3. Five-minute checkpoint rewrites ledger.json, then post-checkpoint idle walk
+        //    at +5_000 returns false and leaves bytes/inode unchanged (persisted_through updated).
+        let bytes_before_cp = fs::read(&ledger_path).unwrap();
+        clock.advance_ms(INVENTORY_THROUGH_CHECKPOINT_MS);
+        let cp_time = clock.now_ms();
+        let walk_cp = walk_folder_system_with_options(
+            &root,
+            &Recents::default(),
+            &AtomicBool::new(false),
+            &HashMap::new(),
+            false,
+        );
+        assert!(engine.apply_walk(&id, walk_cp));
+        let bytes_after_cp = fs::read(&ledger_path).unwrap();
+        let ino_after_cp = fs::metadata(&ledger_path).unwrap().ino();
+        assert_ne!(bytes_after_cp, bytes_before_cp);
+        let reopened_cp = Engine::open(state.clone(), tmp.path().to_path_buf(), clock.clone());
+        assert_eq!(reopened_cp.folders()[0].inventory.through(), Some(cp_time));
+
+        clock.advance_ms(5_000);
+        let walk_post_cp = walk_folder_system_with_options(
+            &root,
+            &Recents::default(),
+            &AtomicBool::new(false),
+            &HashMap::new(),
+            false,
+        );
+        assert!(
+            !engine.apply_walk(&id, walk_post_cp),
+            "post-checkpoint idle walk must return false"
+        );
+        assert_eq!(fs::read(&ledger_path).unwrap(), bytes_after_cp);
+        assert_eq!(fs::metadata(&ledger_path).unwrap().ino(), ino_after_cp);
+
+        // 4. Negative twins (< 300s): every structural Inventory change or backward clock
+        //    must rewrite ledger.json immediately and survive reopen.
+        // 4a. Skipped file added.
+        clock.advance_ms(5_000);
+        write_test_file(&root, "ignored.bin", b"bin", clock.now_ms() - 10_000);
+        let walk_skip = walk_folder_system_with_options(
+            &root,
+            &Recents::default(),
+            &AtomicBool::new(false),
+            &HashMap::new(),
+            false,
+        );
+        assert!(engine.apply_walk(&id, walk_skip));
+        assert_ne!(fs::read(&ledger_path).unwrap(), bytes_after_cp);
+        let bytes_after_skip = fs::read(&ledger_path).unwrap();
+        let reopened_skip = Engine::open(state.clone(), tmp.path().to_path_buf(), clock.clone());
+        assert_eq!(
+            reopened_skip.folders()[0].inventory.through(),
+            Some(clock.now_ms())
+        );
+
+        // 4b. Settling (freshly written) file added.
+        clock.advance_ms(5_000);
+        write_test_file(&root, "fresh.md", b"# fresh\n", clock.now_ms());
+        let walk_settle = walk_folder_system_with_options(
+            &root,
+            &Recents::default(),
+            &AtomicBool::new(false),
+            &HashMap::new(),
+            false,
+        );
+        assert!(engine.apply_walk(&id, walk_settle));
+        let bytes_after_settle = fs::read(&ledger_path).unwrap();
+        assert_ne!(bytes_after_settle, bytes_after_skip);
+        let reopened_settle = Engine::open(state.clone(), tmp.path().to_path_buf(), clock.clone());
+        assert_eq!(
+            reopened_settle.folders()[0].inventory.through(),
+            Some(clock.now_ms())
+        );
+        assert!(
+            !reopened_settle.folders()[0].files.contains_key("fresh.md"),
+            "fresh.md must stay unsettled and out of folder.files"
+        );
+        assert!(
+            serde_json::to_value(&reopened_settle.folders()[0].inventory).unwrap()["settling"]
+                .get("fresh.md")
+                .is_some(),
+            "settling entry for fresh.md must survive Engine::open"
+        );
+
+        // 4c. Outside prefix added in isolation (only inventory.outside changes;
+        //     files, excluded_packages, skipped, settling, and root identity stay unchanged).
+        let iso_state = tmp.path().join("iso_outside_state");
+        let iso_root = tmp.path().join("IsoOutside");
+        fs::create_dir_all(&iso_root).unwrap();
+        let mut iso_engine =
+            Engine::open(iso_state.clone(), tmp.path().to_path_buf(), clock.clone());
+        let iso_id = iso_engine.begin_setup(&iso_root, None).unwrap();
+        iso_engine.confirm_folder(&iso_id, Span::Today).unwrap();
+        let iso_seed = walk_folder_system_with_options(
+            &iso_root,
+            &Recents::default(),
+            &AtomicBool::new(false),
+            &HashMap::new(),
+            false,
+        );
+        let _ = iso_engine.apply_walk(&iso_id, iso_seed);
+        let iso_ledger = iso_state.join(LEDGER_FILE);
+        let bytes_before_outside = fs::read(&iso_ledger).unwrap();
+        clock.advance_ms(5_000);
+        let mut walk_outside = walk_folder_system_with_options(
+            &iso_root,
+            &Recents::default(),
+            &AtomicBool::new(false),
+            &HashMap::new(),
+            false,
+        )
+        .unwrap();
+        walk_outside
+            .unreachable_prefixes
+            .insert("unreadable_dir".to_owned());
+        assert!(iso_engine.apply_walk(&iso_id, Ok(walk_outside)));
+        assert_ne!(fs::read(&iso_ledger).unwrap(), bytes_before_outside);
+        let reopened_outside = Engine::open(iso_state, tmp.path().to_path_buf(), clock.clone());
+        assert!(
+            reopened_outside.folders()[0]
+                .inventory
+                .has_outside("unreadable_dir")
+        );
+        assert_eq!(
+            reopened_outside.folders()[0].inventory.through(),
+            Some(clock.now_ms())
+        );
+
+        // 4d. Backward clock step in isolation (empty confirmed folder so no untracked
+        //     file can become unsettled; same_membership stays true and only
+        //     now_through < saved_through triggers the save).
+        let back_state = tmp.path().join("iso_back_state");
+        let back_root = tmp.path().join("IsoBack");
+        fs::create_dir_all(&back_root).unwrap();
+        let mut back_setup =
+            Engine::open(back_state.clone(), tmp.path().to_path_buf(), clock.clone());
+        let back_id = back_setup.begin_setup(&back_root, None).unwrap();
+        back_setup.confirm_folder(&back_id, Span::Today).unwrap();
+        let back_seed = walk_folder_system_with_options(
+            &back_root,
+            &Recents::default(),
+            &AtomicBool::new(false),
+            &HashMap::new(),
+            false,
+        );
+        let _ = back_setup.apply_walk(&back_id, back_seed);
+        let back_ledger = back_state.join(LEDGER_FILE);
+        let bytes_before_back = fs::read(&back_ledger).unwrap();
+        let back_ms = clock.now_ms() - 60_000;
+        let back_clock = TestClock::new(back_ms, 0);
+        let mut back_engine =
+            Engine::open(back_state.clone(), tmp.path().to_path_buf(), back_clock);
+        let walk_back = walk_folder_system_with_options(
+            &back_root,
+            &Recents::default(),
+            &AtomicBool::new(false),
+            &HashMap::new(),
+            false,
+        );
+        assert!(back_engine.apply_walk(&back_id, walk_back));
+        assert_ne!(fs::read(&back_ledger).unwrap(), bytes_before_back);
+        let reopened_back = Engine::open(back_state, tmp.path().to_path_buf(), clock.clone());
+        assert_eq!(
+            reopened_back.folders()[0].inventory.through(),
+            Some(back_ms)
+        );
+
+        // 4e. None -> Some(_) on upgraded legacy ledger in isolation (start from a
+        //     confirmed empty folder's saved ledger with matching root_is_mountpoint and
+        //     root_fs_type, stripping only the "inventory" key).
+        let legacy_state = tmp.path().join("legacy_state");
+        let legacy_root = tmp.path().join("IsoLegacy");
+        fs::create_dir_all(&legacy_root).unwrap();
+        let mut legacy_setup = Engine::open(
+            legacy_state.clone(),
+            tmp.path().to_path_buf(),
+            clock.clone(),
+        );
+        let legacy_id = legacy_setup.begin_setup(&legacy_root, None).unwrap();
+        legacy_setup
+            .confirm_folder(&legacy_id, Span::Today)
+            .unwrap();
+        let legacy_seed = walk_folder_system_with_options(
+            &legacy_root,
+            &Recents::default(),
+            &AtomicBool::new(false),
+            &HashMap::new(),
+            false,
+        );
+        let _ = legacy_setup.apply_walk(&legacy_id, legacy_seed);
+        let legacy_ledger_path = legacy_state.join(LEDGER_FILE);
+        let mut legacy_val: serde_json::Value =
+            serde_json::from_slice(&fs::read(&legacy_ledger_path).unwrap()).unwrap();
+        legacy_val["folders"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("inventory");
+        let bytes_before_legacy = serde_json::to_vec(&legacy_val).unwrap();
+        fs::write(&legacy_ledger_path, &bytes_before_legacy).unwrap();
+        let mut legacy_engine = Engine::open(
+            legacy_state.clone(),
+            tmp.path().to_path_buf(),
+            clock.clone(),
+        );
+        assert_eq!(legacy_engine.folders()[0].inventory.through(), None);
+        let walk_legacy = walk_folder_system_with_options(
+            &legacy_root,
+            &Recents::default(),
+            &AtomicBool::new(false),
+            &HashMap::new(),
+            false,
+        );
+        assert!(legacy_engine.apply_walk(&legacy_id, walk_legacy));
+        assert_ne!(fs::read(&legacy_ledger_path).unwrap(), bytes_before_legacy);
+        let reopened_legacy = Engine::open(legacy_state, tmp.path().to_path_buf(), clock.clone());
+        assert_eq!(
+            reopened_legacy.folders()[0].inventory.through(),
+            Some(clock.now_ms())
+        );
+
+        // 5. Failed structural save (unwritable state_dir) sets unsaved, flush_pending_inventory
+        //    is a no-op while unsaved, and next direct apply_walk persists once writable.
+        if std::env::var_os("USER").is_none_or(|u| u != "root") {
+            let mut rec_engine =
+                Engine::open(state.clone(), tmp.path().to_path_buf(), clock.clone());
+            let before_fail_bytes = fs::read(&ledger_path).unwrap();
+            fs::set_permissions(&state, fs::Permissions::from_mode(0o555)).unwrap();
+            clock.advance_ms(5_000);
+            write_test_file(&root, "skipped_fail.bin", b"x", clock.now_ms() - 10_000);
+            let walk_fail = walk_folder_system_with_options(
+                &root,
+                &Recents::default(),
+                &AtomicBool::new(false),
+                &HashMap::new(),
+                false,
+            );
+            rec_engine.apply_walk(&id, walk_fail);
+            assert!(
+                rec_engine.unsaved.get(),
+                "write into 0555 state_dir must fail"
+            );
+            assert_eq!(fs::read(&ledger_path).unwrap(), before_fail_bytes);
+            // Restore permissions, verify flush_pending_inventory skips while unsaved == true.
+            fs::set_permissions(&state, fs::Permissions::from_mode(0o755)).unwrap();
+            rec_engine.flush_pending_inventory();
+            assert_eq!(
+                fs::read(&ledger_path).unwrap(),
+                before_fail_bytes,
+                "flush_pending_inventory must skip while unsaved is true"
+            );
+            // Direct apply_walk without calling save_what_is_owed must persist pending state.
+            clock.advance_ms(5_000);
+            let walk_recover = walk_folder_system_with_options(
+                &root,
+                &Recents::default(),
+                &AtomicBool::new(false),
+                &HashMap::new(),
+                false,
+            );
+            rec_engine.apply_walk(&id, walk_recover);
+            assert!(!rec_engine.unsaved.get());
+            assert_ne!(fs::read(&ledger_path).unwrap(), before_fail_bytes);
+            let reopened_rec = Engine::open(state.clone(), tmp.path().to_path_buf(), clock.clone());
+            assert_eq!(
+                reopened_rec.folders()[0].inventory.through(),
+                Some(clock.now_ms())
+            );
+            assert_eq!(
+                reopened_rec.folders()[0]
+                    .inventory
+                    .sight("skipped_fail.bin", 0, clock.now_ms(), false)
+                    .already_there,
+                Some(true),
+                "skipped_fail.bin membership must persist after recovery save"
+            );
+        }
+
+        // 6. Corrupt ledger (list_fault.is_some()): flush_pending_inventory does 0 writes.
+        let corrupt_state = tmp.path().join("corrupt_state");
+        fs::create_dir_all(&corrupt_state).unwrap();
+        let corrupt_path = corrupt_state.join(LEDGER_FILE);
+        fs::write(&corrupt_path, b"{not valid json").unwrap();
+        let corrupt_engine = Engine::open(corrupt_state, tmp.path().to_path_buf(), clock);
+        assert!(corrupt_engine.list_fault.is_some());
+        corrupt_engine.flush_pending_inventory();
+        assert_eq!(fs::read(&corrupt_path).unwrap(), b"{not valid json");
+    }
+
+    #[test]
+    fn confirm_folder_batched_pending_replace_matches_ordering_for_resident_nonresident_and_duplicates()
+     {
+        let tmp = tempfile::tempdir().unwrap();
+        let state = tmp.path().join("state");
+        let root = tmp.path().join("ConfirmOrder");
+        fs::create_dir_all(&root).unwrap();
+        let t0: i64 = 1_798_500_000_000;
+        write_test_file(&root, "dup.pdf", b"pdf-1", t0 - 10_000);
+        write_test_file(&root, "mid.pdf", b"pdf-2", t0 - 9_000);
+        write_test_file(&root, "cloud.pdf", b"pdf-3", t0 - 8_000);
+
+        let clock = TestClock::new(t0, 0);
+        let mut engine = Engine::open(state, tmp.path().to_path_buf(), clock.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.set_kinds(
+            &id,
+            FolderKinds {
+                notes: false,
+                documents: true,
+                transcripts: false,
+                photos: false,
+                screenshots: false,
+                other: false,
+            },
+        );
+
+        let stamp = clock.stamp_at(t0 - 20_000);
+        let make_pending = |rel: &str, verb: ActivityVerb, delivery: DeliveryMode| PendingEvent {
+            id: format!("pre-{rel}"),
+            rel_path: rel.to_owned(),
+            previous_path: (verb == ActivityVerb::Renamed).then(|| format!("old-{rel}")),
+            verb,
+            already_there: Some(true),
+            kind: FileKind::Document,
+            delivery,
+            event_ms: t0 - 20_000,
+            observed_ms: t0 - 20_000,
+            offset_s: 0,
+            window: stamp.window(),
+            window_end_ms: stamp.window_end_ms(),
+            metadata: PlatformMetadata {
+                mime: None,
+                extension: Some("pdf".to_owned()),
+                size_bytes: 5,
+                created_ms: Some(t0 - 20_000),
+                modified_ms: t0 - 20_000,
+                origin_url: None,
+                referrer_url: None,
+                origin_domain: None,
+            },
+            content_hash: None,
+            note_payload: None,
+            note_is_diff: false,
+            is_revision: false,
+            backfill: false,
+            retry_at_ms: None,
+            tries: 0,
+            staged_file: None,
+            from_mount_read: false,
+        };
+        // Pre-populate unrelated event + MetadataOnly Renamed events matching walked paths
+        // (the one pending class waiting_paths does not skip).
+        engine.ledger.folders[0].pending.push(make_pending(
+            "unrelated.pdf",
+            ActivityVerb::Added,
+            DeliveryMode::MetadataOnly,
+        ));
+        engine.ledger.folders[0].pending.push(make_pending(
+            "dup.pdf",
+            ActivityVerb::Renamed,
+            DeliveryMode::MetadataOnly,
+        ));
+        engine.ledger.folders[0].pending.push(make_pending(
+            "cloud.pdf",
+            ActivityVerb::Renamed,
+            DeliveryMode::MetadataOnly,
+        ));
+
+        let make_walked = |rel: &str, resident: bool, mtime_ms: i64| WalkedFile {
+            resident,
+            rel_path: rel.to_owned(),
+            inode: Some((1, mtime_ms as u64)),
+            lasting_id: None,
+            size_bytes: 5,
+            mtime_ns: i128::from(mtime_ms) * 1_000_000,
+            exact_mtime_ns: i128::from(mtime_ms) * 1_000_000,
+            metadata: PlatformMetadata {
+                mime: None,
+                extension: Some("pdf".to_owned()),
+                size_bytes: 5,
+                created_ms: Some(mtime_ms),
+                modified_ms: mtime_ms,
+                origin_url: None,
+                referrer_url: None,
+                origin_domain: None,
+            },
+            is_screenshot: false,
+        };
+        // Duplicate `dup.pdf` with intervening `mid.pdf` plus non-resident metadata-only `cloud.pdf`
+        // (with size > max_content_bytes so could_be_content returns false and it enters line 2986).
+        let mut cloud = make_walked("cloud.pdf", false, t0 - 8_000);
+        cloud.size_bytes = engine.supported.max_content_bytes + 1024;
+        cloud.metadata.size_bytes = cloud.size_bytes;
+
+        let walk = WalkOutcome {
+            files: vec![
+                make_walked("dup.pdf", true, t0 - 10_000),
+                make_walked("mid.pdf", true, t0 - 9_000),
+                cloud,
+                make_walked("dup.pdf", true, t0 - 5_000),
+            ],
+            seen_dirs: BTreeSet::new(),
+            mounted_subdirs: BTreeSet::new(),
+            unreachable_prefixes: BTreeSet::new(),
+            excluded_packages: Vec::new(),
+            silent_excluded_packages: Vec::new(),
+            retire_prefixes: Vec::new(),
+            complete: true,
+            unreadable: 0,
+            deferred_partials: 0,
+            limited_mount: true,
+            root_resident: true,
+            root_is_mountpoint: false,
+            root_fs_type: None,
+            png_marks_probed: Vec::new(),
+            png_marks_cached: Vec::new(),
+            #[cfg(test)]
+            png_mark_disk_probes: 0,
+            #[cfg(test)]
+            xattr_probes: 0,
+        };
+        engine
+            .confirm_folder_from_walk(&id, Span::All, walk)
+            .unwrap();
+        let pending_rels: Vec<&str> = engine.folders()[0]
+            .pending
+            .iter()
+            .map(|e| e.rel_path.as_str())
+            .collect();
+        assert_eq!(
+            pending_rels,
+            vec!["unrelated.pdf", "mid.pdf", "cloud.pdf", "dup.pdf"],
+            "batched retain must preserve move-to-end ordering for duplicates and replace MetadataOnly Renamed entries"
+        );
+        let dup_ev = engine.folders()[0]
+            .pending
+            .iter()
+            .find(|e| e.rel_path == "dup.pdf")
+            .unwrap();
+        assert_eq!(dup_ev.verb, ActivityVerb::Added);
+        assert_eq!(dup_ev.event_ms, t0 - 5_000);
+        let cloud_ev = engine.folders()[0]
+            .pending
+            .iter()
+            .find(|e| e.rel_path == "cloud.pdf")
+            .unwrap();
+        assert_eq!(cloud_ev.verb, ActivityVerb::Added);
+        assert_eq!(cloud_ev.delivery, DeliveryMode::MetadataOnly);
+    }
+
+    #[test]
+    fn photo_wanted_prep_context_returns_only_wanted_preps_without_cloning_unwanted_items() {
+        use solstone_folder_sync::photo_contract::{
+            CollectionWantedItem, FolderPhotoCandidate, PhotoCollectionRef, PhotoDeliveryMode,
+        };
+        use solstone_folder_sync::photo_sync::{PendingWantedLease, TrackedPhotoItem};
+
+        let tmp = tempfile::tempdir().unwrap();
+        let state = tmp.path().join("state");
+        let root = tmp.path().join("Photos");
+        fs::create_dir_all(&root).unwrap();
+        let clock = TestClock::new(1_798_500_000_000, 0);
+        let mut engine = Engine::open(state, tmp.path().to_path_buf(), clock);
+        engine.set_journal_lists_folder_photos(Some(true));
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.confirm_folder(&id, Span::All).unwrap();
+
+        let ps = engine.photo_states.entry(id.clone()).or_default();
+        ps.scan_completed = true;
+        ps.needs_full_scan = false;
+        ps.needs_walk_before_full_scan = false;
+        ps.pending_initial_range = None;
+        ps.runtime_collection = Some(PhotoCollectionRef::Folder {
+            device_cid: "dev1".to_owned(),
+            folder_id: id.clone(),
+        });
+        ps.pre_opt_in_excluded.push(PreOptInEntry {
+            rel_path: "excluded.jpg".to_owned(),
+            inode: Some((1, 999)),
+            lasting_id: None,
+            size_bytes: Some(100),
+            on_mount: false,
+        });
+        ps.rejected_headers.insert("bad.jpg".to_owned(), (100, 10));
+        for i in 0..100usize {
+            let cid = format!("cand_{i:03}");
+            let rel = format!("img_{i:03}.jpg");
+            let rev = format!("sz:100:mt:{i}");
+            ps.items.insert(
+                cid.clone(),
+                TrackedPhotoItem {
+                    candidate_id: cid.clone(),
+                    rel_path: rel.clone(),
+                    inode: Some((1, i as u64)),
+                    size_bytes: 100,
+                    mtime_ms: i as i64,
+                    sidecar_path: None,
+                    sidecar_sig: None,
+                    revision: rev.clone(),
+                    edited: false,
+                    candidate: FolderPhotoCandidate {
+                        candidate_id: cid.clone(),
+                        item_id: cid.clone(),
+                        relative_path: rel.clone(),
+                        ..FolderPhotoCandidate::default()
+                    },
+                    synced_revision: Some(rev.clone()),
+                    synced_rel_path: Some(rel),
+                    synced_availability: None,
+                    deferred_post_opt_in: false,
+                    reprobe_required: false,
+                },
+            );
+            if i < 2 {
+                ps.pending_wanted.insert(
+                    cid.clone(),
+                    PendingWantedLease {
+                        item: CollectionWantedItem {
+                            candidate_id: cid,
+                            submitter_local_id: None,
+                            cloud_id: None,
+                            relative_path: Some(format!("img_{i:03}.jpg")),
+                            wanted_revision: format!("wrev_{i}"),
+                            selection_revision: "srev_1".to_owned(),
+                            delivery_mode: PhotoDeliveryMode::Preview512,
+                            max_edge: Some(512),
+                            max_bytes: 512 * 1024,
+                            captured_at: None,
+                            reason_kind: "keep".to_owned(),
+                            can_report_gone: true,
+                            lease_expires_at: None,
+                        },
+                        bound_revision: Some(rev),
+                    },
+                );
+            }
+        }
+
+        let (_path, _allow_remote, healthy, preps) = engine
+            .photo_wanted_prep_context(&id, false, HostReadConditions::default())
+            .expect("prep context must be available");
+        assert!(healthy);
+        assert_eq!(preps.len(), 2);
+        let cids: BTreeSet<&str> = preps
+            .iter()
+            .map(|p| p.item().candidate_id.as_str())
+            .collect();
+        assert_eq!(cids, BTreeSet::from(["cand_000", "cand_001"]));
+    }
+
+    #[test]
+    fn walked_meta_releases_due_revisions_for_old_mtime_edits_and_renamed_cooldown_docs() {
+        let tmp = tempfile::tempdir().unwrap();
+        let state = tmp.path().join("state");
+        let root = tmp.path().join("Docs");
+        fs::create_dir_all(&root).unwrap();
+        let t0: i64 = 1_798_500_000_000;
+        write_test_file(&root, "edit_old.pdf", b"v1-old", t0 - 10_000);
+        write_test_file(&root, "old.pdf", b"v1-rename", t0 - 10_000);
+
+        let clock = TestClock::new(t0, 0);
+        let mut engine = Engine::open(state, tmp.path().to_path_buf(), clock.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.set_kinds(
+            &id,
+            FolderKinds {
+                notes: false,
+                documents: true,
+                transcripts: false,
+                photos: false,
+                screenshots: false,
+                other: false,
+            },
+        );
+        engine.confirm_folder(&id, Span::All).unwrap();
+        // Deliver both initial PDFs so delivered_to_journal == true.
+        clock.advance_ms(600_000);
+        while let Some(d) = engine.next_delivery(false) {
+            engine.record_outcome(&d, DeliveryOutcome::Delivered);
+        }
+        assert!(engine.folders()[0].files["edit_old.pdf"].delivered_to_journal);
+        assert!(engine.folders()[0].files["old.pdf"].delivered_to_journal);
+        assert_eq!(engine.supported.document_revision_cooldown_ms, 3_600_000);
+
+        // Case (a): Edit delivered doc with preserved old mtime <= now_ms - 3_600_000.
+        let now_a = clock.now_ms();
+        write_test_file(&root, "edit_old.pdf", b"v2-old-mtime", now_a - 3_600_001);
+        engine.scan_all();
+        assert!(
+            engine.folders()[0]
+                .pending
+                .iter()
+                .any(|e| e.rel_path == "edit_old.pdf" && e.verb == ActivityVerb::Revised),
+            "old-mtime modified delivered doc must release ActivityVerb::Revised on the same walk"
+        );
+
+        // Case (b): Edit `old.pdf` to enter cooldown, advance past 1 hour, rename to `new.pdf`
+        // (same inode) before the walk -> must emit ActivityVerb::Revised with rel_path == "new.pdf".
+        let edit_t = clock.now_ms() - 5_000;
+        write_test_file(&root, "old.pdf", b"v2-rename", edit_t);
+        engine.scan_all();
+        assert!(
+            engine.folders()[0].files["old.pdf"]
+                .pending_revision_save_ms
+                .is_some()
+        );
+        clock.advance_ms(3_610_000);
+        fs::rename(root.join("old.pdf"), root.join("new.pdf")).unwrap();
+        engine.scan_all();
+        assert!(
+            engine.folders()[0]
+                .pending
+                .iter()
+                .any(|e| e.rel_path == "new.pdf" && e.verb == ActivityVerb::Revised),
+            "renamed cooldown-due doc must release ActivityVerb::Revised as new.pdf on the same walk"
+        );
     }
 }

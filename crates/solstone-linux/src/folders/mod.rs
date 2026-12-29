@@ -37,11 +37,11 @@ use std::time::{Duration, Instant};
 use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 use solstone_folder_sync::files::ListingError;
-use solstone_folder_sync::photo_contract::{
-    CollectionWantedItem, FolderPhotoConfigureRequest, WantedNonCopyStatus,
-};
+#[cfg(test)]
+use solstone_folder_sync::photo_contract::CollectionWantedItem;
+use solstone_folder_sync::photo_contract::{FolderPhotoConfigureRequest, WantedNonCopyStatus};
 use solstone_folder_sync::photo_sync::{
-    PhotoFolderState, PhotoMetadataProbeRequest, PhotoMetadataProbeResult, WantedPreparationOutcome,
+    PhotoMetadataProbeRequest, PhotoMetadataProbeResult, WantedPhotoPrep, WantedPreparationOutcome,
 };
 use solstone_folder_sync::worker::{
     self as folder_worker, Capability, CapabilityCache, CheckSchedule, Event, Wake,
@@ -1019,8 +1019,7 @@ async fn bounded_prepare_photo_wanted(
     io_gate: &FolderIoGate,
     photo_edge: &Arc<dyn PhotoEdge>,
     root: PathBuf,
-    mut photo_state: PhotoFolderState,
-    item: CollectionWantedItem,
+    prep: WantedPhotoPrep,
     allow_remote: bool,
     folder_healthy: bool,
     timeout: Duration,
@@ -1032,7 +1031,7 @@ async fn bounded_prepare_photo_wanted(
             if cancel.load(std::sync::atomic::Ordering::Relaxed) {
                 return WantedPreparationOutcome::HoldOffline;
             }
-            photo_state.prepare_wanted_upload(&*edge, &root, &item, allow_remote, folder_healthy)
+            prep.prepare_wanted_upload(&*edge, &root, allow_remote, folder_healthy)
         })
         .await
         .ok()
@@ -1501,19 +1500,20 @@ async fn sync_folder_photos(
         .ok()
         .flatten()
         .flatten();
-        if let Some((root, allow_remote, folder_healthy, ps_snapshot, items)) = prep_ctx {
-            for item in items {
+        if let Some((root, allow_remote, folder_healthy, preps)) = prep_ctx {
+            for prep in preps {
                 if photo_delivery_stopped(shutdown_rx, wake, paused_rx, commands) {
                     break;
                 }
+                let cand_id_for_nw = prep.item().candidate_id.clone();
+                let wrev_for_nw = prep.item().wanted_revision.clone();
                 let allow_remote_now =
                     allow_remote && conditions_rx.borrow().hold_reason().is_none();
                 let Some(prepared) = bounded_prepare_photo_wanted(
                     io_gate,
                     photo_edge,
                     root.clone(),
-                    ps_snapshot.clone(),
-                    item.clone(),
+                    prep,
                     allow_remote_now,
                     folder_healthy,
                     PHOTO_PREPARE_TIMEOUT,
@@ -1569,8 +1569,8 @@ async fn sync_folder_photos(
                             }
                             PhotoUploadOutcome::NotWanted { .. } => {
                                 let id_nw = folder_id.clone();
-                                let cand_id = item.candidate_id.clone();
-                                let wrev = item.wanted_revision.clone();
+                                let cand_id = cand_id_for_nw;
+                                let wrev = wrev_for_nw;
                                 let _ = folder_worker::with_state(state, move |eng| {
                                     eng.release_photo_wanted_not_wanted(&id_nw, &cand_id, &wrev);
                                 })
@@ -1858,19 +1858,22 @@ async fn run_worker(
                             let paused_probe = *paused_rx.borrow();
                             let cond_probe = *conditions_rx.borrow();
                             let id_plan = folder_id.clone();
-                            let walk_for_plan = walk.clone();
-                            let probe_plan = folder_worker::with_state(&mut state, move |eng| {
-                                eng.plan_photo_metadata_probes(
-                                    &id_plan,
-                                    &walk_for_plan,
-                                    paused_probe,
-                                    cond_probe,
-                                )
-                            })
-                            .await
-                            .ok()
-                            .flatten()
-                            .flatten();
+                            let Some((walk, probe_plan)) =
+                                folder_worker::with_state(&mut state, move |eng| {
+                                    let plan = eng.plan_photo_metadata_probes(
+                                        &id_plan,
+                                        &walk,
+                                        paused_probe,
+                                        cond_probe,
+                                    );
+                                    (walk, plan)
+                                })
+                                .await
+                                .ok()
+                                .flatten()
+                            else {
+                                continue;
+                            };
                             let (probes, allow_remote) = match probe_plan {
                                 Some((probe_root, allow_remote, reqs)) => (
                                     bounded_photo_probes(
@@ -2344,47 +2347,48 @@ async fn run_worker(
                                     let paused_probe = *paused_rx.borrow();
                                     let cond_probe = *conditions_rx.borrow();
                                     let id_plan = id.clone();
-                                    let walk_for_plan = walk.clone();
-                                    let probe_plan =
+                                    if let Some((walk, probe_plan)) =
                                         folder_worker::with_state(&mut state, move |eng| {
-                                            eng.plan_photo_metadata_probes(
+                                            let plan = eng.plan_photo_metadata_probes(
                                                 &id_plan,
-                                                &walk_for_plan,
+                                                &walk,
                                                 paused_probe,
                                                 cond_probe,
-                                            )
+                                            );
+                                            (walk, plan)
                                         })
                                         .await
                                         .ok()
                                         .flatten()
-                                        .flatten();
-                                    let (probes, allow_remote) = match probe_plan {
-                                        Some((probe_root, allow_remote, reqs)) => (
-                                            bounded_photo_probes(
-                                                &io_gate,
-                                                &photo_edge,
-                                                probe_root,
-                                                reqs,
+                                    {
+                                        let (probes, allow_remote) = match probe_plan {
+                                            Some((probe_root, allow_remote, reqs)) => (
+                                                bounded_photo_probes(
+                                                    &io_gate,
+                                                    &photo_edge,
+                                                    probe_root,
+                                                    reqs,
+                                                    allow_remote,
+                                                    PHOTO_PROBE_TIMEOUT,
+                                                )
+                                                .await,
                                                 allow_remote,
-                                                PHOTO_PROBE_TIMEOUT,
-                                            )
-                                            .await,
-                                            allow_remote,
-                                        ),
-                                        None => (Vec::new(), false),
-                                    };
-                                    let id_confirm = id.clone();
-                                    let _ = folder_worker::with_state(&mut state, move |eng| {
-                                        let _ = eng.confirm_folder_from_walk_with_photo_probes(
-                                            &id_confirm,
-                                            span,
-                                            walk,
-                                            probes,
-                                            allow_remote,
-                                        );
-                                    })
-                                    .await;
-                                    schedule.defer(Duration::ZERO);
+                                            ),
+                                            None => (Vec::new(), false),
+                                        };
+                                        let id_confirm = id.clone();
+                                        let _ = folder_worker::with_state(&mut state, move |eng| {
+                                            let _ = eng.confirm_folder_from_walk_with_photo_probes(
+                                                &id_confirm,
+                                                span,
+                                                walk,
+                                                probes,
+                                                allow_remote,
+                                            );
+                                        })
+                                        .await;
+                                        schedule.defer(Duration::ZERO);
+                                    }
                                 }
                                 Ok(Err(walk_err)) => {
                                     let id_err = id.clone();
@@ -2441,46 +2445,47 @@ async fn run_worker(
                                     let paused_probe = *paused_rx.borrow();
                                     let cond_probe = *conditions_rx.borrow();
                                     let id_plan = id.clone();
-                                    let walk_for_plan = walk.clone();
-                                    let probe_plan =
+                                    if let Some((walk, probe_plan)) =
                                         folder_worker::with_state(&mut state, move |eng| {
-                                            eng.plan_photo_metadata_probes(
+                                            let plan = eng.plan_photo_metadata_probes(
                                                 &id_plan,
-                                                &walk_for_plan,
+                                                &walk,
                                                 paused_probe,
                                                 cond_probe,
-                                            )
+                                            );
+                                            (walk, plan)
                                         })
                                         .await
                                         .ok()
                                         .flatten()
-                                        .flatten();
-                                    let (probes, allow_remote) = match probe_plan {
-                                        Some((probe_root, allow_remote, reqs)) => (
-                                            bounded_photo_probes(
-                                                &io_gate,
-                                                &photo_edge,
-                                                probe_root,
-                                                reqs,
+                                    {
+                                        let (probes, allow_remote) = match probe_plan {
+                                            Some((probe_root, allow_remote, reqs)) => (
+                                                bounded_photo_probes(
+                                                    &io_gate,
+                                                    &photo_edge,
+                                                    probe_root,
+                                                    reqs,
+                                                    allow_remote,
+                                                    PHOTO_PROBE_TIMEOUT,
+                                                )
+                                                .await,
                                                 allow_remote,
-                                                PHOTO_PROBE_TIMEOUT,
-                                            )
-                                            .await,
-                                            allow_remote,
-                                        ),
-                                        None => (Vec::new(), false),
-                                    };
-                                    let id_apply = id.clone();
-                                    let _ = folder_worker::with_state(&mut state, move |eng| {
-                                        eng.clear_photo_retry_backoff(&id_apply);
-                                        eng.apply_walk_with_photo_probes(
-                                            &id_apply,
-                                            Ok(walk),
-                                            probes,
-                                            allow_remote,
-                                        );
-                                    })
-                                    .await;
+                                            ),
+                                            None => (Vec::new(), false),
+                                        };
+                                        let id_apply = id.clone();
+                                        let _ = folder_worker::with_state(&mut state, move |eng| {
+                                            eng.clear_photo_retry_backoff(&id_apply);
+                                            eng.apply_walk_with_photo_probes(
+                                                &id_apply,
+                                                Ok(walk),
+                                                probes,
+                                                allow_remote,
+                                            );
+                                        })
+                                        .await;
+                                    }
                                 }
                                 Ok(Err(walk_err)) if setting_up => {
                                     let id_apply = id.clone();
@@ -2580,7 +2585,11 @@ async fn run_worker(
             let _ = folder_worker::with_state(&mut state, move |eng| apply_action(eng, req)).await;
         }
     }
-    let _ = folder_worker::with_state(&mut state, |eng| eng.save_what_is_owed()).await;
+    let _ = folder_worker::with_state(&mut state, |eng| {
+        eng.save_what_is_owed();
+        eng.flush_pending_inventory();
+    })
+    .await;
 }
 
 fn apply_action(engine: &mut Engine, req: FolderActionRequest) {
@@ -10363,5 +10372,130 @@ mod tests {
             );
         }
         handle2.shutdown(task2).await;
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn worker_clean_shutdown_flushes_deferred_inventory_through() {
+        use solstone_vault::Clock;
+        use std::sync::atomic::{AtomicI64, Ordering};
+
+        struct StepClock(AtomicI64);
+        impl Clock for StepClock {
+            fn now_ms(&self) -> i64 {
+                self.0.load(Ordering::Acquire)
+            }
+            fn offset_s_at(&self, _unix_ms: i64) -> i32 {
+                0
+            }
+        }
+
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tmp.path();
+        let state_dir = home.join("state");
+        let watched = home.join("EmptyWatched");
+        std::fs::create_dir_all(&watched).unwrap();
+
+        let t0: i64 = 1_798_500_000_000;
+        let clock = Arc::new(StepClock(AtomicI64::new(t0)));
+        let (transport, _mock) = MockPhotoJournal::new(false); // unpaired -> zero deliveries
+        let (_cond_tx, cond_rx) = watch::channel(HostReadConditions::default());
+        let (_ready_tx, ready_rx) = watch::channel(true);
+        let timeouts = WorkerTimeouts {
+            look_every: Duration::from_millis(50),
+            ..fast_worker_timeouts()
+        };
+        let (handle, task, wake, _shutdown) = start_inner_with_photo_edge(
+            Arc::new(transport),
+            state_dir.clone(),
+            home.to_path_buf(),
+            home.join("intake"),
+            Arc::clone(&clock) as Arc<dyn Clock>,
+            Arc::new(OverlapContext::default),
+            None,
+            None,
+            cond_rx,
+            ready_rx,
+            timeouts,
+        );
+
+        let begin_json = serde_json::to_string(&FolderActionRequest::BeginSetup {
+            path: watched.display().to_string(),
+            overlap: None,
+        })
+        .unwrap();
+        let after_begin: FoldersDocument =
+            serde_json::from_str(&handle.action(&begin_json).await).unwrap();
+        let fid = after_begin.folders[0].id.clone();
+
+        let confirm_json = serde_json::to_string(&FolderActionRequest::Confirm {
+            id: fid.clone(),
+            span: Span::Today,
+        })
+        .unwrap();
+        let _ = handle.action(&confirm_json).await;
+
+        let ledger_path = state_dir.join("ledger.json");
+        let bytes_after_confirm = std::fs::read(&ledger_path).unwrap();
+
+        // Advance clock by 15s (< 300s checkpoint), wake worker, and synchronize deterministically
+        // until last_checked_ms reaches t0 + 15_000 via a round-trip snapshot/action.
+        let t1 = t0 + 15_000;
+        clock.0.store(t1, Ordering::Release);
+        wake.nudge();
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                let doc: FoldersDocument = serde_json::from_str(&handle.state_json()).unwrap();
+                if doc.folders.first().and_then(|f| f.last_checked_ms) == Some(t1) {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .expect("idle walk at t1 must complete");
+        // Round-trip command guarantees apply_walk_with_photo_probes finished before checking disk.
+        let _ = handle.check_path(watched.display().to_string()).await;
+        assert_eq!(
+            std::fs::read(&ledger_path).unwrap(),
+            bytes_after_confirm,
+            "idle walk at +15s must not rewrite ledger.json on disk"
+        );
+
+        // Clean shutdown must flush the deferred in-memory Inventory::through (t1) to disk.
+        handle.shutdown(task).await;
+        assert_ne!(
+            std::fs::read(&ledger_path).unwrap(),
+            bytes_after_confirm,
+            "clean shutdown must flush deferred Inventory::through to ledger.json"
+        );
+
+        // Reopen Engine at t1 + 5_000 and add a file whose modified_ms sits strictly in (t0, t1):
+        // must be dated to t1 + 5_000 (proving t1 survived restart).
+        let t2 = t1 + 5_000;
+        clock.0.store(t2, Ordering::Release);
+        let note_path = watched.join("arrived.md");
+        std::fs::write(&note_path, b"# arrived\n").unwrap();
+        let mtime = std::time::UNIX_EPOCH + Duration::from_millis((t0 + 5_000) as u64);
+        std::fs::File::options()
+            .write(true)
+            .open(&note_path)
+            .unwrap()
+            .set_modified(mtime)
+            .unwrap();
+
+        let mut reopened = Engine::open(
+            state_dir,
+            home.to_path_buf(),
+            Arc::clone(&clock) as Arc<dyn Clock>,
+        );
+        assert_eq!(reopened.folders()[0].inventory.through(), Some(t1));
+        reopened.scan_all();
+        let ev = reopened.folders()[0]
+            .pending
+            .iter()
+            .find(|e| e.rel_path == "arrived.md")
+            .expect("arrived.md must be queued");
+        assert_eq!(ev.already_there, Some(false));
+        assert_eq!(ev.event_ms, t2);
     }
 }

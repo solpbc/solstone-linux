@@ -9,7 +9,7 @@
 //! hydrated and mobile walks stay fast. The watched root (`""`) is never
 //! excluded.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 /// Result of checking a single non-root directory at walk time before
 /// descending into its subdirectories.
@@ -947,17 +947,30 @@ pub fn merge_package_prefixes(mut prefixes: Vec<String>) -> Vec<String> {
     prefixes.retain(|p| !p.is_empty());
     prefixes.sort();
     prefixes.dedup();
-    let mut out: Vec<String> = Vec::with_capacity(prefixes.len());
-    for candidate in prefixes {
-        if out
-            .iter()
-            .any(|ancestor| path_in_prefix(&candidate, ancestor))
+    let mut kept_indices: Vec<usize> = Vec::with_capacity(prefixes.len());
+    let mut kept_set: HashSet<&str> = HashSet::with_capacity(prefixes.len());
+    for (idx, candidate) in prefixes.iter().enumerate() {
+        if candidate
+            .match_indices('/')
+            .any(|(slash, _)| kept_set.contains(&candidate[..slash]))
         {
             continue;
         }
-        out.push(candidate);
+        kept_set.insert(candidate.as_str());
+        kept_indices.push(idx);
     }
-    out
+    drop(kept_set);
+    let mut keep_iter = kept_indices.into_iter().peekable();
+    let mut idx = 0usize;
+    prefixes.retain(|_| {
+        let keep = keep_iter.peek().copied() == Some(idx);
+        if keep {
+            keep_iter.next();
+        }
+        idx += 1;
+        keep
+    });
+    prefixes
 }
 
 /// Whether `rel_path` equals or lies inside `prefix` (forward-slash separated).
@@ -1358,5 +1371,31 @@ mod tests {
         assert!(!path_under_prefixes("a/b2/c.txt", &["a/b".into()]));
         assert!(path_under_prefixes_ci("A/B/c.txt", &["a/b".into()]));
         assert!(!path_under_prefixes_ci("A/B2/c.txt", &["a/b".into()]));
+    }
+
+    #[test]
+    fn merge_package_prefixes_handles_ascii_siblings_and_multi_segment_ancestors() {
+        let input = vec![
+            "a/d/e".to_owned(),
+            String::new(),
+            "a.c".to_owned(),
+            "a-b".to_owned(),
+            "a".to_owned(),
+            "a/d".to_owned(),
+            "a-b".to_owned(),
+            "x/y/z/w".to_owned(),
+            "x/y-2".to_owned(),
+            "x/y".to_owned(),
+        ];
+        assert_eq!(
+            merge_package_prefixes(input),
+            vec![
+                "a".to_owned(),
+                "a-b".to_owned(),
+                "a.c".to_owned(),
+                "x/y".to_owned(),
+                "x/y-2".to_owned(),
+            ]
+        );
     }
 }

@@ -21,6 +21,34 @@ pub struct Inventory {
 }
 
 impl Inventory {
+    /// Timestamp (ms) of the last completed walk reflected in this inventory.
+    #[must_use]
+    pub fn through(&self) -> Option<i64> {
+        self.through
+    }
+
+    /// True when two inventories agree on every field other than the exact
+    /// timestamp carried in `through` (still distinguishing `None` vs `Some`).
+    #[must_use]
+    pub fn same_membership(&self, other: &Self) -> bool {
+        let Self {
+            through,
+            skipped,
+            settling,
+            outside,
+        } = self;
+        let Self {
+            through: other_through,
+            skipped: other_skipped,
+            settling: other_settling,
+            outside: other_outside,
+        } = other;
+        through.is_some() == other_through.is_some()
+            && skipped == other_skipped
+            && settling == other_settling
+            && outside == other_outside
+    }
+
     #[must_use]
     pub fn sight(&self, path: &str, modified: i64, now: i64, known: bool) -> Arrival {
         self.sight_with(path, modified, now, known, false)

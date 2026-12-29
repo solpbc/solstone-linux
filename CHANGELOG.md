@@ -9,6 +9,10 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 - if your system language is Marathi, the solstone app and its terminal commands now show in Marathi.
 
+### Fixed
+
+- for folders that are on or paused, the solstone app no longer rewrites its own saved folder file every few seconds when nothing in them has changed.
+
 ## [2.0.85] - 2026-12-29
 
 ### Added
