@@ -32,7 +32,7 @@ pub fn store_links() -> [(&'static str, &'static str); 2] {
 /// [`RUNNING_HEARTBEAT_MS`]. Older than this, the host is down.
 pub const RUNNING_STALE_MS: i64 = 30_000;
 /// How old an unchanged status may get before it is written again.
-const RUNNING_HEARTBEAT_MS: i64 = RUNNING_STALE_MS / 2;
+pub(crate) const RUNNING_HEARTBEAT_MS: i64 = RUNNING_STALE_MS / 2;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Running {
@@ -47,6 +47,16 @@ pub struct Running {
 
 /// Write the status, unless the file already says the same and is fresh enough.
 pub fn write_running(layout: &Layout, status: &Running) -> io::Result<()> {
+    write_running_returning_timestamp(layout, status).map(|_| ())
+}
+
+/// Like [`write_running`], returning the `updated_at_ms` actually persisted on
+/// disk (the existing timestamp when skipped as fresh, or `status.updated_at_ms`
+/// when written).
+pub(crate) fn write_running_returning_timestamp(
+    layout: &Layout,
+    status: &Running,
+) -> io::Result<i64> {
     let path = layout.root.join(RUNNING_FILE);
     if let Some(written) = load_running(&path) {
         let age = status.updated_at_ms - written.updated_at_ms;
@@ -55,7 +65,7 @@ pub fn write_running(layout: &Layout, status: &Running) -> io::Result<()> {
             ..written
         } == *status;
         if same && (0..RUNNING_HEARTBEAT_MS).contains(&age) {
-            return Ok(());
+            return Ok(written.updated_at_ms);
         }
     }
     let temporary = layout.root.join(format!(".{RUNNING_FILE}.tmp"));
@@ -63,7 +73,8 @@ pub fn write_running(layout: &Layout, status: &Running) -> io::Result<()> {
         &temporary,
         serde_json::to_vec(status).map_err(io::Error::other)?,
     )?;
-    fs::rename(temporary, path)
+    fs::rename(temporary, path)?;
+    Ok(status.updated_at_ms)
 }
 
 pub fn clear_running(layout: &Layout) {

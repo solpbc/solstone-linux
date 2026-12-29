@@ -59,6 +59,7 @@ struct Shared {
     active: std::sync::atomic::AtomicUsize,
     next_tick_due_ms: std::sync::atomic::AtomicI64,
     has_unfinished: std::sync::atomic::AtomicBool,
+    last_status_written_ms: std::sync::atomic::AtomicI64,
     #[cfg(test)]
     clock_blocking_calls: std::sync::atomic::AtomicUsize,
     layout: Layout,
@@ -133,7 +134,7 @@ impl Shared {
             .store(custody.has_unfinished(), Ordering::Release);
     }
 
-    /// Run `change` on custody off the async workers, then refresh the view.
+    /// Run `change` on custody off the async workers, then refresh clock hints.
     async fn with_custody<T: Send + 'static>(
         self: &Arc<Self>,
         change: impl FnOnce(&mut Custody) -> T + Send + 'static,
@@ -142,7 +143,6 @@ impl Shared {
         tokio::task::spawn_blocking(move || {
             let mut custody = shared.custody.lock().unwrap_or_else(|e| e.into_inner());
             let result = change(&mut custody);
-            custody.refresh_held();
             shared.sync_clock_hints(&custody);
             result
         })
@@ -171,9 +171,9 @@ impl Shared {
         self.clock_blocking_calls.fetch_add(1, Ordering::Relaxed);
         let shared = Arc::clone(self);
         let Ok(rotated) = tokio::task::spawn_blocking(move || {
+            let now = now_override.unwrap_or_else(jiff::Timestamp::now);
             let rotated = {
                 let mut custody = shared.custody.lock().unwrap_or_else(|e| e.into_inner());
-                let now = now_override.unwrap_or_else(jiff::Timestamp::now);
                 let had_unfinished = custody.has_unfinished();
                 let new_period = custody.tick(now);
                 // `Custody::rotate()` already calls `refresh_held()` when returning `Some(_)`.
@@ -186,7 +186,7 @@ impl Shared {
                 new_period
             };
             if refresh {
-                shared.write_status();
+                shared.write_status_at(now.as_millisecond());
             }
             rotated
         })
@@ -206,6 +206,11 @@ impl Shared {
     }
 
     fn write_status(&self) {
+        self.write_status_at(jiff::Timestamp::now().as_millisecond());
+    }
+
+    fn write_status_at(&self, now_ms: i64) {
+        use std::sync::atomic::Ordering;
         let facts = self.facts();
         let connected = self
             .connected
@@ -213,7 +218,7 @@ impl Shared {
             .unwrap_or_else(|e| e.into_inner())
             .clone();
         let status = super::status::Running {
-            updated_at_ms: jiff::Timestamp::now().as_millisecond(),
+            updated_at_ms: now_ms,
             capture: facts.capture.to_owned(),
             delivery: facts.delivery.to_owned(),
             failure: facts.failure.map(str::to_owned),
@@ -221,8 +226,19 @@ impl Shared {
             full: facts.full,
             browsers: connected.iter().map(|c| c.brand.clone()).collect(),
         };
-        if let Err(error) = super::status::write_running(&self.layout, &status) {
-            tracing::debug!(%error, "Could not write browser status");
+        match super::status::write_running_returning_timestamp(&self.layout, &status) {
+            Ok(written_ms) => {
+                self.last_status_written_ms
+                    .store(written_ms, Ordering::Release);
+            }
+            Err(error) => {
+                // Retry in 5 s rather than spinning every 1 s while disk writes fail.
+                let backoff_anchor =
+                    now_ms.saturating_sub(super::status::RUNNING_HEARTBEAT_MS - 5_000);
+                self.last_status_written_ms
+                    .store(backoff_anchor, Ordering::Release);
+                tracing::debug!(%error, "Could not write browser status");
+            }
         }
     }
 }
@@ -282,6 +298,7 @@ pub fn start(config: ServerConfig) -> io::Result<ServerHandle> {
         active: std::sync::atomic::AtomicUsize::new(0),
         next_tick_due_ms: std::sync::atomic::AtomicI64::new(initial_due_ms),
         has_unfinished: std::sync::atomic::AtomicBool::new(initial_unfinished),
+        last_status_written_ms: std::sync::atomic::AtomicI64::new(0),
         #[cfg(test)]
         clock_blocking_calls: std::sync::atomic::AtomicUsize::new(0),
         layout,
@@ -366,16 +383,23 @@ async fn accept_loop(shared: Arc<Shared>, listener: UnixListener) {
     }
 }
 
+pub(crate) fn clock_refresh_due(now_ms: i64, last_status_written_ms: i64) -> bool {
+    now_ms < last_status_written_ms
+        || now_ms.saturating_sub(last_status_written_ms) >= super::status::RUNNING_HEARTBEAT_MS
+}
+
 async fn clock_loop(shared: Arc<Shared>) {
+    use std::sync::atomic::Ordering;
     let mut ticks = tokio::time::interval(Duration::from_secs(1));
-    let mut since_status = 0_u32;
+    // `start()` already wrote the initial status; consume Tokio's immediate t = 0 tick.
+    ticks.tick().await;
     loop {
         ticks.tick().await;
-        since_status += 1;
-        let refresh = since_status >= 5;
-        if refresh {
-            since_status = 0;
-        }
+        let now_ms = jiff::Timestamp::now().as_millisecond();
+        let refresh = clock_refresh_due(
+            now_ms,
+            shared.last_status_written_ms.load(Ordering::Acquire),
+        );
         shared.clock_step_at(refresh, None).await;
     }
 }
@@ -1211,6 +1235,7 @@ mod tests {
             active: AtomicUsize::new(0),
             next_tick_due_ms: std::sync::atomic::AtomicI64::new(due_ms),
             has_unfinished: std::sync::atomic::AtomicBool::new(unfinished),
+            last_status_written_ms: std::sync::atomic::AtomicI64::new(0),
             clock_blocking_calls: AtomicUsize::new(0),
             layout: layout.clone(),
             events,
@@ -1395,5 +1420,294 @@ mod tests {
             assert_eq!(answer["result"], result);
         }
         rig.handle.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn with_custody_skips_redundant_refresh_held_on_accept_and_discard() {
+        let rig = rig(Some("journal-a"), false);
+        let shared = &rig.handle.shared;
+        let now = jiff::Timestamp::now();
+        let b1 = json!({
+            "type": "batch",
+            "destination_generation": "g1",
+            "inst": "inst-a",
+            "batch_id": format!("{:032x}", 1_u8),
+            "queued_at_ms": now.as_millisecond() - 500,
+            "records": [{"t": "segment_start", "ts": 1, "ctx": "c1", "inst": "inst-a", "blocks": [{"id": "b1", "text": "one"}]}],
+        });
+        let b2 = json!({
+            "type": "batch",
+            "destination_generation": "g1",
+            "inst": "inst-a",
+            "batch_id": format!("{:032x}", 2_u8),
+            "queued_at_ms": now.as_millisecond() - 400,
+            "records": [{"t": "delta", "ts": 2, "ctx": "c1", "inst": "inst-a", "op": "add", "block": {"id": "b2", "text": "two"}}],
+        });
+        let bad = json!({
+            "type": "batch",
+            "destination_generation": "g1",
+            "inst": "inst-a",
+            "batch_id": format!("{:032x}", 3_u8),
+            "queued_at_ms": now.as_millisecond() - 300,
+            "records": [{"t": "delta", "ts": 3, "ctx": "unseen", "inst": "inst-a", "op": "add", "block": {"id": "b3", "text": "bad"}}],
+        });
+
+        // Batch 1 creates the period (1 refresh_held from commit(first), NOT 2).
+        shared.custody.lock().unwrap().refresh_held_calls = 0;
+        let b1_clone = b1.clone();
+        let (out1, _) = shared
+            .with_custody(move |c| c.accept(&b1_clone, now))
+            .await
+            .unwrap();
+        assert!(matches!(
+            out1,
+            super::super::custody::Outcome::Accepted { .. }
+        ));
+        assert_eq!(shared.custody.lock().unwrap().refresh_held_calls, 1);
+
+        // Batch 2 (clean non-rotating), duplicate b1, and early reject must add 0 refreshes.
+        let (out2, _) = shared
+            .with_custody(move |c| c.accept(&b2, now))
+            .await
+            .unwrap();
+        assert!(matches!(
+            out2,
+            super::super::custody::Outcome::Accepted { .. }
+        ));
+        let (out_dup, _) = shared
+            .with_custody(move |c| c.accept(&b1, now))
+            .await
+            .unwrap();
+        assert!(matches!(
+            out_dup,
+            super::super::custody::Outcome::Duplicate { .. }
+        ));
+        let (out_bad, _) = shared
+            .with_custody(move |c| c.accept(&bad, now))
+            .await
+            .unwrap();
+        assert_eq!(
+            out_bad,
+            super::super::custody::Outcome::Rejected {
+                reason: "snapshot_required"
+            }
+        );
+        assert_eq!(
+            shared.custody.lock().unwrap().refresh_held_calls,
+            1,
+            "with_custody must not run redundant refresh_held on accept/duplicate/reject"
+        );
+
+        // discard_pending increments refresh_held_calls by 1 (not 2).
+        shared
+            .with_custody(|c| c.discard_pending())
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(shared.custody.lock().unwrap().refresh_held_calls, 2);
+
+        rig.handle.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn clock_refresh_cadence_suspend_awake_grace_error_backoff_and_backward_jump() {
+        use std::os::unix::fs::PermissionsExt;
+
+        struct RestorePerm(PathBuf);
+        impl Drop for RestorePerm {
+            fn drop(&mut self) {
+                let _ = fs::set_permissions(&self.0, fs::Permissions::from_mode(0o700));
+            }
+        }
+
+        let temp = tempfile::tempdir().unwrap();
+        let base_dir = temp.path().to_path_buf();
+        let layout = Layout::new(&base_dir);
+        let t0_ms: i64 = 1_765_000_020_000;
+        let t0 = jiff::Timestamp::from_millisecond(t0_ms).unwrap();
+        let custody = Arc::new(Mutex::new(Custody::open(layout.clone(), t0).unwrap()));
+        let (_pause_tx, paused) = watch::channel(snapshot(false));
+        let (events, _event_rx) = broadcast::channel(16);
+        let (due_ms, unfinished) = {
+            let guard = custody.lock().unwrap();
+            (guard.next_tick_due_ms(), guard.has_unfinished())
+        };
+        let shared = Arc::new(Shared {
+            custody,
+            generation_fingerprint: Arc::new(|| Some("journal-a".to_owned())),
+            live_generation: Mutex::new(None),
+            active: AtomicUsize::new(0),
+            next_tick_due_ms: std::sync::atomic::AtomicI64::new(due_ms),
+            has_unfinished: std::sync::atomic::AtomicBool::new(unfinished),
+            last_status_written_ms: std::sync::atomic::AtomicI64::new(0),
+            clock_blocking_calls: AtomicUsize::new(0),
+            layout: layout.clone(),
+            events,
+            paused,
+            connected: Mutex::new(Vec::new()),
+            next_id: Mutex::new(0),
+            dev_enabled: false,
+            uid: rustix::process::geteuid().as_raw(),
+            on_discard: Arc::new(|| {}),
+            on_period_finished: Arc::new(|| {}),
+            about: Arc::new(|_| {
+                crate::about::AboutBlock::unknown(crate::about::HostFacts::default()).native()
+            }),
+            state_dir: base_dir.join("state"),
+        });
+
+        // 1. 100 simulated 1 s ticks with initial t = 0 write, ±250 ms jitter, and an
+        //    out-of-phase pause_loop write at t = 23 s: status.json never goes stale
+        //    (max_age_ms <= 16_500 < RUNNING_STALE_MS) and clock_blocking_calls <= 8.
+        shared.write_status_at(t0_ms);
+        let mut max_age_ms = 0_i64;
+        for sec in 1_i64..=100 {
+            let jitter_ms = match sec % 4 {
+                0 => -250,
+                1 => 250,
+                2 => -120,
+                _ => 120,
+            };
+            let now_ms = t0_ms + sec * 1_000 + jitter_ms;
+            if sec == 23 {
+                shared.write_status_at(now_ms);
+            }
+            let ts = jiff::Timestamp::from_millisecond(now_ms).unwrap();
+            let refresh = clock_refresh_due(
+                now_ms,
+                shared.last_status_written_ms.load(Ordering::Acquire),
+            );
+            shared.clock_step_at(refresh, Some(ts)).await;
+            let running = super::super::status::read_running(&layout, now_ms)
+                .expect("status.json must stay fresh across 100 ticks");
+            let age = now_ms - running.updated_at_ms;
+            max_age_ms = max_age_ms.max(age);
+            assert!(
+                age <= 16_500,
+                "status age {age} ms exceeded 16_500 ms at sec={sec}"
+            );
+        }
+        let blocking_calls = shared.clock_blocking_calls.load(Ordering::Relaxed);
+        assert!(
+            blocking_calls <= 8,
+            "expected <= 8 idle blocking clock ticks per 100 s (no double-fires), saw {blocking_calls}"
+        );
+        assert!(max_age_ms < super::super::status::RUNNING_STALE_MS);
+
+        // 2. Suspend/resume (+60_000 ms wall jump from every offset 0..15 s after write):
+        //    fires on the very next 1 s tick (<= 1_000 ms << BROWSER_STALE_AWAKE_GRACE),
+        //    and shell_model::browsers_tile never escalates to NeedsAttention.
+        let mono_base = std::time::Instant::now();
+        for phase_sec in 0_i64..15 {
+            let write_ms = t0_ms + 200_000 + phase_sec * 1_000;
+            shared.write_status_at(write_ms);
+            let wake_ms = write_ms + 60_000;
+            let mut grace = crate::shell_model::BrowserStaleGrace::default();
+            // Right on wake, status.json is 60 s old -> grace starts, not yet elapsed.
+            let before_tick_ts = super::super::status::load_running(
+                &super::super::status::running_path(&layout.root),
+            )
+            .map(|r| r.updated_at_ms);
+            let stale_at_wake =
+                grace.evaluate(true, true, before_tick_ts, wake_ms, true, mono_base);
+            assert!(!stale_at_wake);
+            assert_ne!(
+                crate::shell_model::browsers_tile(crate::shell_model::BrowserHost {
+                    updated_at_ms: before_tick_ts,
+                    now_ms: wake_ms,
+                    seen_report: true,
+                    room_full: false,
+                    capture_paused: false,
+                    configured: true,
+                    daemon_answering: true,
+                    stale_grace_elapsed: stale_at_wake,
+                }),
+                crate::shell_model::StateWord::NeedsAttention
+            );
+            // Very next 1 s tick after wake refreshes immediately.
+            let tick_ms = wake_ms + 1_000;
+            let refresh = clock_refresh_due(
+                tick_ms,
+                shared.last_status_written_ms.load(Ordering::Acquire),
+            );
+            assert!(
+                refresh,
+                "post-suspend wake must refresh on first 1 s tick (phase={phase_sec})"
+            );
+            shared
+                .clock_step_at(
+                    refresh,
+                    Some(jiff::Timestamp::from_millisecond(tick_ms).unwrap()),
+                )
+                .await;
+            let after_tick_ts = super::super::status::load_running(
+                &super::super::status::running_path(&layout.root),
+            )
+            .map(|r| r.updated_at_ms);
+            let stale_after_tick = grace.evaluate(
+                true,
+                true,
+                after_tick_ts,
+                tick_ms,
+                true,
+                mono_base + Duration::from_secs(1),
+            );
+            assert!(!stale_after_tick);
+            assert_ne!(
+                crate::shell_model::browsers_tile(crate::shell_model::BrowserHost {
+                    updated_at_ms: after_tick_ts,
+                    now_ms: tick_ms,
+                    seen_report: true,
+                    room_full: false,
+                    capture_paused: false,
+                    configured: true,
+                    daemon_answering: true,
+                    stale_grace_elapsed: stale_after_tick,
+                }),
+                crate::shell_model::StateWord::NeedsAttention
+            );
+        }
+
+        // 3. Backward wall-clock jump triggers one refresh and re-anchors last_status_written_ms.
+        let anchor_ms = t0_ms + 400_000;
+        shared.write_status_at(anchor_ms);
+        let back_ms = anchor_ms - 10_000;
+        assert!(clock_refresh_due(
+            back_ms,
+            shared.last_status_written_ms.load(Ordering::Acquire)
+        ));
+        shared
+            .clock_step_at(
+                true,
+                Some(jiff::Timestamp::from_millisecond(back_ms).unwrap()),
+            )
+            .await;
+        assert_eq!(
+            shared.last_status_written_ms.load(Ordering::Acquire),
+            back_ms
+        );
+        assert!(!clock_refresh_due(
+            back_ms + 1_000,
+            shared.last_status_written_ms.load(Ordering::Acquire)
+        ));
+
+        // 4. Failed write_status_at backs off for 5 s (false for +1..4 s, true at +5 s).
+        if rustix::process::geteuid().as_raw() != 0 {
+            let err_ms = anchor_ms + 50_000;
+            let _restore = RestorePerm(layout.root.clone());
+            fs::set_permissions(&layout.root, fs::Permissions::from_mode(0o500)).unwrap();
+            shared.write_status_at(err_ms);
+            let anchor = shared.last_status_written_ms.load(Ordering::Acquire);
+            for offset_s in 1_i64..=4 {
+                assert!(
+                    !clock_refresh_due(err_ms + offset_s * 1_000, anchor),
+                    "write error backoff must stay false at +{offset_s}s"
+                );
+            }
+            assert!(
+                clock_refresh_due(err_ms + 5_000, anchor),
+                "write error backoff must retry at +5s"
+            );
+        }
     }
 }
