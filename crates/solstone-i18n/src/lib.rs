@@ -569,10 +569,27 @@ mod tests {
     }
 
     #[test]
+    fn marathi_negotiates_to_its_packaged_locale() {
+        for (language_list, lang, expected) in [
+            (None, "mr_IN.UTF-8", "mr"),
+            (None, "mr.UTF-8", "mr"),
+            (Some("vi_VN:mr_IN:en"), "vi_VN.UTF-8", "mr"),
+            (Some("hi_IN:mr_IN"), "hi_IN.UTF-8", "hi"),
+        ] {
+            let preferences = preferred_languages(language_list, None, None, Some(lang));
+            assert_eq!(
+                negotiate(&preferences, SUPPORTED_LOCALES),
+                expected,
+                "{language_list:?} {lang}"
+            );
+        }
+    }
+
+    #[test]
     fn omits_bidi_isolation_marks_for_ltr_locales_and_keeps_them_for_rtl() {
         for ltr in [
             "en-US", "es-419", "de", "it", "te", "th", "hi", "my", "zh-Hans", "fr", "pt-BR", "id",
-            "ja", "ko",
+            "ja", "ko", "mr",
         ] {
             assert!(!is_rtl_locale(ltr), "expected LTR for {ltr}");
         }

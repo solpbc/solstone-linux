@@ -5,6 +5,10 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- if your system language is Marathi, the solstone app and its terminal commands now show in Marathi.
+
 ## [2.0.85] - 2026-12-29
 
 ### Added
