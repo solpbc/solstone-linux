@@ -44,8 +44,11 @@ pub fn recover_session_env(
     if missing(environment, "XDG_RUNTIME_DIR") {
         environment.insert("XDG_RUNTIME_DIR".into(), format!("/run/user/{uid}"));
     }
+    let Some(systemctl) = runner.which("systemctl") else {
+        return;
+    };
     let Ok(output) = runner.run(
-        "systemctl",
+        &systemctl,
         &["--user", "show-environment"],
         SESSION_TIMEOUT,
         environment,
@@ -136,6 +139,7 @@ mod tests {
         found: Option<String>,
         results: RefCell<VecDeque<io::Result<Output>>>,
         calls: Cell<usize>,
+        programs: RefCell<Vec<String>>,
         environments: RefCell<Vec<HashMap<String, String>>>,
     }
 
@@ -145,12 +149,13 @@ mod tests {
                 found: found.map(str::to_owned),
                 results: RefCell::new(results.into()),
                 calls: Cell::new(0),
+                programs: RefCell::new(Vec::new()),
                 environments: RefCell::new(Vec::new()),
             }
         }
         fn success(stdout: &str) -> Self {
             Self::new(
-                None,
+                Some("/usr/bin/systemctl"),
                 vec![Ok(Output {
                     success: true,
                     stdout: stdout.into(),
@@ -165,12 +170,13 @@ mod tests {
         }
         fn run(
             &self,
-            _: &str,
+            program: &str,
             _: &[&str],
             _: Duration,
             environment: &HashMap<String, String>,
         ) -> io::Result<Output> {
             self.calls.set(self.calls.get() + 1);
+            self.programs.borrow_mut().push(program.to_owned());
             self.environments.borrow_mut().push(environment.clone());
             self.results
                 .borrow_mut()
@@ -244,9 +250,10 @@ mod tests {
             ("WAYLAND_DISPLAY".into(), "wayland".into()),
             ("DBUS_SESSION_BUS_ADDRESS".into(), "bus".into()),
         ]);
-        let runner = FakeRunner::new(None, vec![]);
+        let runner = FakeRunner::new(Some("/usr/bin/systemctl"), vec![]);
         recover_session_env(&mut env, 1000, &runner);
         assert_eq!(runner.calls.get(), 0);
+        assert!(!env.contains_key("XDG_RUNTIME_DIR"));
     }
     // runtime directory is synthesized before systemctl and never overwritten.
     #[test]
@@ -270,45 +277,42 @@ mod tests {
     #[test]
     fn systemctl_nonzero() {
         let mut env = HashMap::new();
-        recover_session_env(
-            &mut env,
-            1,
-            &FakeRunner::new(
-                None,
-                vec![Ok(Output {
-                    success: false,
-                    stdout: "DISPLAY=:0".into(),
-                })],
-            ),
+        let runner = FakeRunner::new(
+            Some("/usr/bin/systemctl"),
+            vec![Ok(Output {
+                success: false,
+                stdout: "DISPLAY=:0".into(),
+            })],
         );
+        recover_session_env(&mut env, 1, &runner);
+        assert_eq!(runner.calls.get(), 1);
+        assert_eq!(runner.programs.borrow().as_slice(), ["/usr/bin/systemctl"]);
         assert!(!env.contains_key("DISPLAY"));
     }
-    // missing systemctl binary is a silent recovery failure.
+    // missing systemctl binary in PATH skips run after synthesizing XDG_RUNTIME_DIR.
     #[test]
     fn systemctl_missing() {
         let mut env = HashMap::new();
-        recover_session_env(
-            &mut env,
-            1,
-            &FakeRunner::new(
-                None,
-                vec![Err(io::Error::new(io::ErrorKind::NotFound, "missing"))],
-            ),
+        let runner = FakeRunner::new(
+            None,
+            vec![Err(io::Error::new(io::ErrorKind::NotFound, "missing"))],
         );
+        recover_session_env(&mut env, 1234, &runner);
+        assert_eq!(runner.calls.get(), 0);
+        assert_eq!(env["XDG_RUNTIME_DIR"], "/run/user/1234");
         assert!(!env.contains_key("DISPLAY"));
     }
     // systemctl timeout is a silent recovery failure.
     #[test]
     fn systemctl_timeout() {
         let mut env = HashMap::new();
-        recover_session_env(
-            &mut env,
-            1,
-            &FakeRunner::new(
-                None,
-                vec![Err(io::Error::new(io::ErrorKind::TimedOut, "timeout"))],
-            ),
+        let runner = FakeRunner::new(
+            Some("/usr/bin/systemctl"),
+            vec![Err(io::Error::new(io::ErrorKind::TimedOut, "timeout"))],
         );
+        recover_session_env(&mut env, 1, &runner);
+        assert_eq!(runner.calls.get(), 1);
+        assert_eq!(runner.programs.borrow().as_slice(), ["/usr/bin/systemctl"]);
         assert!(!env.contains_key("DISPLAY"));
     }
     // pactl failure reports the audio readiness message.

@@ -50,4 +50,5 @@ pub struct CaptureResult {
 pub struct PollOutcome {
     pub captures: Vec<CaptureResult>,
     pub activity_jsonl: Vec<u8>,
+    pub server_absent: bool,
 }

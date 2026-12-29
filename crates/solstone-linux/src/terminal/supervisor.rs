@@ -54,6 +54,8 @@ pub struct SupervisorConfig {
     /// The service's `PATH`, searched for tmux.
     pub path_env: Option<OsString>,
     pub legacy: LegacyProbe,
+    /// Optional cached probe for 30 s periodic re-checks; falls back to `legacy`.
+    pub periodic_legacy: Option<LegacyProbe>,
     /// Called for every finished segment the engine reports. Must not block.
     pub on_closed_segment: Wake,
     pub sync_activity: watch::Receiver<SyncActivity>,
@@ -80,6 +82,7 @@ impl SupervisorConfig {
             settings: TerminalSettings::default(),
             path_env: std::env::var_os("PATH"),
             legacy,
+            periodic_legacy: None,
             on_closed_segment,
             sync_activity,
             recheck_interval: RECHECK_INTERVAL,
@@ -211,6 +214,7 @@ struct Supervisor {
     config: SupervisorConfig,
     health: Arc<HealthFlag>,
     legacy_found: bool,
+    initial_legacy_fresh: bool,
     retry_at: Option<Instant>,
     failures: u32,
     last_error: Option<String>,
@@ -227,6 +231,7 @@ impl Supervisor {
                 changed: Notify::new(),
             }),
             legacy_found: false,
+            initial_legacy_fresh: false,
             retry_at: None,
             failures: 0,
             last_error: None,
@@ -245,7 +250,8 @@ impl Supervisor {
         );
         recheck.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         let health = Arc::clone(&self.health);
-        self.legacy_found = self.find_legacy().await;
+        self.legacy_found = self.find_legacy(true).await;
+        self.initial_legacy_fresh = true;
         loop {
             self.reconcile(&mut engine, &relay).await;
             self.publish(&engine);
@@ -301,6 +307,7 @@ impl Supervisor {
         engine: &mut Option<RunningEngine>,
         relay: &watch::Receiver<SyncActivity>,
     ) {
+        let initial_legacy_fresh = std::mem::take(&mut self.initial_legacy_fresh);
         if !self.wanted() {
             stop(engine).await;
             self.retry_at = None;
@@ -334,7 +341,8 @@ impl Supervisor {
             self.state = EngineState::TmuxNotFound;
             return;
         };
-        self.start(engine, relay, tmux_path).await;
+        self.start(engine, relay, tmux_path, initial_legacy_fresh)
+            .await;
     }
 
     async fn start(
@@ -342,11 +350,14 @@ impl Supervisor {
         engine: &mut Option<RunningEngine>,
         relay: &watch::Receiver<SyncActivity>,
         tmux_path: PathBuf,
+        skip_legacy_check: bool,
     ) {
-        self.legacy_found = self.find_legacy().await;
-        if self.legacy_found {
-            self.state = EngineState::WaitingForTmuxApp;
-            return;
+        if !skip_legacy_check {
+            self.legacy_found = self.find_legacy(true).await;
+            if self.legacy_found {
+                self.state = EngineState::WaitingForTmuxApp;
+                return;
+            }
         }
         self.health.missing.store(false, Ordering::Release);
         let config = self.engine_config(tmux_path.clone());
@@ -407,7 +418,7 @@ impl Supervisor {
         if !self.wanted() {
             return;
         }
-        self.legacy_found = self.find_legacy().await;
+        self.legacy_found = self.find_legacy(interactive).await;
         if self.legacy_found {
             return;
         }
@@ -428,7 +439,7 @@ impl Supervisor {
         }
         tracing::info!(tmux = %found.display(), interactive, "Terminal restarts with resolved tmux");
         stop(engine).await;
-        self.start(engine, relay, found).await;
+        self.start(engine, relay, found, false).await;
     }
 
     fn resolve_tmux(&self) -> Option<PathBuf> {
@@ -438,8 +449,17 @@ impl Supervisor {
         )
     }
 
-    async fn find_legacy(&self) -> bool {
-        let probe = Arc::clone(&self.config.legacy);
+    async fn find_legacy(&self, fresh: bool) -> bool {
+        let probe = if fresh {
+            Arc::clone(&self.config.legacy)
+        } else {
+            Arc::clone(
+                self.config
+                    .periodic_legacy
+                    .as_ref()
+                    .unwrap_or(&self.config.legacy),
+            )
+        };
         match tokio::task::spawn_blocking(move || probe()).await {
             Ok(findings) => findings.found(),
             // A find that could not run holds, as finding something does.
@@ -806,7 +826,7 @@ mod tests {
         let (_tx, relay) = watch::channel(SyncActivity::Idle);
         let mut engine = None;
         supervisor
-            .start(&mut engine, &relay, tmux_path.clone())
+            .start(&mut engine, &relay, tmux_path.clone(), false)
             .await;
         assert!(engine.is_some());
         let first_started = engine.as_ref().unwrap().started_at;
@@ -827,5 +847,62 @@ mod tests {
             "interactive recheck restarts missing tmux even at the same path"
         );
         stop(&mut engine).await;
+    }
+
+    #[test]
+    fn startup_enabled_reuses_initial_legacy_find_and_periodic_uses_periodic_probe() {
+        let harness = harness();
+        executable(&harness.bin.join("tmux"));
+        let periodic_finds = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let periodic_counter = Arc::clone(&periodic_finds);
+        let mut cfg = config(&harness, true);
+        cfg.recheck_interval = Duration::from_millis(50);
+        cfg.periodic_legacy = Some(Arc::new(move || {
+            periodic_counter.fetch_add(1, Ordering::AcqRel);
+            LegacyFindings::default()
+        }));
+        let supervisor = TerminalSupervisor::spawn(cfg).unwrap();
+        wait_for("running", || state_is(&harness, EngineState::Running));
+        wait_for("periodic recheck", || {
+            periodic_finds.load(Ordering::Acquire) >= 2
+        });
+        assert_eq!(
+            harness.legacy_finds.load(Ordering::Acquire),
+            1,
+            "startup and periodic ticks must not re-invoke the fresh legacy probe"
+        );
+        supervisor.recheck();
+        wait_for("interactive recheck", || {
+            harness.legacy_finds.load(Ordering::Acquire) >= 2
+        });
+        supervisor.shutdown();
+    }
+
+    #[test]
+    fn startup_disabled_consumes_initial_freshness_so_later_enable_rechecks_legacy() {
+        let harness = harness();
+        executable(&harness.bin.join("tmux"));
+        let mut cfg = config(&harness, false);
+        cfg.recheck_interval = Duration::from_secs(60);
+        let supervisor = TerminalSupervisor::spawn(cfg).unwrap();
+        wait_for("off", || state_is(&harness, EngineState::Off));
+        assert_eq!(harness.legacy_finds.load(Ordering::Acquire), 1);
+
+        // Legacy install appears after startup while terminal was off.
+        harness.found.store(true, Ordering::Release);
+        supervisor.set_enabled(true);
+        wait_for("waiting for legacy", || {
+            state_is(&harness, EngineState::WaitingForTmuxApp)
+        });
+        assert_eq!(
+            harness.legacy_finds.load(Ordering::Acquire),
+            2,
+            "later enable must run a fresh legacy find before starting"
+        );
+        assert!(
+            harness.fake.calls().is_empty(),
+            "engine must not start when legacy appeared after disabled boot"
+        );
+        supervisor.shutdown();
     }
 }

@@ -12,9 +12,7 @@ use crate::support::{
     ExpectedInvocation, FakeLookup, FixtureRunner, TestDirectory, output, write_executable,
 };
 use solstone_terminal::clock::{Clock, Zone, ZoneSource};
-use solstone_terminal::command::{
-    CommandInvocation, CommandOperation, DisplayField, TmuxOperation,
-};
+use solstone_terminal::command::{CommandInvocation, CommandOperation, TmuxOperation};
 use solstone_terminal::config::CaptureSettings;
 use solstone_terminal::foreground::ExeFailure;
 use solstone_terminal::legacy::{HeldReason, open};
@@ -255,35 +253,16 @@ async fn engine_golden_populated_matches_both_layouts() {
             ExpectedInvocation {
                 invocation: invocation(
                     &tmux,
-                    TmuxOperation::DisplayMessage {
-                        target: "%0".to_owned(),
-                        field: DisplayField::PaneTitle,
-                    },
-                    &["display-message", "-p", "-t", "%0", "#{pane_title}"],
+                    TmuxOperation::ListPaneMetadata("@0".to_owned()),
+                    &[
+                        "list-panes",
+                        "-t",
+                        "@0",
+                        "-F",
+                        "#{pane_id}\x1f#{pane_title}\x1f#{pane_current_path}\x1f#{pane_pid}\x1e",
+                    ],
                 ),
-                outcome: output(b"editor\n".to_vec()),
-            },
-            ExpectedInvocation {
-                invocation: invocation(
-                    &tmux,
-                    TmuxOperation::DisplayMessage {
-                        target: "%0".to_owned(),
-                        field: DisplayField::PaneCurrentPath,
-                    },
-                    &["display-message", "-p", "-t", "%0", "#{pane_current_path}"],
-                ),
-                outcome: output(b"/home/user/project\n".to_vec()),
-            },
-            ExpectedInvocation {
-                invocation: invocation(
-                    &tmux,
-                    TmuxOperation::DisplayMessage {
-                        target: "%0".to_owned(),
-                        field: DisplayField::PanePid,
-                    },
-                    &["display-message", "-p", "-t", "%0", "#{pane_pid}"],
-                ),
-                outcome: output(b"12345\n".to_vec()),
+                outcome: output(b"%0\x1feditor\x1f/home/user/project\x1f12345\x1e\n".to_vec()),
             },
         ]));
 
@@ -323,7 +302,7 @@ async fn engine_golden_populated_matches_both_layouts() {
         // The first tick polls once; time never reaches the next.
         tokio::task::yield_now().await;
         tokio::time::advance(Duration::from_millis(1)).await;
-        wait_for_calls(&runner, 7).await;
+        wait_for_calls(&runner, 5).await;
         runner.assert_finished().expect("all runner calls used");
         handle.stop().await.expect("stop engine");
 
@@ -415,35 +394,16 @@ async fn engine_golden_availability_matches_both_layouts() {
             ExpectedInvocation {
                 invocation: invocation(
                     &tmux,
-                    TmuxOperation::DisplayMessage {
-                        target: "%0".to_owned(),
-                        field: DisplayField::PaneTitle,
-                    },
-                    &["display-message", "-p", "-t", "%0", "#{pane_title}"],
+                    TmuxOperation::ListPaneMetadata("@0".to_owned()),
+                    &[
+                        "list-panes",
+                        "-t",
+                        "@0",
+                        "-F",
+                        "#{pane_id}\x1f#{pane_title}\x1f#{pane_current_path}\x1f#{pane_pid}\x1e",
+                    ],
                 ),
-                outcome: output(b"editor\n".to_vec()),
-            },
-            ExpectedInvocation {
-                invocation: invocation(
-                    &tmux,
-                    TmuxOperation::DisplayMessage {
-                        target: "%0".to_owned(),
-                        field: DisplayField::PaneCurrentPath,
-                    },
-                    &["display-message", "-p", "-t", "%0", "#{pane_current_path}"],
-                ),
-                outcome: output(b"/home/user/project\n".to_vec()),
-            },
-            ExpectedInvocation {
-                invocation: invocation(
-                    &tmux,
-                    TmuxOperation::DisplayMessage {
-                        target: "%0".to_owned(),
-                        field: DisplayField::PanePid,
-                    },
-                    &["display-message", "-p", "-t", "%0", "#{pane_pid}"],
-                ),
-                outcome: output(b"12345\n".to_vec()),
+                outcome: output(b"%0\x1feditor\x1f/home/user/project\x1f12345\x1e\n".to_vec()),
             },
         ]));
 
@@ -483,7 +443,7 @@ async fn engine_golden_availability_matches_both_layouts() {
         // The first tick polls once; time never reaches the next.
         tokio::task::yield_now().await;
         tokio::time::advance(Duration::from_millis(1)).await;
-        wait_for_calls(&runner, 7).await;
+        wait_for_calls(&runner, 5).await;
         runner.assert_finished().expect("all runner calls used");
         handle.stop().await.expect("stop engine");
 

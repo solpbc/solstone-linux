@@ -439,8 +439,11 @@ mod tmux_adapter_cases {
 
     #[tokio::test]
     async fn pane_title_switch_uses_only_title_argv_and_json_key() {
-        let runner =
-            context_runner_with("main", DisplayField::PaneTitle, output(b"title\n".to_vec()));
+        let runner = context_runner_with(
+            "main",
+            "#{pane_id}\x1f#{pane_title}\x1e",
+            output(b"%0\x1ftitle\x1e\n".to_vec()),
+        );
         let lookup_calls = Arc::new(Mutex::new(Vec::new()));
         let adapter = context_adapter(runner.clone(), true, false, false, lookup_calls.clone());
         let poll = adapter
@@ -455,11 +458,17 @@ mod tmux_adapter_cases {
         assert!(row.get("exe").is_none());
         assert!(lookup_calls.lock().expect("lookup calls").is_empty());
         assert_eq!(
-            runner.calls().last().expect("display invocation").args,
-            ["display-message", "-p", "-t", "%0", "#{pane_title}"]
-                .into_iter()
-                .map(OsString::from)
-                .collect::<Vec<_>>()
+            runner.calls().last().expect("metadata invocation").args,
+            [
+                "list-panes",
+                "-t",
+                "@0",
+                "-F",
+                "#{pane_id}\x1f#{pane_title}\x1e"
+            ]
+            .into_iter()
+            .map(OsString::from)
+            .collect::<Vec<_>>()
         );
         runner.assert_finished().expect("all fixture calls used");
     }
@@ -468,8 +477,8 @@ mod tmux_adapter_cases {
     async fn working_directory_switch_uses_only_cwd_argv_and_json_key() {
         let runner = context_runner_with(
             "main",
-            DisplayField::PaneCurrentPath,
-            output(b"/work\n".to_vec()),
+            "#{pane_id}\x1f#{pane_current_path}\x1e",
+            output(b"%0\x1f/work\x1e\n".to_vec()),
         );
         let lookup_calls = Arc::new(Mutex::new(Vec::new()));
         let adapter = context_adapter(runner.clone(), false, true, false, lookup_calls.clone());
@@ -485,8 +494,8 @@ mod tmux_adapter_cases {
         assert!(row.get("exe").is_none());
         assert!(lookup_calls.lock().expect("lookup calls").is_empty());
         assert_eq!(
-            runner.calls().last().expect("display invocation").args[4],
-            "#{pane_current_path}"
+            runner.calls().last().expect("metadata invocation").args[4],
+            "#{pane_id}\x1f#{pane_current_path}\x1e"
         );
         runner.assert_finished().expect("all fixture calls used");
     }
@@ -501,8 +510,8 @@ mod tmux_adapter_cases {
             .into_iter()
             .chain(successful_session("main", b"screen\n".to_vec()))
             .chain([ExpectedInvocation {
-                invocation: display_invocation("%0", DisplayField::PanePid),
-                outcome: output(b"321\n".to_vec()),
+                invocation: metadata_invocation("@0", "#{pane_id}\x1f#{pane_pid}\x1e"),
+                outcome: output(b"%0\x1f321\x1e\n".to_vec()),
             }]),
         );
         let lookup_calls = Arc::new(Mutex::new(Vec::new()));
@@ -516,7 +525,7 @@ mod tmux_adapter_cases {
         assert_ne!(row["window"], "@0");
         assert_eq!(row["exe"], "sleep");
         assert_eq!(lookup_calls.lock().expect("lookup calls").as_slice(), [321]);
-        assert_eq!(runner.calls()[4].args[4], "#{pane_pid}");
+        assert_eq!(runner.calls()[4].args[4], "#{pane_id}\x1f#{pane_pid}\x1e");
         assert_eq!(runner.calls().len(), 5);
         assert!(
             !runner
@@ -537,8 +546,8 @@ mod tmux_adapter_cases {
             .into_iter()
             .chain(successful_session("main", b"screen\n".to_vec()))
             .chain([ExpectedInvocation {
-                invocation: display_invocation("%0", DisplayField::PanePid),
-                outcome: output(b"0\n".to_vec()),
+                invocation: metadata_invocation("@0", "#{pane_id}\x1f#{pane_pid}\x1e"),
+                outcome: output(b"%0\x1f0\x1e\n".to_vec()),
             }]),
         );
         let lookup_calls = Arc::new(Mutex::new(Vec::new()));
@@ -560,7 +569,7 @@ mod tmux_adapter_cases {
             .poll_context(wall_now(100), Duration::from_secs(5))
             .await
             .expect("poll");
-        assert_eq!(runner.calls()[4].args[4], "#{pane_pid}");
+        assert_eq!(runner.calls()[4].args[4], "#{pane_id}\x1f#{pane_pid}\x1e");
         assert_eq!(runner.calls().len(), 5);
         assert!(lookup_calls.lock().expect("lookup calls").is_empty());
         let row = only_row(&poll.activity_jsonl);
@@ -583,8 +592,8 @@ mod tmux_adapter_cases {
             .into_iter()
             .chain(successful_session("main", b"screen\n".to_vec()))
             .chain([ExpectedInvocation {
-                invocation: display_invocation("%0", DisplayField::PanePid),
-                outcome: output(b"321\n".to_vec()),
+                invocation: metadata_invocation("@0", "#{pane_id}\x1f#{pane_pid}\x1e"),
+                outcome: output(b"%0\x1f321\x1e\n".to_vec()),
             }]),
         );
         let warnings = RecordingWarnings::default();
@@ -634,7 +643,83 @@ mod tmux_adapter_cases {
 
     #[tokio::test]
     async fn metadata_fixtures_37b_and_38_preserve_observed_title_and_cwd() {
-        let runner = FixtureRunner::new(
+        // Test BOTH batched ListPaneMetadata framing (0 DisplayMessage calls) AND raw unmodified
+        // .bin fallback parity when ListPaneMetadata returns Nonzero.
+        let title_37b = include_bytes!("../data/tmux-metadata/3.7b-pane_title.bin")
+            .strip_suffix(b"\n")
+            .unwrap();
+        let cwd_37b = include_bytes!("../data/tmux-metadata/3.7b-pane_current_path.bin")
+            .strip_suffix(b"\n")
+            .unwrap();
+        let title_38 = include_bytes!("../data/tmux-metadata/3.8-pane_title.bin")
+            .strip_suffix(b"\n")
+            .unwrap();
+        let cwd_38 = include_bytes!("../data/tmux-metadata/3.8-pane_current_path.bin")
+            .strip_suffix(b"\n")
+            .unwrap();
+
+        let make_batch = |title: &[u8], cwd: &[u8]| {
+            let mut buf = Vec::new();
+            buf.extend_from_slice(b"%0\x1f");
+            buf.extend_from_slice(title);
+            buf.push(b'\x1f');
+            buf.extend_from_slice(cwd);
+            buf.extend_from_slice(b"\x1e\n");
+            buf
+        };
+
+        let batched_runner = FixtureRunner::new(
+            [ExpectedInvocation {
+                invocation: clients_invocation(),
+                outcome: output(b"main 100\nother 100\n".to_vec()),
+            }]
+            .into_iter()
+            .chain(successful_session("main", b"one\n".to_vec()))
+            .chain([ExpectedInvocation {
+                invocation: metadata_invocation(
+                    "@0",
+                    "#{pane_id}\x1f#{pane_title}\x1f#{pane_current_path}\x1e",
+                ),
+                outcome: output(make_batch(title_37b, cwd_37b)),
+            }])
+            .chain(successful_session("other", b"two\n".to_vec()))
+            .chain([ExpectedInvocation {
+                invocation: metadata_invocation(
+                    "@0",
+                    "#{pane_id}\x1f#{pane_title}\x1f#{pane_current_path}\x1e",
+                ),
+                outcome: output(make_batch(title_38, cwd_38)),
+            }]),
+        );
+        let batched_adapter = TmuxAdapter::with_context(
+            PathBuf::from(TMUX),
+            batched_runner.clone(),
+            RecordingWarnings::default(),
+            true,
+            true,
+            false,
+            Arc::new(FakeLookup::new(
+                Arc::new(Mutex::new(Vec::new())),
+                Ok("unused".to_owned()),
+            )),
+        )
+        .expect("adapter");
+        let batched_poll = batched_adapter
+            .poll_context(wall_now(100), Duration::from_secs(5))
+            .await
+            .expect("batched poll");
+        assert!(
+            !batched_runner.calls().iter().any(|call| matches!(
+                call.operation,
+                CommandOperation::Tmux(TmuxOperation::DisplayMessage { .. })
+            )),
+            "batched path must make 0 DisplayMessage calls"
+        );
+        batched_runner
+            .assert_finished()
+            .expect("all batched fixture calls used");
+
+        let fallback_runner = FixtureRunner::new(
             [ExpectedInvocation {
                 invocation: clients_invocation(),
                 outcome: output(b"main 100\nother 100\n".to_vec()),
@@ -642,6 +727,13 @@ mod tmux_adapter_cases {
             .into_iter()
             .chain(successful_session("main", b"one\n".to_vec()))
             .chain([
+                ExpectedInvocation {
+                    invocation: metadata_invocation(
+                        "@0",
+                        "#{pane_id}\x1f#{pane_title}\x1f#{pane_current_path}\x1e",
+                    ),
+                    outcome: nonzero(1),
+                },
                 ExpectedInvocation {
                     invocation: display_invocation("%0", DisplayField::PaneTitle),
                     outcome: output(
@@ -658,6 +750,13 @@ mod tmux_adapter_cases {
             .chain(successful_session("other", b"two\n".to_vec()))
             .chain([
                 ExpectedInvocation {
+                    invocation: metadata_invocation(
+                        "@0",
+                        "#{pane_id}\x1f#{pane_title}\x1f#{pane_current_path}\x1e",
+                    ),
+                    outcome: nonzero(1),
+                },
+                ExpectedInvocation {
                     invocation: display_invocation("%0", DisplayField::PaneTitle),
                     outcome: output(
                         include_bytes!("../data/tmux-metadata/3.8-pane_title.bin").to_vec(),
@@ -671,9 +770,9 @@ mod tmux_adapter_cases {
                 },
             ]),
         );
-        let adapter = TmuxAdapter::with_context(
+        let fallback_adapter = TmuxAdapter::with_context(
             PathBuf::from(TMUX),
-            runner.clone(),
+            fallback_runner.clone(),
             RecordingWarnings::default(),
             true,
             true,
@@ -684,11 +783,20 @@ mod tmux_adapter_cases {
             )),
         )
         .expect("adapter");
-        let poll = adapter
+        let fallback_poll = fallback_adapter
             .poll_context(wall_now(100), Duration::from_secs(5))
             .await
-            .expect("poll");
-        let rows = poll
+            .expect("fallback poll");
+        fallback_runner
+            .assert_finished()
+            .expect("all fallback fixture calls used");
+
+        assert_eq!(
+            batched_poll.activity_jsonl, fallback_poll.activity_jsonl,
+            "batched path and raw .bin fallback must produce byte-identical activity JSONL"
+        );
+        assert_eq!(batched_poll.captures.len(), 2);
+        let rows = batched_poll
             .activity_jsonl
             .split(|byte| *byte == b'\n')
             .filter(|line| !line.is_empty())
@@ -706,17 +814,31 @@ mod tmux_adapter_cases {
             assert_eq!(row["cwd"], expected_cwd);
             assert!(row.get("exe").is_none());
         }
-        runner.assert_finished().expect("all fixture calls used");
     }
 
     #[tokio::test]
     async fn metadata_failures_warn_without_payload() {
-        for outcome in [
-            FixtureOutcome::Timeout,
-            nonzero(1),
-            output(b"unterminated".to_vec()),
+        for (outcome, expects_fallback) in [
+            (FixtureOutcome::Timeout, false),
+            (nonzero(1), true),
+            (output(b"unterminated".to_vec()), true),
         ] {
-            let runner = context_runner_with("main", DisplayField::PaneTitle, outcome);
+            let mut expected = vec![ExpectedInvocation {
+                invocation: clients_invocation(),
+                outcome: output(b"main 100\n".to_vec()),
+            }];
+            expected.extend(successful_session("main", b"screen\n".to_vec()));
+            expected.push(ExpectedInvocation {
+                invocation: metadata_invocation("@0", "#{pane_id}\x1f#{pane_title}\x1e"),
+                outcome: outcome.clone(),
+            });
+            if expects_fallback {
+                expected.push(ExpectedInvocation {
+                    invocation: display_invocation("%0", DisplayField::PaneTitle),
+                    outcome,
+                });
+            }
+            let runner = FixtureRunner::new(expected);
             let warnings = RecordingWarnings::default();
             let adapter = TmuxAdapter::with_context(
                 PathBuf::from(TMUX),
@@ -759,6 +881,13 @@ mod tmux_adapter_cases {
             .into_iter()
             .chain(successful_session("main", b"screen\n".to_vec()))
             .chain([
+                ExpectedInvocation {
+                    invocation: metadata_invocation(
+                        "@0",
+                        "#{pane_id}\x1f#{pane_title}\x1f#{pane_current_path}\x1e",
+                    ),
+                    outcome: nonzero(1),
+                },
                 ExpectedInvocation {
                     invocation: display_invocation("%0", DisplayField::PaneTitle),
                     outcome: output(b"title\n".to_vec()),
@@ -815,6 +944,13 @@ mod tmux_adapter_cases {
         )
     }
 
+    fn metadata_invocation(window: &str, format: &str) -> CommandInvocation {
+        invocation(
+            TmuxOperation::ListPaneMetadata(window.to_owned()),
+            &["list-panes", "-t", window, "-F", format],
+        )
+    }
+
     fn display_invocation(pane: &str, field: DisplayField) -> CommandInvocation {
         invocation(
             TmuxOperation::DisplayMessage {
@@ -827,7 +963,7 @@ mod tmux_adapter_cases {
 
     fn context_runner_with(
         session: &str,
-        field: DisplayField,
+        format: &str,
         outcome: support::FixtureOutcome,
     ) -> FixtureRunner {
         FixtureRunner::new(
@@ -838,7 +974,7 @@ mod tmux_adapter_cases {
             .into_iter()
             .chain(successful_session(session, b"screen\n".to_vec()))
             .chain([ExpectedInvocation {
-                invocation: display_invocation("%0", field),
+                invocation: metadata_invocation("@0", format),
                 outcome,
             }]),
         )
@@ -1105,5 +1241,427 @@ mod tmux_adapter_cases {
         assert!(matches_session_pattern("*", "anything"));
         assert!(matches_session_pattern("*-bot-*", "a-bot-b"));
         assert!(!matches_session_pattern("a*a", "a"));
+    }
+
+    fn two_pane_session(session: &str) -> impl Iterator<Item = ExpectedInvocation> {
+        [
+            ExpectedInvocation {
+                invocation: invocation(
+                    TmuxOperation::ListWindows(session.to_owned()),
+                    &[
+                        "list-windows",
+                        "-t",
+                        session,
+                        "-F",
+                        "#{window_active} #{window_id} #{window_index} #{window_name}",
+                    ],
+                ),
+                outcome: output(b"1 @0 0 active\n".to_vec()),
+            },
+            ExpectedInvocation {
+                invocation: invocation(
+                    TmuxOperation::ListPanes("@0".to_owned()),
+                    &[
+                        "list-panes",
+                        "-t",
+                        "@0",
+                        "-F",
+                        "#{pane_id} #{pane_index} #{pane_left} #{pane_top} #{pane_width} #{pane_height} #{pane_active} #{cursor_x} #{cursor_y} #{cursor_flag} #{alternate_on} #{pane_in_mode}",
+                    ],
+                ),
+                outcome: output(
+                    b"%0 0 0 0 40 24 1 0 0 1 0 0\n%1 1 41 0 39 24 0 0 0 1 0 0\n".to_vec(),
+                ),
+            },
+            ExpectedInvocation {
+                invocation: invocation(
+                    TmuxOperation::CapturePane("%0".to_owned()),
+                    &["capture-pane", "-p", "-e", "-t", "%0"],
+                ),
+                outcome: output(b"left\n".to_vec()),
+            },
+            ExpectedInvocation {
+                invocation: invocation(
+                    TmuxOperation::CapturePane("%1".to_owned()),
+                    &["capture-pane", "-p", "-e", "-t", "%1"],
+                ),
+                outcome: output(b"right\n".to_vec()),
+            },
+        ]
+        .into_iter()
+    }
+
+    #[tokio::test]
+    async fn batched_metadata_handles_empty_title_newline_tab_cwd_and_omits_disabled_fields() {
+        // (a) Empty pane_title + space/tab/newline cwd with 0 DisplayMessage calls.
+        let runner = context_runner_with(
+            "main",
+            "#{pane_id}\x1f#{pane_title}\x1f#{pane_current_path}\x1e",
+            output(b"%0\x1f\x1f/var/tmp/dir with space\ttab\nline\x1e\n".to_vec()),
+        );
+        let adapter = context_adapter(
+            runner.clone(),
+            true,
+            true,
+            false,
+            Arc::new(Mutex::new(Vec::new())),
+        );
+        let poll = adapter
+            .poll_context(wall_now(100), Duration::from_secs(5))
+            .await
+            .expect("poll");
+        assert_eq!(poll.captures.len(), 1);
+        let row = only_row(&poll.activity_jsonl);
+        assert_eq!(row["pane_title"], "");
+        assert_eq!(row["cwd"], "/var/tmp/dir with space\ttab\nline");
+        assert!(row.get("exe").is_none());
+        assert!(!runner.calls().iter().any(|c| matches!(
+            c.operation,
+            CommandOperation::Tmux(TmuxOperation::DisplayMessage { .. })
+        )));
+        runner.assert_finished().expect("all fixture calls used");
+
+        // (b) working_directory = false omits #{pane_current_path} from -F completely.
+        let runner_no_cwd = context_runner_with(
+            "main",
+            "#{pane_id}\x1f#{pane_title}\x1f#{pane_pid}\x1e",
+            output(b"%0\x1feditor\x1f321\x1e\n".to_vec()),
+        );
+        let adapter_no_cwd = context_adapter(
+            runner_no_cwd.clone(),
+            true,
+            false,
+            true,
+            Arc::new(Mutex::new(Vec::new())),
+        );
+        let poll_no_cwd = adapter_no_cwd
+            .poll_context(wall_now(100), Duration::from_secs(5))
+            .await
+            .expect("poll");
+        let meta_fmt = runner_no_cwd.calls().last().unwrap().args[4]
+            .to_string_lossy()
+            .into_owned();
+        assert!(!meta_fmt.contains("#{pane_current_path}"));
+        let row_no_cwd = only_row(&poll_no_cwd.activity_jsonl);
+        assert_eq!(row_no_cwd["pane_title"], "editor");
+        assert_eq!(row_no_cwd["exe"], "sleep");
+        assert!(row_no_cwd.get("cwd").is_none());
+        runner_no_cwd
+            .assert_finished()
+            .expect("all fixture calls used");
+    }
+
+    #[tokio::test]
+    async fn batched_non_utf8_cwd_degrades_only_invalid_field_preserving_siblings() {
+        let mut raw = Vec::new();
+        raw.extend_from_slice(b"%0\x1feditor\x1f/tmp/\xffbad\x1f321\x1e\n");
+        raw.extend_from_slice(b"%1\x1fsh\x1f/home/ok\x1f654\x1e\n");
+        let runner = FixtureRunner::new(
+            [ExpectedInvocation {
+                invocation: clients_invocation(),
+                outcome: output(b"main 100\n".to_vec()),
+            }]
+            .into_iter()
+            .chain(two_pane_session("main"))
+            .chain([ExpectedInvocation {
+                invocation: metadata_invocation(
+                    "@0",
+                    "#{pane_id}\x1f#{pane_title}\x1f#{pane_current_path}\x1f#{pane_pid}\x1e",
+                ),
+                outcome: output(raw),
+            }]),
+        );
+        let warnings = RecordingWarnings::default();
+        let adapter = TmuxAdapter::with_context(
+            PathBuf::from(TMUX),
+            runner.clone(),
+            warnings.clone(),
+            true,
+            true,
+            true,
+            Arc::new(FakeLookup::new(
+                Arc::new(Mutex::new(Vec::new())),
+                Ok("vim".to_owned()),
+            )),
+        )
+        .expect("adapter");
+        let poll = adapter
+            .poll_context(wall_now(100), Duration::from_secs(5))
+            .await
+            .expect("poll");
+        assert_eq!(poll.captures.len(), 1);
+        let rows = poll
+            .activity_jsonl
+            .split(|b| *b == b'\n')
+            .filter(|line| !line.is_empty())
+            .map(|line| serde_json::from_slice::<Value>(line).expect("row"))
+            .collect::<Vec<_>>();
+        assert_eq!(rows.len(), 3);
+        assert_eq!(rows[0]["pane_title"], "editor");
+        assert!(rows[0].get("cwd").is_none());
+        assert_eq!(rows[0]["exe"], "vim");
+        assert_eq!(rows[1]["pane_title"], "sh");
+        assert_eq!(rows[1]["cwd"], "/home/ok");
+        assert_eq!(rows[1]["exe"], "vim");
+        assert_eq!(rows[2]["kind"], "availability");
+        assert_eq!(rows[2]["status"], "unavailable");
+        assert_eq!(
+            warnings.messages(),
+            ["working directory was not recorded (unavailable)"]
+        );
+        runner.assert_finished().expect("all fixture calls used");
+    }
+
+    #[tokio::test]
+    async fn batched_literal_unit_separator_falls_back_only_for_affected_pane() {
+        let runner = FixtureRunner::new(
+            [ExpectedInvocation {
+                invocation: clients_invocation(),
+                outcome: output(b"main 100\n".to_vec()),
+            }]
+            .into_iter()
+            .chain(two_pane_session("main"))
+            .chain([
+                ExpectedInvocation {
+                    invocation: metadata_invocation(
+                        "@0",
+                        "#{pane_id}\x1f#{pane_title}\x1f#{pane_current_path}\x1f#{pane_pid}\x1e",
+                    ),
+                    outcome: output(
+                        b"%0\x1fbad\x1ftitle\x1f/work\x1f321\x1e\n%1\x1fok\x1f/tmp\x1f654\x1e\n"
+                            .to_vec(),
+                    ),
+                },
+                ExpectedInvocation {
+                    invocation: display_invocation("%0", DisplayField::PaneTitle),
+                    outcome: output(b"bad\x1ftitle\n".to_vec()),
+                },
+                ExpectedInvocation {
+                    invocation: display_invocation("%0", DisplayField::PaneCurrentPath),
+                    outcome: output(b"/work\n".to_vec()),
+                },
+                ExpectedInvocation {
+                    invocation: display_invocation("%0", DisplayField::PanePid),
+                    outcome: output(b"321\n".to_vec()),
+                },
+            ]),
+        );
+        let adapter = context_adapter(
+            runner.clone(),
+            true,
+            true,
+            true,
+            Arc::new(Mutex::new(Vec::new())),
+        );
+        let poll = adapter
+            .poll_context(wall_now(100), Duration::from_secs(5))
+            .await
+            .expect("poll");
+        let rows = poll
+            .activity_jsonl
+            .split(|b| *b == b'\n')
+            .filter(|line| !line.is_empty())
+            .map(|line| serde_json::from_slice::<Value>(line).expect("row"))
+            .collect::<Vec<_>>();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0]["pane_title"], "bad\x1ftitle");
+        assert_eq!(rows[0]["cwd"], "/work");
+        assert_eq!(rows[0]["exe"], "sleep");
+        assert_eq!(rows[1]["pane_title"], "ok");
+        assert_eq!(rows[1]["cwd"], "/tmp");
+        assert_eq!(rows[1]["exe"], "sleep");
+        runner.assert_finished().expect("all fixture calls used");
+    }
+
+    #[tokio::test]
+    async fn whole_batch_framing_violations_reject_batch_and_fallback_per_pane() {
+        // (a1) 1-field orphan chunk: cols.len() < 1 + enabled_count
+        // (a2) 2-field orphan chunk: cols.len() < 1 + enabled_count
+        // (b) non-numeric last column when executable_enabled == true
+        // (c) unterminated stdout missing trailing \x1e\n
+        // (d) duplicate pane_id
+        struct Case {
+            pane_title: bool,
+            cwd: bool,
+            exe: bool,
+            format: &'static str,
+            raw: &'static [u8],
+        }
+        let cases = [
+            Case {
+                pane_title: true,
+                cwd: false,
+                exe: false,
+                format: "#{pane_id}\x1f#{pane_title}\x1e",
+                raw: b"%0\x1fa\x1e\n%9\x1e\n",
+            },
+            Case {
+                pane_title: true,
+                cwd: true,
+                exe: false,
+                format: "#{pane_id}\x1f#{pane_title}\x1f#{pane_current_path}\x1e",
+                raw: b"%0\x1fsh\x1f/work\x1e\n%9\x1frest\x1e\n",
+            },
+            Case {
+                pane_title: true,
+                cwd: false,
+                exe: true,
+                format: "#{pane_id}\x1f#{pane_title}\x1f#{pane_pid}\x1e",
+                raw: b"%0\x1fsh\x1fnot-a-pid\x1e\n",
+            },
+            Case {
+                pane_title: true,
+                cwd: false,
+                exe: false,
+                format: "#{pane_id}\x1f#{pane_title}\x1e",
+                raw: b"%0\x1fsh\n",
+            },
+            Case {
+                pane_title: true,
+                cwd: false,
+                exe: false,
+                format: "#{pane_id}\x1f#{pane_title}\x1e",
+                raw: b"%0\x1fa\x1e\n%0\x1fb\x1e\n",
+            },
+        ];
+
+        for case in cases {
+            let mut expected = vec![ExpectedInvocation {
+                invocation: clients_invocation(),
+                outcome: output(b"main 100\n".to_vec()),
+            }];
+            expected.extend(successful_session("main", b"screen\n".to_vec()));
+            expected.push(ExpectedInvocation {
+                invocation: metadata_invocation("@0", case.format),
+                outcome: output(case.raw.to_vec()),
+            });
+            if case.pane_title {
+                expected.push(ExpectedInvocation {
+                    invocation: display_invocation("%0", DisplayField::PaneTitle),
+                    outcome: output(b"fallback-title\n".to_vec()),
+                });
+            }
+            if case.cwd {
+                expected.push(ExpectedInvocation {
+                    invocation: display_invocation("%0", DisplayField::PaneCurrentPath),
+                    outcome: output(b"/fallback/cwd\n".to_vec()),
+                });
+            }
+            if case.exe {
+                expected.push(ExpectedInvocation {
+                    invocation: display_invocation("%0", DisplayField::PanePid),
+                    outcome: output(b"777\n".to_vec()),
+                });
+            }
+            let runner = FixtureRunner::new(expected);
+            let adapter = context_adapter(
+                runner.clone(),
+                case.pane_title,
+                case.cwd,
+                case.exe,
+                Arc::new(Mutex::new(Vec::new())),
+            );
+            let poll = adapter
+                .poll_context(wall_now(100), Duration::from_secs(5))
+                .await
+                .expect("poll falls back cleanly");
+            let row = only_row(&poll.activity_jsonl);
+            if case.pane_title {
+                assert_eq!(row["pane_title"], "fallback-title");
+            }
+            if case.cwd {
+                assert_eq!(row["cwd"], "/fallback/cwd");
+            }
+            if case.exe {
+                assert_eq!(row["exe"], "sleep");
+            }
+            runner.assert_finished().expect("all fixture calls used");
+        }
+    }
+
+    #[tokio::test]
+    async fn metadata_timeout_spawn_and_no_server_do_not_amplify_into_display_messages() {
+        let no_server =
+            support::command_output(b"", b"no server running on /tmp/tmux-1000/default\n", 1);
+        for outcome in [
+            FixtureOutcome::Timeout,
+            FixtureOutcome::SpawnFailure,
+            no_server,
+        ] {
+            let runner = FixtureRunner::new(
+                [ExpectedInvocation {
+                    invocation: clients_invocation(),
+                    outcome: output(b"main 100\n".to_vec()),
+                }]
+                .into_iter()
+                .chain(two_pane_session("main"))
+                .chain([ExpectedInvocation {
+                    invocation: metadata_invocation(
+                        "@0",
+                        "#{pane_id}\x1f#{pane_title}\x1f#{pane_current_path}\x1f#{pane_pid}\x1e",
+                    ),
+                    outcome,
+                }]),
+            );
+            let warnings = RecordingWarnings::default();
+            let adapter = TmuxAdapter::with_context(
+                PathBuf::from(TMUX),
+                runner.clone(),
+                warnings.clone(),
+                true,
+                true,
+                true,
+                Arc::new(FakeLookup::new(
+                    Arc::new(Mutex::new(Vec::new())),
+                    Ok("sleep".to_owned()),
+                )),
+            )
+            .expect("adapter");
+            let poll = adapter
+                .poll_context(wall_now(100), Duration::from_secs(5))
+                .await
+                .expect("poll survives metadata failure");
+            assert_eq!(poll.captures.len(), 1);
+            assert!(
+                !runner.calls().iter().any(|call| matches!(
+                    call.operation,
+                    CommandOperation::Tmux(TmuxOperation::DisplayMessage { .. })
+                )),
+                "must emit 0 fallback DisplayMessage calls"
+            );
+            let row = only_row(&poll.activity_jsonl);
+            assert_eq!(row["kind"], "availability");
+            assert_eq!(row["status"], "unavailable");
+            assert_eq!(warnings.messages().len(), 6);
+            runner.assert_finished().expect("all fixture calls used");
+        }
+    }
+
+    #[tokio::test]
+    async fn no_server_poll_sets_server_absent_and_short_circuits_output_sessions() {
+        let runner = FixtureRunner::new([ExpectedInvocation {
+            invocation: clients_invocation(),
+            outcome: support::command_output(
+                b"",
+                b"no server running on /tmp/tmux-1000/default\n",
+                1,
+            ),
+        }]);
+        let adapter = TmuxAdapter::new(PathBuf::from(TMUX), runner.clone())
+            .expect("adapter")
+            .with_output_sessions(vec!["agent-*".to_owned()]);
+        let poll = adapter
+            .poll_context(wall_now(100), Duration::from_secs(5))
+            .await
+            .expect("no server is nonfatal");
+        assert!(poll.server_absent);
+        assert!(poll.captures.is_empty());
+        assert!(poll.activity_jsonl.is_empty());
+        assert_eq!(
+            runner.calls().len(),
+            1,
+            "NoServer must short-circuit list-sessions"
+        );
+        runner.assert_finished().expect("all fixture calls used");
     }
 }

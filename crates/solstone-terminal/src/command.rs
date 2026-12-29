@@ -20,6 +20,7 @@ pub enum TmuxOperation {
     ListSessions,
     ListWindows(String),
     ListPanes(String),
+    ListPaneMetadata(String),
     CapturePane(String),
     DisplayMessage { target: String, field: DisplayField },
     ServerIdentity,

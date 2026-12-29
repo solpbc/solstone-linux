@@ -544,16 +544,9 @@ impl Engine {
     ) -> EngineResult {
         let mut ticker = tokio::time::interval(self.capture_interval);
         ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
-        let mut refresh = self.config.settings.status_indicator.then(|| {
-            let mut refresh = tokio::time::interval_at(
-                tokio::time::Instant::now() + self.capture_interval,
-                self.capture_interval,
-            );
-            refresh.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
-            refresh
-        });
         let mut linger = ActivityLinger::default();
         let mut poll_warning = FailureWarning::default();
+        let mut first_tick = true;
 
         loop {
             tokio::select! {
@@ -571,11 +564,13 @@ impl Engine {
 
                 _ = ticker.tick() => {
                     let health = check_tmux_health(&self.config.tmux_path);
+                    let mut refreshed_this_tick = false;
                     if health != self.health {
                         self.health = health;
                         (self.config.health)(health);
                         if health == TmuxHealth::Found {
                             self.refresh_indicator().await;
+                            refreshed_this_tick = true;
                         }
                     }
 
@@ -613,18 +608,26 @@ impl Engine {
                         .map_err(|error| {
                             EngineError::FatalSegmentError(format!("segment poll failed: {error}"))
                         })?;
+
+                    let is_first_tick = std::mem::replace(&mut first_tick, false);
+                    let skip_absent_indicator = outcome.server_absent
+                        && !self
+                            .indicator
+                            .as_ref()
+                            .is_some_and(ServerIndicator::is_installed);
+                    if self.health == TmuxHealth::Found
+                        && !is_first_tick
+                        && !refreshed_this_tick
+                        && !skip_absent_indicator
+                    {
+                        self.refresh_indicator().await;
+                    }
                 }
 
                 () = sleep_until_linger(linger.ends_at()) => {
                     let now = tokio::time::Instant::now().into_std();
                     if let Some(shown) = linger.expire(now) {
                         self.show_activity(shown).await;
-                    }
-                }
-
-                _ = next_indicator_tick(&mut refresh) => {
-                    if self.health == TmuxHealth::Found {
-                        self.refresh_indicator().await;
                     }
                 }
             }
@@ -694,21 +697,13 @@ fn empty_poll() -> PollOutcome {
     PollOutcome {
         captures: Vec::new(),
         activity_jsonl: Vec::new(),
+        server_absent: false,
     }
 }
 
 async fn sleep_until_linger(at: Option<std::time::Instant>) {
     match at {
         Some(at) => tokio::time::sleep_until(tokio::time::Instant::from_std(at)).await,
-        None => std::future::pending().await,
-    }
-}
-
-async fn next_indicator_tick(refresh: &mut Option<tokio::time::Interval>) {
-    match refresh {
-        Some(refresh) => {
-            refresh.tick().await;
-        }
         None => std::future::pending().await,
     }
 }

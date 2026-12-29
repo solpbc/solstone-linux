@@ -551,6 +551,19 @@ impl FakeTmux {
                 }
             }
             ["list-windows", ..] => ok("1 @0 0 shell\n".to_owned()),
+            ["list-panes", "-t", _, "-F", fmt] if fmt.ends_with('\x1e') => {
+                let mut parts = Vec::new();
+                for token in fmt.trim_end_matches('\x1e').split('\x1f') {
+                    parts.push(match token {
+                        "#{pane_id}" => "%0",
+                        "#{pane_title}" => "editor",
+                        "#{pane_current_path}" => "/home/user/project",
+                        "#{pane_pid}" => "4242",
+                        _ => "",
+                    });
+                }
+                ok(format!("{}\x1e\n", parts.join("\x1f")))
+            }
             ["list-panes", ..] => ok("%0 0 0 0 80 24 1 0 0 1 0 0\n".to_owned()),
             ["capture-pane", ..] => ok(format!("fake pane content {content}\n")),
             ["display-message", "-p", "-t", _, "#{pane_title}"] => ok("editor\n".to_owned()),

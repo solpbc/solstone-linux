@@ -568,19 +568,22 @@ fn run_capture(
     let (incoming_commands, router_receiver) = std::sync::mpsc::channel();
     let commands = CommandSender::new(incoming_commands.clone());
     let legacy_probe = crate::terminal::control::production_legacy_probe(config.state_dir());
+    let (terminal_legacy_fresh, terminal_legacy_periodic) =
+        crate::terminal::control::production_supervisor_legacy_probes(config.state_dir());
     let terminal = {
         let wake = sync_trigger.clone();
         let seals = local_seals.clone();
         let mut terminal_config = crate::terminal::supervisor::SupervisorConfig::new(
             config.captures_dir(),
             config.state_dir(),
-            Arc::clone(&legacy_probe),
+            terminal_legacy_fresh,
             Arc::new(move |closed| {
                 seals.terminal(&closed);
                 wake.trigger();
             }),
             terminal_activity,
         );
+        terminal_config.periodic_legacy = Some(terminal_legacy_periodic);
         terminal_config.enabled = config.terminal;
         terminal_config.paused = starting_pause.paused;
         terminal_config.settings = crate::terminal::settings::TerminalSettings::from_saved(

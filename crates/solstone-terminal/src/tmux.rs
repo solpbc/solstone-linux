@@ -191,15 +191,32 @@ where
         wall_now: time::OffsetDateTime,
         capture_interval: Duration,
     ) -> Result<PollOutcome, TmuxError> {
-        let clients = self
-            .list_active_clients(wall_now.unix_timestamp(), capture_interval)
-            .await?;
+        let now_unix_seconds = wall_now.unix_timestamp();
+        let clients = match self.list_clients_raw().await {
+            Ok(clients) => {
+                let maximum_age = i128::from(capture_interval.as_secs());
+                clients
+                    .into_iter()
+                    .filter(|client| {
+                        i128::from(now_unix_seconds) - i128::from(client.activity) <= maximum_age
+                    })
+                    .collect::<Vec<_>>()
+            }
+            Err(TmuxError::NoServer { .. }) => {
+                return Ok(PollOutcome {
+                    captures: Vec::new(),
+                    activity_jsonl: Vec::new(),
+                    server_absent: true,
+                });
+            }
+            Err(error) => return Err(error),
+        };
         let mut sessions = clients
             .into_iter()
             .map(|client| (client.session, false))
             .collect::<Vec<_>>();
         for session in self
-            .list_output_sessions(wall_now.unix_timestamp(), capture_interval)
+            .list_output_sessions(now_unix_seconds, capture_interval)
             .await?
         {
             if !sessions.iter().any(|(listed, _)| *listed == session) {
@@ -233,78 +250,14 @@ where
                 .iter()
                 .any(|pattern| matches_session_pattern(pattern, &session));
             if self.pane_title || self.working_directory || self.executable_enabled {
-                for pane in &capture.panes {
-                    let mut pane_title = None;
-                    let mut cwd = None;
-                    let mut exe = None;
-
-                    if self.pane_title {
-                        match self
-                            .display_message(&pane.id, DisplayField::PaneTitle)
-                            .await
-                        {
-                            Ok(value) => pane_title = Some(value),
-                            Err(()) => {
-                                any_failure = true;
-                                any_unavailable = true;
-                                self.warnings
-                                    .warn("pane title was not recorded (unavailable)");
-                            }
-                        }
-                    }
-                    if self.working_directory {
-                        match self
-                            .display_message(&pane.id, DisplayField::PaneCurrentPath)
-                            .await
-                        {
-                            Ok(value) => cwd = Some(value),
-                            Err(()) => {
-                                any_failure = true;
-                                any_unavailable = true;
-                                self.warnings
-                                    .warn("working directory was not recorded (unavailable)");
-                            }
-                        }
-                    }
-                    if self.executable_enabled {
-                        let pid = match self.display_message(&pane.id, DisplayField::PanePid).await
-                        {
-                            Ok(value) => value.parse::<u32>().ok().filter(|pid| *pid != 0),
-                            Err(()) => None,
-                        };
-                        if let Some(pid) = pid {
-                            match self.lookup.lookup(pid).await {
-                                Ok(value) if !value.is_empty() => exe = Some(value),
-                                Ok(_) | Err(ExeFailure::Unavailable) => {
-                                    any_failure = true;
-                                    any_unavailable = true;
-                                    self.warnings
-                                        .warn("executable was not recorded (unavailable)");
-                                }
-                                Err(ExeFailure::Unsupported) => {
-                                    any_failure = true;
-                                    self.warnings
-                                        .warn("executable was not recorded (unsupported)");
-                                }
-                            }
-                        } else {
-                            any_failure = true;
-                            any_unavailable = true;
-                            self.warnings
-                                .warn("executable was not recorded (unavailable)");
-                        }
-                    }
-                    if pane_title.is_some() || cwd.is_some() || exe.is_some() {
-                        activity_jsonl.extend(serialize_terminal_activity(
-                            ts,
-                            &capture.session,
-                            &capture.window.name,
-                            pane_title.as_deref(),
-                            cwd.as_deref(),
-                            exe.as_deref(),
-                        ));
-                    }
-                }
+                self.collect_window_metadata(
+                    ts,
+                    &capture,
+                    &mut activity_jsonl,
+                    &mut any_failure,
+                    &mut any_unavailable,
+                )
+                .await;
             }
             captures.push(capture);
         }
@@ -320,7 +273,296 @@ where
         Ok(PollOutcome {
             captures,
             activity_jsonl,
+            server_absent: false,
         })
+    }
+
+    fn pane_metadata_format(&self) -> (String, usize) {
+        let mut fields: Vec<&str> = Vec::with_capacity(4);
+        fields.push("#{pane_id}");
+        if self.pane_title {
+            fields.push("#{pane_title}");
+        }
+        if self.working_directory {
+            fields.push("#{pane_current_path}");
+        }
+        // Pin #{pane_pid} last so whole-batch framing validation can verify
+        // trailing numeric alignment on every chunk.
+        if self.executable_enabled {
+            fields.push("#{pane_pid}");
+        }
+        let enabled_count = fields.len() - 1;
+        let mut format = fields.join("\x1f");
+        format.push('\x1e');
+        (format, enabled_count)
+    }
+
+    async fn list_pane_metadata(
+        &self,
+        window_id: &str,
+        format: &str,
+    ) -> Result<CommandOutput, TmuxError> {
+        let operation = TmuxOperation::ListPaneMetadata(window_id.to_owned());
+        self.run(
+            operation,
+            [
+                OsString::from("list-panes"),
+                OsString::from("-t"),
+                OsString::from(window_id),
+                OsString::from("-F"),
+                OsString::from(format),
+            ],
+        )
+        .await
+    }
+
+    async fn collect_window_metadata(
+        &self,
+        ts: i64,
+        capture: &CaptureResult,
+        activity_jsonl: &mut Vec<u8>,
+        any_failure: &mut bool,
+        any_unavailable: &mut bool,
+    ) {
+        let (format, enabled_count) = self.pane_metadata_format();
+        match self.list_pane_metadata(&capture.window.id, &format).await {
+            Ok(output) => match parse_pane_metadata_batch(
+                &output.stdout,
+                enabled_count,
+                self.executable_enabled,
+            ) {
+                Ok(batch) => {
+                    for pane in &capture.panes {
+                        match batch.get(pane.id.as_str()) {
+                            Some(ParsedPaneRow::Exact(cols)) => {
+                                self.record_pane_metadata_from_cols(
+                                    ts,
+                                    capture,
+                                    cols,
+                                    activity_jsonl,
+                                    any_failure,
+                                    any_unavailable,
+                                )
+                                .await;
+                            }
+                            Some(ParsedPaneRow::ExtraSeparators) | None => {
+                                self.collect_pane_metadata_via_display_message(
+                                    ts,
+                                    capture,
+                                    &pane.id,
+                                    activity_jsonl,
+                                    any_failure,
+                                    any_unavailable,
+                                )
+                                .await;
+                            }
+                        }
+                    }
+                }
+                Err(()) => {
+                    for pane in &capture.panes {
+                        self.collect_pane_metadata_via_display_message(
+                            ts,
+                            capture,
+                            &pane.id,
+                            activity_jsonl,
+                            any_failure,
+                            any_unavailable,
+                        )
+                        .await;
+                    }
+                }
+            },
+            Err(TmuxError::Nonzero { .. }) => {
+                for pane in &capture.panes {
+                    self.collect_pane_metadata_via_display_message(
+                        ts,
+                        capture,
+                        &pane.id,
+                        activity_jsonl,
+                        any_failure,
+                        any_unavailable,
+                    )
+                    .await;
+                }
+            }
+            Err(TmuxError::Command(CommandError::Timeout { .. } | CommandError::Spawn(_)))
+            | Err(TmuxError::NoServer { .. })
+            | Err(_) => {
+                // Do not amplify a timed-out, unspawnable, or vanished server into
+                // 3*N sequential display-message spawns.
+                for _ in &capture.panes {
+                    if self.pane_title {
+                        *any_failure = true;
+                        *any_unavailable = true;
+                        self.warnings
+                            .warn("pane title was not recorded (unavailable)");
+                    }
+                    if self.working_directory {
+                        *any_failure = true;
+                        *any_unavailable = true;
+                        self.warnings
+                            .warn("working directory was not recorded (unavailable)");
+                    }
+                    if self.executable_enabled {
+                        *any_failure = true;
+                        *any_unavailable = true;
+                        self.warnings
+                            .warn("executable was not recorded (unavailable)");
+                    }
+                }
+            }
+        }
+    }
+
+    async fn record_pane_metadata_from_cols(
+        &self,
+        ts: i64,
+        capture: &CaptureResult,
+        cols: &[&[u8]],
+        activity_jsonl: &mut Vec<u8>,
+        any_failure: &mut bool,
+        any_unavailable: &mut bool,
+    ) {
+        let mut idx = 1;
+        let mut pane_title = None;
+        let mut cwd = None;
+        let mut exe = None;
+
+        if self.pane_title {
+            match std::str::from_utf8(cols[idx]) {
+                Ok(value) => pane_title = Some(value.to_owned()),
+                Err(_) => {
+                    *any_failure = true;
+                    *any_unavailable = true;
+                    self.warnings
+                        .warn("pane title was not recorded (unavailable)");
+                }
+            }
+            idx += 1;
+        }
+        if self.working_directory {
+            match std::str::from_utf8(cols[idx]) {
+                Ok(value) => cwd = Some(value.to_owned()),
+                Err(_) => {
+                    *any_failure = true;
+                    *any_unavailable = true;
+                    self.warnings
+                        .warn("working directory was not recorded (unavailable)");
+                }
+            }
+            idx += 1;
+        }
+        if self.executable_enabled {
+            let pid = std::str::from_utf8(cols[idx])
+                .ok()
+                .and_then(|value| value.parse::<u32>().ok())
+                .filter(|pid| *pid != 0);
+            exe = self
+                .resolve_executable(pid, any_failure, any_unavailable)
+                .await;
+        }
+
+        if pane_title.is_some() || cwd.is_some() || exe.is_some() {
+            activity_jsonl.extend(serialize_terminal_activity(
+                ts,
+                &capture.session,
+                &capture.window.name,
+                pane_title.as_deref(),
+                cwd.as_deref(),
+                exe.as_deref(),
+            ));
+        }
+    }
+
+    async fn collect_pane_metadata_via_display_message(
+        &self,
+        ts: i64,
+        capture: &CaptureResult,
+        pane_id: &str,
+        activity_jsonl: &mut Vec<u8>,
+        any_failure: &mut bool,
+        any_unavailable: &mut bool,
+    ) {
+        let mut pane_title = None;
+        let mut cwd = None;
+        let mut exe = None;
+
+        if self.pane_title {
+            match self.display_message(pane_id, DisplayField::PaneTitle).await {
+                Ok(value) => pane_title = Some(value),
+                Err(()) => {
+                    *any_failure = true;
+                    *any_unavailable = true;
+                    self.warnings
+                        .warn("pane title was not recorded (unavailable)");
+                }
+            }
+        }
+        if self.working_directory {
+            match self
+                .display_message(pane_id, DisplayField::PaneCurrentPath)
+                .await
+            {
+                Ok(value) => cwd = Some(value),
+                Err(()) => {
+                    *any_failure = true;
+                    *any_unavailable = true;
+                    self.warnings
+                        .warn("working directory was not recorded (unavailable)");
+                }
+            }
+        }
+        if self.executable_enabled {
+            let pid = match self.display_message(pane_id, DisplayField::PanePid).await {
+                Ok(value) => value.parse::<u32>().ok().filter(|pid| *pid != 0),
+                Err(()) => None,
+            };
+            exe = self
+                .resolve_executable(pid, any_failure, any_unavailable)
+                .await;
+        }
+        if pane_title.is_some() || cwd.is_some() || exe.is_some() {
+            activity_jsonl.extend(serialize_terminal_activity(
+                ts,
+                &capture.session,
+                &capture.window.name,
+                pane_title.as_deref(),
+                cwd.as_deref(),
+                exe.as_deref(),
+            ));
+        }
+    }
+
+    async fn resolve_executable(
+        &self,
+        pid: Option<u32>,
+        any_failure: &mut bool,
+        any_unavailable: &mut bool,
+    ) -> Option<String> {
+        let Some(pid) = pid else {
+            *any_failure = true;
+            *any_unavailable = true;
+            self.warnings
+                .warn("executable was not recorded (unavailable)");
+            return None;
+        };
+        match self.lookup.lookup(pid).await {
+            Ok(value) if !value.is_empty() => Some(value),
+            Ok(_) | Err(ExeFailure::Unavailable) => {
+                *any_failure = true;
+                *any_unavailable = true;
+                self.warnings
+                    .warn("executable was not recorded (unavailable)");
+                None
+            }
+            Err(ExeFailure::Unsupported) => {
+                *any_failure = true;
+                self.warnings
+                    .warn("executable was not recorded (unsupported)");
+                None
+            }
+        }
     }
 
     async fn display_message(&self, target: &str, field: DisplayField) -> Result<String, ()> {
@@ -346,8 +588,17 @@ where
     }
 
     pub async fn list_clients(&self) -> Result<Vec<ClientInfo>, TmuxError> {
+        match self.list_clients_raw().await {
+            Ok(clients) => Ok(clients),
+            // No server means no clients: nothing to observe until one starts.
+            Err(TmuxError::NoServer { .. }) => Ok(Vec::new()),
+            Err(error) => Err(error),
+        }
+    }
+
+    async fn list_clients_raw(&self) -> Result<Vec<ClientInfo>, TmuxError> {
         let operation = TmuxOperation::ListClients;
-        let output = match self
+        let output = self
             .run(
                 operation.clone(),
                 [
@@ -356,13 +607,7 @@ where
                     OsString::from("#{client_session} #{client_activity}"),
                 ],
             )
-            .await
-        {
-            Ok(output) => output,
-            // No server means no clients: nothing to observe until one starts.
-            Err(TmuxError::NoServer { .. }) => return Ok(Vec::new()),
-            Err(error) => return Err(error),
-        };
+            .await?;
         let stdout = String::from_utf8(output.stdout).map_err(|source| TmuxError::InvalidUtf8 {
             operation: operation.clone(),
             source,
@@ -765,4 +1010,65 @@ fn malformed_error(operation: TmuxOperation, detail: impl Into<String>) -> TmuxE
 fn parse_flag(value: &str, operation: &TmuxOperation, row: &str) -> Result<bool, TmuxError> {
     parse_active(value)
         .ok_or_else(|| malformed_error(operation.clone(), format!("invalid row {row:?}")))
+}
+
+enum ParsedPaneRow<'a> {
+    Exact(Vec<&'a [u8]>),
+    ExtraSeparators,
+}
+
+fn is_valid_pane_id(bytes: &[u8]) -> bool {
+    bytes.len() >= 2 && bytes[0] == b'%' && bytes[1..].iter().all(u8::is_ascii_digit)
+}
+
+fn is_ascii_digits(bytes: &[u8]) -> bool {
+    !bytes.is_empty() && bytes.iter().all(u8::is_ascii_digit)
+}
+
+fn split_bytes_on_delim<'a>(mut data: &'a [u8], delim: &[u8]) -> Vec<&'a [u8]> {
+    let mut parts = Vec::new();
+    while let Some(pos) = data.windows(delim.len()).position(|window| window == delim) {
+        parts.push(&data[..pos]);
+        data = &data[pos + delim.len()..];
+    }
+    parts.push(data);
+    parts
+}
+
+/// Validates and parses the raw stdout of a `\x1f`/`\x1e`-framed `list-panes`
+/// metadata query. Fails closed (`Err(())`) on any framing violation across the
+/// entire window batch so callers fall back to per-pane `display-message`.
+fn parse_pane_metadata_batch<'a>(
+    stdout: &'a [u8],
+    enabled_count: usize,
+    executable_enabled: bool,
+) -> Result<HashMap<&'a str, ParsedPaneRow<'a>>, ()> {
+    if stdout.is_empty() {
+        return Err(());
+    }
+    let body = stdout.strip_suffix(b"\x1e\n").ok_or(())?;
+    let expected_cols = 1 + enabled_count;
+    let mut rows = HashMap::new();
+    for chunk in split_bytes_on_delim(body, b"\x1e\n") {
+        let cols: Vec<&'a [u8]> = chunk.split(|&byte| byte == b'\x1f').collect();
+        if cols.len() < expected_cols {
+            return Err(());
+        }
+        if !is_valid_pane_id(cols[0]) {
+            return Err(());
+        }
+        if executable_enabled && !is_ascii_digits(cols[cols.len() - 1]) {
+            return Err(());
+        }
+        let pane_id = std::str::from_utf8(cols[0]).map_err(|_| ())?;
+        let parsed = if cols.len() == expected_cols {
+            ParsedPaneRow::Exact(cols)
+        } else {
+            ParsedPaneRow::ExtraSeparators
+        };
+        if rows.insert(pane_id, parsed).is_some() {
+            return Err(());
+        }
+    }
+    Ok(rows)
 }

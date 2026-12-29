@@ -312,8 +312,12 @@ mod observation_transaction_cases {
         let mut manager = segment_manager(&temporary, first_wall);
         let mut session_name = String::new();
         for (wall, monotonic) in [(first_wall, 1), (wall_now(105), 2)] {
-            let (adapter, runner) =
-                context_adapter_with(&temporary, wall, true, output(b"same title\n".to_vec()));
+            let (adapter, runner) = context_adapter_with(
+                &temporary,
+                wall,
+                true,
+                output(b"%0\x1fsame title\x1e\n".to_vec()),
+            );
             let poll = adapter
                 .poll_context(wall, Duration::from_secs(5))
                 .await
@@ -362,33 +366,37 @@ mod observation_transaction_cases {
 
     #[tokio::test]
     async fn metadata_timeout_keeps_pane_text_and_records_availability() {
-        assert_context_failure_is_nonfatal(FixtureOutcome::Timeout).await;
+        assert_context_failure_is_nonfatal(FixtureOutcome::Timeout, false).await;
     }
 
     #[tokio::test]
     async fn metadata_malformed_output_keeps_pane_text_and_records_availability() {
-        assert_context_failure_is_nonfatal(output(b"malformed".to_vec())).await;
+        assert_context_failure_is_nonfatal(output(b"malformed".to_vec()), true).await;
     }
 
-    async fn assert_context_failure_is_nonfatal(outcome: FixtureOutcome) {
+    async fn assert_context_failure_is_nonfatal(outcome: FixtureOutcome, expects_fallback: bool) {
         let temporary = TestDirectory::new("metadata-failure-nonfatal");
         let wall = wall_now(100);
         let warnings = RecordingWarnings::default();
-        let runner = FixtureRunner::new(
-            [ExpectedInvocation {
-                invocation: invocation(
-                    TmuxOperation::ListClients,
-                    &["list-clients", "-F", "#{client_session} #{client_activity}"],
-                ),
-                outcome: output(b"main 100\n".to_vec()),
-            }]
-            .into_iter()
-            .chain(successful_session("main", b"pane text\n".to_vec()))
-            .chain([ExpectedInvocation {
+        let mut expected = vec![ExpectedInvocation {
+            invocation: invocation(
+                TmuxOperation::ListClients,
+                &["list-clients", "-F", "#{client_session} #{client_activity}"],
+            ),
+            outcome: output(b"main 100\n".to_vec()),
+        }];
+        expected.extend(successful_session("main", b"pane text\n".to_vec()));
+        expected.push(ExpectedInvocation {
+            invocation: metadata_invocation("@0", "#{pane_id}\x1f#{pane_title}\x1e"),
+            outcome: outcome.clone(),
+        });
+        if expects_fallback {
+            expected.push(ExpectedInvocation {
                 invocation: display_invocation("%0", DisplayField::PaneTitle),
                 outcome,
-            }]),
-        );
+            });
+        }
+        let runner = FixtureRunner::new(expected);
         let adapter = TmuxAdapter::with_context(
             PathBuf::from(TMUX),
             runner.clone(),
@@ -459,7 +467,7 @@ mod observation_transaction_cases {
         expected.extend(successful_session("main", b"pane text\n".to_vec()));
         if pane_title {
             expected.push(ExpectedInvocation {
-                invocation: display_invocation("%0", DisplayField::PaneTitle),
+                invocation: metadata_invocation("@0", "#{pane_id}\x1f#{pane_title}\x1e"),
                 outcome: title_outcome,
             });
         }
@@ -497,6 +505,13 @@ mod observation_transaction_cases {
             Arc::new(RecordingWarnings::default()),
             None,
             false,
+        )
+    }
+
+    fn metadata_invocation(window: &str, format: &str) -> CommandInvocation {
+        invocation(
+            TmuxOperation::ListPaneMetadata(window.to_owned()),
+            &["list-panes", "-t", window, "-F", format],
         )
     }
 

@@ -120,7 +120,18 @@ if args[0] == "list-windows":
 
 # list-panes
 if args[0] == "list-panes":
-    sys.stdout.write("%0 0 0 0 80 24 1 0 0 1 0 0\n")
+    fmt = args[args.index("-F") + 1] if "-F" in args and args.index("-F") + 1 < len(args) else ""
+    if fmt.endswith("\x1e"):
+        values = {
+            "#{pane_id}": "%0",
+            "#{pane_title}": "fake pane title",
+            "#{pane_current_path}": "/tmp",
+            "#{pane_pid}": str(os.getppid()),
+        }
+        parts = [values.get(token, "") for token in fmt[:-1].split("\x1f")]
+        sys.stdout.write("\x1f".join(parts) + "\x1e\n")
+    else:
+        sys.stdout.write("%0 0 0 0 80 24 1 0 0 1 0 0\n")
     sys.exit(0)
 
 # capture-pane

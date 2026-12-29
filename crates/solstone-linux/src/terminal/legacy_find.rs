@@ -36,10 +36,15 @@ pub struct LegacyRootSources {
 impl LegacyRootSources {
     /// This process's environment, then the user manager's, then `$HOME`.
     pub fn current(runner: &dyn Runner) -> Self {
+        Self::from_manager_environment(crate::session_env::manager_environment(runner))
+    }
+
+    /// This process's environment, then a caller-supplied manager environment, then `$HOME`.
+    pub(crate) fn from_manager_environment(manager: HashMap<String, String>) -> Self {
         let process: HashMap<String, String> = std::env::vars().collect();
         let home = process.get("HOME").map(PathBuf::from).unwrap_or_default();
         Self {
-            environments: vec![process, crate::session_env::manager_environment(runner)],
+            environments: vec![process, manager],
             home,
         }
     }

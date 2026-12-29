@@ -15,9 +15,7 @@ use crate::support::{
     write_executable,
 };
 use solstone_terminal::clock::{Clock, Zone, ZoneSource};
-use solstone_terminal::command::{
-    CommandInvocation, CommandOperation, DisplayField, TmuxOperation,
-};
+use solstone_terminal::command::{CommandInvocation, CommandOperation, TmuxOperation};
 use solstone_terminal::config::CaptureSettings;
 use solstone_terminal::indicator::{
     INDICATOR_PREFIX, OBSERVING_VALUE, SOLSTONE_OPTION, STATUS_LEFT, STATUS_LEFT_LENGTH,
@@ -174,35 +172,16 @@ fn standard_poll_invocations(
         ExpectedInvocation {
             invocation: invocation(
                 tmux,
-                TmuxOperation::DisplayMessage {
-                    target: "%0".to_owned(),
-                    field: DisplayField::PaneTitle,
-                },
-                &["display-message", "-p", "-t", "%0", "#{pane_title}"],
+                TmuxOperation::ListPaneMetadata("@0".to_owned()),
+                &[
+                    "list-panes",
+                    "-t",
+                    "@0",
+                    "-F",
+                    "#{pane_id}\x1f#{pane_title}\x1f#{pane_current_path}\x1f#{pane_pid}\x1e",
+                ],
             ),
-            outcome: output(b"editor\n".to_vec()),
-        },
-        ExpectedInvocation {
-            invocation: invocation(
-                tmux,
-                TmuxOperation::DisplayMessage {
-                    target: "%0".to_owned(),
-                    field: DisplayField::PaneCurrentPath,
-                },
-                &["display-message", "-p", "-t", "%0", "#{pane_current_path}"],
-            ),
-            outcome: output(b"/home/user/project\n".to_vec()),
-        },
-        ExpectedInvocation {
-            invocation: invocation(
-                tmux,
-                TmuxOperation::DisplayMessage {
-                    target: "%0".to_owned(),
-                    field: DisplayField::PanePid,
-                },
-                &["display-message", "-p", "-t", "%0", "#{pane_pid}"],
-            ),
-            outcome: output(b"12345\n".to_vec()),
+            outcome: output(b"%0\x1feditor\x1f/home/user/project\x1f12345\x1e\n".to_vec()),
         },
     ]
 }
@@ -856,7 +835,7 @@ async fn tmux_missing_at_start_then_found_installs_once_without_restart() {
         vec![TmuxHealth::Missing, TmuxHealth::Found, TmuxHealth::Missing]
     );
 
-    // Restore the file mid-run -> health changes to Found
+    // Restore the file mid-run -> health changes to Found (refreshes indicator once, not twice)
     create_executable(&tmux);
     runner.push(ExpectedInvocation {
         invocation: invocation(
@@ -873,14 +852,6 @@ async fn tmux_missing_at_start_then_found_installs_once_without_restart() {
             &["list-clients", "-F", "#{client_session} #{client_activity}"],
         ),
         outcome: output(b""),
-    });
-    runner.push(ExpectedInvocation {
-        invocation: invocation(
-            &tmux,
-            TmuxOperation::ServerIdentity,
-            &["display-message", "-p", "#{pid} #{start_time}"],
-        ),
-        outcome: output(b"1234 1000\n"),
     });
 
     // Queue restore invocations for stop
@@ -1193,6 +1164,17 @@ async fn finalize_failure_after_rename_restores_and_unlocks() {
         },
     ];
 
+    // Tick 0 empty poll (t=0 skips duplicate ServerIdentity because startup already ran it)
+    invocations.push(ExpectedInvocation {
+        invocation: invocation(
+            &tmux,
+            TmuxOperation::ListClients,
+            &["list-clients", "-F", "#{client_session} #{client_activity}"],
+        ),
+        outcome: output(b""),
+    });
+
+    // Tick 1 (t=5s): 1 capture durable + inline indicator refresh
     invocations.extend(standard_poll_invocations(
         &tmux,
         t0.unix_timestamp() + 1,
@@ -1302,12 +1284,14 @@ async fn finalize_failure_after_rename_restores_and_unlocks() {
         .await
         .expect("start engine");
 
-    // Let engine start and install indicator at t=0
+    // Let engine start, install indicator, and burn Tick 0 at t=0
+    tokio::task::yield_now().await;
+    tokio::time::advance(Duration::from_millis(1)).await;
     tokio::task::yield_now().await;
 
-    // Advance 5s for Tick 1: 1 capture durable
+    // Advance 5s for Tick 1: 1 capture durable + inline indicator refresh
     clock.advance(5);
-    tokio::time::advance(Duration::from_millis(5001)).await;
+    tokio::time::advance(Duration::from_secs(5)).await;
     tokio::task::yield_now().await;
 
     // Incomplete segment directory stem is 120000, duration 5s -> finalized name 120000_005.
@@ -1925,4 +1909,282 @@ async fn an_unwritable_layout_fails_start_and_leaves_the_owner_options() {
     );
     assert_eq!(harness.fake.option(SOLSTONE_OPTION), None);
     assert!(harness.lock_is_free());
+}
+
+#[tokio::test]
+async fn inline_indicator_skips_idle_no_server_and_reattaches_and_forgets_cleanly() {
+    tokio::time::pause();
+    let temp = TestDirectory::new("inline-indicator-no-server");
+    let tmux = temp.path().join("bin/tmux");
+    create_executable(&tmux);
+
+    let no_server =
+        || crate::support::command_output(b"", b"no server running on /tmp/tmux-1000/default\n", 1);
+    let owner_status_left = "#[fg=green]#S#[default]";
+    let original_length = "40";
+    let widened_length = "41";
+
+    let runner = Arc::new(FixtureRunner::new([
+        // Startup indicator start (t=0): no tmux server running -> indicator installed = false.
+        ExpectedInvocation {
+            invocation: invocation(
+                &tmux,
+                TmuxOperation::ServerIdentity,
+                &["display-message", "-p", "#{pid} #{start_time}"],
+            ),
+            outcome: no_server(),
+        },
+        // Tick 0 (t=0): NoServer -> skips list-sessions AND skips duplicate ServerIdentity.
+        ExpectedInvocation {
+            invocation: invocation(
+                &tmux,
+                TmuxOperation::ListClients,
+                &["list-clients", "-F", "#{client_session} #{client_activity}"],
+            ),
+            outcome: no_server(),
+        },
+        // Tick 1 (t=5s): consecutive NoServer while !is_installed() -> 0 ServerIdentity calls.
+        ExpectedInvocation {
+            invocation: invocation(
+                &tmux,
+                TmuxOperation::ListClients,
+                &["list-clients", "-F", "#{client_session} #{client_activity}"],
+            ),
+            outcome: no_server(),
+        },
+        // Tick 2 (t=10s): transient non-NoServer poll error -> server_absent == false -> refresh runs!
+        ExpectedInvocation {
+            invocation: invocation(
+                &tmux,
+                TmuxOperation::ListClients,
+                &["list-clients", "-F", "#{client_session} #{client_activity}"],
+            ),
+            outcome: nonzero(1),
+        },
+        ExpectedInvocation {
+            invocation: invocation(
+                &tmux,
+                TmuxOperation::ServerIdentity,
+                &["display-message", "-p", "#{pid} #{start_time}"],
+            ),
+            outcome: no_server(),
+        },
+        // Tick 3 (t=15s): server appears with 0 attached clients -> list-clients Ok("") +
+        // list-sessions Ok("") -> !server_absent -> refresh_indicator attaches ☼!
+        ExpectedInvocation {
+            invocation: invocation(
+                &tmux,
+                TmuxOperation::ListClients,
+                &["list-clients", "-F", "#{client_session} #{client_activity}"],
+            ),
+            outcome: output(b""),
+        },
+        ExpectedInvocation {
+            invocation: invocation(
+                &tmux,
+                TmuxOperation::ListSessions,
+                &["list-sessions", "-F", "#{session_name} #{window_activity}"],
+            ),
+            outcome: output(b""),
+        },
+        ExpectedInvocation {
+            invocation: invocation(
+                &tmux,
+                TmuxOperation::ServerIdentity,
+                &["display-message", "-p", "#{pid} #{start_time}"],
+            ),
+            outcome: output(b"4321 2000\n"),
+        },
+        ExpectedInvocation {
+            invocation: invocation(
+                &tmux,
+                TmuxOperation::ShowOption(STATUS_LEFT.to_owned()),
+                &["show-options", "-gv", STATUS_LEFT],
+            ),
+            outcome: output(format!("{owner_status_left}\n").into_bytes()),
+        },
+        ExpectedInvocation {
+            invocation: invocation(
+                &tmux,
+                TmuxOperation::ShowOption(STATUS_LEFT_LENGTH.to_owned()),
+                &["show-options", "-gv", STATUS_LEFT_LENGTH],
+            ),
+            outcome: output(format!("{original_length}\n").into_bytes()),
+        },
+        ExpectedInvocation {
+            invocation: invocation(
+                &tmux,
+                TmuxOperation::ShowOption(SOLSTONE_OPTION.to_owned()),
+                &["show-options", "-gv", SOLSTONE_OPTION],
+            ),
+            outcome: nonzero(1),
+        },
+        ExpectedInvocation {
+            invocation: invocation(
+                &tmux,
+                TmuxOperation::SetOption(STATUS_LEFT.to_owned()),
+                &[
+                    "set-option",
+                    "-g",
+                    STATUS_LEFT,
+                    &format!("{INDICATOR_PREFIX}{owner_status_left}"),
+                ],
+            ),
+            outcome: output(b""),
+        },
+        ExpectedInvocation {
+            invocation: invocation(
+                &tmux,
+                TmuxOperation::SetOption(STATUS_LEFT_LENGTH.to_owned()),
+                &["set-option", "-g", STATUS_LEFT_LENGTH, widened_length],
+            ),
+            outcome: output(b""),
+        },
+        ExpectedInvocation {
+            invocation: invocation(
+                &tmux,
+                TmuxOperation::SetOption(SOLSTONE_OPTION.to_owned()),
+                &["set-option", "-g", SOLSTONE_OPTION, OBSERVING_VALUE],
+            ),
+            outcome: output(b""),
+        },
+        // Tick 4 (t=20s): attached server exits -> NoServer while is_installed() ->
+        // refresh_indicator runs ONCE and clears is_installed().
+        ExpectedInvocation {
+            invocation: invocation(
+                &tmux,
+                TmuxOperation::ListClients,
+                &["list-clients", "-F", "#{client_session} #{client_activity}"],
+            ),
+            outcome: no_server(),
+        },
+        ExpectedInvocation {
+            invocation: invocation(
+                &tmux,
+                TmuxOperation::ServerIdentity,
+                &["display-message", "-p", "#{pid} #{start_time}"],
+            ),
+            outcome: no_server(),
+        },
+        // Tick 5 (t=25s): subsequent NoServer while !is_installed() -> 0 ServerIdentity calls!
+        ExpectedInvocation {
+            invocation: invocation(
+                &tmux,
+                TmuxOperation::ListClients,
+                &["list-clients", "-F", "#{client_session} #{client_activity}"],
+            ),
+            outcome: no_server(),
+        },
+    ]));
+
+    let root = temp.path().join("data");
+    let test_root = root.clone();
+    let config = EngineConfig {
+        tmux_path: tmux.clone(),
+        root: root.clone(),
+        lock_path: temp.path().join("lock"),
+        layout: Arc::new(move |day: &str| test_root.join(day).join("stream.tmux")),
+        settings: CaptureSettings {
+            capture_interval: 5,
+            segment_interval: 300,
+            pane_title: false,
+            working_directory: false,
+            executable: false,
+            status_indicator: true,
+            output_sessions: vec!["agent-*".to_owned()],
+        },
+        closed_segments: Arc::new(|_| {}),
+        diagnostics: Arc::new(|_| {}),
+        health: Arc::new(|_| {}),
+    };
+    let t0 = PrimitiveDateTime::new(
+        Date::from_calendar_date(2026, Month::July, 1).unwrap(),
+        Time::from_hms(12, 0, 0).unwrap(),
+    )
+    .assume_utc();
+    let clock = Arc::new(ScriptedClock::new(t0, UtcOffset::UTC));
+    let deps = EngineDependencies {
+        runner: runner.clone(),
+        clock: clock.clone(),
+        zone_source: Box::new(StaticZoneSource(Zone::utc())),
+        lookup: None,
+    };
+
+    let handle = start_with_dependencies(config, deps)
+        .await
+        .expect("start engine");
+
+    // Tick 0 at t=0
+    tokio::task::yield_now().await;
+    tokio::time::advance(Duration::from_millis(1)).await;
+    tokio::task::yield_now().await;
+
+    // Ticks 1..=5 at 5s intervals
+    for _ in 0..5 {
+        clock.advance(5);
+        tokio::time::advance(Duration::from_secs(5)).await;
+        tokio::task::yield_now().await;
+    }
+
+    handle.stop().await.expect("stop engine");
+    runner.assert_finished().expect("all invocations matched");
+}
+
+#[tokio::test]
+async fn missing_tmux_emits_zero_server_identity_calls_across_ticks() {
+    tokio::time::pause();
+    let temp = TestDirectory::new("missing-tmux-zero-identity");
+    let tmux = temp.path().join("bin/tmux");
+    assert!(!tmux.exists());
+
+    let runner = Arc::new(FixtureRunner::default());
+    let root = temp.path().join("data");
+    let test_root = root.clone();
+    let config = EngineConfig {
+        tmux_path: tmux,
+        root,
+        lock_path: temp.path().join("lock"),
+        layout: Arc::new(move |day: &str| test_root.join(day).join("stream.tmux")),
+        settings: CaptureSettings {
+            capture_interval: 5,
+            segment_interval: 300,
+            pane_title: true,
+            working_directory: true,
+            executable: true,
+            status_indicator: true,
+            output_sessions: Vec::new(),
+        },
+        closed_segments: Arc::new(|_| {}),
+        diagnostics: Arc::new(|_| {}),
+        health: Arc::new(|_| {}),
+    };
+    let t0 = PrimitiveDateTime::new(
+        Date::from_calendar_date(2026, Month::July, 1).unwrap(),
+        Time::from_hms(12, 0, 0).unwrap(),
+    )
+    .assume_utc();
+    let clock = Arc::new(ScriptedClock::new(t0, UtcOffset::UTC));
+    let deps = EngineDependencies {
+        runner: runner.clone(),
+        clock: clock.clone(),
+        zone_source: Box::new(StaticZoneSource(Zone::utc())),
+        lookup: None,
+    };
+
+    let handle = start_with_dependencies(config, deps)
+        .await
+        .expect("start engine");
+
+    for _ in 0..4 {
+        clock.advance(5);
+        tokio::time::advance(Duration::from_secs(5)).await;
+        tokio::task::yield_now().await;
+    }
+
+    handle.stop().await.expect("stop engine");
+    assert!(
+        runner.calls().is_empty(),
+        "TmuxHealth::Missing must emit 0 tmux calls across ticks, got: {:?}",
+        runner.calls()
+    );
 }

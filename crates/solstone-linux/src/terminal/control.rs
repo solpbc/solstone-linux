@@ -1310,6 +1310,84 @@ pub fn production_legacy_probe(state_dir: PathBuf) -> LegacyProbe {
     })
 }
 
+enum ManagerEnvCache {
+    Uncached,
+    Cached(std::collections::HashMap<String, String>),
+    PeriodicFailed,
+}
+
+/// Fresh and periodic legacy probes for the terminal supervisor sharing a
+/// cached user-manager environment.
+///
+/// The fresh probe (startup, before engine starts, interactive recheck) queries
+/// `systemctl --user show-environment` and refreshes the cache on success or
+/// arms one retry on error. The periodic 30 s probe reuses the cached manager
+/// environment (or stops after one retry on persistent failure) while still
+/// scanning every filesystem root on each tick. Both evaluate strictly inside
+/// [`engine_hold`]'s lazy closure so settled takeovers spawn zero subprocesses.
+pub fn production_supervisor_legacy_probes(state_dir: PathBuf) -> (LegacyProbe, LegacyProbe) {
+    supervisor_legacy_probes_with_runner(state_dir, Arc::new(crate::cli::SystemRunner))
+}
+
+fn supervisor_legacy_probes_with_runner(
+    state_dir: PathBuf,
+    runner: Arc<dyn Runner + Send + Sync>,
+) -> (LegacyProbe, LegacyProbe) {
+    let cache = Arc::new(Mutex::new(ManagerEnvCache::Uncached));
+
+    let fresh_cache = Arc::clone(&cache);
+    let fresh_runner = Arc::clone(&runner);
+    let fresh_state_dir = state_dir.clone();
+    let fresh: LegacyProbe = Arc::new(move || {
+        engine_hold(&fresh_state_dir, || {
+            let manager = match crate::session_env::try_manager_environment(fresh_runner.as_ref()) {
+                Ok(map) => {
+                    *fresh_cache.lock().unwrap_or_else(|p| p.into_inner()) =
+                        ManagerEnvCache::Cached(map.clone());
+                    map
+                }
+                Err(_) => {
+                    *fresh_cache.lock().unwrap_or_else(|p| p.into_inner()) =
+                        ManagerEnvCache::Uncached;
+                    std::collections::HashMap::new()
+                }
+            };
+            LegacyRootSources::from_manager_environment(manager)
+        })
+    });
+
+    let periodic: LegacyProbe = Arc::new(move || {
+        engine_hold(&state_dir, || {
+            let cached = {
+                let guard = cache.lock().unwrap_or_else(|p| p.into_inner());
+                match &*guard {
+                    ManagerEnvCache::Cached(map) => Some(map.clone()),
+                    ManagerEnvCache::PeriodicFailed => Some(std::collections::HashMap::new()),
+                    ManagerEnvCache::Uncached => None,
+                }
+            };
+            let manager = match cached {
+                Some(map) => map,
+                None => match crate::session_env::try_manager_environment(runner.as_ref()) {
+                    Ok(map) => {
+                        *cache.lock().unwrap_or_else(|p| p.into_inner()) =
+                            ManagerEnvCache::Cached(map.clone());
+                        map
+                    }
+                    Err(_) => {
+                        *cache.lock().unwrap_or_else(|p| p.into_inner()) =
+                            ManagerEnvCache::PeriodicFailed;
+                        std::collections::HashMap::new()
+                    }
+                },
+            };
+            LegacyRootSources::from_manager_environment(manager)
+        })
+    });
+
+    (fresh, periodic)
+}
+
 /// Whether turning terminal on from the window must first ask to move an old
 /// install in.
 pub fn window_move_needed() -> bool {
@@ -2471,6 +2549,181 @@ mod tests {
         assert!(
             !status_legacy.contains("held"),
             "status must omit legacy takeover record.held: {status_legacy}"
+        );
+    }
+
+    #[test]
+    fn supervisor_legacy_probes_cache_manager_env_cap_err_retries_and_stay_lazy_on_done() {
+        use std::collections::VecDeque;
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        struct ScriptedRunner {
+            calls: AtomicUsize,
+            outcomes: StdMutex<VecDeque<io::Result<Output>>>,
+        }
+
+        impl ScriptedRunner {
+            fn new(outcomes: Vec<io::Result<Output>>) -> Arc<Self> {
+                Arc::new(Self {
+                    calls: AtomicUsize::new(0),
+                    outcomes: StdMutex::new(outcomes.into()),
+                })
+            }
+
+            fn calls(&self) -> usize {
+                self.calls.load(Ordering::Acquire)
+            }
+        }
+
+        impl Runner for ScriptedRunner {
+            fn which(&self, program: &str) -> Option<String> {
+                (program == "systemctl").then(|| "/usr/bin/systemctl".to_owned())
+            }
+
+            fn run(
+                &self,
+                _: &str,
+                _: &[&str],
+                _: Duration,
+                _: &HashMap<String, String>,
+            ) -> io::Result<Output> {
+                self.calls.fetch_add(1, Ordering::AcqRel);
+                self.outcomes
+                    .lock()
+                    .unwrap()
+                    .pop_front()
+                    .unwrap_or_else(|| Err(io::Error::other("no scripted outcome")))
+            }
+        }
+
+        // (a) Fresh caches manager env; periodic detects new files under that root with 0 extra
+        // spawns; a subsequent Fresh updates the cached root for the next periodic scan.
+        let temp = tempfile::tempdir().unwrap();
+        let state_dir = temp.path().join("state");
+        let mgr_cfg_1 = temp.path().join("mgr-config-1");
+        let mgr_cfg_2 = temp.path().join("mgr-config-2");
+        fs::create_dir_all(&state_dir).unwrap();
+        fs::create_dir_all(&mgr_cfg_1).unwrap();
+        fs::create_dir_all(&mgr_cfg_2).unwrap();
+
+        let runner = ScriptedRunner::new(vec![
+            Ok(Output {
+                success: true,
+                stdout: format!("XDG_CONFIG_HOME={}\n", mgr_cfg_1.display()),
+            }),
+            Ok(Output {
+                success: true,
+                stdout: format!("XDG_CONFIG_HOME={}\n", mgr_cfg_2.display()),
+            }),
+        ]);
+        let (fresh, periodic) =
+            supervisor_legacy_probes_with_runner(state_dir.clone(), runner.clone());
+
+        let cred_1 = mgr_cfg_1.join("solstone-tmux/credentials.json");
+        let cred_2 = mgr_cfg_2.join("solstone-tmux/credentials.json");
+
+        assert!(!fresh().credentials.contains(&cred_1));
+        assert_eq!(runner.calls(), 1);
+
+        fs::create_dir_all(cred_1.parent().unwrap()).unwrap();
+        fs::write(&cred_1, b"{}").unwrap();
+        let findings = periodic();
+        assert!(
+            findings.credentials.contains(&cred_1),
+            "periodic must scan files under cached manager root"
+        );
+        assert_eq!(runner.calls(), 1, "periodic must reuse cached manager env");
+
+        fs::remove_file(&cred_1).unwrap();
+        assert!(!fresh().credentials.contains(&cred_1));
+        assert_eq!(runner.calls(), 2, "fresh must refresh manager env");
+
+        fs::create_dir_all(cred_2.parent().unwrap()).unwrap();
+        fs::write(&cred_2, b"{}").unwrap();
+        let findings_2 = periodic();
+        assert!(findings_2.credentials.contains(&cred_2));
+        assert_eq!(
+            runner.calls(),
+            2,
+            "periodic must use refreshed manager root"
+        );
+
+        // (b) Ok(empty map) caches cleanly without retrying on periodic.
+        let empty_state = temp.path().join("state-empty");
+        fs::create_dir_all(&empty_state).unwrap();
+        let empty_runner = ScriptedRunner::new(vec![Ok(Output {
+            success: true,
+            stdout: String::new(),
+        })]);
+        let (empty_fresh, empty_periodic) =
+            supervisor_legacy_probes_with_runner(empty_state, empty_runner.clone());
+        let _ = empty_fresh();
+        assert_eq!(empty_runner.calls(), 1);
+        let _ = empty_periodic();
+        let _ = empty_periodic();
+        assert_eq!(
+            empty_runner.calls(),
+            1,
+            "empty successful manager env must stay cached on periodic ticks"
+        );
+
+        // (c) Persistent Err caps periodic retries to 1 until next Fresh.
+        let err_state = temp.path().join("state-err");
+        fs::create_dir_all(&err_state).unwrap();
+        let err_runner = ScriptedRunner::new(vec![
+            Err(io::Error::other("bus unavailable 1")),
+            Err(io::Error::other("bus unavailable 2")),
+            Ok(Output {
+                success: true,
+                stdout: format!("XDG_CONFIG_HOME={}\n", mgr_cfg_2.display()),
+            }),
+        ]);
+        let (err_fresh, err_periodic) =
+            supervisor_legacy_probes_with_runner(err_state, err_runner.clone());
+        let _ = err_fresh();
+        assert_eq!(err_runner.calls(), 1);
+        let _ = err_periodic();
+        assert_eq!(
+            err_runner.calls(),
+            2,
+            "first periodic after Fresh Err retries once"
+        );
+        let _ = err_periodic();
+        let _ = err_periodic();
+        assert_eq!(
+            err_runner.calls(),
+            2,
+            "subsequent periodic ticks must not retry after PeriodicFailed"
+        );
+        let recovered = err_fresh();
+        assert_eq!(
+            err_runner.calls(),
+            3,
+            "next Fresh must re-query and recover"
+        );
+        assert!(recovered.credentials.contains(&cred_2));
+
+        // (d) Settled takeover (Phase::Done + settings_applied) keeps both probes at 0 spawns.
+        let done_state = temp.path().join("state-done");
+        fs::create_dir_all(&done_state).unwrap();
+        takeover_state::save(
+            &done_state,
+            &TakeoverState {
+                phase: Phase::Done,
+                settings_applied: true,
+                ..TakeoverState::default()
+            },
+        )
+        .unwrap();
+        let done_runner = ScriptedRunner::new(vec![]);
+        let (done_fresh, done_periodic) =
+            supervisor_legacy_probes_with_runner(done_state, done_runner.clone());
+        assert!(!done_fresh().found());
+        assert!(!done_periodic().found());
+        assert_eq!(
+            done_runner.calls(),
+            0,
+            "settled takeover must not invoke systemctl on fresh or periodic probes"
         );
     }
 }

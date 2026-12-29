@@ -163,12 +163,22 @@ impl FaultPlan {
     }
 }
 
+struct OpenJsonl {
+    file: File,
+    dir_synced: bool,
+}
+
 pub struct FileStorage {
     segment_dir: PathBuf,
     metadata_path: PathBuf,
     stream_dir: PathBuf,
-    handles: BTreeMap<String, File>,
+    handles: BTreeMap<String, OpenJsonl>,
+    last_metadata_bytes: Option<Vec<u8>>,
     faults: FaultPlan,
+    #[cfg(test)]
+    dir_sync_calls: usize,
+    #[cfg(test)]
+    metadata_read_calls: usize,
 }
 
 impl FileStorage {
@@ -183,11 +193,16 @@ impl FileStorage {
             metadata_path,
             stream_dir,
             handles: BTreeMap::new(),
+            last_metadata_bytes: None,
             faults,
+            #[cfg(test)]
+            dir_sync_calls: 0,
+            #[cfg(test)]
+            metadata_read_calls: 0,
         }
     }
 
-    fn handle(&mut self, filename: &str) -> Result<&mut File, StorageError> {
+    fn handle(&mut self, filename: &str) -> Result<&mut OpenJsonl, StorageError> {
         if !self.handles.contains_key(filename) {
             let path = self.segment_dir.join(filename);
             let descriptor = rustix::fs::open(
@@ -218,7 +233,13 @@ impl FileStorage {
             if !metadata.is_file() {
                 return Err(StorageError::InvalidTarget(path));
             }
-            self.handles.insert(filename.to_owned(), file);
+            self.handles.insert(
+                filename.to_owned(),
+                OpenJsonl {
+                    file,
+                    dir_synced: false,
+                },
+            );
         }
         Ok(self
             .handles
@@ -235,9 +256,10 @@ impl FileStorage {
                 source,
             })?;
         let path = self.segment_dir.join(filename);
-        let Some(file) = self.handles.get_mut(filename) else {
+        let Some(entry) = self.handles.get_mut(filename) else {
             return Ok(());
         };
+        let file = &mut entry.file;
         file.set_len(offset).map_err(|source| StorageError::Io {
             stage: "truncate rollback",
             path: path.clone(),
@@ -266,7 +288,9 @@ impl FileStorage {
         let append_fault = self.faults.fail(StorageStage::Append).err();
         let flush_fault = self.faults.fail(StorageStage::Flush).err();
         let fsync_fault = self.faults.fail(StorageStage::JsonFsync).err();
-        let file = self.handle(frame.filename)?;
+        let entry = self.handle(frame.filename)?;
+        let needs_dir_sync = !entry.dir_synced;
+        let file = &mut entry.file;
         let length = file.metadata().map_err(|source| StorageError::Io {
             stage: "inspect append offset",
             path: path.clone(),
@@ -329,7 +353,18 @@ impl FileStorage {
             path: path.clone(),
             source,
         })?;
-        sync_directory(&self.segment_dir)
+        if needs_dir_sync {
+            sync_directory(&self.segment_dir)?;
+            #[cfg(test)]
+            {
+                self.dir_sync_calls += 1;
+            }
+            self.handles
+                .get_mut(frame.filename)
+                .expect("open JSONL handle")
+                .dir_synced = true;
+        }
+        Ok(())
     }
 }
 
@@ -404,20 +439,32 @@ pub fn open_directory_readonly(path: &Path) -> Result<File, StorageError> {
 
 impl DurableStorage for FileStorage {
     fn append_frame(&mut self, frame: AppendFrame<'_>) -> Result<DurableAppend, StorageError> {
-        let previous_metadata =
-            fs::read(&self.metadata_path).map_err(|source| StorageError::Io {
-                stage: "read previous metadata",
-                path: self.metadata_path.clone(),
-                source,
-            })?;
+        let proposed_bytes = frame.proposed_metadata.to_bytes()?;
+        let previous_metadata = match &self.last_metadata_bytes {
+            Some(bytes) => bytes.clone(),
+            None => {
+                #[cfg(test)]
+                {
+                    self.metadata_read_calls += 1;
+                }
+                fs::read(&self.metadata_path).map_err(|source| StorageError::Io {
+                    stage: "read previous metadata",
+                    path: self.metadata_path.clone(),
+                    source,
+                })?
+            }
+        };
 
         if let Err(append_error) = self.append_inner(&frame) {
             return match self.rollback(frame.filename, frame.previous_offset) {
                 Ok(()) => Err(StorageError::Recoverable(Box::new(append_error))),
-                Err(rollback_error) => Err(StorageError::Poisoned {
-                    operation: Box::new(append_error),
-                    rollback: Box::new(rollback_error),
-                }),
+                Err(rollback_error) => {
+                    self.last_metadata_bytes = None;
+                    Err(StorageError::Poisoned {
+                        operation: Box::new(append_error),
+                        rollback: Box::new(rollback_error),
+                    })
+                }
             };
         }
 
@@ -430,45 +477,58 @@ impl DurableStorage for FileStorage {
                 source,
             })
             .and_then(|()| {
-                atomic_write_metadata(
-                    &self.metadata_path,
-                    &self.stream_dir,
-                    &frame.proposed_metadata,
-                )
+                atomic_write_bytes(&self.metadata_path, &self.stream_dir, &proposed_bytes)
             });
         if let Err(metadata_error) = metadata_result {
             let json_rollback = self.rollback(frame.filename, frame.previous_offset);
             let metadata_rollback =
                 atomic_write_bytes(&self.metadata_path, &self.stream_dir, &previous_metadata);
             return match (json_rollback, metadata_rollback) {
-                (Ok(()), Ok(())) => Err(StorageError::Recoverable(Box::new(metadata_error))),
-                (json, metadata) => Err(StorageError::Poisoned {
-                    operation: Box::new(metadata_error),
-                    rollback: Box::new(StorageError::RollbackGroup {
-                        json: json.err().map(Box::new),
-                        metadata: metadata.err().map(Box::new),
-                    }),
-                }),
+                (Ok(()), Ok(())) => {
+                    self.last_metadata_bytes = Some(previous_metadata);
+                    Err(StorageError::Recoverable(Box::new(metadata_error)))
+                }
+                (json, metadata) => {
+                    self.last_metadata_bytes = None;
+                    Err(StorageError::Poisoned {
+                        operation: Box::new(metadata_error),
+                        rollback: Box::new(StorageError::RollbackGroup {
+                            json: json.err().map(Box::new),
+                            metadata: metadata.err().map(Box::new),
+                        }),
+                    })
+                }
             };
         }
 
+        self.last_metadata_bytes = Some(proposed_bytes);
         Ok(DurableAppend::accepted(frame.proposed_metadata))
     }
 
     fn write_metadata(&mut self, metadata: &SegmentMetadata) -> Result<(), StorageError> {
-        atomic_write_metadata(&self.metadata_path, &self.stream_dir, metadata)
+        let bytes = metadata.to_bytes()?;
+        match atomic_write_bytes(&self.metadata_path, &self.stream_dir, &bytes) {
+            Ok(()) => {
+                self.last_metadata_bytes = Some(bytes);
+                Ok(())
+            }
+            Err(error) => {
+                self.last_metadata_bytes = None;
+                Err(error)
+            }
+        }
     }
 
     fn sync_and_close(&mut self) -> Result<(), StorageError> {
         let handles = std::mem::take(&mut self.handles);
-        for (filename, mut file) in handles {
+        for (filename, mut entry) in handles {
             let path = self.segment_dir.join(filename);
-            file.flush().map_err(|source| StorageError::Io {
+            entry.file.flush().map_err(|source| StorageError::Io {
                 stage: "final flush",
                 path: path.clone(),
                 source,
             })?;
-            file.sync_all().map_err(|source| StorageError::Io {
+            entry.file.sync_all().map_err(|source| StorageError::Io {
                 stage: "final fsync",
                 path,
                 source,
@@ -752,4 +812,209 @@ pub fn sync_directory(path: &Path) -> Result<(), StorageError> {
             path: path.to_owned(),
             source,
         })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct TempStorageDir(PathBuf);
+
+    impl TempStorageDir {
+        fn new(label: &str) -> Self {
+            static COUNTER: AtomicU64 = AtomicU64::new(0);
+            let id = COUNTER.fetch_add(1, Ordering::Relaxed);
+            let path = std::env::temp_dir().join(format!(
+                "solstone-terminal-storage-{label}-{}-{id}",
+                std::process::id()
+            ));
+            fs::create_dir_all(&path).expect("create temp storage dir");
+            Self(path)
+        }
+
+        fn path(&self) -> &Path {
+            &self.0
+        }
+    }
+
+    impl Drop for TempStorageDir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    struct FaultResetGuard;
+
+    impl Drop for FaultResetGuard {
+        fn drop(&mut self) {
+            set_atomic_write_fault(None);
+        }
+    }
+
+    fn sample_metadata(frame_id: u64, offset: u64) -> SegmentMetadata {
+        let mut sessions = BTreeMap::new();
+        if frame_id > 0 {
+            sessions.insert(
+                "main".to_owned(),
+                SessionMetadata {
+                    session: "main".to_owned(),
+                    filename: "tmux_main_screen.jsonl".to_owned(),
+                    last_frame_id: frame_id,
+                    durable_offset: offset,
+                },
+            );
+        }
+        SegmentMetadata {
+            schema_version: SegmentMetadata::SCHEMA_VERSION,
+            lifecycle: MetadataLifecycle::Open,
+            incomplete_dir: "120000.incomplete".to_owned(),
+            finalized_dir: "120000_005".to_owned(),
+            start_wall_unix_nanos: 1_700_000_000_000_000_000,
+            local_offset_seconds: 0,
+            tz: Some("UTC".to_owned()),
+            elapsed_nanos: 5_000_000_000,
+            last_durable_frame_id: frame_id,
+            durable_frame_count: frame_id,
+            has_durable_frames: frame_id > 0,
+            activity_durable_offset: 0,
+            sessions,
+        }
+    }
+
+    fn open_storage(label: &str, faults: FaultPlan) -> (TempStorageDir, FileStorage) {
+        let dir = TempStorageDir::new(label);
+        let stream_dir = dir.path().join("stream");
+        let segment_dir = stream_dir.join("120000.incomplete");
+        fs::create_dir_all(&segment_dir).expect("create segment dir");
+        let metadata_path = stream_dir.join("120000.incomplete.meta");
+        let initial = sample_metadata(0, 0);
+        atomic_write_metadata(&metadata_path, &stream_dir, &initial).expect("seed metadata");
+        let storage = FileStorage::with_faults(segment_dir, metadata_path, stream_dir, faults);
+        (dir, storage)
+    }
+
+    #[test]
+    fn dir_sync_retries_after_first_append_fault_and_tracks_each_filename_independently() {
+        for stage in [
+            StorageStage::Append,
+            StorageStage::Flush,
+            StorageStage::JsonFsync,
+        ] {
+            let (_dir, mut storage) =
+                open_storage(&format!("fault-{stage:?}"), FaultPlan::at([stage]));
+            let line1 = b"{\"frame\":1}\n";
+            let err = storage
+                .append_frame(AppendFrame {
+                    filename: "tmux_main_screen.jsonl",
+                    previous_offset: 0,
+                    bytes: line1,
+                    proposed_metadata: sample_metadata(1, line1.len() as u64),
+                })
+                .expect_err("first append must fail at injected stage");
+            assert!(!err.is_poisoned());
+            assert_eq!(
+                storage.dir_sync_calls, 0,
+                "failed first append at {stage:?} must not mark dir_synced"
+            );
+
+            // Retry of 1st append succeeds and performs the directory fsync once.
+            storage
+                .append_frame(AppendFrame {
+                    filename: "tmux_main_screen.jsonl",
+                    previous_offset: 0,
+                    bytes: line1,
+                    proposed_metadata: sample_metadata(1, line1.len() as u64),
+                })
+                .expect("retry succeeds");
+            assert_eq!(storage.dir_sync_calls, 1);
+            assert_eq!(storage.metadata_read_calls, 2);
+
+            // 2nd append to the same filename skips both sync_directory and fs::read(.meta).
+            let line2 = b"{\"frame\":2}\n";
+            storage
+                .append_frame(AppendFrame {
+                    filename: "tmux_main_screen.jsonl",
+                    previous_offset: line1.len() as u64,
+                    bytes: line2,
+                    proposed_metadata: sample_metadata(2, (line1.len() + line2.len()) as u64),
+                })
+                .expect("second append succeeds");
+            assert_eq!(storage.dir_sync_calls, 1);
+            assert_eq!(storage.metadata_read_calls, 2);
+
+            // 1st append to a 2nd distinct filename in the same segment MUST sync_directory.
+            let act1 = b"{\"kind\":\"terminal\"}\n";
+            let mut m3 = sample_metadata(2, (line1.len() + line2.len()) as u64);
+            m3.activity_durable_offset = act1.len() as u64;
+            storage
+                .append_frame(AppendFrame {
+                    filename: "120000_desktop_activity.jsonl",
+                    previous_offset: 0,
+                    bytes: act1,
+                    proposed_metadata: m3.clone(),
+                })
+                .expect("first activity append succeeds");
+            assert_eq!(
+                storage.dir_sync_calls, 2,
+                "new filename in same segment must sync its directory entry"
+            );
+            assert_eq!(storage.metadata_read_calls, 2);
+
+            // 2nd append to the 2nd filename skips sync_directory again.
+            let act2 = b"{\"kind\":\"terminal\"}\n";
+            m3.activity_durable_offset = (act1.len() + act2.len()) as u64;
+            storage
+                .append_frame(AppendFrame {
+                    filename: "120000_desktop_activity.jsonl",
+                    previous_offset: act1.len() as u64,
+                    bytes: act2,
+                    proposed_metadata: m3,
+                })
+                .expect("second activity append succeeds");
+            assert_eq!(storage.dir_sync_calls, 2);
+            assert_eq!(storage.metadata_read_calls, 2);
+        }
+    }
+
+    #[test]
+    fn write_metadata_fault_clears_cache_so_next_append_rereads_disk() {
+        let (_dir, mut storage) = open_storage("meta-fault", FaultPlan::default());
+        let line1 = b"{\"frame\":1}\n";
+        storage
+            .append_frame(AppendFrame {
+                filename: "tmux_main_screen.jsonl",
+                previous_offset: 0,
+                bytes: line1,
+                proposed_metadata: sample_metadata(1, line1.len() as u64),
+            })
+            .expect("first append");
+        assert_eq!(storage.metadata_read_calls, 1);
+
+        let meta_path = storage.metadata_path.clone();
+        let _guard = FaultResetGuard;
+        set_atomic_write_fault_for_path(&meta_path, Some(AtomicWriteFault::FailAfterRename));
+        let mut finalizing = sample_metadata(1, line1.len() as u64);
+        finalizing.lifecycle = MetadataLifecycle::Finalizing;
+        storage
+            .write_metadata(&finalizing)
+            .expect_err("injected FailAfterRename must surface error");
+        assert!(
+            storage.last_metadata_bytes.is_none(),
+            "failed write_metadata must invalidate cached bytes"
+        );
+
+        let line2 = b"{\"frame\":2}\n";
+        storage
+            .append_frame(AppendFrame {
+                filename: "tmux_main_screen.jsonl",
+                previous_offset: line1.len() as u64,
+                bytes: line2,
+                proposed_metadata: sample_metadata(2, (line1.len() + line2.len()) as u64),
+            })
+            .expect("append after write_metadata fault");
+        assert_eq!(
+            storage.metadata_read_calls, 2,
+            "next append_frame after failed write_metadata must re-read metadata from disk"
+        );
+    }
 }
