@@ -235,7 +235,7 @@ linux.health.onupdaterequired = चालू, अपडेट आवश्यक
 
 linux.health.pendingunconfirmed = बाकी, पुष्टी झालेली नाही
 
-linux.health.sighting = { $header }:{ $ws1 }काय प्रतिसाद दिला:{ $ws2 }{ $answer }{ $ws3 }{ $paired }{ $footer }
+linux.health.sighting = { $header }:{ $ws1 }ज्याने उत्तर दिले:{ $ws2 }{ $answer }{ $ws3 }{ $paired }{ $footer }
 
 linux.health.syncconfirmingwithyourjournal = सिंक: तुमच्या जर्नलशी पुष्टी करत आहे
 
@@ -331,7 +331,7 @@ linux.health.uptodateat = सिंक स्थिती: { $timestamp } पर
 
 linux.health.waitingforyoutoconfirmyourjournalsmarknothi = तुमच्या जर्नलच्या खुणेची तुम्ही पुष्टी करण्याची प्रतीक्षा आहे. तुम्ही पुष्टी करेपर्यंत प्रतीक्षेत असलेले काहीही तुमच्या जर्नलमध्ये जात नाही.{ $ws1 }तयार झाल्यावर हे चालवा: { $literal2 }
 
-linux.tray.aboutsolstone = solstone विषयी माहिती
+linux.tray.aboutsolstone = solstone विषयी
 
 linux.tray.cachexmb = कॅशे: { $value1 } MB
 
