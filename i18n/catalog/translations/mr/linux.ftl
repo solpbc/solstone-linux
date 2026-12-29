@@ -69,11 +69,11 @@ linux.addmore.includesfamily = { $member } समाविष्ट आहे
 
 linux.addmore.loadingnote = तुमचे जर्नल तपासत आहे…
 
-linux.addmore.localbrowsersdesc = तुमच्या ब्राउझरमध्ये तुम्ही अनुमती दिलेल्या साइटवरील पेजेस
+linux.addmore.localbrowsersdesc = तुमच्या ब्राउझरमध्ये तुम्ही अनुमती दिलेल्या साइटवरील पेज
 
-linux.addmore.localclaudecodedesc = तुम्ही Claude Code मध्ये जे टाइप केले, त्याआधीचे उत्तर आणि प्रत्येक सेशनचे शेवटचे उत्तर
+linux.addmore.localclaudecodedesc = तुम्ही Claude Code मध्ये जे टाइप केले ते, त्याआधीचे उत्तर आणि प्रत्येक सेशनचे शेवटचे उत्तर
 
-linux.addmore.localcodexdesc = तुम्ही Codex मध्ये जे टाइप केले, त्याआधीचे उत्तर आणि प्रत्येक सेशनचे शेवटचे उत्तर
+linux.addmore.localcodexdesc = तुम्ही Codex मध्ये जे टाइप केले ते, त्याआधीचे उत्तर आणि प्रत्येक सेशनचे शेवटचे उत्तर
 
 linux.addmore.localfoldersdesc = निवडलेल्या फोल्डरमधील नोट्स, दस्तऐवज आणि फोटो
 
@@ -95,7 +95,7 @@ linux.addmore.openimports = तुमच्या जर्नलमधील �
 
 linux.addmore.opensources = तुमच्या जर्नलमधील स्रोत उघडा
 
-linux.addmore.refusednote = तुमच्या जर्नलने हा कॉम्प्युटर स्वीकारणे बंद केले आहे. त्याशी कनेक्ट होणारे स्रोत, ॲप इंपोर्टर आणि तुमच्या इतर डिव्हाइससाठीचे स्रोत पाहण्यासाठी पुन्हा पेअर करा.
+linux.addmore.refusednote = तुमच्या जर्नलने हा कॉम्प्युटर स्वीकारणे बंद केले आहे. जर्नलशी कनेक्ट होणारे स्रोत, ॲप इंपोर्टर आणि तुमच्या इतर डिव्हाइससाठीचे स्रोत पाहण्यासाठी पुन्हा पेअर करा.
 
 linux.addmore.searcharia = स्रोत, ॲप्स आणि इंपोर्ट शोधा
 
@@ -129,7 +129,7 @@ linux.agents.checkingdetail = तुमचे { $agent } सेशन तपा�
 
 linux.agents.choicehelper = "चालू ठेवा" ने तुमचा आधीचा इतिहास जर्नलमध्ये जातो आणि नवीन सेशनसाठी हा स्रोत चालू राहतो. "एकदा इंपोर्ट करा" ने तुमचा आधीचा इतिहास एकदा जर्नलमध्ये येतो आणि स्रोत बंद राहतो.
 
-linux.agents.claudecodebreath = तुम्ही Claude Code मध्ये जे टाइप केले ते आणि त्याआधीचे उत्तर, तसेच सेशन 30 मिनिटे शांत राहिल्यावर त्याचे शेवटचे उत्तर solstone ॲप घेते. हे सर्व तुमच्या जर्नलमध्ये जाते. टूल आउटपुट आणि इंटरॲक्टिव्ह नसलेले किंवा SDK सेशन यात येत नाहीत. Claude Code ने ठेवलेल्या ट्रान्सक्रिप्टपेक्षा जुने प्रॉम्प्ट उत्तराशिवाय येतात.
+linux.agents.claudecodebreath = तुम्ही Claude Code मध्ये जे टाइप केले ते आणि त्याआधीचे उत्तर, तसेच सेशन 30 मिनिटे शांत राहिल्यावर त्याचे शेवटचे उत्तर solstone ॲप घेते. हे सर्व तुमच्या जर्नलमध्ये जाते. टूल आउटपुट आणि इंटरॅक्टिव्ह नसलेले किंवा SDK सेशन यात येत नाहीत. Claude Code ने ठेवलेल्या ट्रान्सक्रिप्टपेक्षा जुने प्रॉम्प्ट उत्तराशिवाय येतात.
 
 linux.agents.cli.about = Claude Code आणि Codex सेशन स्रोत व्यवस्थापित करा
 
@@ -159,7 +159,7 @@ linux.agents.cli.turnedon = { $agent } चालू आहे, तुमच्�
 
 linux.agents.cli.warning = सूचना: हे फक्त तुम्ही स्वतः टाइप करता त्या सेशनसाठी वापरा. येथे दुसरे टूल { $agent } चालवत किंवा रॅप करत असेल तर हे टाळा, कारण ऑटोमॅटिक इनपुट तुमच्यासारखेच दिसते.
 
-linux.agents.codexbreath = तुम्ही Codex मध्ये जे टाइप केले ते आणि त्याआधीचे उत्तर, तसेच सेशन 30 मिनिटे शांत राहिल्यावर त्याचे शेवटचे उत्तर solstone ॲप घेते. हे सर्व तुमच्या जर्नलमध्ये जाते. टूल आउटपुट आणि इंटरॲक्टिव्ह नसलेले किंवा SDK सेशन यात येत नाहीत.
+linux.agents.codexbreath = तुम्ही Codex मध्ये जे टाइप केले ते आणि त्याआधीचे उत्तर, तसेच सेशन 30 मिनिटे शांत राहिल्यावर त्याचे शेवटचे उत्तर solstone ॲप घेते. हे सर्व तुमच्या जर्नलमध्ये जाते. टूल आउटपुट आणि इंटरॅक्टिव्ह नसलेले किंवा SDK सेशन यात येत नाहीत.
 
 linux.agents.importing = इतिहास इंपोर्ट होत आहे…
 
@@ -196,7 +196,7 @@ linux.bin.solstoneterminal.stillrunning = { $value1 }: अजून सुरू
 
 linux.browser.status.browserconnected = ब्राउझर: { $value1 } कनेक्ट झाले
 
-linux.browser.status.browserpagesthiscomputerwaiting = { $ws1 }या कॉम्प्युटरवरील { $value1 } ब्राउझर पेजेस तुमच्या जर्नलमध्ये जाण्याच्या प्रतीक्षेत आहेत
+linux.browser.status.browserpagesthiscomputerwaiting = { $ws1 }या कॉम्प्युटरवरील ब्राउझर पेजचा { $value1 } डेटा तुमच्या जर्नलमध्ये जाण्याच्या प्रतीक्षेत आहे
 
 linux.browser.status.chromeedge = Chrome किंवा Edge
 
@@ -271,7 +271,7 @@ linux.copy.choosefolder = फोल्डर निवडा
 
 linux.copy.choosefolder.v4cba918b = फोल्डर निवडा…
 
-linux.copy.chooseobsidianvault = तुमचे { $literal1 } vault निवडा
+linux.copy.chooseobsidianvault = तुमचा { $literal1 } vault निवडा
 
 linux.copy.configfile = कॉन्फिगरेशन फाइल
 
@@ -339,7 +339,7 @@ linux.copy.couldntworkoutyourjournalsmarksotheresnot = त्या जर्न
 
 linux.copy.countwaitingsync = { $count } सिंक होण्याच्या प्रतीक्षेत
 
-linux.copy.d1 = हे चालू असताना, solstone ॲप तुम्ही या कॉम्प्युटरवर घेतलेले स्क्रीनशॉट घेते आणि तुमचे जर्नल प्रत्येक स्क्रीनशॉट तुम्ही तो घेतला त्या मिनिटाच्या वेळेत ठेवते.
+linux.copy.d1 = हे चालू असताना, solstone ॲप तुम्ही या कॉम्प्युटरवर घेतलेले स्क्रीनशॉट घेते आणि तुमचे जर्नल प्रत्येक स्क्रीनशॉट तुम्ही तो ज्या मिनिटाला घेतला त्याच मिनिटाला ठेवते.
 
 linux.copy.d10 = काही स्क्रीनशॉट टूल्स तुम्ही सांगितल्यावरच सेव्ह करतात आणि सेव्ह न झालेला स्क्रीनशॉट जर्नलमध्ये येत नाही.
 
@@ -459,7 +459,7 @@ linux.copy.nologfilesareavailableyettryagainafterusing = अजून लॉग 
 
 linux.copy.norecentlogsareavailableyettryagainafterusi = अलीकडचे लॉग अजून उपलब्ध नाहीत. ॲप वापरल्यानंतर पुन्हा प्रयत्न करा.
 
-linux.copy.not = नाही
+linux.copy.not = न
 
 linux.copy.notesprogress = { $count ->
     [one] { $found } पैकी { $sent } नोट तुमच्या जर्नलमध्ये
@@ -508,13 +508,13 @@ linux.copy.notyet = अजून नाही
 
 linux.copy.obsidian = { $literal1 }
 
-linux.copy.obsidianwarning = तुमच्या जर्नलमध्ये दुसऱ्या डिव्हाइसवरून आलेले { $vault } नावाचे vault आधीच आहे. पुढे सुरू ठेवल्यास दोन्ही डिव्हाइसवरील बदल तुमच्या जर्नलमध्ये जातील.
+linux.copy.obsidianwarning = तुमच्या जर्नलमध्ये दुसऱ्या डिव्हाइसवरून आलेला { $vault } नावाचा vault आधीच आहे. पुढे सुरू ठेवल्यास दोन्ही डिव्हाइसवरील बदल तुमच्या जर्नलमध्ये जातील.
 
-linux.copy.obsidianwarningdate = तुमच्या जर्नलमध्ये दुसऱ्या डिव्हाइसवरून आलेले { $vault } नावाचे vault आधीच आहे, शेवटचे अपडेट { $date }. पुढे सुरू ठेवल्यास दोन्ही डिव्हाइसवरील बदल तुमच्या जर्नलमध्ये जातील.
+linux.copy.obsidianwarningdate = तुमच्या जर्नलमध्ये दुसऱ्या डिव्हाइसवरून आलेला { $vault } नावाचा vault आधीच आहे, शेवटचे अपडेट { $date }. पुढे सुरू ठेवल्यास दोन्ही डिव्हाइसवरील बदल तुमच्या जर्नलमध्ये जातील.
 
-linux.copy.obsidianwarningdevice = तुमच्या जर्नलमध्ये { $device } वरून आलेले { $vault } नावाचे vault आधीच आहे. पुढे सुरू ठेवल्यास दोन्ही डिव्हाइसवरील बदल तुमच्या जर्नलमध्ये जातील.
+linux.copy.obsidianwarningdevice = तुमच्या जर्नलमध्ये { $device } वरून आलेला { $vault } नावाचा vault आधीच आहे. पुढे सुरू ठेवल्यास दोन्ही डिव्हाइसवरील बदल तुमच्या जर्नलमध्ये जातील.
 
-linux.copy.obsidianwarningdevicedate = तुमच्या जर्नलमध्ये { $device } वरून आलेले { $vault } नावाचे vault आधीच आहे, शेवटचे अपडेट { $date }. पुढे सुरू ठेवल्यास दोन्ही डिव्हाइसवरील बदल तुमच्या जर्नलमध्ये जातील.
+linux.copy.obsidianwarningdevicedate = तुमच्या जर्नलमध्ये { $device } वरून आलेला { $vault } नावाचा vault आधीच आहे, शेवटचे अपडेट { $date }. पुढे सुरू ठेवल्यास दोन्ही डिव्हाइसवरील बदल तुमच्या जर्नलमध्ये जातील.
 
 linux.copy.off = बंद
 
@@ -559,7 +559,7 @@ linux.copy.paused = पॉज केले
 
 linux.copy.pausing = पॉज करत आहे…
 
-linux.copy.presented = दाखवली
+linux.copy.presented = दाखवलेली
 
 linux.copy.quit = solstone बंद करा
 
@@ -816,7 +816,7 @@ linux.doctor.couldnotreachthesessionbustocheckthepaneli = पॅनल आयक
 
 linux.doctor.couldnotreadloginsessionsx = लॉग इन सेशन वाचता आले नाहीत: { $error }
 
-linux.doctor.couldnotstarttheprobex = कनेक्शन चाचणी सुरू करता आली नाही: { $error }
+linux.doctor.couldnotstarttheprobex = चाचणी सुरू करता आली नाही: { $error }
 
 linux.doctor.displaynotsetstartsolstonelinuxfromthex11gr = { $literal1 } सेट नाही; { $literal3 } ग्राफिकल सेशनमधून { $literal2 } सुरू करा
 
@@ -825,9 +825,9 @@ linux.doctor.failedcount = { $count ->
    *[other] { $count } अयशस्वी
 }
 
-linux.doctor.followingsessionxwayland = सेशन { $session } सोबत पुढे जात आहे (Wayland)
+linux.doctor.followingsessionxwayland = सेशन { $session } वापरत आहे (Wayland)
 
-linux.doctor.followingsessionxx11onx = सेशन { $session } सोबत पुढे जात आहे ({ $display } वर X11)
+linux.doctor.followingsessionxx11onx = सेशन { $session } वापरत आहे ({ $display } वर X11)
 
 linux.doctor.gnomeneedsanextensionrunsolstonelinuxpanelic = { $literal1 } ला एक्सटेंशनची गरज आहे; { $literal2 } चालवा
 
@@ -878,7 +878,7 @@ linux.doctor.notapplicablewaylandsession = लागू नाही (Wayland �
 
 linux.doctor.notregisterednotneededonx11usingximagesrc = नोंदणी झालेली नाही; { $literal1 } वर गरज नाही ({ $literal2 } वापरत आहे)
 
-linux.doctor.okbrowserregistrationchromechromiumedgeandfir = ठीक{ $ws1 }ब्राउझर नावनोंदणी{ $ws2 }chrome, chromium, edge आणि firefox
+linux.doctor.okbrowserregistrationchromechromiumedgeandfir = ठीक{ $ws1 }ब्राउझरची नावनोंदणी{ $ws2 }chrome, chromium, edge आणि firefox
 
 linux.doctor.okfirefoxsnapallowedtostartthesolstoneapp = ठीक{ $ws1 }firefox (snap){ $ws2 }solstone ॲप सुरू करण्याची अनुमती आहे
 
@@ -890,7 +890,7 @@ linux.doctor.orgfreedesktopportaldesktopregisteredonsession = { $literal1 } स�
 
 linux.doctor.pipewiresrcvp8encandwebmmuxavailable = pipewiresrc, vp8enc आणि webmmux उपलब्ध
 
-linux.doctor.probepanickedinspectservicelogsandretry = कनेक्शन चाचणी panic झाली; सर्व्हिस लॉग तपासून पहा आणि पुन्हा प्रयत्न करा
+linux.doctor.probepanickedinspectservicelogsandretry = चाचणी panic झाली; सर्व्हिस लॉग तपासून पहा आणि पुन्हा प्रयत्न करा
 
 linux.doctor.pulseaudiocompatibleserverreachable = { $literal1 }-सुसंगत सर्व्हरशी संपर्क होतो
 
@@ -904,9 +904,9 @@ linux.doctor.sessionbusunreachablexstartagraphicalsession = सेशन बस�
 
 linux.doctor.summary = { $ws1 }doctor: 10 तपासण्या, { $failed }, { $warnings }
 
-linux.doctor.systemctlusernotreachableruninsideasystemdus = { $literal1 } शी संपर्क होत नाही; खात्याचे systemd सेशनमध्ये चालवा
+linux.doctor.systemctlusernotreachableruninsideasystemdus = { $literal1 } शी संपर्क होत नाही; खात्याच्या systemd सेशनमध्ये चालवा
 
-linux.doctor.systemctlusernotreachablexruninsideasystemd = { $literal1 } शी संपर्क होत नाही: { $error }; खात्याचे systemd सेशनमध्ये चालवा
+linux.doctor.systemctlusernotreachablexruninsideasystemd = { $literal1 } शी संपर्क होत नाही: { $error }; खात्याच्या systemd सेशनमध्ये चालवा
 
 linux.doctor.thegnomeextensionisinstalledbutoffrunsolston = { $literal1 } एक्सटेंशन इंस्टॉल आहे पण बंद आहे; { $literal2 } चालवा
 
@@ -920,7 +920,7 @@ linux.doctor.timedoutafter2schecktheuserdbussessionand = 2 सेकंदां
 
 linux.doctor.unrecognizedsessiontypexwaylandorx11required = अपरिचित सेशन प्रकार '{ $value }'; { $literal1 } किंवा { $literal2 } आवश्यक आहे
 
-linux.doctor.warnbrowserregistrationmissingoroutofdatefor = चेतावणी{ $ws1 }ब्राउझर नावनोंदणी{ $ws2 }{ $value1 } साठी गहाळ किंवा जुनी झाली आहे; ती पुन्हा लिहिण्यासाठी solstone ॲप सुरू करा
+linux.doctor.warnbrowserregistrationmissingoroutofdatefor = चेतावणी{ $ws1 }ब्राउझरची नावनोंदणी{ $ws2 }{ $value1 } साठी गहाळ किंवा जुनी झाली आहे; ती पुन्हा लिहिण्यासाठी solstone ॲप सुरू करा
 
 linux.doctor.warnchromiumsnapcantreachthesolstoneappasn = चेतावणी{ $ws1 }chromium (snap){ $ws2 }solstone ॲपशी संपर्क करू शकत नाही; chromium च्या snap आवृत्तीला ते सुरू करण्याचा मार्ग नाही. chrome, edge किंवा firefox वापरा
 
@@ -1010,7 +1010,7 @@ linux.folders.estthoughts = { $count ->
    *[other] ~{ $display } विचार
 }
 
-linux.folders.facetheading = पैलू (पर्यायी)
+linux.folders.facetheading = पैलू (ऐच्छिक)
 
 linux.folders.facethelpactive = या फोल्डरमधील नवीन भाग { $facet } मध्ये जातील.
 
@@ -1030,7 +1030,7 @@ linux.folders.fallbackmany = { $count } फाइलचा मजकूर ज�
 
 linux.folders.fallbackone = 1 फाइलचा मजकूर जोडता आला नाही, त्यामुळे फक्त तिचा तपशील जर्नलमध्ये आला.
 
-linux.folders.finishsetup = { $folder } चे सेटअप पूर्ण करा.
+linux.folders.finishsetup = { $folder } चा सेटअप पूर्ण करा.
 
 linux.folders.intro = हे चालू असताना, solstone ॲप तुम्ही निवडलेल्या फोल्डरमधील बदल घेते आणि 5 मिनिटांच्या भागांमध्ये तुमच्या जर्नलमध्ये जोडते.
 
@@ -1097,8 +1097,8 @@ linux.folders.mount.holdpowersaver = { $count ->
 }
 
 linux.folders.mount.holdsleeping = { $count ->
-    [one] { $formatted } फाइल ({ $size }) हा कॉम्प्युटर पुन्हा सुरू होण्याच्या प्रतीक्षेत आहे.
-   *[other] { $formatted } फाइल ({ $size }) हा कॉम्प्युटर पुन्हा सुरू होण्याच्या प्रतीक्षेत आहेत.
+    [one] { $formatted } फाइल ({ $size }) हा कॉम्प्युटर स्लीपमधून जागा होण्याच्या प्रतीक्षेत आहे.
+   *[other] { $formatted } फाइल ({ $size }) हा कॉम्प्युटर स्लीपमधून जागा होण्याच्या प्रतीक्षेत आहेत.
 }
 
 linux.folders.mount.offnote = माउंट केलेल्या ड्राइव्हवरील फाइल वाचताना ती नेटवर्कवरून डाउनलोड होऊ शकते, त्यामुळे तुम्ही हे चालू करेपर्यंत solstone ॲप माउंटवरून फाइल वाचणे थांबवून ठेवते.
@@ -1175,7 +1175,7 @@ linux.folders.pausedcomputer = बदल या कॉम्प्युटर�
 
 linux.folders.pausedcount = { $count ->
     [one] { $count } पॉज केले
-   *[other] { $count } पॉज केले
+   *[other] { $count } पॉज केली
 }
 
 linux.folders.pausedfolder = तुम्ही या फोल्डरचे सिंक पॉज केले आहे. तुम्ही पुन्हा सुरू करेपर्यंत बदल या कॉम्प्युटरवर प्रतीक्षेत राहतात.
@@ -1188,13 +1188,13 @@ linux.folders.photos.exportgeneric = हे फोटो एक्सपोर�
 
 linux.folders.photos.exporttakeout = हे Google Takeout एक्सपोर्टसारखे दिसते. तपशिलासाठी तुमचे जर्नल उघडा.
 
-linux.folders.photos.futureonlynote = यापुढे जोडलेल्या नवीन फोटोंना लागू होते. तुम्ही जर्नलमध्ये निवडण्यासाठी स्कॅन करेपर्यंत जुने फोटो जसे आहेत तसेच राहतात.
+linux.folders.photos.futureonlynote = यापुढे जोडल्या जाणाऱ्या नवीन फोटोंना लागू होते. तुम्ही जर्नलमध्ये निवडण्यासाठी स्कॅन करेपर्यंत जुने फोटो जसे आहेत तसेच राहतात.
 
 linux.folders.photos.heading = या फोल्डरमधील फोटो
 
 linux.folders.photos.interpretation = हे कोणत्या प्रकारचे फोल्डर आहे
 
-linux.folders.photos.interpretationnote = वैयक्तिक फोटो संग्रहातून तुमचे जर्नल या फोल्डरमधील तारीख असलेल्या फोटोंमधून निवड करते. मिश्र फोल्डरमध्ये, फोटोला तारीख आणि चांगले रेटिंग, कॅप्शन किंवा कीवर्ड नसल्यास, किंवा तुम्ही ते तुमच्या जर्नलमध्ये समाविष्ट न केल्यास, ते वगळले जातात.
+linux.folders.photos.interpretationnote = वैयक्तिक फोटो संग्रहांमध्ये, तुमचे जर्नल या फोल्डरमधील तारीख असलेल्या फोटोंमधून निवड करू शकते. मिश्र फोल्डरमधून फक्त तारीख आणि चांगले रेटिंग, कॅप्शन किंवा कीवर्ड असलेले फोटो, तसेच तुम्ही तुमच्या जर्नलमध्ये समाविष्ट केलेले फोटो येतात. बाकीचे वगळले जातात.
 
 linux.folders.photos.keeporiginals = मूळ फोटो फाइल ठेवा
 
@@ -1208,7 +1208,7 @@ linux.folders.photos.personal = वैयक्तिक फोटो संग�
 
 linux.folders.photos.scanolder = जुने फोटो स्कॅन करा
 
-linux.folders.photos.setupintro = पूर्ण फाइल वाचण्याआधी येथे काय आहे हे तुमचे जर्नल मोजू शकेल म्हणून solstone ॲप आधी फोटोचा तपशील स्कॅन करते. नवीन जुळणारे फोटो यापुढे येत राहतात आणि तुम्ही तुमच्या जर्नलमध्ये किती मागच्या दिवसांपर्यंत निवड करेपर्यंत जुने फोटो जसे आहेत तसेच राहतात.
+linux.folders.photos.setupintro = येथे काय आहे हे तुमचे जर्नल मोजू शकेल म्हणून solstone ॲप आधी फोटोचा तपशील स्कॅन करते. नवीन जुळणारे फोटो यापुढे येत राहतात आणि किती मागच्या दिवसांपर्यंत घ्यायचे ते तुम्ही तुमच्या जर्नलमध्ये निवडेपर्यंत जुने फोटो जसे आहेत तसेच राहतात.
 
 linux.folders.photos.spanactivityonly = हा कालावधी या फोल्डरमधील इतर सर्व गोष्टींसाठी आहे. जुने फोटो जसे आहेत तसेच राहतात.
 
@@ -1224,7 +1224,7 @@ linux.folders.photos.statusinjournal = { $count ->
    *[other] { $display } फोटो तुमच्या जर्नलमध्ये
 }
 
-linux.folders.photos.statusnewonlyolder = नवीन फोटोची प्रतीक्षा आहे. संख्या पाहण्यासाठी आणि जुने फोटो निवडण्यासाठी तुमचे जर्नल उघडा.
+linux.folders.photos.statusnewonlyolder = नवीन फोटोंची प्रतीक्षा आहे. संख्या पाहण्यासाठी आणि जुने फोटो निवडण्यासाठी तुमचे जर्नल उघडा.
 
 linux.folders.photos.statusnone = अजून कोणतेही फोटो निवडलेले नाहीत.
 
@@ -1242,11 +1242,11 @@ linux.folders.photos.statusscanning = फोटोचा तपशील स्�
 linux.folders.photos.statusscanpaused = फोटो स्कॅन पॉज केले आहे. तपशील स्कॅन करणे पूर्ण करण्यासाठी पुन्हा सुरू करा.
 
 linux.folders.photos.statusundated = { $count ->
-    [one] तारीख नसलेला 1 फोटो. तुमच्या जर्नलमध्ये तपासा.
-   *[other] तारीख नसलेले { $display } फोटो. तुमच्या जर्नलमध्ये तपासा.
+    [one] काढल्याची तारीख नसलेला 1 फोटो. तुमच्या जर्नलमध्ये तपासा.
+   *[other] काढल्याची तारीख नसलेले { $display } फोटो. तुमच्या जर्नलमध्ये तपासा.
 }
 
-linux.folders.photos.statuswaitingnew = नवीन फोटोची प्रतीक्षा आहे.
+linux.folders.photos.statuswaitingnew = नवीन फोटोंची प्रतीक्षा आहे.
 
 linux.folders.photos.unavailablecount = { $count ->
     [one] 1 फोटो उपलब्ध नाही
@@ -1255,7 +1255,7 @@ linux.folders.photos.unavailablecount = { $count ->
 
 linux.folders.photos.useselection = तुमच्या जर्नलसह फोटो निवडा
 
-linux.folders.photos.useselectionoff = आधीचे फोटो जसे आहेत तसेच राहतात. हे चालू केल्यावर फक्त यापुढे जोडलेल्या नवीन फोटोंना लागू होते.
+linux.folders.photos.useselectionoff = आधीचे फोटो जसे आहेत तसेच राहतात. हे चालू केल्यावर फक्त यापुढे जोडल्या जाणाऱ्या नवीन फोटोंना लागू होते.
 
 linux.folders.photos.useselectionon = ॲप पूर्ण फाइल वाचण्याआधी कोणते फोटो जर्नलमध्ये आणायचे हे तुमचे जर्नल निवडू शकेल म्हणून solstone ॲप फोटोचा तपशील वाचते.
 
@@ -1297,13 +1297,13 @@ linux.folders.scopenote = सबफोल्डर समाविष्ट आ�
 
 linux.folders.software.confirmaction = ती जर्नलमध्ये आणा
 
-linux.folders.software.confirmbody = त्यामधील जे काही तुम्ही निवडलेल्या प्रकार आणि कालावधीशी जुळेल ते तुमच्या जर्नलमध्ये जाईल. त्या हजारो फाइल असू शकतात आणि तुम्ही नंतर हे बंद केले तरी त्या तेथेच राहतात.
+linux.folders.software.confirmbody = त्यांमधील जे काही तुम्ही निवडलेल्या प्रकार आणि कालावधीशी जुळेल ते तुमच्या जर्नलमध्ये जाईल. त्या हजारो फाइल असू शकतात आणि तुम्ही नंतर हे बंद केले तरी त्या तेथेच राहतात.
 
-linux.folders.software.confirmtitle = सॉफ्टवेअर पॅकेजेस जर्नलमध्ये आणायची का?
+linux.folders.software.confirmtitle = सॉफ्टवेअर पॅकेज जर्नलमध्ये आणायची का?
 
-linux.folders.software.heading = सॉफ्टवेअर पॅकेजेस
+linux.folders.software.heading = सॉफ्टवेअर पॅकेज
 
-linux.folders.software.leftout = वगळलेली सॉफ्टवेअर पॅकेजेस
+linux.folders.software.leftout = वगळलेली सॉफ्टवेअर पॅकेज
 
 linux.folders.software.offnote = टूलकिट, कोड लायब्ररी आणि बिल्ड आउटपुट हे सहसा तुमचे स्वतःचे काम नसते, त्यामुळे तुम्ही हे चालू करेपर्यंत ते बाहेरच राहतात.
 
@@ -1313,7 +1313,7 @@ linux.folders.software.showall = सर्व { $count } दाखवा
 
 linux.folders.software.staysnote = तुमच्या जर्नलमध्ये जे आधीच आहे ते तसेच राहते.
 
-linux.folders.software.toggle = सॉफ्टवेअर पॅकेजेस जर्नलमध्ये आणा
+linux.folders.software.toggle = सॉफ्टवेअर पॅकेज जर्नलमध्ये आणा
 
 linux.folders.startfromtoday = आजपासून सुरू करा
 
@@ -1344,9 +1344,9 @@ linux.glow.guide.desktop.body = व्हॉइस मोडमध्ये त�
 
 linux.glow.guide.desktop.cta = समजले
 
-linux.glow.guide.desktop.title = ग्लो कसे काम करते
+linux.glow.guide.desktop.title = ग्लो कसा काम करतो
 
-linux.glow.guide.footer.desktop = टाइप करताना मायक्रोफोन म्यूट होतो. दुसरीकडे स्विच केल्यास, मिनिमाइझ केल्यास किंवा स्क्रीन लॉक केल्यासही ग्लो बंद होते.
+linux.glow.guide.footer.desktop = टाइप करताना मायक्रोफोन म्यूट होतो. दुसरीकडे स्विच केल्यास, मिनिमाइझ केल्यास किंवा स्क्रीन लॉक केल्यासही ग्लो बंद होतो.
 
 linux.glow.guide.motion.pause.a11y = ॲनिमेशन पॉज करा
 
@@ -1354,7 +1354,7 @@ linux.glow.guide.motion.play.a11y = ॲनिमेशन सुरू करा
 
 linux.glow.guide.tile.finish.caption.winlinux = esc, Ctrl+W, किंवा वर-उजवीकडे × वर माउस न्या
 
-linux.glow.guide.tile.finish.title = पूर्ण झाले
+linux.glow.guide.tile.finish.title = पूर्ण करा
 
 linux.glow.guide.tile.open.caption.linux = ॲपमध्ये Ctrl+G · सिस्टम ट्रे किंवा ग्लो सेटिंग्ज
 
@@ -1366,19 +1366,19 @@ linux.glow.guide.tile.type.title = त्याऐवजी टाइप कर�
 
 linux.glow.guide.tile.voice.caption.winlinux = कडेवर क्लिक करा किंवा Ctrl+Shift+M
 
-linux.glow.guide.tile.voice.title = पुन्हा आवाजाकडे जा
+linux.glow.guide.tile.voice.title = व्हॉइसवर परत जा
 
 linux.glow.home.action.hint.desktop = तुमच्या जर्नलमध्ये बोलण्यासाठी किंवा टाइप करण्यासाठी खाजगी जागा उघडते
 
 linux.glow.menu.item = ग्लो उघडा
 
-linux.glow.mode.type.a11y = टाइपिंगकडे स्विच करा
+linux.glow.mode.type.a11y = टाइपिंगवर स्विच करा
 
-linux.glow.mode.voice.a11y = व्हॉइसकडे स्विच करा
+linux.glow.mode.voice.a11y = व्हॉइसवर स्विच करा
 
 linux.glow.name = ग्लो
 
-linux.glow.settings.guide.button = ग्लो कसे काम करते ते दाखवा
+linux.glow.settings.guide.button = ग्लो कसा काम करतो ते दाखवा
 
 linux.glow.settings.inputs.heading = इनपुट
 
@@ -1408,7 +1408,7 @@ linux.glow.settings.sensitivity.reset = 3x वर रीसेट करा
 
 linux.glow.state.cantopenhere = ग्लो या कॉम्प्युटरवर अजून उघडू शकत नाही. कसे दुरुस्त करायचे ते पहा
 
-linux.glow.state.miclost = मायक्रोफोन डिस्कनेक्ट झाला · टाइपिंगकडे स्विच केले
+linux.glow.state.miclost = मायक्रोफोन डिस्कनेक्ट झाला · टाइपिंगवर स्विच केले
 
 linux.glow.state.micmissing = कोणताही मायक्रोफोन आढळला नाही · फक्त टाइपिंग
 
@@ -1422,13 +1422,13 @@ linux.glow.state.nolock.details = सपोर्टसाठी तपशील
 
 linux.glow.state.nolock.explain = तुम्ही स्क्रीन लॉक केल्यावर ग्लो बंद व्हावा, म्हणून ती लॉक आहे की नाही हे ॲपला कळते तेव्हाच तो उघडतो. या कॉम्प्युटरवर ॲपला ते कळू शकले नाही. मदतीसाठी { $url } ला भेट द्या.
 
-linux.glow.state.nolock.notice = तुमची स्क्रीन कधी लॉक झाली आहे हे ॲपला कळत नसल्याने ग्लो उघडू शकत नाही. तपशिलासाठी solstone ॲप उघडा आणि "ग्लो" निवडा.
+linux.glow.state.nolock.notice = तुमची स्क्रीन लॉक आहे की नाही हे ॲपला कळू शकत नसल्याने ग्लो उघडू शकत नाही. तपशिलासाठी solstone ॲप उघडा आणि "ग्लो" निवडा.
 
-linux.glow.state.notready = ग्लो या डिव्हाइसवर अजून तयार नाही. तुमच्या जर्नलमधून त्याचे सेटअप पूर्ण होणे अजून बाकी आहे.
+linux.glow.state.notready = ग्लो या डिव्हाइसवर अजून तयार नाही. तुमच्या जर्नलमधून त्याचा सेटअप पूर्ण होणे अजून बाकी आहे.
 
 linux.glow.state.notready.retry = पुन्हा प्रयत्न करा
 
-linux.glow.state.openfailed = आत्ता ग्लो उघडता आले नाही. थोड्या वेळाने पुन्हा प्रयत्न करा.
+linux.glow.state.openfailed = आत्ता ग्लो उघडता आला नाही. थोड्या वेळाने पुन्हा प्रयत्न करा.
 
 linux.glow.state.savefailed.generic = या डिव्हाइसवर ग्लो सेव्ह करता आला नाही. थोड्या वेळाने पुन्हा प्रयत्न करा.
 
@@ -1473,6 +1473,8 @@ linux.home.runningcount = { $count ->
 
 linux.home.runningpausedpair = { $running }, { $paused }
 
+linux.home.screenlockunseen = तुमची स्क्रीन लॉक आहे की नाही हे ॲपला कळू शकत नाही, त्यामुळे ती लॉक केल्याने डेटा घेणे थांबणार नाही: स्क्रीन, डेस्कटॉपवरील ॲक्टिव्हिटी किंवा ब्राउझर.
+
 linux.home.tile.a11y.hint = ही टाइल उघडते
 
 linux.home.tile.a11y.kind = टाइल
@@ -1487,9 +1489,9 @@ linux.home.tile.menu.unpin = होमवरून काढा
 
 linux.home.tile.offline = कनेक्ट झाल्यावर उघडते
 
-linux.home.tile.origin.agent = { $agent } ने बनवलेले
+linux.home.tile.origin.agent = { $agent } ने बनवलेली
 
-linux.home.tile.origin.file = फाइलमधून जोडलेले
+linux.home.tile.origin.file = फाइलमधून जोडलेली
 
 linux.home.tile.origin.record = @{ $handle } कडून
 
@@ -1555,7 +1557,7 @@ linux.import.discovery.actionreveal = Files मध्ये दाखवा
 
 linux.import.discovery.actionshowagain = पुन्हा दाखवा
 
-linux.import.discovery.actionswitchrepeat = नियमित तपासणी { $folder } वर बदला
+linux.import.discovery.actionswitchrepeat = नियमित तपासणी { $folder } वर हलवा
 
 linux.import.discovery.actiontryagain = पुन्हा प्रयत्न करा
 
@@ -1589,9 +1591,9 @@ linux.import.discovery.confirmmixedbloggersized = या इंपोर्ट�
 
 linux.import.discovery.confirmmixedbloggerunsized = या इंपोर्टने फक्त Blogger जर्नलमध्ये येत असले तरी संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. तुमचे जर्नल ती तपासते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
 
-linux.import.discovery.confirmmixedgeminisized = या इंपोर्टने फक्त Gemini ॲक्टिव्हिटी जर्नलमध्ये येत असली तरी संपूर्ण { $size } ची फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. तुमच्या जर्नलमध्ये Gemini साठी मूळ फाइल ठेवा हे चालू नसेल, तर तुमचे जर्नल ती तपासते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
+linux.import.discovery.confirmmixedgeminisized = या इंपोर्टने फक्त Gemini ॲक्टिव्हिटी जर्नलमध्ये येत असली तरी संपूर्ण { $size } ची फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. तुमचे जर्नल ती तपासते. तुमच्या जर्नलमध्ये Gemini साठी "मूळ फाइल ठेवा" चालू नसेल, तर इंपोर्ट पूर्ण होताच ते अपलोड केलेली कॉपी आपोआप काढून टाकते.
 
-linux.import.discovery.confirmmixedgeminiunsized = या इंपोर्टने फक्त Gemini ॲक्टिव्हिटी जर्नलमध्ये येत असली तरी संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. तुमच्या जर्नलमध्ये Gemini साठी मूळ फाइल ठेवा हे चालू नसेल, तर तुमचे जर्नल ती तपासते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
+linux.import.discovery.confirmmixedgeminiunsized = या इंपोर्टने फक्त Gemini ॲक्टिव्हिटी जर्नलमध्ये येत असली तरी संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. तुमचे जर्नल ती तपासते. तुमच्या जर्नलमध्ये Gemini साठी "मूळ फाइल ठेवा" चालू नसेल, तर इंपोर्ट पूर्ण होताच ते अपलोड केलेली कॉपी आपोआप काढून टाकते.
 
 linux.import.discovery.confirmmixedkeepbloggersized = या इंपोर्टने फक्त Google Keep आणि Blogger जर्नलमध्ये येत असले तरी संपूर्ण { $size } ची फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. तुमचे जर्नल ती तपासते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
 
@@ -1605,21 +1607,21 @@ linux.import.discovery.confirmregularautoremovesized = ही { $size } ची �
 
 linux.import.discovery.confirmregularautoremoveunsized = ही फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. तुमचे जर्नल ती तपासते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
 
-linux.import.discovery.confirmregularkeepablesized = ही { $size } ची फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. तुमच्या जर्नलमध्ये या स्वरूपासाठी मूळ फाइल ठेवा हे चालू नसेल, तर तुमचे जर्नल ती तपासते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
+linux.import.discovery.confirmregularkeepablesized = ही { $size } ची फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. तुमचे जर्नल ती तपासते. तुमच्या जर्नलमध्ये या स्वरूपासाठी "मूळ फाइल ठेवा" चालू नसेल, तर इंपोर्ट पूर्ण होताच ते अपलोड केलेली कॉपी आपोआप काढून टाकते.
 
-linux.import.discovery.confirmregularkeepableunsized = ही फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. तुमच्या जर्नलमध्ये या स्वरूपासाठी मूळ फाइल ठेवा हे चालू नसेल, तर तुमचे जर्नल ती तपासते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
+linux.import.discovery.confirmregularkeepableunsized = ही फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. तुमचे जर्नल ती तपासते. तुमच्या जर्नलमध्ये या स्वरूपासाठी "मूळ फाइल ठेवा" चालू नसेल, तर इंपोर्ट पूर्ण होताच ते अपलोड केलेली कॉपी आपोआप काढून टाकते.
 
-linux.import.discovery.confirmwithphotosbloggersized = Google Photos सह संपूर्ण { $size } ची फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. या इंपोर्टने फक्त Blogger येते, Google Photos नाही. तुमचे जर्नल ती तपासते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
+linux.import.discovery.confirmwithphotosbloggersized = Google Photos सह संपूर्ण { $size } ची फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. या इंपोर्टने फक्त Blogger येते, Google Photos कधीच येत नाही. तुमचे जर्नल ती तपासते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
 
-linux.import.discovery.confirmwithphotosbloggerunsized = Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. या इंपोर्टने फक्त Blogger येते, Google Photos नाही. तुमचे जर्नल ती तपासते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
+linux.import.discovery.confirmwithphotosbloggerunsized = Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. या इंपोर्टने फक्त Blogger येते, Google Photos कधीच येत नाही. तुमचे जर्नल ती तपासते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
 
-linux.import.discovery.confirmwithphotoskeepbloggersized = Google Photos सह संपूर्ण { $size } ची फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. या इंपोर्टने फक्त Google Keep आणि Blogger येतात, Google Photos नाही. तुमचे जर्नल ती तपासते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
+linux.import.discovery.confirmwithphotoskeepbloggersized = Google Photos सह संपूर्ण { $size } ची फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. या इंपोर्टने फक्त Google Keep आणि Blogger येतात, Google Photos कधीच येत नाही. तुमचे जर्नल ती तपासते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
 
-linux.import.discovery.confirmwithphotoskeepbloggerunsized = Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. या इंपोर्टने फक्त Google Keep आणि Blogger येतात, Google Photos नाही. तुमचे जर्नल ती तपासते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
+linux.import.discovery.confirmwithphotoskeepbloggerunsized = Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. या इंपोर्टने फक्त Google Keep आणि Blogger येतात, Google Photos कधीच येत नाही. तुमचे जर्नल ती तपासते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
 
-linux.import.discovery.confirmwithphotoskeepsized = Google Photos सह संपूर्ण { $size } ची फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. या इंपोर्टने फक्त Google Keep येते, Google Photos नाही. तुमचे जर्नल ती तपासते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
+linux.import.discovery.confirmwithphotoskeepsized = Google Photos सह संपूर्ण { $size } ची फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. या इंपोर्टने फक्त Google Keep येते, Google Photos कधीच येत नाही. तुमचे जर्नल ती तपासते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
 
-linux.import.discovery.confirmwithphotoskeepunsized = Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. या इंपोर्टने फक्त Google Keep येते, Google Photos नाही. तुमचे जर्नल ती तपासते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
+linux.import.discovery.confirmwithphotoskeepunsized = Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. या इंपोर्टने फक्त Google Keep येते, Google Photos कधीच येत नाही. तुमचे जर्नल ती तपासते आणि इंपोर्ट पूर्ण होताच अपलोड केलेली कॉपी आपोआप काढून टाकते.
 
 linux.import.discovery.defermark = एक्सपोर्ट शोधण्याआधी तुमच्या जर्नलच्या खुणेची पुष्टी करा. तुम्ही अजूनही फाइल स्वतः निवडू शकता.
 
@@ -1629,9 +1631,9 @@ linux.import.discovery.deferunpaired = येथे एक्सपोर्ट 
 
 linux.import.discovery.deferunsupported = सपोर्ट असलेले एक्सपोर्ट येथे शोधण्यासाठी तुमचे जर्नल अपडेट करा. तुम्ही अजूनही फाइल स्वतः निवडू शकता.
 
-linux.import.discovery.detailsb1 = फक्त तुम्ही निवडलेल्या फोल्डरमधील थेट फाइल आणि तेथील लोकल ZIP फाइलमधील सूची पाहते.
+linux.import.discovery.detailsb1 = फक्त तुम्ही निवडलेल्या फोल्डरमध्ये थेट असलेल्या फाइल आणि तेथील लोकल ZIP फाइलमधील सूची पाहते.
 
-linux.import.discovery.detailsb2 = कधीही आतील मजकूर वाचत नाही, आर्काइव्ह बाहेर काढत नाही किंवा फाइलची नावे, पाथ किंवा जुळण्या या कॉम्प्युटरच्या बाहेर पाठवत नाही.
+linux.import.discovery.detailsb2 = कधीही आतील मजकूर वाचत नाही, आर्काइव्ह अनपॅक करत नाही आणि फाइलची नावे, पाथ किंवा जुळण्या या कॉम्प्युटरच्या बाहेर पाठवत नाही.
 
 linux.import.discovery.detailsb3 = फक्त क्लाउडवर असलेल्या फाइल, सुरू असलेले डाउनलोड, लपवलेल्या फाइल, लिंक आणि एन्क्रिप्टेड किंवा न वाचता येणारे आर्काइव्ह वगळते.
 
@@ -1677,7 +1679,7 @@ linux.import.discovery.metasized = { $folder } · { $size } · { $date }
 
 linux.import.discovery.metaunsized = { $folder } · { $date }
 
-linux.import.discovery.mixedcaveatgemini = मिश्र ZIP · हे निवडल्याने इंपोर्ट प्रोसेसिंगसाठी संपूर्ण फाइल तुमच्या जर्नलमध्ये जाते; तुमच्या जर्नलमध्ये Gemini साठी मूळ फाइल ठेवा हे चालू नसेल, तर काम झाल्यावर तुमचे जर्नल अपलोड केलेली कॉपी काढून टाकते.
+linux.import.discovery.mixedcaveatgemini = मिश्र ZIP · हे निवडल्याने इंपोर्ट प्रोसेसिंगसाठी संपूर्ण फाइल तुमच्या जर्नलमध्ये जाते; तुमच्या जर्नलमध्ये Gemini साठी "मूळ फाइल ठेवा" चालू नसेल, तर काम झाल्यावर तुमचे जर्नल अपलोड केलेली कॉपी काढून टाकते.
 
 linux.import.discovery.mixedcaveatphotosdualblogger = फोटो स्कॅन करणे संपूर्ण फाइल कॉपी न करता आहे तिथेच होते आणि फक्त आठवणीतले फोटो जर्नलमध्ये येतात. Blogger इंपोर्ट करण्यासाठी, Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते आणि फक्त Blogger येते.
 
@@ -1685,11 +1687,11 @@ linux.import.discovery.mixedcaveatphotosdualkeep = फोटो स्कॅन 
 
 linux.import.discovery.mixedcaveatphotosdualkeepblogger = फोटो स्कॅन करणे संपूर्ण फाइल कॉपी न करता आहे तिथेच होते आणि फक्त आठवणीतले फोटो जर्नलमध्ये येतात. Google Keep आणि Blogger इंपोर्ट करण्यासाठी, Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते आणि फक्त Google Keep आणि Blogger येतात.
 
-linux.import.discovery.mixedcaveatphotosnotesblogger = मिश्र ZIP · तुम्ही हे निवडल्यास, Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. या इंपोर्टने फक्त Blogger येते, Google Photos नाही आणि काम झाल्यावर तुमचे जर्नल अपलोड केलेली कॉपी काढून टाकते.
+linux.import.discovery.mixedcaveatphotosnotesblogger = मिश्र ZIP · तुम्ही हे निवडल्यास, Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. या इंपोर्टने फक्त Blogger येते, Google Photos कधीच येत नाही आणि काम झाल्यावर तुमचे जर्नल अपलोड केलेली कॉपी काढून टाकते.
 
-linux.import.discovery.mixedcaveatphotosnoteskeep = मिश्र ZIP · तुम्ही हे निवडल्यास, Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. या इंपोर्टने फक्त Google Keep येते, Google Photos नाही आणि काम झाल्यावर तुमचे जर्नल अपलोड केलेली कॉपी काढून टाकते.
+linux.import.discovery.mixedcaveatphotosnoteskeep = मिश्र ZIP · तुम्ही हे निवडल्यास, Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. या इंपोर्टने फक्त Google Keep येते, Google Photos कधीच येत नाही आणि काम झाल्यावर तुमचे जर्नल अपलोड केलेली कॉपी काढून टाकते.
 
-linux.import.discovery.mixedcaveatphotosnoteskeepblogger = मिश्र ZIP · तुम्ही हे निवडल्यास, Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. या इंपोर्टने फक्त Google Keep आणि Blogger येतात, Google Photos नाही आणि काम झाल्यावर तुमचे जर्नल अपलोड केलेली कॉपी काढून टाकते.
+linux.import.discovery.mixedcaveatphotosnoteskeepblogger = मिश्र ZIP · तुम्ही हे निवडल्यास, Google Photos सह संपूर्ण फाइल इंपोर्ट प्रोसेसिंगसाठी तुमच्या जर्नलमध्ये जाते. या इंपोर्टने फक्त Google Keep आणि Blogger येतात, Google Photos कधीच येत नाही आणि काम झाल्यावर तुमचे जर्नल अपलोड केलेली कॉपी काढून टाकते.
 
 linux.import.discovery.mixedcaveattakeout = मिश्र ZIP · हे निवडल्याने इंपोर्ट प्रोसेसिंगसाठी संपूर्ण फाइल तुमच्या जर्नलमध्ये जाते; काम झाल्यावर तुमचे जर्नल अपलोड केलेली कॉपी काढून टाकते.
 
@@ -1699,7 +1701,7 @@ linux.import.discovery.onetimecloudbody = या कॉम्प्युटर�
 
 linux.import.discovery.onetimecloudheadline = solstone ॲप { $folder } तपासू शकत नाही
 
-linux.import.discovery.otherheader = एकदा तपासणी · { $folder }
+linux.import.discovery.otherheader = एकदाच तपासणी · { $folder }
 
 linux.import.discovery.othersubnote = नियमित तपासणी { $repeatfolder } वर सुरू राहते.
 
@@ -1761,7 +1763,7 @@ linux.import.discovery.repeatmetapartial = शेवटचे तपासले
 
 linux.import.discovery.repeatoptinempty = तुम्ही मागवलेला एक्सपोर्ट अजून आला नसेल, तर solstone ॲप सुरू होताना, हा कॉम्प्युटर पुन्हा जागा झाल्यावर, तुम्ही इंपोर्ट उघडता तेव्हा आणि ॲप सुरू असताना दर सुमारे 15 मिनिटांनी { $folder } पुन्हा तपासू शकते. नियमित तपासणी येथेही लोकल ZIP फाइलमधील सूची तपासते आणि नवीन एक्सपोर्ट आल्यावर इंपोर्टवर संख्या दाखवते.
 
-linux.import.discovery.repeatoptinenable = { $folder } तपासत रहा
+linux.import.discovery.repeatoptinenable = { $folder } तपासत राहा
 
 linux.import.discovery.repeatoptinheading = { $folder } तपासत राहायचे का?
 
@@ -1769,9 +1771,9 @@ linux.import.discovery.repeatoptinmatches = solstone ॲप सुरू हो�
 
 linux.import.discovery.repeatoptinnotnow = आत्ता नको
 
-linux.import.discovery.scopedefault = तुमचे जर्नल इंपोर्ट करू शकतील अशा एक्सपोर्टसाठी { $folder } तपासा. तपासणी फाइलची नावे आणि तेथील लोकल ZIP फाइलमधील सूची वाचते (इतर ZIP फाइलसह); आतील मजकूर बंदच राहतो आणि तुम्ही एखादा आयटम निवडल्याशिवाय काहीही तुमच्या जर्नलमध्ये जात नाही.
+linux.import.discovery.scopedefault = तुमचे जर्नल इंपोर्ट करू शकेल अशा एक्सपोर्टसाठी { $folder } तपासा. तपासणी फाइलची नावे आणि तेथील लोकल ZIP फाइलमधील सूची वाचते (इतर ZIP फाइलसह); आतील मजकूर बंदच राहतो आणि तुम्ही एखादा आयटम निवडल्याशिवाय काहीही तुमच्या जर्नलमध्ये जात नाही.
 
-linux.import.discovery.scopemanual = तुमचे जर्नल इंपोर्ट करू शकतील अशा एक्सपोर्टसाठी तपासण्यासाठी लोकल फोल्डर निवडा. तपासणी फाइलची नावे आणि तेथील लोकल ZIP फाइलमधील सूची वाचते (इतर ZIP फाइलसह); आतील मजकूर बंदच राहतो आणि तुम्ही एखादा आयटम निवडल्याशिवाय काहीही तुमच्या जर्नलमध्ये जात नाही.
+linux.import.discovery.scopemanual = तुमचे जर्नल इंपोर्ट करू शकेल असे एक्सपोर्ट शोधण्यासाठी लोकल फोल्डर निवडा. तपासणी फाइलची नावे आणि तेथील लोकल ZIP फाइलमधील सूची वाचते (इतर ZIP फाइलसह); आतील मजकूर बंदच राहतो आणि तुम्ही एखादा आयटम निवडल्याशिवाय काहीही तुमच्या जर्नलमध्ये जात नाही.
 
 linux.import.discovery.skippedbody = काहीही आपोआप डाउनलोड होऊ नये म्हणून solstone ॲप फक्त क्लाउडवर असलेल्या फाइल, सुरू असलेले डाउनलोड, लिंक, लपवलेले आयटम, एन्क्रिप्टेड किंवा न वाचता येणाऱ्या ZIP फाइल, सूचीच्या मर्यादेपलीकडील आर्काइव्ह आणि खूप मोठ्या फोल्डरने तपासणी मर्यादा गाठल्यास उरलेले आयटम वगळते.
 
@@ -1801,13 +1803,13 @@ linux.import.discovery.splitunknown = { $count ->
    *[other] फक्त भाग { $parts } येथे आहेत आणि एकूण भागांची संख्या माहीत नाही. solstone ॲप भाग आपोआप एकत्र करत नाही.
 }
 
-linux.import.discovery.stopped = { $folder } तपासणे थांबवले आणि त्याच्या सेव्ह केलेल्या सुचवलेल्या व डिसमिस केलेल्या गोष्टी साफ केल्या. तुम्ही आधी निवडलेल्या इंपोर्टवर त्याचा परिणाम होत नाही.
+linux.import.discovery.stopped = { $folder } तपासणे थांबवले आणि त्याच्या सेव्ह केलेल्या सुचवलेल्या आणि डिसमिस केलेल्या गोष्टी साफ केल्या. तुम्ही आधी निवडलेल्या इंपोर्टवर त्याचा परिणाम होत नाही.
 
 linux.import.discovery.switchbody = { $oldfolder } तपासणे थांबेल आणि त्याच्या सेव्ह केलेल्या डिसमिस केलेल्या गोष्टी साफ होतील. तुम्ही आधी निवडलेल्या इंपोर्टवर त्याचा परिणाम होत नाही.
 
 linux.import.discovery.switchconfirm = फोल्डर बदला
 
-linux.import.discovery.switchheading = नियमित तपासणी { $newfolder } वर बदलायची का?
+linux.import.discovery.switchheading = नियमित तपासणी { $newfolder } वर हलवायची का?
 
 linux.import.discovery.switchkeep = { $oldfolder } ठेवा
 
@@ -1834,7 +1836,7 @@ linux.import.filetoolarge = ही तुमच्या जर्नलच्�
 
 linux.import.fileunreadable = या डिव्हाइसवरील कॉपी यापुढे वाचता येत नाही. ती काढून टाका आणि फाइल पुन्हा निवडा.
 
-linux.import.held = आत्ता तुमच्या जर्नलमध्ये जात नाही. प्रत्येक आयटम कारण सांगतो.
+linux.import.held = आत्ता तुमच्या जर्नलमध्ये जात नाहीत. प्रत्येक आयटम कारण सांगतो.
 
 linux.import.integritymismatch = फाइल नीट पोहोचली नाही. ती पुन्हा पाठवून पहा.
 
@@ -1880,13 +1882,13 @@ linux.import.readytoreview = तपासण्यासाठी तयार
 
 linux.import.recent.arrived.plain.a11y = { $name }, तुमच्या जर्नलपर्यंत पोहोचले, { $when }.
 
-linux.import.recent.complete = इंपोर्ट पूर्ण झाले
+linux.import.recent.complete = इंपोर्ट पूर्ण झाला
 
-linux.import.recent.complete.a11y = { $name }, इंपोर्ट पूर्ण झाले, { $when }. तुमच्या जर्नलमध्ये उघडा.
+linux.import.recent.complete.a11y = { $name }, इंपोर्ट पूर्ण झाला, { $when }. तुमच्या जर्नलमध्ये उघडा.
 
-linux.import.recent.complete.plain.a11y = { $name }, इंपोर्ट पूर्ण झाले, { $when }.
+linux.import.recent.complete.plain.a11y = { $name }, इंपोर्ट पूर्ण झाला, { $when }.
 
-linux.import.recent.complete.rel = इंपोर्ट पूर्ण झाले · { $when }
+linux.import.recent.complete.rel = इंपोर्ट पूर्ण झाला · { $when }
 
 linux.import.recent.failed = इंपोर्ट अयशस्वी
 
@@ -1925,9 +1927,9 @@ linux.import.saved = या डिव्हाइसवर सेव्ह क�
 
 linux.import.saving = या डिव्हाइसवर सेव्ह करत आहे: { $total } पैकी { $saved }
 
-linux.import.sendagain = पुन्हा तपासणीसाठी पाठवा
+linux.import.sendagain = तपासण्यासाठी पुन्हा पाठवा
 
-linux.import.sendagain.a11y = { $name } पुन्हा तपासणीसाठी पाठवा
+linux.import.sendagain.a11y = { $name } तपासण्यासाठी पुन्हा पाठवा
 
 linux.import.sending = पाठवत आहे
 
@@ -1997,9 +1999,9 @@ linux.import.tilediscoverya11y = { $count ->
    *[other] इंपोर्ट, { $count } संभाव्य एक्सपोर्ट
 }
 
-linux.import.trynow.a11y = आता { $name } वापरून पहा
+linux.import.trynow.a11y = { $name } साठी आता प्रयत्न करा
 
-linux.import.uploadexpired = तुमच्या जर्नलकडे हा अपूर्ण इंपोर्ट आता नाही. पुन्हा सुरू करण्यासाठी एकदा प्रयत्न करा.
+linux.import.uploadexpired = तुमच्या जर्नलकडे हा अपूर्ण इंपोर्ट आता नाही. सुरुवातीपासून सुरू करण्यासाठी पुन्हा प्रयत्न करा.
 
 linux.import.waitforjournal = तुम्ही जर्नल कनेक्ट करेपर्यंत इंपोर्ट या डिव्हाइसवर प्रतीक्षेत राहतात.
 
@@ -2078,9 +2080,9 @@ linux.metadata.service = Linux साठी solstone ॲप
 
 linux.notification.copied = कॉपी केले
 
-linux.notification.screenelementsmissing = स्क्रीन घेणे सुरू होऊ शकत नाही: { $literal1 } मध्ये { $elements } नाही. तुमच्या पॅकेज मॅनेजरने { $literal1 } { $literal2 }, good आणि base प्लगइन इंस्टॉल करा, मग स्क्रीन पेजवर पुन्हा प्रयत्न करा निवडा.
+linux.notification.screenelementsmissing = स्क्रीन घेणे सुरू होऊ शकत नाही: { $literal1 } मध्ये { $elements } नाही. तुमच्या पॅकेज मॅनेजरने { $literal1 } { $literal2 }, good आणि base प्लगइन इंस्टॉल करा, मग स्क्रीन पेजवर "पुन्हा प्रयत्न करा" निवडा.
 
-linux.notification.screenelementsmissingx11 = स्क्रीन घेणे सुरू होऊ शकत नाही: { $literal1 } मध्ये { $elements } नाही. तुमच्या पॅकेज मॅनेजरने { $literal1 } good आणि base प्लगइन इंस्टॉल करा, मग स्क्रीन पेजवर पुन्हा प्रयत्न करा निवडा.
+linux.notification.screenelementsmissingx11 = स्क्रीन घेणे सुरू होऊ शकत नाही: { $literal1 } मध्ये { $elements } नाही. तुमच्या पॅकेज मॅनेजरने { $literal1 } good आणि base प्लगइन इंस्टॉल करा, मग स्क्रीन पेजवर "पुन्हा प्रयत्न करा" निवडा.
 
 linux.pair.abandon = पेअरिंग पुन्हा सुरू करायचे का?
 
@@ -2158,7 +2160,7 @@ linux.pair.restart = पेअरिंग पुन्हा सुरू क�
 
 linux.pair.retained = तुमचे पेअरिंग अजूनही या डिव्हाइसवर आहे. तुमचे जर्नल सुरू आहे याची खात्री करा आणि पुन्हा प्रयत्न करा.
 
-linux.pair.stopapp = ही कमांड चालवण्याआधी solstone ॲप थांबवा, मग नंतर पुन्हा सुरू करा.
+linux.pair.stopapp = ही कमांड चालवण्याआधी solstone ॲप थांबवा आणि नंतर पुन्हा सुरू करा.
 
 linux.pair.storage = या कॉम्प्युटरवरील पेअरिंगचा तपशील वाचता किंवा सेव्ह करता आला नाही.
 
@@ -2392,11 +2394,11 @@ linux.shared.pair.typecontinuetopairanywayorcanceltostop = तरीही प�
 
 linux.shared.pair.waitingforyoutoconfirmyourjournalsmarknothi = तुम्ही तुमच्या जर्नलच्या खुणेची पुष्टी करण्याची प्रतीक्षा आहे. तुम्ही करेपर्यंत प्रतीक्षेतील काहीही तुमच्या जर्नलमध्ये जात नाही.
 
-linux.shared.pair.yourjournalsmarkisalreadyconfirmednothingto = तुमच्या जर्नलची खूण आधीच पुष्टी केलेली आहे. काहीही करायचे नाही.
+linux.shared.pair.yourjournalsmarkisalreadyconfirmednothingto = तुमच्या जर्नलच्या खुणेची आधीच पुष्टी झाली आहे. काहीही करायचे नाही.
 
 linux.shared.tray.offline = ऑफलाइन
 
-linux.sharedsources.also = या डिव्हाइसवरही
+linux.sharedsources.also = इतरत्रही आहे
 
 linux.sharedsources.cli = Obsidian: { $state }
 
@@ -2414,9 +2416,9 @@ linux.shell.amountsince = { $date } पासून { $total }
 
 linux.shell.attention = लक्ष देण्याची गरज आहे
 
-linux.shell.browserroomfull = आत्ता आणखी ब्राउझर पेजेससाठी जागा नाही.
+linux.shell.browserroomfull = आत्ता आणखी ब्राउझर पेजसाठी जागा नाही.
 
-linux.shell.browserunavailable = आत्ता ब्राउझर पेजेस सुरू होऊ शकत नाहीत.
+linux.shell.browserunavailable = आत्ता ब्राउझर पेज सुरू होऊ शकत नाहीत.
 
 linux.shell.checking = तपासत आहे…
 
@@ -2489,7 +2491,7 @@ linux.shell.notecount = { $count ->
 
 linux.shell.pagecount = { $count ->
     [one] { $display } पेज
-   *[other] { $display } पेजेस
+   *[other] { $display } पेज
 }
 
 linux.shell.pauseminutesleft = { $count ->
@@ -2522,7 +2524,7 @@ linux.shell.terminalunavailable = आत्ता टर्मिनल से�
 
 linux.shell.terminalwaitinglegacy = solstone for { $literal1 } अजूनही इंस्टॉल आहे.
 
-linux.shell.tileneedsattention = { $source } कडे लक्ष देण्याची गरज आहे
+linux.shell.tileneedsattention = { $source }: लक्ष देण्याची गरज आहे
 
 linux.shell.untilresume = तुम्ही पुन्हा सुरू करेपर्यंत पॉज केले
 
@@ -2560,17 +2562,17 @@ linux.status.heldsegments = { $count ->
 
 linux.status.heldsummary = { $held }, { $oldest }
 
-linux.status.pausedsononewpagesaretaken = { $ws1 }पॉज केले आहे, त्यामुळे कोणतीही नवीन पेजेस घेतली जात नाहीत
+linux.status.pausedsononewpagesaretaken = { $ws1 }पॉज केले आहे, त्यामुळे कोणतीही नवीन पेज घेतली जात नाहीत
 
-linux.status.theroomforbrowserpagesonthis = { $ws1 }या कॉम्प्युटरवरील ब्राउझर पेजेसची जागा भरली आहे, त्यामुळे काही पेजेस तुमच्या जर्नलमध्ये जाईपर्यंत नवीन पेजेस घेतली जात नाहीत
+linux.status.theroomforbrowserpagesonthis = { $ws1 }या कॉम्प्युटरवरील ब्राउझर पेजची जागा भरली आहे, त्यामुळे काही पेज तुमच्या जर्नलमध्ये जाईपर्यंत नवीन पेज घेतली जात नाहीत
 
 linux.sync.checkingjournal = जर्नल तपासत आहे...
 
 linux.sync.checkingx = { $day } तपासत आहे...
 
 linux.sync.probefailednextinxs = { $count ->
-    [one] कनेक्शन चाचणी अयशस्वी, पुढील { $count } सेकंदात
-   *[other] कनेक्शन चाचणी अयशस्वी, पुढील { $count } सेकंदांत
+    [one] कनेक्शन चाचणी अयशस्वी, पुढची चाचणी { $count } सेकंदाने
+   *[other] कनेक्शन चाचणी अयशस्वी, पुढची चाचणी { $count } सेकंदांनी
 }
 
 linux.sync.probingjournal = जर्नलची कनेक्शन चाचणी घेत आहे...
@@ -2775,7 +2777,7 @@ linux.tile.unpin = होमवरून काढा
 
 linux.ui.terminalterminalstatus = टर्मिनल: { $terminal-status }
 
-linux.welcome.alert = त्यावरून अलर्ट मिळवण्यासाठी तुमचे जर्नल कनेक्ट करा.
+linux.welcome.alert = तुमच्या जर्नलकडून अलर्ट मिळवण्यासाठी ते कनेक्ट करा.
 
 linux.welcome.another = दुसरा कॉम्प्युटर वापरा
 
@@ -2799,7 +2801,7 @@ linux.welcome.demopair = डिव्हाइस पेअर करा
 
 linux.welcome.existing = माझ्याकडे आधीच जर्नल आहे
 
-linux.welcome.find = ज्या कॉम्प्युटरवर तुमचे जर्नल सुरू आहे त्यावर किंवा आधीच पेअर केलेल्या कोणत्याही डिव्हाइसवर तुमच्या जर्नलचा डॅशबोर्ड उघडा. फोनवर, आधी "अधिक" निवडा. नेटवर्क व्ह्यूमध्ये डिव्हाइसपर्यंत स्क्रोल करा आणि डिव्हाइस पेअर करा निवडा.
+linux.welcome.find = ज्या कॉम्प्युटरवर तुमचे जर्नल सुरू आहे त्यावर किंवा आधीच पेअर केलेल्या कोणत्याही डिव्हाइसवर तुमच्या जर्नलचा डॅशबोर्ड उघडा. फोनवर, आधी "अधिक" निवडा. नेटवर्क व्ह्यूमध्ये डिव्हाइसपर्यंत स्क्रोल करा आणि "डिव्हाइस पेअर करा" निवडा.
 
 linux.welcome.here = या डिव्हाइसवर
 
@@ -2817,7 +2819,7 @@ linux.welcome.local = तुम्ही तुमचे जर्नल कन�
 
 linux.welcome.mac = Mac
 
-linux.welcome.range = तुम्हाला किती मागच्या दिवसांपर्यंत जायचे ते एकदाच निवडावे लागेल, म्हणून आधी तुमचे जर्नल कनेक्ट करा.
+linux.welcome.range = आधी तुमचे जर्नल कनेक्ट करा, म्हणजे किती मागच्या दिवसांपर्यंत जायचे ते फक्त एकदाच निवडावे लागेल.
 
 linux.welcome.save = या डिव्हाइसवर तुमची निवड सेव्ह करता आली नाही. पुन्हा प्रयत्न करा.
 
@@ -2846,7 +2848,7 @@ linux.window.addmore = आणखी जोडा
 
 linux.window.allcaughtup = सर्व अद्ययावत आहे
 
-linux.window.audioactivityonly = स्क्रीनखाली "फक्त ॲक्टिव्हिटी" बंद करा, सेटिंग्ज सेव्ह करा, मग ॲप रीस्टार्ट करा.
+linux.window.audioactivityonly = "स्क्रीन" विभागात "फक्त ॲक्टिव्हिटी" बंद करा, सेटिंग्ज सेव्ह करा, मग ॲप रीस्टार्ट करा.
 
 linux.window.audiobreath = स्क्रीन बंद असतानाही solstone ॲप तुमच्या जर्नलसाठी आवाज घेते.
 
@@ -2858,23 +2860,23 @@ linux.window.available = उपलब्ध
 
 linux.window.brightharbor = उजळ · बंदर
 
-linux.window.browserdiscard = प्रतीक्षेतील ब्राउझर पेजेस हटवा
+linux.window.browserdiscard = प्रतीक्षेतील ब्राउझर पेज टाकून द्या
 
-linux.window.browserdiscardcommit = पेजेस हटवा
+linux.window.browserdiscardcommit = पेज टाकून द्या
 
-linux.window.browserdiscardconfirm = तुमच्या जर्नलमध्ये जाण्याच्या प्रतीक्षेत असलेली ब्राउझर पेजेस या कॉम्प्युटरवरून हटवली जातील.
+linux.window.browserdiscardconfirm = तुमच्या जर्नलमध्ये जाण्याच्या प्रतीक्षेत असलेली ब्राउझर पेज या कॉम्प्युटरवरून हटवली जातील.
 
 linux.window.browserdiscarded = टाकून दिले
 
-linux.window.browserdiscardfailed = टाकून देणे पूर्ण करता आले नाही. उरलेली पेजेस अजूनही या कॉम्प्युटरवर आहेत.
+linux.window.browserdiscardfailed = टाकून देणे पूर्ण करता आले नाही. उरलेली पेज अजूनही या कॉम्प्युटरवर आहेत.
 
-linux.window.browserroomfull = या कॉम्प्युटरवरील ब्राउझर पेजेसची जागा भरली आहे. प्रतीक्षेतील पेजेस तुमच्या जर्नलमध्ये जाईपर्यंत किंवा तुम्ही ती टाकून देईपर्यंत नवीन पेजेस येत नाहीत.
+linux.window.browserroomfull = या कॉम्प्युटरवरील ब्राउझर पेजची जागा भरली आहे. प्रतीक्षेतील पेज तुमच्या जर्नलमध्ये जाईपर्यंत किंवा तुम्ही ती टाकून देईपर्यंत नवीन पेज येत नाहीत.
 
 linux.window.browsers = ब्राउझर
 
 linux.window.browsersbreath = तुम्ही अनुमती दिलेल्या साइटवर, solstone एक्सटेंशन पेजचा मजकूर आणि ढोबळ मांडणी घेते आणि ते सर्व तुमच्या जर्नलमध्ये जाते.
 
-linux.window.browsersgap = पेजेस solstone एक्सटेंशनमधून येतात. यासाठी येथे कोणताही स्विच नाही.
+linux.window.browsersgap = पेज solstone एक्सटेंशनमधून येतात. यासाठी येथे कोणताही स्विच नाही.
 
 linux.window.cancel = रद्द करा
 
@@ -2948,7 +2950,7 @@ linux.window.resume = पुन्हा सुरू करा
 
 linux.window.screen = स्क्रीन
 
-linux.window.screenactivityfailed = या कॉम्प्युटरवर डेस्कटॉपवरील ॲक्टिव्हिटी सेव्ह करता आली नाही. मोकळी जागा तपासा, मग पुन्हा प्रयत्न करा निवडा.
+linux.window.screenactivityfailed = या कॉम्प्युटरवर डेस्कटॉपवरील ॲक्टिव्हिटी सेव्ह करता आली नाही. मोकळी जागा तपासा, मग "पुन्हा प्रयत्न करा" निवडा.
 
 linux.window.screenaudioandactivitystillon = ऑडिओ आणि ॲक्टिव्हिटी अजून चालू आहेत.
 
@@ -2958,23 +2960,23 @@ linux.window.screenbreath = तुमच्या जर्नलसाठी �
 
 linux.window.screenloginunavailable = समोर कोणते सेशन आहे ते तपासता येत नाही.
 
-linux.window.screenloginunavailabledetail = समोर कोणते सेशन आहे ते तपासता येत नाही. { $literal1 } सुरू आहे याची खात्री करा, मग पुन्हा प्रयत्न करा निवडा.
+linux.window.screenloginunavailabledetail = समोर कोणते सेशन आहे ते तपासता येत नाही. { $literal1 } सुरू आहे याची खात्री करा, मग "पुन्हा प्रयत्न करा" निवडा.
 
-linux.window.screenmissingelements = स्क्रीन घेणे सुरू होऊ शकत नाही: { $literal1 } मध्ये { $elements } नाही. तुमच्या पॅकेज मॅनेजरने { $literal1 } { $literal2 }, good आणि base प्लगइन इंस्टॉल करा, मग पुन्हा प्रयत्न करा निवडा.
+linux.window.screenmissingelements = स्क्रीन घेणे सुरू होऊ शकत नाही: { $literal1 } मध्ये { $elements } नाही. तुमच्या पॅकेज मॅनेजरने { $literal1 } { $literal2 }, good आणि base प्लगइन इंस्टॉल करा, मग "पुन्हा प्रयत्न करा" निवडा.
 
-linux.window.screenmissingelementsx11 = स्क्रीन घेणे सुरू होऊ शकत नाही: { $literal1 } मध्ये { $elements } नाही. तुमच्या पॅकेज मॅनेजरने { $literal1 } good आणि base प्लगइन इंस्टॉल करा, मग पुन्हा प्रयत्न करा निवडा.
+linux.window.screenmissingelementsx11 = स्क्रीन घेणे सुरू होऊ शकत नाही: { $literal1 } मध्ये { $elements } नाही. तुमच्या पॅकेज मॅनेजरने { $literal1 } good आणि base प्लगइन इंस्टॉल करा, मग "पुन्हा प्रयत्न करा" निवडा.
 
 linux.window.screenretrying = पहिल्या प्रयत्नात स्क्रीन घेणे सुरू झाले नाही. थोड्या वेळाने पुन्हा प्रयत्न करत आहे.
 
-linux.window.screensharingnotallowed = स्क्रीन शेअरिंगला अनुमती दिली नव्हती. तुमची स्क्रीन शेअर करण्यासाठी पुन्हा प्रयत्न करा निवडा किंवा डेस्कटॉपवरील ॲक्टिव्हिटी थांबवण्यासाठी स्क्रीन बंद करा.
+linux.window.screensharingnotallowed = स्क्रीन शेअरिंगला अनुमती दिली नव्हती. तुमची स्क्रीन शेअर करण्यासाठी "पुन्हा प्रयत्न करा" निवडा किंवा डेस्कटॉपवरील ॲक्टिव्हिटी थांबवण्यासाठी स्क्रीन बंद करा.
 
-linux.window.screensound = आवाजात तुमचा मायक्रोफोन आणि हा कॉम्प्युटर जो आवाज वाजवतो ते येते. एक उपलब्ध नसेल तरी दुसरा येत राहतो.
+linux.window.screensound = आवाजामध्ये तुमच्या मायक्रोफोनचा आवाज आणि हा कॉम्प्युटर वाजवतो तो आवाज येतो. त्यांपैकी एक उपलब्ध नसेल तरी दुसरा येत राहतो.
 
 linux.window.screenstartfailed = स्क्रीन घेणे सुरू करता आले नाही.
 
 linux.window.screenunreachable = तुमच्या डेस्कटॉपशी संपर्क होत नाही.
 
-linux.window.screenunreachabledetail = तुमच्या डेस्कटॉप सेशनशी संपर्क होत नाही. पुन्हा प्रयत्न करा निवडा किंवा लॉग आउट करून पुन्हा लॉग इन करा.
+linux.window.screenunreachabledetail = तुमच्या डेस्कटॉप सेशनशी संपर्क होत नाही. "पुन्हा प्रयत्न करा" निवडा किंवा लॉग आउट करून पुन्हा लॉग इन करा.
 
 linux.window.screenwaiting = स्क्रीन घेण्याच्या प्रतीक्षेत.
 
@@ -2982,7 +2984,7 @@ linux.window.sidebar = साइडबार
 
 linux.window.sofar = आत्तापर्यंत
 
-linux.window.somethingyouwereaddingdidntfinish = तुम्ही जे जोडत होतात ते सेव्ह होऊन पूर्ण झाले नाही. ते पुन्हा जोडा.
+linux.window.somethingyouwereaddingdidntfinish = तुम्ही जे जोडत होतात ते पूर्णपणे सेव्ह झाले नाही. ते पुन्हा जोडा.
 
 linux.window.sources = स्रोत
 
@@ -3062,8 +3064,8 @@ linux.window.takeoutphotos.cancelconfirm.matched = { $count ->
 }
 
 linux.window.takeoutphotos.cancelconfirm.received = { $count ->
-    [one] 1 फोटो तुमच्या जर्नलमध्ये आधीच पोहोचला आहे आणि तेथेच राहतो; तुम्ही तुमच्या जर्नलमध्ये हा इंपोर्ट तपासू शकता किंवा एकएक फोटो हटवू शकता.
-   *[other] { $display } फोटो तुमच्या जर्नलमध्ये आधीच पोहोचले आहेत आणि तेथेच राहतात; तुम्ही तुमच्या जर्नलमध्ये हा इंपोर्ट तपासू शकता किंवा एकएक फोटो हटवू शकता.
+    [one] 1 फोटो तुमच्या जर्नलमध्ये आधीच पोहोचला आहे आणि तेथेच राहतो; तुम्ही तुमच्या जर्नलमध्ये हा इंपोर्ट तपासू शकता किंवा एकेक फोटो हटवू शकता.
+   *[other] { $display } फोटो तुमच्या जर्नलमध्ये आधीच पोहोचले आहेत आणि तेथेच राहतात; तुम्ही तुमच्या जर्नलमध्ये हा इंपोर्ट तपासू शकता किंवा एकेक फोटो हटवू शकता.
 }
 
 linux.window.takeoutphotos.cancelconfirm.remaining = { $count ->
@@ -3077,7 +3079,7 @@ linux.window.takeoutphotos.cancelconfirm.untouched = तुमचा एक्�
 
 linux.window.takeoutphotos.cancelled.bodynone = तुमच्या जर्नलमध्ये काहीही जोडले गेले नाही. तुमचा एक्सपोर्ट आहे तिथेच राहतो.
 
-linux.window.takeoutphotos.cancelled.heading = इंपोर्ट रद्द झाले
+linux.window.takeoutphotos.cancelled.heading = इंपोर्ट रद्द झाला
 
 linux.window.takeoutphotos.cancelled.nomore = आता आणखी फोटो येणार नाहीत. तुमचा एक्सपोर्ट आहे तिथेच राहतो.
 
@@ -3086,10 +3088,10 @@ linux.window.takeoutphotos.cancelled.received = { $count ->
    *[other] आधीच पोहोचलेले { $display } फोटो तुमच्या जर्नलमध्ये राहतात.
 }
 
-linux.window.takeoutphotos.cancelled.stoppedheading = इंपोर्ट थांबले
+linux.window.takeoutphotos.cancelled.stoppedheading = इंपोर्ट थांबला
 
 linux.window.takeoutphotos.completed.availability = { $count ->
-    [one] तुमचे जर्नल हा फोटो ठेवते तेव्हा, जर्नल त्याचे वर्णन करताच तो त्याच्या दिवसावर दिसतो.
+    [one] तुमच्या जर्नलने हा फोटो ठेवल्यास, जर्नल त्याचे वर्णन करताच तो त्याच्या दिवसावर दिसतो.
    *[other] तुमचे जर्नल जे फोटो ठेवते, जर्नल त्यांचे वर्णन करताच ते त्यांच्या दिवसांवर दिसतात.
 }
 
@@ -3100,7 +3102,7 @@ linux.window.takeoutphotos.completed.localdups = { $count ->
 
 linux.window.takeoutphotos.completed.maincopyplain = तुमचा एक्सपोर्ट तुमची मुख्य कॉपी म्हणून आहे तिथेच राहतो.
 
-linux.window.takeoutphotos.completed.maincopyreceived = तुमचा एक्सपोर्ट तुमची मुख्य कॉपी म्हणून आहे तिथेच राहतो. तुम्ही तुमच्या जर्नलमध्ये हा इंपोर्ट तपासू शकता किंवा एकएक फोटो हटवू शकता.
+linux.window.takeoutphotos.completed.maincopyreceived = तुमचा एक्सपोर्ट तुमची मुख्य कॉपी म्हणून आहे तिथेच राहतो. तुम्ही तुमच्या जर्नलमध्ये हा इंपोर्ट तपासू शकता किंवा एकेक फोटो हटवू शकता.
 
 linux.window.takeoutphotos.completed.matched.allbody = { $count ->
     [one] निवडलेला 1 फोटो तुमच्या जर्नलमध्ये आधीच असलेल्या फोटोशी जुळला आणि दुसरी कॉपी न जोडता लिंक केला गेला.
@@ -3240,9 +3242,9 @@ linux.window.takeoutphotos.failed.encrypted.body = solstone ॲप पासव�
 
 linux.window.takeoutphotos.failed.encrypted.heading = एन्क्रिप्टेड आर्काइव्ह वाचता आला नाही
 
-linux.window.takeoutphotos.failed.folder.body = solstone ॲप हे फोल्डर वाचून पूर्ण करू शकले नाही. त्यात शॉर्टकट, उपनाम किंवा फक्त क्लाउडवर असलेल्या फाइल नसलेल्या वाचण्यायोग्य लोकल फाइल आहेत याची खात्री करा, मग पुन्हा प्रयत्न करा. काहीही कॉपी केलेले नाही.
+linux.window.takeoutphotos.failed.folder.body = solstone ॲप हे फोल्डर वाचून पूर्ण करू शकले नाही. त्यात वाचण्यायोग्य लोकल फाइल आहेत आणि शॉर्टकट, उपनाम किंवा फक्त क्लाउडवर असलेल्या फाइल नाहीत याची खात्री करा, मग पुन्हा प्रयत्न करा. काहीही कॉपी केलेले नाही.
 
-linux.window.takeoutphotos.failed.folder.bodypartial = solstone ॲप हे फोल्डर वाचून पूर्ण करू शकले नाही. त्यात शॉर्टकट, उपनाम किंवा फक्त क्लाउडवर असलेल्या फाइल नसलेल्या वाचण्यायोग्य लोकल फाइल आहेत याची खात्री करा, मग उरलेले फोटो आणण्यासाठी पुन्हा स्कॅन करा. तुमचा एक्सपोर्ट आहे तिथेच राहतो.
+linux.window.takeoutphotos.failed.folder.bodypartial = solstone ॲप हे फोल्डर वाचून पूर्ण करू शकले नाही. त्यात वाचण्यायोग्य लोकल फाइल आहेत आणि शॉर्टकट, उपनाम किंवा फक्त क्लाउडवर असलेल्या फाइल नाहीत याची खात्री करा, मग उरलेले फोटो आणण्यासाठी पुन्हा स्कॅन करा. तुमचा एक्सपोर्ट आहे तिथेच राहतो.
 
 linux.window.takeoutphotos.failed.folder.heading = हे एक्सपोर्ट फोल्डर वाचता आले नाही
 
@@ -3256,9 +3258,9 @@ linux.window.takeoutphotos.failed.generic.bodypartialmsg = { $errorMessage } त
 
 linux.window.takeoutphotos.failed.generic.heading = Google Takeout मधील फोटो इंपोर्ट करणे पूर्ण करता आले नाही
 
-linux.window.takeoutphotos.failed.limit.body = या एक्सपोर्टमध्ये एकाच आहे तिथेच इंपोर्टच्या मर्यादेपेक्षा जास्त फाइल किंवा डेटा आहे. क्रमांक दिलेले भाग वगळण्याऐवजी Google Takeout कडून लहान पण पूर्ण एक्सपोर्ट मागवा. काहीही कॉपी केलेले नाही.
+linux.window.takeoutphotos.failed.limit.body = या एक्सपोर्टमध्ये आहे तिथेच केलेल्या एका इंपोर्टच्या मर्यादेपेक्षा जास्त फाइल किंवा डेटा आहे. क्रमांक दिलेले भाग वगळण्याऐवजी Google Takeout कडून लहान पण पूर्ण एक्सपोर्ट मागवा. काहीही कॉपी केलेले नाही.
 
-linux.window.takeoutphotos.failed.limit.bodypartial = या एक्सपोर्टने एकाच आहे तिथेच इंपोर्टची मर्यादा ओलांडली आहे. क्रमांक दिलेले भाग वगळण्याऐवजी Google Takeout कडून लहान पण पूर्ण एक्सपोर्ट मागवा. तुमचा एक्सपोर्ट आहे तिथेच राहतो.
+linux.window.takeoutphotos.failed.limit.bodypartial = या एक्सपोर्टने आहे तिथेच केलेल्या एका इंपोर्टची मर्यादा ओलांडली आहे. क्रमांक दिलेले भाग वगळण्याऐवजी Google Takeout कडून लहान पण पूर्ण एक्सपोर्ट मागवा. तुमचा एक्सपोर्ट आहे तिथेच राहतो.
 
 linux.window.takeoutphotos.failed.limit.heading = एकाच वेळी इंपोर्ट करण्यासाठी एक्सपोर्ट खूप मोठा आहे
 
@@ -3288,7 +3290,7 @@ linux.window.takeoutphotos.how.b5 = ही आवृत्ती JPEG आणि 
 
 linux.window.takeoutphotos.how.b6 = तुम्ही पुष्टी केल्यानंतर निवडलेल्या फोटोंसाठी TGZ आर्काइव्ह या कॉम्प्युटरवरच दुसऱ्यांदा वाचावा लागतो.
 
-linux.window.takeoutphotos.how.b7 = फक्त क्लाउडवर असलेल्या फाइल डाउनलोड केल्या जात नाहीत आणि हे कधीही Google मध्ये साइन इन करत नाही किंवा तुमचा एक्सपोर्ट स्वतःहून तपासत राहत नाही.
+linux.window.takeoutphotos.how.b7 = फक्त क्लाउडवर असलेल्या फाइल डाउनलोड केल्या जात नाहीत आणि हे कधीही Google मध्ये साइन इन करत नाही, तसेच तुमचा एक्सपोर्ट स्वतःहून तपासत राहत नाही.
 
 linux.window.takeoutphotos.how.trigger = स्कॅनिंग कसे काम करते
 
@@ -3298,11 +3300,11 @@ linux.window.takeoutphotos.interrupted.changedscanbody = स्कॅन सु�
 
 linux.window.takeoutphotos.interrupted.changedtransferbody = स्कॅन केल्यानंतर एक्सपोर्ट बदलल्यामुळे, उरलेले फोटो आणण्यासाठी नवीन स्कॅन सुरू करा.
 
-linux.window.takeoutphotos.interrupted.errorbodyinplace = हे इंपोर्ट पूर्ण होण्याआधी मध्येच थांबले. उरलेले फोटो आणण्यासाठी तुमचा न बदललेला एक्सपोर्ट पुन्हा स्कॅन करा आणि पुन्हा पुष्टी करा.
+linux.window.takeoutphotos.interrupted.errorbodyinplace = हा इंपोर्ट पूर्ण होण्याआधी मध्येच थांबला. उरलेले फोटो आणण्यासाठी तुमचा न बदललेला एक्सपोर्ट पुन्हा स्कॅन करा आणि पुन्हा पुष्टी करा.
 
 linux.window.takeoutphotos.interrupted.errorbodyinplacemsg = { $errorMessage } उरलेले फोटो आणण्यासाठी तुमचा न बदललेला एक्सपोर्ट पुन्हा स्कॅन करा आणि पुन्हा पुष्टी करा.
 
-linux.window.takeoutphotos.interrupted.errorbodyrechoose = हे इंपोर्ट पूर्ण होण्याआधी मध्येच थांबले. उरलेले फोटो पुन्हा स्कॅन करून जर्नलमध्ये आणण्याची पुष्टी करण्यासाठी तुमचा न बदललेला एक्सपोर्ट पुन्हा निवडा.
+linux.window.takeoutphotos.interrupted.errorbodyrechoose = हा इंपोर्ट पूर्ण होण्याआधी मध्येच थांबला. उरलेले फोटो पुन्हा स्कॅन करून जर्नलमध्ये आणण्याची पुष्टी करण्यासाठी तुमचा न बदललेला एक्सपोर्ट पुन्हा निवडा.
 
 linux.window.takeoutphotos.interrupted.errorbodyrechoosemsg = { $errorMessage } उरलेले फोटो पुन्हा स्कॅन करून जर्नलमध्ये आणण्याची पुष्टी करण्यासाठी तुमचा न बदललेला एक्सपोर्ट पुन्हा निवडा.
 
@@ -3330,14 +3332,14 @@ linux.window.takeoutphotos.interrupted.restartbodyrechoose = { $count ->
    *[other] { $display } फोटो जर्नलमध्ये आणणे बाकी आहे. उरलेले आणण्यासाठी तुमचा न बदललेला एक्सपोर्ट पुन्हा निवडा आणि स्कॅन करून पुष्टी करा.
 }
 
-linux.window.takeoutphotos.interrupted.restartbodyunknown = तुमचे आधीचे इंपोर्ट पूर्ण झाले नाही. उरलेले फोटो पुन्हा स्कॅन करून जर्नलमध्ये आणण्याची पुष्टी करण्यासाठी तुमचा न बदललेला एक्सपोर्ट पुन्हा निवडा.
+linux.window.takeoutphotos.interrupted.restartbodyunknown = तुमचा आधीचा इंपोर्ट पूर्ण झाला नाही. उरलेले फोटो पुन्हा स्कॅन करून जर्नलमध्ये आणण्याची पुष्टी करण्यासाठी तुमचा न बदललेला एक्सपोर्ट पुन्हा निवडा.
 
 linux.window.takeoutphotos.interrupted.restartheadingcounts = { $count ->
-    [one] निवडलेल्या 1 फोटोपैकी { $doneDisplay } वर इंपोर्ट पॉज केले
-   *[other] निवडलेल्या { $totalDisplay } फोटोंपैकी { $doneDisplay } वर इंपोर्ट पॉज केले
+    [one] निवडलेल्या 1 फोटोपैकी { $doneDisplay } वर इंपोर्ट पॉज केला
+   *[other] निवडलेल्या { $totalDisplay } फोटोंपैकी { $doneDisplay } वर इंपोर्ट पॉज केला
 }
 
-linux.window.takeoutphotos.interrupted.restartheadingplain = इंपोर्ट पॉज केले
+linux.window.takeoutphotos.interrupted.restartheadingplain = इंपोर्ट पॉज केला
 
 linux.window.takeoutphotos.interrupted.scanbody = तुमच्या जर्नलमध्ये काहीही गेले नाही. तुमचा एक्सपोर्ट आहे तिथेच राहतो.
 
@@ -3350,11 +3352,11 @@ linux.window.takeoutphotos.issue.cloud.heading = { $count ->
    *[other] { $display } फाइल या कॉम्प्युटरवर डाउनलोड केलेल्या नाहीत
 }
 
-linux.window.takeoutphotos.issue.gap.bodyplural = Google Takeout एका भागात फोटो आणि दुसऱ्या भागात त्याच्या तारखेची फाइल ठेवू शकते. फोटो त्यांच्या तारखेच्या फाइलशी जुळण्यासाठी स्कॅन करण्याआधी { $missing } हे भाग जोडा.
+linux.window.takeoutphotos.issue.gap.bodyplural = Google Takeout एका भागात फोटो आणि दुसऱ्या भागात त्याच्या तारखेची फाइल ठेवू शकते. फोटो त्यांच्या तारखेच्या फाइलशी जुळण्यासाठी स्कॅन करण्याआधी भाग { $missing } जोडा.
 
 linux.window.takeoutphotos.issue.gap.bodysingular = Google Takeout एका भागात फोटो आणि दुसऱ्या भागात त्याच्या तारखेची फाइल ठेवू शकते. फोटो त्याच्या तारखेच्या फाइलशी जुळण्यासाठी स्कॅन करण्याआधी भाग { $missing } जोडा.
 
-linux.window.takeoutphotos.issue.gap.headingplural = { $missing } भाग गहाळ आहेत
+linux.window.takeoutphotos.issue.gap.headingplural = भाग { $missing } गहाळ आहेत
 
 linux.window.takeoutphotos.issue.gap.headingsingular = भाग { $missing } गहाळ आहे
 
@@ -3372,7 +3374,7 @@ linux.window.takeoutphotos.issue.notphotos.bodysuggested = हे Google Photos 
 
 linux.window.takeoutphotos.issue.notphotos.heading = येथे कोणतेही Google Photos आढळले नाहीत
 
-linux.window.takeoutphotos.issue.pickerlimit.body = तुम्ही एका वेळी जास्तीत जास्त 128 आर्काइव्ह भाग निवडू शकता, त्यामुळे आधी निवडलेल्या भागांसह ही निवड साफ केली गेली. एकच स्कॅन सुरू करण्याआधी "आणखी भाग जोडा…" वापरून जास्तीत जास्त 128 च्या गटांमध्ये सर्व भाग पुन्हा निवडा. या मर्यादेचा अर्थ तुम्हाला नवीन एक्सपोर्टची गरज आहे असा होत नाही आणि आधीचे इंपोर्ट व कोणतेही पॉज केलेले इंपोर्ट जसेच्या तसे राहतात.
+linux.window.takeoutphotos.issue.pickerlimit.body = तुम्ही एका वेळी जास्तीत जास्त 128 आर्काइव्ह भाग निवडू शकता, त्यामुळे आधी निवडलेल्या भागांसह ही निवड साफ केली गेली. एकच स्कॅन सुरू करण्याआधी "आणखी भाग जोडा…" वापरून जास्तीत जास्त 128 च्या गटांमध्ये सर्व भाग पुन्हा निवडा. या मर्यादेचा अर्थ तुम्हाला नवीन एक्सपोर्टची गरज आहे असा होत नाही आणि आधीचे इंपोर्ट आणि कोणतेही पॉज केलेले इंपोर्ट जसेच्या तसे राहतात.
 
 linux.window.takeoutphotos.issue.pickerlimit.heading = एकाच वेळी खूप जास्त आर्काइव्ह भाग निवडले
 
@@ -3396,7 +3398,7 @@ linux.window.takeoutphotos.preparing.unknowntotal = { $count ->
    *[other] भाग { $parts } निवडले आहेत. एक्सपोर्टमध्ये किती भाग आहेत हे Google Takeout सांगत नाही, त्यामुळे स्कॅन करण्याआधी कोणतेही उरलेले भाग जोडा.
 }
 
-linux.window.takeoutphotos.prescan.disclosure = तुमचा एक्सपोर्ट आहे तिथेच राहतो आणि तुमची मुख्य कॉपी राहतो. solstone ॲप कधीही संपूर्ण आर्काइव्ह कॉपी करत नाही आणि फक्त आठवणीतले फोटो लहान कॉपी म्हणून जर्नलमध्ये येतात. मोठा एक्सपोर्ट या कॉम्प्युटरवर वाचायला थोडा वेळ लागू शकतो.
+linux.window.takeoutphotos.prescan.disclosure = तुमचा एक्सपोर्ट आहे तिथेच राहतो आणि तुमची मुख्य कॉपी म्हणून राहतो. solstone ॲप कधीही संपूर्ण आर्काइव्ह कॉपी करत नाही आणि फक्त आठवणीतले फोटो लहान कॉपी म्हणून जर्नलमध्ये येतात. मोठा एक्सपोर्ट या कॉम्प्युटरवर वाचायला थोडा वेळ लागू शकतो.
 
 linux.window.takeoutphotos.recap.leftout = { $count ->
     [one] निवडलेला 1 फोटो तुमच्या जर्नलमध्ये आधी वगळला होता आणि तो बाहेरच राहिला.
@@ -3519,9 +3521,9 @@ linux.window.terminal = टर्मिनल
 
 linux.window.terminalbreath = solstone ॲप तुमचे { $literal1 } सेशन घेते आणि ते सर्व तुमच्या जर्नलमध्ये जाते. यासाठी या कॉम्प्युटरवर { $literal1 } आवश्यक आहे आणि हे कोणत्याही टर्मिनल सेशनमध्ये चालते, तुम्ही या कॉम्प्युटरवर { $literal2 } केल्यावरही.
 
-linux.window.terminalrestarting = टर्मिनल घेणे सुरू राहू शकले नाही. पुन्हा प्रयत्न करा निवडा.
+linux.window.terminalrestarting = टर्मिनल घेणे सुरू राहू शकले नाही. "पुन्हा प्रयत्न करा" निवडा.
 
-linux.window.terminaltmuxmissing = या कॉम्प्युटरवर { $literal1 } आढळले नाही. { $literal1 } इंस्टॉल करा, मग पुन्हा प्रयत्न करा निवडा.
+linux.window.terminaltmuxmissing = या कॉम्प्युटरवर { $literal1 } आढळले नाही. { $literal1 } इंस्टॉल करा, मग "पुन्हा प्रयत्न करा" निवडा.
 
 linux.window.terminalwaitinglegacy = solstone for { $literal1 } अजूनही इंस्टॉल आहे. ते आत हलवण्यासाठी टर्मिनलमध्ये { $literal2 } terminal on चालवा.
 
@@ -3549,9 +3551,9 @@ linux.window.yourjournal.vc43fd4d5 = तुमचे · जर्नल
 
 linux.windows.approve = मंजुरी मागा
 
-linux.windows.blocked = ॲप वेब मजकूर उर्वरित ॲपपासून वेगळा ठेवणारा सँडबॉक्स सुरू करू शकले नाही. solstone ॲपमध्ये "तुमचे जर्नल" उघडा आणि पर्यायांसाठी "स्थिती तपासा" निवडा.
+linux.windows.blocked = वेब मजकूर उर्वरित ॲपपासून वेगळा ठेवणारा सँडबॉक्स ॲप सुरू करू शकले नाही. solstone ॲपमध्ये "तुमचे जर्नल" उघडा आणि पर्यायांसाठी "स्थिती तपासा" निवडा.
 
-linux.windows.cancelled = सेटअप रद्द झाले. तुम्ही येथे नंतर पुन्हा प्रयत्न करू शकता.
+linux.windows.cancelled = सेटअप रद्द झाला. तुम्ही येथे नंतर पुन्हा प्रयत्न करू शकता.
 
 linux.windows.cantopen = जर्नल विंडो, ग्लो आणि टाइल आत्ता उघडू शकत नाहीत.
 
@@ -3565,7 +3567,7 @@ linux.windows.fix = हे दुरुस्त करण्यासाठी,
 
 linux.windows.glowandtiles = ग्लो आणि टाइल आत्ता उघडू शकत नाहीत.
 
-linux.windows.incomplete = तुमच्या Linux लॉग इनसाठी सेटअप पूर्ण झाले नाही. पुन्हा प्रयत्न करण्यासाठी "स्थिती तपासा" निवडा.
+linux.windows.incomplete = तुमच्या Linux लॉग इनसाठी सेटअप पूर्ण झाला नाही. पुन्हा प्रयत्न करण्यासाठी "स्थिती तपासा" निवडा.
 
 linux.windows.inlineall = जर्नल विंडो, ग्लो आणि टाइल आत्ता उघडू शकत नाहीत.
 
@@ -3599,7 +3601,7 @@ linux.windows.servicefailed = या विंडो सुरू करणा�
 
 linux.windows.unavailable = ॲप आत्ता या कॉम्प्युटरवर या विंडो सेट अप करू शकत नाही. तुम्ही अजूनही तुमचे जर्नल तुमच्या ब्राउझरमध्ये वापरू शकता. मदतीसाठी support.solstone.app ला भेट द्या.
 
-linux.windows.unknownpackage = हे दुरुस्त करण्यासाठी, गहाळ गोष्टी असलेली पॅकेजेस तुमच्या पॅकेज मॅनेजरने इंस्टॉल करा.
+linux.windows.unknownpackage = हे दुरुस्त करण्यासाठी, गहाळ गोष्टी असलेली पॅकेज तुमच्या पॅकेज मॅनेजरने इंस्टॉल करा.
 
 linux.windows.updates = तुमचे ॲप तुमच्या होम फोल्डरमध्ये राहते. नेहमीच्या अपडेटसाठी पुन्हा विचारले जाणार नाही.
 
