@@ -3609,7 +3609,7 @@ linux.folders.software.onnote = टूलकिट, कोड लाइब्र
 
 linux.folders.software.showall = सभी { $count } दिखाएँ
 
-linux.folders.software.staysnote = आपके जर्नल में पहले से मौजूद डेटा वहीं रहता है।
+linux.folders.software.staysnote = आपके जर्नल में पहले से मौजूद डेटा वहीं रहेगा।
 
 linux.folders.software.toggle = सॉफ़्टवेयर पैकेज जोड़ें
 
