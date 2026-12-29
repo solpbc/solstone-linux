@@ -126,7 +126,7 @@ linux.agents.checkingdetail = đang kiểm tra các phiên { $agent } của bạ
 
 linux.agents.choicehelper = với "giữ bật", lịch sử hiện có đi vào nhật ký của bạn và nguồn vẫn bật cho các phiên mới. với "nhập một lần", bạn đưa lịch sử hiện có vào một lần và nguồn vẫn tắt.
 
-linux.agents.claudecodebreath = ứng dụng solstone nhận những gì bạn gõ trong Claude Code kèm câu trả lời trước đó, và câu trả lời cuối của mỗi phiên sau khi phiên yên lặng 30 phút. tất cả đi vào nhật ký của bạn. đầu ra công cụ và các phiên không tương tác hoặc SDK không đưa vào. các câu lệnh cũ hơn bản chép lời Claude Code đang giữ sẽ vào mà không có câu trả lời.
+linux.agents.claudecodebreath = ứng dụng solstone nhận những gì bạn gõ trong Claude Code kèm câu trả lời trước đó, và câu trả lời cuối của mỗi phiên sau khi phiên yên lặng 30 phút. tất cả đi vào nhật ký của bạn. đầu ra công cụ và các phiên không tương tác hoặc SDK không được đưa vào. các câu lệnh cũ hơn bản chép lời Claude Code đang giữ sẽ vào mà không có câu trả lời.
 
 linux.agents.cli.about = quản lý các nguồn phiên Claude Code và Codex
 
@@ -156,7 +156,7 @@ linux.agents.cli.turnedon = { $agent } đang bật, gồm cả lịch sử hiệ
 
 linux.agents.cli.warning = lưu ý: chỉ dùng mục này cho các phiên bạn tự gõ vào. tránh dùng nếu một công cụ khác điều khiển hoặc bọc { $agent } tại đây, vì đầu vào tự động trông giống đầu vào của bạn.
 
-linux.agents.codexbreath = ứng dụng solstone nhận những gì bạn gõ trong Codex kèm câu trả lời trước đó, và câu trả lời cuối của mỗi phiên sau khi phiên yên lặng 30 phút. tất cả đi vào nhật ký của bạn. đầu ra công cụ và các phiên không tương tác hoặc SDK không đưa vào.
+linux.agents.codexbreath = ứng dụng solstone nhận những gì bạn gõ trong Codex kèm câu trả lời trước đó, và câu trả lời cuối của mỗi phiên sau khi phiên yên lặng 30 phút. tất cả đi vào nhật ký của bạn. đầu ra công cụ và các phiên không tương tác hoặc SDK không được đưa vào.
 
 linux.agents.importing = đang nhập lịch sử…
 
@@ -240,7 +240,7 @@ linux.copy.anythingwaitingsyncstaysthis = mọi thứ đang chờ đồng bộ v
 
 linux.copy.anythingwaitingtosyncstaysonthiscomputerthe = mọi thứ đang chờ đồng bộ vẫn ở trên máy tính này. ứng dụng solstone sẽ thử lại khi kết nối được tới nhật ký của bạn.
 
-linux.copy.appsleftoutofdesktopactivity = ứng dụng không đưa vào hoạt động trên máy tính
+linux.copy.appsleftoutofdesktopactivity = ứng dụng không được đưa vào phần hoạt động trên máy tính
 
 linux.copy.appversion = phiên bản ứng dụng
 
@@ -368,11 +368,11 @@ linux.copy.heldinvitechecking = đang kiểm tra…
 
 linux.copy.heldinvitediscard = bỏ lời mời
 
-linux.copy.heldinviteneedsupdatebody = lời mời này cần phiên bản nhật ký mới hơn có hỗ trợ chia sẻ. lời mời vẫn được lưu trên thiết bị này nên bạn không cần người gửi gửi lại. cập nhật nhật ký xong thì thử lại.
+linux.copy.heldinviteneedsupdatebody = lời mời này cần phiên bản nhật ký mới hơn có hỗ trợ chia sẻ. lời mời vẫn được lưu trên thiết bị này nên bạn không cần nhờ gửi lại. cập nhật nhật ký xong thì thử lại.
 
 linux.copy.heldinviteneedsupdatetitle = nhật ký của bạn chưa mở được lời mời này
 
-linux.copy.heldinvitenotreadybody = nhật ký của bạn vẫn đang được thiết lập hoặc khôi phục. lời mời vẫn được lưu trên thiết bị này nên bạn không cần người gửi gửi lại. hoàn tất trong nhật ký rồi thử lại.
+linux.copy.heldinvitenotreadybody = nhật ký của bạn vẫn đang được thiết lập hoặc khôi phục. lời mời vẫn được lưu trên thiết bị này nên bạn không cần nhờ gửi lại. hoàn tất trong nhật ký rồi thử lại.
 
 linux.copy.heldinvitenotreadytitle = nhật ký của bạn chưa sẵn sàng
 
@@ -458,9 +458,9 @@ linux.copy.notesprogress = { $count ->
    *[other] { $sent }/{ $found } ghi chú trong nhật ký của bạn
 }
 
-linux.copy.nothingthiscomputerhaskept = chưa có dữ liệu nào máy tính này giữ được gửi sang nhật ký đó qua liên kết này. có thể bạn đã dán nhầm liên kết, hoặc có sự cố. lấy liên kết ghép nối mới từ nhật ký của bạn rồi thử lại, hoặc gửi email tới { $literal1 } để sol pbc hỗ trợ.
+linux.copy.nothingthiscomputerhaskept = những gì máy tính này đang giữ chưa hề đi tới nhật ký đó qua liên kết này. có thể bạn đã dán nhầm liên kết, hoặc có sự cố. lấy liên kết ghép nối mới từ nhật ký của bạn rồi thử lại, hoặc gửi email tới { $literal1 } để sol pbc hỗ trợ.
 
-linux.copy.nothingwaitinggoesintoyourjournaluntilyoudo = chưa có gì đang chờ đi vào nhật ký của bạn cho đến khi bạn xác nhận.
+linux.copy.nothingwaitinggoesintoyourjournaluntilyoudo = những gì đang chờ sẽ không đi vào nhật ký cho đến khi bạn xác nhận.
 
 linux.copy.noticealerts = thông báo trên máy tính này
 
@@ -522,7 +522,7 @@ linux.copy.omittedbytes = { $count ->
 
 linux.copy.on = đang bật
 
-linux.copy.openthenetworkappinyourjournalandgetapairi = mở màn hình mạng trong nhật ký của bạn và lấy liên kết ghép nối.
+linux.copy.openthenetworkappinyourjournalandgetapairi = mở trang kết nối mạng trong nhật ký của bạn và lấy liên kết ghép nối.
 
 linux.copy.openyourjournal = mở nhật ký của bạn
 
@@ -662,11 +662,11 @@ linux.copy.solstoneapptakesnotesone = ứng dụng solstone nhận các ghi chú
 
 linux.copy.somenotescouldntgo = một số ghi chú không vào được nhật ký của bạn. ứng dụng solstone sẽ thử lại vào lần khởi động tiếp theo.
 
-linux.copy.somethingansweredinsteadjournal = một bên khác đã phản hồi thay vì nhật ký của bạn
+linux.copy.somethingansweredinsteadjournal = một nơi khác đã phản hồi thay vì nhật ký của bạn
 
-linux.copy.somethingansweredthiscomputerat = một bên khác đã phản hồi máy tính này tại { $address }, và đó không phải nhật ký mà máy tính này đã ghép nối. có thể một thiết bị khác đang dùng địa chỉ đó, hoặc chính nhật ký của bạn nếu danh tính đã được đặt lại. nếu dấu nhận biết dưới "bên đã phản hồi" khớp với dấu nhận biết nhật ký đang hiện, hãy ghép nối lại máy tính này.
+linux.copy.somethingansweredthiscomputerat = một nơi khác đã phản hồi máy tính này tại { $address }, và đó không phải nhật ký mà máy tính này đã ghép nối. có thể một thiết bị khác đang dùng địa chỉ đó, hoặc chính nhật ký của bạn nếu danh tính đã được đặt lại. nếu dấu nhận biết dưới "nơi đã phản hồi" khớp với dấu nhận biết nhật ký đang hiện, hãy ghép nối lại máy tính này.
 
-linux.copy.somethingansweredthiscomputerthrough = một bên khác đã phản hồi máy tính này qua máy chủ chuyển tiếp, và đó không phải nhật ký mà máy tính này đã ghép nối. điều này kém chắc chắn hơn kết nối trực tiếp.
+linux.copy.somethingansweredthiscomputerthrough = một nơi khác đã phản hồi máy tính này qua máy chủ chuyển tiếp, và đó không phải nhật ký mà máy tính này đã ghép nối. điều này kém chắc chắn hơn kết nối trực tiếp.
 
 linux.copy.starting = đang khởi động…
 
@@ -760,11 +760,11 @@ linux.copy.waitingvalue = đang chờ đồng bộ: { $value }
 
 linux.copy.webaddressesturnsondesktopaccessibility = địa chỉ web (bật trợ năng trên màn hình nền)
 
-linux.copy.whatanswered = bên đã phản hồi
+linux.copy.whatanswered = nơi đã phản hồi
 
 linux.copy.windowtitles = tiêu đề cửa sổ
 
-linux.copy.windowtitlesleftoutofdesktopactivity = tiêu đề cửa sổ không đưa vào hoạt động trên máy tính
+linux.copy.windowtitlesleftoutofdesktopactivity = tiêu đề cửa sổ không được đưa vào phần hoạt động trên máy tính
 
 linux.copy.yesthisismyjournal = đúng, đây là nhật ký của tôi
 
@@ -802,7 +802,7 @@ linux.desktop.observercommandmustberoutedbytherunloopowne = lệnh thành phần
 
 linux.doctor.cantreachyourdesktopxlogoutandbackintore = không kết nối được tới màn hình nền ({ $value1 }); đăng xuất khỏi máy tính rồi đăng nhập lại để khôi phục
 
-linux.doctor.couldnotreachthesessionbustocheckthepaneli = không kết nối được tới session bus để kiểm tra biểu tượng thanh hệ thống
+linux.doctor.couldnotreachthesessionbustocheckthepaneli = không kết nối được tới session bus để kiểm tra biểu tượng trên thanh hệ thống
 
 linux.doctor.couldnotreadloginsessionsx = không đọc được phiên đăng nhập máy tính: { $error }
 
@@ -811,7 +811,7 @@ linux.doctor.couldnotstarttheprobex = không bắt đầu được kiểm tra th
 linux.doctor.displaynotsetstartsolstonelinuxfromthex11gr = chưa đặt { $literal1 }; khởi chạy { $literal2 } từ phiên đồ họa { $literal3 }
 
 linux.doctor.failedcount = { $count ->
-   *[other] { $count } thất bại
+   *[other] { $count } không đạt
 }
 
 linux.doctor.followingsessionxwayland = đang theo phiên { $session } (wayland)
@@ -828,7 +828,7 @@ linux.doctor.gstreamerinitializationfailedxinstallgstreamer = không khởi tạ
 
 linux.doctor.label.desktopsession = phiên màn hình nền
 
-linux.doctor.label.fail = lỗi
+linux.doctor.label.fail = không đạt
 
 linux.doctor.label.gstreamer = gstreamer
 
@@ -836,7 +836,7 @@ linux.doctor.label.na = —
 
 linux.doctor.label.ok = ok
 
-linux.doctor.label.panelicon = biểu tượng thanh
+linux.doctor.label.panelicon = biểu tượng trên thanh hệ thống
 
 linux.doctor.label.portal = xdg-desktop-portal
 
@@ -898,11 +898,11 @@ linux.doctor.systemctlusernotreachablexruninsideasystemd = không kết nối đ
 
 linux.doctor.thegnomeextensionisinstalledbutoffrunsolston = tiện ích mở rộng { $literal1 } đã cài nhưng đang tắt; chạy { $literal2 }
 
-linux.doctor.thegnomeextensionisonbutnopaneliconyetlog = tiện ích mở rộng { $literal1 } đang bật nhưng chưa có biểu tượng trên thanh; đăng xuất khỏi máy tính rồi đăng nhập lại nếu vẫn thiếu
+linux.doctor.thegnomeextensionisonbutnopaneliconyetlog = tiện ích mở rộng { $literal1 } đang bật nhưng chưa có biểu tượng trên thanh hệ thống; đăng xuất khỏi máy tính rồi đăng nhập lại nếu vẫn thiếu
 
-linux.doctor.thepaneliconextensionisinstalledlogoutandba = đã cài tiện ích mở rộng biểu tượng thanh; đăng xuất khỏi máy tính rồi đăng nhập lại để hoàn tất
+linux.doctor.thepaneliconextensionisinstalledlogoutandba = đã cài tiện ích mở rộng cho biểu tượng trên thanh hệ thống; đăng xuất khỏi máy tính rồi đăng nhập lại để hoàn tất
 
-linux.doctor.thisdesktopcanshowthepanelicon = màn hình nền này hiện được biểu tượng thanh
+linux.doctor.thisdesktopcanshowthepanelicon = màn hình nền này hiện được biểu tượng trên thanh hệ thống
 
 linux.doctor.timedoutafter2schecktheuserdbussessionand = hết thời gian chờ sau 2 giây; kiểm tra phiên D-Bus của người dùng và { $literal1 }
 
@@ -1054,10 +1054,10 @@ linux.folders.missing = { $folder } không còn trên máy tính này nữa.
 
 linux.folders.mount.confirmaction = đọc từ ổ đĩa này
 
-linux.folders.mount.confirmempty = thao tác này cho phép ứng dụng solstone đọc các tệp khớp với lựa chọn của bạn trong thư mục này từ ổ đĩa đã gắn (có thể tải tệp về qua mạng), rồi thêm vào nhật ký của bạn. chỉ đọc các tệp khớp với loại và khoảng thời gian bạn chọn, mỗi lần vài tệp. ứng dụng solstone gỡ từng bản sao tạm ngay khi tệp đã vào nhật ký, còn bản sao nào ổ đĩa tự lưu đệm sẽ ở lại cho đến khi ổ đĩa tự dọn.
+linux.folders.mount.confirmempty = thao tác này cho phép ứng dụng solstone đọc từ ổ đĩa đã gắn (có thể tải tệp về qua mạng) các tệp trong thư mục này có thể khớp với lựa chọn của bạn, rồi thêm các tệp khớp vào nhật ký của bạn. chỉ đọc các tệp có thể khớp với loại và khoảng thời gian bạn chọn, mỗi lần vài tệp. ứng dụng solstone gỡ từng bản sao tạm ngay khi tệp đã vào nhật ký, còn bản sao nào ổ đĩa tự lưu đệm sẽ ở lại cho đến khi ổ đĩa tự dọn.
 
 linux.folders.mount.confirmsize = { $count ->
-   *[other] thao tác này cho phép ứng dụng solstone đọc { $formatted } tệp (khoảng { $size }) từ ổ đĩa đã gắn này (có thể tải tệp về qua mạng), rồi thêm các tệp khớp vào nhật ký của bạn. chỉ đọc các tệp khớp với loại và khoảng thời gian bạn chọn, mỗi lần vài tệp. ứng dụng solstone gỡ từng bản sao tạm ngay khi tệp đã vào nhật ký, còn bản sao nào ổ đĩa tự lưu đệm sẽ ở lại cho đến khi ổ đĩa tự dọn.
+   *[other] thao tác này cho phép ứng dụng solstone đọc { $formatted } tệp (khoảng { $size }) từ ổ đĩa đã gắn này (có thể tải tệp về qua mạng), rồi thêm các tệp khớp vào nhật ký của bạn. chỉ đọc các tệp có thể khớp với loại và khoảng thời gian bạn chọn, mỗi lần vài tệp. ứng dụng solstone gỡ từng bản sao tạm ngay khi tệp đã vào nhật ký, còn bản sao nào ổ đĩa tự lưu đệm sẽ ở lại cho đến khi ổ đĩa tự dọn.
 }
 
 linux.folders.mount.confirmtitle = đọc tệp từ ổ đĩa đã gắn này?
@@ -1082,7 +1082,7 @@ linux.folders.mount.holdsleeping = { $count ->
 
 linux.folders.mount.offnote = đọc tệp trên ổ đĩa đã gắn có thể tải tệp về qua mạng, nên ứng dụng solstone tạm chưa đọc tệp từ ổ đĩa này cho đến khi bạn bật.
 
-linux.folders.mount.onnote = chỉ đọc các tệp khớp với loại và khoảng thời gian bạn chọn, mỗi lần vài tệp. bản sao nào ổ đĩa tự lưu đệm sẽ ở lại cho đến khi ổ đĩa tự dọn.
+linux.folders.mount.onnote = chỉ đọc các tệp có thể khớp với loại và khoảng thời gian bạn chọn, mỗi lần vài tệp. bản sao nào ổ đĩa tự lưu đệm sẽ ở lại cho đến khi ổ đĩa tự dọn.
 
 linux.folders.mount.previewoff = { $count ->
    *[other] { $formatted } tệp ({ $size }) trên ổ đĩa đã gắn này chưa vào được vì chưa bật đọc từ ổ đĩa này.
@@ -1342,7 +1342,7 @@ linux.glow.name = glow
 
 linux.glow.settings.guide.button = xem cách glow hoạt động
 
-linux.glow.settings.inputs.heading = nguồn vào
+linux.glow.settings.inputs.heading = đầu vào
 
 linux.glow.settings.mic.default = mặc định của hệ thống
 
@@ -1356,11 +1356,11 @@ linux.glow.settings.mic.selectedmissing = { $name } chưa kết nối
 
 linux.glow.settings.savefailed = không lưu được cài đặt glow. thử lại sau giây lát.
 
-linux.glow.settings.scene.garden = vườn
+linux.glow.settings.scene.garden = khu vườn
 
 linux.glow.settings.scene.heading = cảnh nền
 
-linux.glow.settings.scene.stars = sao
+linux.glow.settings.scene.stars = bầu trời sao
 
 linux.glow.settings.sensitivity.heading = độ nhạy giọng nói
 
@@ -1596,7 +1596,7 @@ linux.import.discovery.detailsb3 = bỏ qua tệp giữ chỗ chỉ có trên đ
 
 linux.import.discovery.detailsb4 = tách riêng khỏi các thư mục đang đồng bộ của bạn; tắt kiểm tra không ảnh hưởng đến những thư mục đó.
 
-linux.import.discovery.detailstoggle = những gì lần kiểm tra xem
+linux.import.discovery.detailstoggle = những gì được xem khi kiểm tra
 
 linux.import.discovery.dismissedtoggle = đã bỏ qua ({ $count })
 
@@ -1976,7 +1976,7 @@ linux.journalmark.markwordsyougavedon = hai từ dấu nhận biết bạn nhậ
 
 linux.journalmark.markwordsyougavedon2 = hai từ dấu nhận biết bạn nhập không khớp với dấu nhận biết của nhật ký.
 
-linux.journalmark.notchangedcurrentpairingstays = không thay đổi. ghép nối hiện tại vẫn giữ nguyên. chưa có dữ liệu nào máy tính này giữ được gửi sang nhật ký đó qua liên kết này.
+linux.journalmark.notchangedcurrentpairingstays = không thay đổi. ghép nối hiện tại vẫn giữ nguyên. những gì máy tính này đang giữ chưa hề đi tới nhật ký đó qua liên kết này.
 
 linux.journalmark.notpairedgetfreshpairing = chưa ghép nối. lấy liên kết ghép nối mới từ nhật ký của bạn rồi ghép nối máy tính này.
 
@@ -2000,7 +2000,7 @@ linux.metadata.autostartcomment = ứng dụng solstone nhận những gì bạn
 
 linux.metadata.autostartname = ứng dụng solstone
 
-linux.metadata.gnomedescription = trình trợ giúp hoạt động trên màn hình nền cho { $command }
+linux.metadata.gnomedescription = trình trợ giúp hoạt động trên máy tính cho { $command }
 
 linux.metadata.gnomename = trình trợ giúp hoạt động solstone
 
@@ -2034,7 +2034,7 @@ linux.pair.checking = đang kiểm tra kết nối…
 
 linux.pair.cleared = đã xóa ghép nối chưa xong trên máy tính này. lấy liên kết ghép nối mới từ nhật ký của bạn.
 
-linux.pair.compare = đối chiếu cả hai hình, màu sắc và góc của hai hình, cùng cả hai từ với dấu nhận biết trong màn hình mạng của nhật ký.
+linux.pair.compare = đối chiếu cả hai hình, màu sắc và góc của hai hình, cùng cả hai từ với dấu nhận biết trong trang kết nối mạng của nhật ký.
 
 linux.pair.connected = đã kết nối tới nhật ký của bạn
 
@@ -2076,7 +2076,7 @@ linux.pair.link = dùng liên kết mới
 
 linux.pair.local = ghép nối với nhật ký trên máy tính này?
 
-linux.pair.localcheck = kiểm tra dấu nhận biết trong màn hình mạng của nhật ký trước khi ghép nối.
+linux.pair.localcheck = kiểm tra dấu nhận biết trong trang kết nối mạng của nhật ký trước khi ghép nối.
 
 linux.pair.localfail = không xác minh được nhật ký trên máy tính này. mở nhật ký dưới cùng tài khoản đăng nhập máy tính rồi thử lại.
 
@@ -2086,11 +2086,11 @@ linux.pair.mismatch = hai dấu nhận biết không khớp. lấy liên kết g
 
 linux.pair.nothingtoclear = không có ghép nối chưa xong nào để xóa.
 
-linux.pair.onemorestepcheckyourjournalsmarkyourjournal = còn một bước nữa: kiểm tra dấu nhận biết của nhật ký.{ $ws1 }{ $ws2 }dấu nhận biết của nhật ký: { $spoken }{ $ws1 }{ $ws1 }nhật ký của bạn hiện đúng dấu nhận biết này trong màn hình mạng. dấu nhận biết phải khớp hoàn toàn.{ $ws1 }có khớp với nhật ký của bạn không? gõ { $literal3 } hoặc { $literal4 }:{ $ws1 }
+linux.pair.onemorestepcheckyourjournalsmarkyourjournal = còn một bước nữa: kiểm tra dấu nhận biết của nhật ký.{ $ws1 }{ $ws2 }dấu nhận biết của nhật ký: { $spoken }{ $ws1 }{ $ws1 }nhật ký của bạn hiện đúng dấu nhận biết này trong trang kết nối mạng. dấu nhận biết phải khớp hoàn toàn.{ $ws1 }có khớp với nhật ký của bạn không? gõ { $literal3 } hoặc { $literal4 }:{ $ws1 }
 
 linux.pair.onemorestepcheckyourjournalsmarkyourjournal2 = còn một bước nữa: kiểm tra dấu nhận biết của nhật ký.{ $ws1 }{ $ws2 }dấu nhận biết của nhật ký: hiện không có sẵn{ $ws1 }{ $ws1 }không xác minh được.{ $ws1 }máy tính này không tính ra được dấu nhận biết của nhật ký nên không có gì để đối chiếu. chỉ gõ { $literal3 } nếu bạn chắc chắn liên kết đến từ nhật ký của bạn.{ $ws1 }gõ { $literal3 } để vẫn ghép nối, hoặc { $literal4 } để dừng:{ $ws1 }
 
-linux.pair.pairingcancellednothingthiscomputerhaskeptwen = đã dừng ghép nối. chưa có dữ liệu nào máy tính này giữ được gửi sang nhật ký đó qua liên kết này. lấy liên kết ghép nối mới từ nhật ký của bạn rồi chạy lại thiết lập ban đầu khi bạn sẵn sàng.
+linux.pair.pairingcancellednothingthiscomputerhaskeptwen = đã dừng ghép nối. những gì máy tính này đang giữ chưa hề đi tới nhật ký đó qua liên kết này. lấy liên kết ghép nối mới từ nhật ký của bạn rồi chạy lại thiết lập ban đầu khi bạn sẵn sàng.
 
 linux.pair.pending = tiến độ của bạn vẫn ở trên thiết bị này. thử lại để ghép nối xong.
 
@@ -2102,13 +2102,13 @@ linux.pair.stopapp = dừng ứng dụng solstone trước khi chạy lệnh nà
 
 linux.pair.storage = không đọc hoặc lưu được thông tin ghép nối trên máy tính này.
 
-linux.pair.terminal = nhập đầy đủ dấu nhận biết từ màn hình mạng trong nhật ký của bạn. bạn có thể chỉ gõ các từ và con số theo đúng thứ tự, cách nhau bằng dấu cách.
+linux.pair.terminal = nhập đầy đủ dấu nhận biết từ trang kết nối mạng trong nhật ký của bạn. bạn có thể chỉ gõ các từ và con số theo đúng thứ tự, cách nhau bằng dấu cách.
 
-linux.pair.themarkwordsyougavedontmatchthejournalsma = hai từ dấu nhận biết bạn nhập không khớp với dấu nhận biết của nhật ký nên máy tính này chưa ghép nối, và chưa có dữ liệu nào máy tính này giữ được gửi sang nhật ký đó qua liên kết này. kiểm tra lại hai từ, lấy liên kết ghép nối mới từ nhật ký của bạn rồi chạy lại thiết lập ban đầu.
+linux.pair.themarkwordsyougavedontmatchthejournalsma = hai từ dấu nhận biết bạn nhập không khớp với dấu nhận biết của nhật ký nên máy tính này chưa ghép nối, và những gì máy tính này đang giữ chưa hề đi tới nhật ký đó qua liên kết này. kiểm tra lại hai từ, lấy liên kết ghép nối mới từ nhật ký của bạn rồi chạy lại thiết lập ban đầu.
 
-linux.pair.thiscomputercouldntworkoutthejournalsmarks = máy tính này không tính ra được dấu nhận biết của nhật ký nên không đối chiếu được hai từ bạn nhập. máy tính này chưa ghép nối, và chưa có dữ liệu nào máy tính này giữ được gửi sang nhật ký đó qua liên kết này. lấy liên kết ghép nối mới từ nhật ký của bạn rồi chạy thiết lập ban đầu trong terminal để tự quyết định.
+linux.pair.thiscomputercouldntworkoutthejournalsmarks = máy tính này không tính ra được dấu nhận biết của nhật ký nên không đối chiếu được hai từ bạn nhập. máy tính này chưa ghép nối, và những gì máy tính này đang giữ chưa hề đi tới nhật ký đó qua liên kết này. lấy liên kết ghép nối mới từ nhật ký của bạn rồi chạy thiết lập ban đầu trong terminal để tự quyết định.
 
-linux.pair.thiscomputercouldntworkoutthejournalsmarks2 = máy tính này không tính ra được dấu nhận biết của nhật ký nên không đối chiếu được hai từ bạn nhập. đang chờ bạn xác nhận dấu nhận biết của nhật ký. chưa có gì đang chờ đi vào nhật ký cho đến khi bạn xác nhận. chạy { $literal1 } trong terminal để tự quyết định.
+linux.pair.thiscomputercouldntworkoutthejournalsmarks2 = máy tính này không tính ra được dấu nhận biết của nhật ký nên không đối chiếu được hai từ bạn nhập. đang chờ bạn xác nhận dấu nhận biết của nhật ký. những gì đang chờ sẽ không đi vào nhật ký cho đến khi bạn xác nhận. chạy { $literal1 } trong terminal để tự quyết định.
 
 linux.pair.unfinished = ghép nối chưa được xác nhận
 
@@ -2118,15 +2118,15 @@ linux.pair.unreadable = không hiện được dấu nhận biết của nhật 
 
 linux.pair.whenyourereadyrunsolstonelinuxconfirm = khi sẵn sàng, chạy: { $literal1 }
 
-linux.pair.yousaidthismarkdoesntmatchtheoneyourjourna = bạn đã cho biết dấu nhận biết này không khớp với dấu nhận biết nhật ký đang hiện nên máy tính này chưa ghép nối, và chưa có dữ liệu nào máy tính này giữ được gửi sang nhật ký đó qua liên kết này. có thể bạn đã dán nhầm liên kết, hoặc có sự cố. lấy liên kết ghép nối mới từ nhật ký của bạn rồi chạy lại thiết lập ban đầu, hoặc gửi email tới { $literal1 } để sol pbc hỗ trợ.
+linux.pair.yousaidthismarkdoesntmatchtheoneyourjourna = bạn đã cho biết dấu nhận biết này không khớp với dấu nhận biết nhật ký đang hiện nên máy tính này chưa ghép nối, và những gì máy tính này đang giữ chưa hề đi tới nhật ký đó qua liên kết này. có thể bạn đã dán nhầm liên kết, hoặc có sự cố. lấy liên kết ghép nối mới từ nhật ký của bạn rồi chạy lại thiết lập ban đầu, hoặc gửi email tới { $literal1 } để sol pbc hỗ trợ.
 
-linux.panel.couldnotreachthedesktoptocheckwhatitneeds = không kết nối được tới màn hình nền để kiểm tra cần gì
+linux.panel.couldnotreachthedesktoptocheckwhatitneeds = không kết nối được tới màn hình nền để kiểm tra xem cần gì
 
 linux.panel.couldnotreachthesolstoneappx = không kết nối được tới ứng dụng solstone: { $reason }
 
 linux.panel.couldnotreachthisdesktoptofindoutwhatitnee = không kết nối được tới màn hình nền này để xem cần gì.
 
-linux.panel.donethepaneliconisinyourpanelnow = xong. biểu tượng thanh đã có trên thanh hệ thống của bạn.
+linux.panel.donethepaneliconisinyourpanelnow = xong. biểu tượng đã có trên thanh hệ thống của bạn.
 
 linux.panel.dontaskagain = không hỏi lại
 
@@ -2142,15 +2142,15 @@ linux.panel.gnomegaveananswerwedonotknowx = { $literal1 } trả về câu trả 
 
 linux.panel.gnomeinstalledtheextensionbutcouldnotturnit = { $literal1 } đã cài tiện ích mở rộng nhưng không bật được
 
-linux.panel.gnomeissetnottoloadextensionssothepanelico = { $literal1 } đang đặt để không tải tiện ích mở rộng nên biểu tượng thanh không hiện theo cách này được
+linux.panel.gnomeissetnottoloadextensionssothepanelico = { $literal1 } đang đặt để không tải tiện ích mở rộng nên biểu tượng trên thanh hệ thống không hiện lại theo cách này được
 
-linux.panel.gnomeneedsoneextensionbeforethepaneliconcan = { $literal1 } cần một tiện ích mở rộng để biểu tượng thanh có thể hiện. biểu tượng đó là nơi có nút tạm dừng và tiếp tục.
+linux.panel.gnomeneedsoneextensionbeforethepaneliconcan = { $literal1 } cần một tiện ích mở rộng để biểu tượng trên thanh hệ thống có thể hiện. biểu tượng đó là nơi có nút tạm dừng và tiếp tục.
 
-linux.panel.gnometooktheextensionbutthepaneliconhasnot = { $literal1 } đã nhận tiện ích mở rộng nhưng biểu tượng thanh chưa hiện. chạy { $literal2 } doctor để xem đang dừng ở đâu.
+linux.panel.gnometooktheextensionbutthepaneliconhasnot = { $literal1 } đã nhận tiện ích mở rộng nhưng biểu tượng trên thanh hệ thống chưa hiện. chạy { $literal2 } doctor để xem đang dừng ở đâu.
 
-linux.panel.gnometooktheextensionbutthepaneliconhasnot2 = { $literal1 } đã nhận tiện ích mở rộng nhưng biểu tượng thanh chưa hiện. chờ chút rồi chạy: { $literal2 } doctor
+linux.panel.gnometooktheextensionbutthepaneliconhasnot2 = { $literal1 } đã nhận tiện ích mở rộng nhưng biểu tượng trên thanh hệ thống chưa hiện. chờ chút rồi chạy: { $literal2 } doctor
 
-linux.panel.gnomewillaskyoutoconfirmacceptittoaddthep = { $literal1 } sẽ hỏi bạn xác nhận. chấp nhận để thêm tiện ích mở rộng biểu tượng thanh.
+linux.panel.gnomewillaskyoutoconfirmacceptittoaddthep = { $literal1 } sẽ hỏi bạn xác nhận. chấp nhận để thêm tiện ích mở rộng cho biểu tượng trên thanh hệ thống.
 
 linux.panel.gnomewouldnotturntheextensionon = { $literal1 } không bật được tiện ích mở rộng
 
@@ -2164,7 +2164,7 @@ linux.panel.noinstalledappindicatorextensiontoturnon = không có tiện ích m�
 
 linux.panel.noteyoumustexplicitlyenabletheextensionorscr = lưu ý: bạn phải tự bật tiện ích mở rộng hoặc tập lệnh trong phiên màn hình nền.
 
-linux.panel.nothingherecansetupapanelicononthisdesktop = không có gì ở đây thiết lập được biểu tượng thanh trên màn hình nền này.
+linux.panel.nothingherecansetupapanelicononthisdesktop = không có gì ở đây thiết lập được biểu tượng trên thanh hệ thống cho màn hình nền này.
 
 linux.panel.nothingtodo = không có gì để làm.
 
@@ -2188,19 +2188,19 @@ linux.panel.thedownloadedextensioncouldnotbeunpacked = không giải nén đư�
 
 linux.panel.theextensioncouldnotbedownloadedcheckthenetw = không tải xuống được tiện ích mở rộng; kiểm tra kết nối mạng
 
-linux.panel.thegnomeextensionisalreadyonifthepanelicon = tiện ích mở rộng { $literal1 } đã bật. nếu biểu tượng thanh vẫn thiếu, đăng xuất khỏi máy tính rồi đăng nhập lại.
+linux.panel.thegnomeextensionisalreadyonifthepanelicon = tiện ích mở rộng { $literal1 } đã bật. nếu biểu tượng trên thanh hệ thống vẫn thiếu, đăng xuất khỏi máy tính rồi đăng nhập lại.
 
 linux.panel.thegnomeextensionisinstalledbutturnedoffturn = tiện ích mở rộng { $literal1 } đã cài nhưng đang tắt. đang bật…
 
-linux.panel.thepaneliconextensionisinstalledbutgnomehas = tiện ích mở rộng biểu tượng thanh đã cài nhưng { $literal1 } chưa nhận.
+linux.panel.thepaneliconextensionisinstalledbutgnomehas = tiện ích mở rộng cho biểu tượng trên thanh hệ thống đã cài nhưng { $literal1 } chưa nhận.
 
-linux.panel.thepaneliconextensionisinstalledlogoutandba = đã cài tiện ích mở rộng biểu tượng thanh. đăng xuất khỏi máy tính rồi đăng nhập lại, sau đó chạy lại { $literal1 }.
+linux.panel.thepaneliconextensionisinstalledlogoutandba = đã cài tiện ích mở rộng cho biểu tượng trên thanh hệ thống. đăng xuất khỏi máy tính rồi đăng nhập lại, sau đó chạy lại { $literal1 }.
 
-linux.panel.thepaneliconisalreadyavailableonthisdesktop = biểu tượng thanh đã có sẵn trên màn hình nền này.
+linux.panel.thepaneliconisalreadyavailableonthisdesktop = biểu tượng trên thanh hệ thống đã có sẵn trên màn hình nền này.
 
-linux.panel.thepaneliconisnotsetupx = biểu tượng thanh chưa thiết lập: { $reason }
+linux.panel.thepaneliconisnotsetupx = biểu tượng trên thanh hệ thống chưa thiết lập: { $reason }
 
-linux.panel.thepaneliconisreadypauseandresumeareinthe = biểu tượng thanh đã sẵn sàng. tạm dừng và tiếp tục đã có trên thanh hệ thống.
+linux.panel.thepaneliconisreadypauseandresumeareinthe = biểu tượng trên thanh hệ thống đã sẵn sàng. tạm dừng và tiếp tục đã có ở đó.
 
 linux.panel.thesolstoneappisnotrunningsothereisnothing = ứng dụng solstone chưa chạy nên không có gì để tạm dừng hoặc tiếp tục.
 
@@ -2274,7 +2274,7 @@ linux.service.systemctlcouldnotrestartsolstonelinuxservicex = systemctl không k
 
 linux.service.systemctlnotfound = không tìm thấy systemctl
 
-linux.service.systemctlstopfailed = dừng systemctl thất bại
+linux.service.systemctlstopfailed = systemctl stop thất bại
 
 linux.service.warningcouldnotremoveerror = cảnh báo: không gỡ được { $value1 }: { $error }
 
@@ -2302,7 +2302,7 @@ linux.shared.copy.connected = đã kết nối
 
 linux.shared.copy.status = trạng thái
 
-linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = nhật ký của bạn hiển thị đúng dấu nhận biết này trong màn hình mạng. dấu nhận biết phải khớp hoàn toàn.
+linux.shared.copy.yourjournalshowsthissamemarkinitsnetworkapp = nhật ký của bạn hiển thị đúng dấu nhận biết này trong trang kết nối mạng. dấu nhận biết phải khớp hoàn toàn.
 
 linux.shared.health.unknown = không rõ
 
@@ -2318,11 +2318,11 @@ linux.shared.pair.notpaired = chưa ghép nối.
 
 linux.shared.pair.setupcantaskyouaboutyourjournalsmarkherer = setup không hỏi được bạn về dấu nhận biết của nhật ký tại đây. chạy lệnh trong terminal, hoặc truyền hai từ của dấu nhận biết bằng --mark "word word".
 
-linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = hai từ của dấu nhận biết trên màn hình mạng trong nhật ký của bạn. cần dùng khi không có terminal để hỏi bạn.
+linux.shared.pair.thetwowordsofthemarkyourjournalsnetworkapp = hai từ của dấu nhận biết trên trang kết nối mạng trong nhật ký của bạn. cần dùng khi không có terminal để hỏi bạn.
 
 linux.shared.pair.typecontinuetopairanywayorcanceltostop = gõ { $literal1 } để vẫn ghép nối, hoặc { $literal2 } để dừng:{ $ws3 }
 
-linux.shared.pair.waitingforyoutoconfirmyourjournalsmarknothi = đang chờ bạn xác nhận dấu nhận biết của nhật ký. chưa có gì đang chờ đi vào nhật ký cho đến khi bạn xác nhận.
+linux.shared.pair.waitingforyoutoconfirmyourjournalsmarknothi = đang chờ bạn xác nhận dấu nhận biết của nhật ký. những gì đang chờ sẽ không đi vào nhật ký cho đến khi bạn xác nhận.
 
 linux.shared.pair.yourjournalsmarkisalreadyconfirmednothingto = dấu nhận biết của nhật ký đã được xác nhận. không có gì để làm.
 
@@ -2504,7 +2504,7 @@ linux.sync.xsuntilprobe = { $count ->
    *[other] { $count } giây nữa kiểm tra thử
 }
 
-linux.synchealth.ifyourecentlyresetjournal = nếu bạn mới đặt lại nhật ký của bạn, hãy ghép nối lại thiết bị này.
+linux.synchealth.ifyourecentlyresetjournal = nếu bạn mới đặt lại nhật ký, hãy ghép nối lại thiết bị này.
 
 linux.synchealth.thisislesscertainthan = điều này kém chắc chắn hơn kết nối trực tiếp.
 
@@ -2670,7 +2670,7 @@ linux.terminal.takeoverrunner.couldnotturnterminalerror = không bật được 
 
 linux.terminal.warning = cảnh báo: { $detail }
 
-linux.tile.manage = quản lý trong ô
+linux.tile.manage = quản lý trong mục ô
 
 linux.tile.moreoptions = tùy chọn khác
 
@@ -2696,7 +2696,7 @@ linux.welcome.another = dùng máy tính khác
 
 linux.welcome.back = ‹ quay lại
 
-linux.welcome.begin = hãy bắt đầu ghi nhớ
+linux.welcome.begin = bắt đầu ghi nhớ
 
 linux.welcome.confirm = khi bạn xác nhận, các ký ức đang chờ sẽ đi vào nhật ký này.
 
@@ -2708,17 +2708,17 @@ linux.welcome.create = tạo nhật ký của bạn
 
 linux.welcome.demodevices = thiết bị
 
-linux.welcome.demonetwork = mạng
+linux.welcome.demonetwork = kết nối mạng
 
 linux.welcome.demopair = ghép nối thiết bị
 
 linux.welcome.existing = tôi đã có nhật ký
 
-linux.welcome.find = mở trang tổng quan của nhật ký trên máy tính đang chạy nhật ký hoặc trên thiết bị nào đã ghép nối với nhật ký. trên điện thoại, bắt đầu từ "thêm". trong màn hình mạng, cuộn xuống phần thiết bị rồi chọn "ghép nối thiết bị".
+linux.welcome.find = mở trang tổng quan của nhật ký trên máy tính đang chạy nhật ký hoặc trên thiết bị nào đã ghép nối với nhật ký. trên điện thoại, bắt đầu từ "thêm". trong trang kết nối mạng, cuộn xuống phần thiết bị rồi chọn "ghép nối thiết bị".
 
 linux.welcome.here = trên thiết bị này
 
-linux.welcome.intro = bạn có thể bắt đầu ngay. ký ức của bạn chờ trên thiết bị này cho đến khi bạn kết nối nhật ký của bạn.
+linux.welcome.intro = bạn có thể bắt đầu ngay. ký ức của bạn chờ trên thiết bị này cho đến khi bạn kết nối nhật ký.
 
 linux.welcome.legendbook = trong nhật ký của bạn
 
@@ -2728,11 +2728,11 @@ linux.welcome.legendplay = phát lại hiệu ứng
 
 linux.welcome.linux = linux
 
-linux.welcome.local = ký ức của bạn chờ trên thiết bị này cho đến khi bạn kết nối nhật ký của bạn.
+linux.welcome.local = ký ức của bạn chờ trên thiết bị này cho đến khi bạn kết nối nhật ký.
 
 linux.welcome.mac = mac
 
-linux.welcome.range = kết nối nhật ký của bạn trước để bạn chỉ cần chọn lùi lại bao xa một lần.
+linux.welcome.range = kết nối nhật ký trước để bạn chỉ cần chọn lùi lại bao xa một lần.
 
 linux.welcome.save = thiết bị này không lưu được lựa chọn của bạn. thử lại.
 
@@ -2752,11 +2752,11 @@ linux.welcome.waiting = { $count ->
    *[other] { $formatted } ký ức đang chờ
 }
 
-linux.welcome.where = chỉ cho tôi chỗ
+linux.welcome.where = chỉ cho tôi chỗ đó
 
 linux.welcome.windows = windows
 
-linux.window.addmore = thêm nữa
+linux.window.addmore = thêm nguồn
 
 linux.window.allcaughtup = đã xử lý xong tất cả
 
@@ -2862,7 +2862,7 @@ linux.window.resume = tiếp tục
 
 linux.window.screen = màn hình
 
-linux.window.screenactivityfailed = không lưu được hoạt động trên máy tính trên máy tính này. kiểm tra dung lượng trống rồi chọn thử lại.
+linux.window.screenactivityfailed = không lưu được hoạt động trên máy tính vào máy này. kiểm tra dung lượng trống rồi chọn thử lại.
 
 linux.window.screenaudioandactivitystillon = âm thanh và hoạt động vẫn đang bật.
 
@@ -2896,7 +2896,7 @@ linux.window.sidebar = thanh bên
 
 linux.window.sofar = đến hiện tại
 
-linux.window.somethingyouwereaddingdidntfinish = mục bạn đang thêm chưa lưu xong. hãy thêm lại.
+linux.window.somethingyouwereaddingdidntfinish = việc lưu mục bạn đang thêm không hoàn tất. hãy thêm lại.
 
 linux.window.sources = nguồn
 
@@ -3021,7 +3021,7 @@ linux.window.takeoutphotos.completed.matched.partialbody = { $count ->
 }
 
 linux.window.takeoutphotos.completed.otherleftout = { $count ->
-   *[other] { $display } ảnh đã chọn khác trước đây đã không đưa vào nhật ký của bạn và vẫn giữ ở ngoài.
+   *[other] { $display } ảnh đã chọn khác trước đây đã không được đưa vào nhật ký của bạn và vẫn giữ ở ngoài.
 }
 
 linux.window.takeoutphotos.completed.othermatched = { $count ->
@@ -3045,7 +3045,7 @@ linux.window.takeoutphotos.completed.received.single = { $count ->
 linux.window.takeoutphotos.completed.received.span = { $display } ảnh đã đến nhật ký của bạn ({ $earliest } đến { $latest }).
 
 linux.window.takeoutphotos.completed.stayedout.allleftout = { $count ->
-   *[other] cả { $display } ảnh đã chọn trước đây đều đã không đưa vào nhật ký của bạn và vẫn giữ ở ngoài.
+   *[other] cả { $display } ảnh đã chọn trước đây đều đã không được đưa vào nhật ký của bạn và vẫn giữ ở ngoài.
 }
 
 linux.window.takeoutphotos.completed.stayedout.allsuppressed = { $count ->
@@ -3057,7 +3057,7 @@ linux.window.takeoutphotos.completed.stayedout.heading = không thêm ảnh mớ
 linux.window.takeoutphotos.destination = đích
 
 linux.window.takeoutphotos.details.leftoutreceipt = { $count ->
-   *[other] { $display } mục trước đây đã không đưa vào nhật ký của bạn (vẫn giữ ở ngoài)
+   *[other] { $display } mục trước đây đã không được đưa vào nhật ký của bạn (vẫn giữ ở ngoài)
 }
 
 linux.window.takeoutphotos.details.linked = { $count ->
@@ -3069,7 +3069,7 @@ linux.window.takeoutphotos.details.localdups = { $count ->
 }
 
 linux.window.takeoutphotos.details.otherleftout = { $count ->
-   *[other] { $display } mục khác không đưa vào
+   *[other] { $display } mục khác không được đưa vào
 }
 
 linux.window.takeoutphotos.details.summary = chi tiết nhập
@@ -3228,7 +3228,7 @@ linux.window.takeoutphotos.interrupted.restartheadingplain = đã tạm dừng n
 
 linux.window.takeoutphotos.interrupted.scanbody = chưa có gì đi vào nhật ký của bạn. bản xuất của bạn vẫn ở nguyên chỗ cũ.
 
-linux.window.takeoutphotos.interrupted.scanheading = quét chưa xong
+linux.window.takeoutphotos.interrupted.scanheading = quét không hoàn tất
 
 linux.window.takeoutphotos.issue.cloud.body = ứng dụng solstone không mở tệp giữ chỗ chỉ có trên đám mây để không tự tải xuống. tải toàn bộ bản xuất về máy trước rồi chọn lại.
 
@@ -3283,7 +3283,7 @@ linux.window.takeoutphotos.preparing.unknowntotal = { $count ->
 linux.window.takeoutphotos.prescan.disclosure = bản xuất của bạn vẫn ở nguyên chỗ cũ và là bản chính. ứng dụng solstone không bao giờ sao chép toàn bộ tệp nén, và chỉ ảnh đáng nhớ đi vào dưới dạng bản sao nhỏ. bản xuất lớn có thể mất một lúc để đọc trên máy.
 
 linux.window.takeoutphotos.recap.leftout = { $count ->
-   *[other] { $display } ảnh đã chọn trước đây đã không đưa vào nhật ký của bạn và vẫn giữ ở ngoài.
+   *[other] { $display } ảnh đã chọn trước đây đã không được đưa vào nhật ký của bạn và vẫn giữ ở ngoài.
 }
 
 linux.window.takeoutphotos.recap.matched = { $count ->
@@ -3434,7 +3434,7 @@ linux.windows.fix = để sửa, chạy lệnh này trong terminal:
 
 linux.windows.glowandtiles = glow và ô hiện không mở được.
 
-linux.windows.incomplete = thiết lập chưa xong cho tài khoản đăng nhập linux của bạn. chọn "kiểm tra trạng thái" để thử lại.
+linux.windows.incomplete = thiết lập cho tài khoản đăng nhập linux của bạn không hoàn tất. chọn "kiểm tra trạng thái" để thử lại.
 
 linux.windows.inlineall = cửa sổ journal, glow và ô hiện không mở được.
 
