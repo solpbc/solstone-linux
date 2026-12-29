@@ -9435,10 +9435,19 @@ button.sol-quiet-toggle:focus-visible, button.sol-quiet-row:focus-visible,\
 }\
 ";
 
+/// Vietnamese stacks two marks on a letter, taller than Comfortaa's own lines allow for, so the
+/// lines of a wrapped name would touch.
+const VIETNAMESE_CSS: &str = ".sol-display { line-height: 1.3; }";
+
 fn install_deck_css(window: &gtk::ApplicationWindow) {
     let provider = gtk::CssProvider::new();
+    let vietnamese = if solstone_i18n::locale() == "vi" {
+        VIETNAMESE_CSS
+    } else {
+        ""
+    };
     provider.load_from_data(&format!(
-        "{DECK_CSS}{}{}{}",
+        "{DECK_CSS}{}{}{}{vietnamese}",
         home_tiles::TILE_CSS,
         crate::takeout_photos::TAKEOUT_PHOTOS_CSS,
         crate::mark_card::MARK_CARD_CSS
