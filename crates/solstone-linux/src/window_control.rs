@@ -960,25 +960,9 @@ pub fn default_settings_doc() -> SettingsDocument {
     }
 }
 
-pub fn read_saved_settings(config_paths: &ConfigPaths) -> (SettingsDocument, bool) {
-    let config_path = resolve_config_file(config_paths);
-    let bytes = match fs::read(&config_path) {
-        Ok(b) => b,
-        Err(e) if e.kind() == io::ErrorKind::NotFound => {
-            return (default_settings_doc(), true);
-        }
-        Err(_) => {
-            return (default_settings_doc(), false);
-        }
-    };
-
-    let Ok(val) = serde_json::from_slice::<Value>(&bytes) else {
-        return (default_settings_doc(), false);
-    };
-
-    let Some(obj) = val.as_object() else {
-        return (default_settings_doc(), false);
-    };
+fn parse_saved_settings_bytes(bytes: &[u8]) -> Option<SettingsDocument> {
+    let val = serde_json::from_slice::<Value>(bytes).ok()?;
+    let obj = val.as_object()?;
 
     let draw_cursor = match obj.get("draw_cursor") {
         None => Ok(DEFAULT_DRAW_CURSOR),
@@ -1011,38 +995,54 @@ pub fn read_saved_settings(config_paths: &ConfigPaths) -> (SettingsDocument, boo
         activity,
         activity_only,
     ) {
-        (Ok(d), Ok(p), Ok(s), Ok(activity), Ok(aonly)) => (
-            SettingsDocument {
-                draw_cursor: d,
-                start_paused: p,
-                segment_interval: s,
-                activity_source: activity.source,
-                activity_titles: activity.titles,
-                activity_urls: activity.urls,
-                activity_exclude_apps: activity.exclude_apps,
-                activity_exclude_titles: activity.exclude_titles,
-                activity_through_pause: activity.through_pause,
-                activity_only: aonly,
-                terminal: obj
-                    .get("terminal")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(crate::config::DEFAULT_TERMINAL),
-                desktop_capture: crate::config::desktop_inputs(obj).0,
-                audio_capture: crate::config::desktop_inputs(obj).1,
-                journal_notice_alerts: obj
-                    .get("journal_notice_alerts")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(false),
-                terminal_status: crate::terminal::state::TerminalState::read(
-                    &crate::config::resolve_config_paths(config_paths).state_dir(),
-                )
-                .map(|state| state.engine_line())
-                .unwrap_or_default(),
-            },
-            true,
-        ),
-        _ => (default_settings_doc(), false),
+        (Ok(d), Ok(p), Ok(s), Ok(activity), Ok(aonly)) => Some(SettingsDocument {
+            draw_cursor: d,
+            start_paused: p,
+            segment_interval: s,
+            activity_source: activity.source,
+            activity_titles: activity.titles,
+            activity_urls: activity.urls,
+            activity_exclude_apps: activity.exclude_apps,
+            activity_exclude_titles: activity.exclude_titles,
+            activity_through_pause: activity.through_pause,
+            activity_only: aonly,
+            terminal: obj
+                .get("terminal")
+                .and_then(Value::as_bool)
+                .unwrap_or(crate::config::DEFAULT_TERMINAL),
+            desktop_capture: crate::config::desktop_inputs(obj).0,
+            audio_capture: crate::config::desktop_inputs(obj).1,
+            journal_notice_alerts: obj
+                .get("journal_notice_alerts")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+            terminal_status: String::new(),
+        }),
+        _ => None,
     }
+}
+
+pub fn read_saved_settings(config_paths: &ConfigPaths) -> (SettingsDocument, bool) {
+    let config_path = resolve_config_file(config_paths);
+    let bytes = match fs::read(&config_path) {
+        Ok(b) => b,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {
+            return (default_settings_doc(), true);
+        }
+        Err(_) => {
+            return (default_settings_doc(), false);
+        }
+    };
+
+    let Some(mut settings) = parse_saved_settings_bytes(&bytes) else {
+        return (default_settings_doc(), false);
+    };
+    settings.terminal_status = crate::terminal::state::TerminalState::read(
+        &crate::config::resolve_config_paths(config_paths).state_dir(),
+    )
+    .map(|state| state.engine_line())
+    .unwrap_or_default();
+    (settings, true)
 }
 
 fn apply_activity_status(
@@ -1123,6 +1123,7 @@ fn serialize_control_document(doc: &ControlDocument) -> String {
     })
 }
 
+#[cfg(test)]
 #[allow(clippy::too_many_arguments)]
 fn build_control_document(
     phase: &Phase,
@@ -1136,8 +1137,38 @@ fn build_control_document(
     captures_dir: Option<&std::path::Path>,
     attempt_override: Option<AttemptDocument>,
 ) -> ControlDocument {
+    let saved = read_saved_settings(config_paths);
+    build_control_document_with_saved(
+        phase,
+        health,
+        snapshot,
+        config_paths,
+        restart_override,
+        sync_facts,
+        effective,
+        route_status,
+        captures_dir,
+        attempt_override,
+        saved,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn build_control_document_with_saved(
+    phase: &Phase,
+    health: &SyncHealth,
+    snapshot: &StateSnapshot,
+    config_paths: &ConfigPaths,
+    restart_override: Option<bool>,
+    sync_facts: Option<&crate::sync_health::SyncFacts>,
+    effective: Option<&SettingsDocument>,
+    route_status: Option<&RouteStatusDocument>,
+    captures_dir: Option<&std::path::Path>,
+    attempt_override: Option<AttemptDocument>,
+    saved: (SettingsDocument, bool),
+) -> ControlDocument {
     use crate::private_link::{DiskCredential, read_disk_credential};
-    let (settings, saved_available) = read_saved_settings(config_paths);
+    let (settings, saved_available) = saved;
     let capture_status = tray_model::status_name(tray_model::status(snapshot)).to_string();
     let config_root = resolve_config_dir(config_paths);
     let disk = read_disk_credential(&config_root).ok();
@@ -1638,6 +1669,8 @@ impl WindowControlSupervisor {
             activity_capability: Arc::new(Mutex::new(None)),
             live_settings: Arc::new(Mutex::new(None)),
             captures_dir,
+            saved_settings_cache: Arc::new(Mutex::new(crate::private_file::StampCache::new())),
+            terminal_status_cache: Arc::new(Mutex::new(crate::private_file::StampCache::new())),
         };
         let handler = WindowControlHandler {
             inner: Arc::new(WindowControlHandlerInner {
@@ -2887,6 +2920,10 @@ impl WindowControlSupervisor {
         })
         .await
         .unwrap_or_else(|e| Err(io::Error::other(e.to_string())));
+        crate::private_file::invalidate_cached_regular(
+            &self.status.saved_settings_cache,
+            &resolve_config_file(&self.config_paths),
+        );
         match result {
             Ok(saved) => {
                 if matches!(
@@ -3267,9 +3304,43 @@ struct ControlStatus {
     activity_capability: Arc<Mutex<Option<Arc<Mutex<crate::activity_source::CapabilityStatus>>>>>,
     live_settings: SharedLiveSettings,
     captures_dir: Option<PathBuf>,
+    saved_settings_cache: Arc<Mutex<crate::private_file::StampCache<SettingsDocument>>>,
+    terminal_status_cache: Arc<Mutex<crate::private_file::StampCache<String>>>,
 }
 
 impl ControlStatus {
+    fn read_saved_settings_cached(&self, config_paths: &ConfigPaths) -> (SettingsDocument, bool) {
+        let config_path = resolve_config_file(config_paths);
+        match crate::private_file::load_cached_regular(
+            &self.saved_settings_cache,
+            &config_path,
+            None,
+            parse_saved_settings_bytes,
+        ) {
+            crate::private_file::CachedRead::Absent => (default_settings_doc(), true),
+            crate::private_file::CachedRead::Present(mut settings) => {
+                let terminal_path =
+                    crate::terminal::state::TerminalState::path(&resolve_state_dir(config_paths));
+                settings.terminal_status = match crate::private_file::load_cached_regular(
+                    &self.terminal_status_cache,
+                    &terminal_path,
+                    None,
+                    |bytes| {
+                        serde_json::from_slice::<crate::terminal::state::TerminalState>(bytes)
+                            .ok()
+                            .map(|state| state.engine_line())
+                    },
+                ) {
+                    crate::private_file::CachedRead::Present(line) => line,
+                    crate::private_file::CachedRead::Absent
+                    | crate::private_file::CachedRead::Unusable => String::new(),
+                };
+                (settings, true)
+            }
+            crate::private_file::CachedRead::Unusable => (default_settings_doc(), false),
+        }
+    }
+
     fn attach_activity_runtime(
         &self,
         fault: Arc<crate::activity_source::ActivityFault>,
@@ -3323,7 +3394,8 @@ impl ControlStatus {
         let (health, sync_facts) = self.health_and_facts();
         let snapshot = live_snapshot(&self.snapshot, &self.live_settings);
         let eff = self.effective_settings.lock().ok().and_then(|g| g.clone());
-        let doc = build_control_document(
+        let saved = self.read_saved_settings_cached(config_paths);
+        let doc = build_control_document_with_saved(
             &phase,
             &health,
             &snapshot,
@@ -3334,6 +3406,7 @@ impl ControlStatus {
             route.as_ref(),
             self.captures_dir.as_deref(),
             attempt_override,
+            saved,
         );
         serialize_control_document(&doc)
     }
@@ -3405,6 +3478,12 @@ impl Default for WindowControlHandler {
                     activity_fault: Arc::new(Mutex::new(None)),
                     activity_capability: Arc::new(Mutex::new(None)),
                     captures_dir: None,
+                    saved_settings_cache: Arc::new(Mutex::new(
+                        crate::private_file::StampCache::new(),
+                    )),
+                    terminal_status_cache: Arc::new(Mutex::new(
+                        crate::private_file::StampCache::new(),
+                    )),
                 },
                 custom_opener: None,
                 local_journal: None,
@@ -9252,5 +9331,253 @@ mod tests {
             decode_control_str(legacy_json).unwrap().screen_lock_unseen,
             None
         );
+    }
+
+    #[test]
+    fn control_status_stamp_cache_shares_across_clones_and_fails_closed() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::tempdir().unwrap();
+        let paths = ConfigPaths {
+            base_dir: Some(dir.path().join("data")),
+            config_dir: Some(dir.path().join("config")),
+        };
+        let resolved = crate::config::resolve_config_paths(&paths);
+        fs::create_dir_all(&resolved.config_dir).unwrap();
+        fs::create_dir_all(resolved.state_dir()).unwrap();
+        let config_path = resolved.config_path();
+        let terminal_path = crate::terminal::state::TerminalState::path(&resolved.state_dir());
+
+        let base = WindowControlHandler::default();
+        let handler = WindowControlHandler {
+            inner: Arc::new(WindowControlHandlerInner {
+                phase: Arc::clone(&base.inner.phase),
+                tx: None,
+                config_paths: paths.clone(),
+                status: base.inner.status.clone(),
+                custom_opener: None,
+                local_journal: None,
+            }),
+        };
+        let with_opener = handler.with_custom_opener(Arc::new(|_| Ok(())));
+
+        // NotFound -> saved_available = true, defaults, 0 opens.
+        let doc_absent = decode_control_str(&handler.get_control_state()).unwrap();
+        assert!(doc_absent.saved_available);
+        assert_eq!(doc_absent.settings.segment_interval, 300);
+        assert_eq!(
+            crate::private_file::test_cached_open_count(
+                &handler.inner.status.saved_settings_cache,
+                &config_path,
+            ),
+            0
+        );
+
+        // Regular config.json + terminal.json -> 1 open shared across handler and with_custom_opener.
+        fs::write(
+            &config_path,
+            r#"{"segment_interval": 180, "terminal": true}"#,
+        )
+        .unwrap();
+        let term = crate::terminal::state::TerminalState {
+            terminal: true,
+            state: crate::terminal::state::EngineState::Running,
+            tmux_path: Some(PathBuf::from("/usr/bin/tmux")),
+            error: None,
+            ignored_settings: Vec::new(),
+            failures: 0,
+        };
+        term.write(&resolved.state_dir());
+
+        let d1 = decode_control_str(&handler.get_control_state()).unwrap();
+        let d2 = decode_control_str(&with_opener.get_control_state()).unwrap();
+        assert!(d1.saved_available && d2.saved_available);
+        assert_eq!(d1.settings.segment_interval, 180);
+        assert_eq!(d2.settings.segment_interval, 180);
+        assert_eq!(d1.settings.terminal_status, term.engine_line());
+        assert_eq!(d2.settings.terminal_status, term.engine_line());
+        assert_eq!(
+            crate::private_file::test_cached_open_count(
+                &handler.inner.status.saved_settings_cache,
+                &config_path,
+            ),
+            1
+        );
+        assert_eq!(
+            crate::private_file::test_cached_open_count(
+                &handler.inner.status.terminal_status_cache,
+                &terminal_path,
+            ),
+            1
+        );
+
+        // Atomic replace -> immediately observed on next call.
+        let tmp = resolved.config_dir.join("config.json.tmp");
+        fs::write(&tmp, r#"{"segment_interval": 600}"#).unwrap();
+        fs::rename(&tmp, &config_path).unwrap();
+        let d3 = decode_control_str(&handler.get_control_state()).unwrap();
+        assert!(d3.saved_available);
+        assert_eq!(d3.settings.segment_interval, 600);
+        assert_eq!(
+            crate::private_file::test_cached_open_count(
+                &handler.inner.status.saved_settings_cache,
+                &config_path,
+            ),
+            2
+        );
+
+        // chmod 000 (non-root) -> saved_available = false on the very next call.
+        if rustix::process::geteuid().as_raw() != 0 {
+            struct RestoreMode(PathBuf);
+            impl Drop for RestoreMode {
+                fn drop(&mut self) {
+                    let _ = fs::set_permissions(&self.0, fs::Permissions::from_mode(0o600));
+                }
+            }
+            fs::set_permissions(&config_path, fs::Permissions::from_mode(0o000)).unwrap();
+            let _restore = RestoreMode(config_path.clone());
+            let denied = decode_control_str(&handler.get_control_state()).unwrap();
+            assert!(!denied.saved_available);
+            drop(_restore);
+        }
+
+        // Corrupt JSON -> saved_available = false.
+        fs::write(&config_path, b"{bad json").unwrap();
+        assert!(
+            !decode_control_str(&handler.get_control_state())
+                .unwrap()
+                .saved_available
+        );
+
+        // Symlink -> saved_available = false (fail closed).
+        let target = dir.path().join("other-config.json");
+        fs::write(&target, r#"{"segment_interval": 240}"#).unwrap();
+        fs::remove_file(&config_path).unwrap();
+        std::os::unix::fs::symlink(&target, &config_path).unwrap();
+        assert!(
+            !decode_control_str(&handler.get_control_state())
+                .unwrap()
+                .saved_available
+        );
+
+        // Directory -> saved_available = false.
+        fs::remove_file(&config_path).unwrap();
+        fs::create_dir(&config_path).unwrap();
+        assert!(
+            !decode_control_str(&handler.get_control_state())
+                .unwrap()
+                .saved_available
+        );
+
+        // Valid config.json with corrupt/missing terminal.json -> saved_available = true, empty terminal_status.
+        fs::remove_dir(&config_path).unwrap();
+        fs::write(&config_path, r#"{"segment_interval": 300}"#).unwrap();
+        fs::write(&terminal_path, b"{corrupt").unwrap();
+        let corrupt_term = decode_control_str(&handler.get_control_state()).unwrap();
+        assert!(corrupt_term.saved_available);
+        assert_eq!(corrupt_term.settings.terminal_status, "");
+    }
+
+    #[tokio::test]
+    async fn control_status_stamp_cache_shared_across_write_setting_and_custom_opener() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let config_root = temp_dir.path().join("config");
+        let state_dir = temp_dir.path().join("state");
+        fs::create_dir_all(&config_root).unwrap();
+        fs::create_dir_all(&state_dir).unwrap();
+        let config_paths = ConfigPaths {
+            config_dir: Some(config_root.clone()),
+            base_dir: Some(temp_dir.path().to_path_buf()),
+        };
+        let config_path = resolve_config_file(&config_paths);
+        fs::write(&config_path, r#"{"segment_interval": 300}"#).unwrap();
+
+        let daemon_lock = PrivateStateLock::acquire(&config_root).unwrap();
+        let supervisor_lock = daemon_lock.try_clone().unwrap();
+        let config = crate::config::resolve_config_paths(&config_paths);
+        let upload = Arc::new(UploadClient::new(
+            &config,
+            None::<PrivateLinkCapability>,
+            Arc::new(SystemClock::new()),
+        ));
+        let sync_facts = Arc::new(Mutex::new(SyncFacts::default()));
+        let sync_reset =
+            SyncResetHandle::new_for_test(Arc::clone(&sync_facts), upload.link_facts(), state_dir);
+        let health = Arc::new(Mutex::new(crate::sync_health::derive_health(
+            &Default::default(),
+            0.0,
+            600.0,
+        )));
+        let snapshot = Arc::new(Mutex::new(test_snapshot(Mode::Idle, false)));
+        let shutdown = Arc::new(tokio::sync::Notify::new());
+        let (supervisor, handler) = WindowControlSupervisor::new(
+            supervisor_lock,
+            upload,
+            config_paths,
+            "test-stream".into(),
+            true,
+            OpenJournalAccess::default(),
+            Arc::clone(&shutdown),
+            None,
+            sync_reset,
+            Arc::new(ManualClock::new()),
+            "test-device".into(),
+            Arc::new(FakeOwnerStarter::default()) as Arc<dyn OwnerStarter>,
+            Arc::new(FakePairer::hanging()) as Arc<dyn Pairer>,
+            Arc::new(NoWriteFault),
+            health,
+            snapshot,
+            Arc::new(Mutex::new(Some(default_settings_doc()))),
+            None,
+            None,
+            Arc::new(Mutex::new(None)),
+            Arc::new(FakeLocalJournal::absent()) as Arc<dyn LocalJournal>,
+        );
+        let with_opener = handler.with_custom_opener(Arc::new(|_| Ok(())));
+        let task = tokio::spawn(supervisor.run());
+
+        // First read opens config.json once; with_custom_opener hits the same shared cache.
+        let d1 = decode_control_str(&handler.get_control_state()).unwrap();
+        let d2 = decode_control_str(&with_opener.get_control_state()).unwrap();
+        assert_eq!(d1.settings.segment_interval, 300);
+        assert_eq!(d2.settings.segment_interval, 300);
+        assert_eq!(
+            crate::private_file::test_cached_open_count(
+                &handler.inner.status.saved_settings_cache,
+                &config_path,
+            ),
+            1
+        );
+
+        // WriteSetting invalidates the shared cache and immediately returns the written value.
+        let written_raw = handler
+            .write_setting("segment_interval".into(), "180".into())
+            .await;
+        let written = decode_control_str(&written_raw).unwrap();
+        assert!(written.saved_available);
+        assert_eq!(written.settings.segment_interval, 180);
+        assert_eq!(
+            crate::private_file::test_cached_open_count(
+                &handler.inner.status.saved_settings_cache,
+                &config_path,
+            ),
+            2
+        );
+
+        // Subsequent reads from both handler and with_custom_opener reuse the refreshed cache.
+        let d3 = decode_control_str(&handler.get_control_state()).unwrap();
+        let d4 = decode_control_str(&with_opener.get_control_state()).unwrap();
+        assert_eq!(d3.settings.segment_interval, 180);
+        assert_eq!(d4.settings.segment_interval, 180);
+        assert_eq!(
+            crate::private_file::test_cached_open_count(
+                &handler.inner.status.saved_settings_cache,
+                &config_path,
+            ),
+            2
+        );
+
+        shutdown.notify_waiters();
+        let _ = task.await;
     }
 }

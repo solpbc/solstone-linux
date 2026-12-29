@@ -841,7 +841,7 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
             ))
         })
         .unwrap_or_default();
-    let config_now = config::load_config(crate::window_paths()).config;
+    let config_now = load_cached_config();
     let initial_dismissed = if deck_fixture
         .as_ref()
         .is_some_and(|fx| fx.discovery_vaults.is_some())
@@ -1735,6 +1735,21 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
     watch_service(snap, state);
 }
 
+static CONFIG_CACHE: std::sync::OnceLock<config::ConfigCache> = std::sync::OnceLock::new();
+static INTAKE_CACHE: std::sync::OnceLock<source_intake::IntakeCache> = std::sync::OnceLock::new();
+
+fn load_cached_config() -> config::Config {
+    CONFIG_CACHE
+        .get_or_init(config::ConfigCache::new)
+        .load(crate::window_paths())
+}
+
+fn read_cached_intake(path: &std::path::Path) -> IntakeFile {
+    INTAKE_CACHE
+        .get_or_init(source_intake::IntakeCache::new)
+        .read_rows(path)
+}
+
 thread_local! {
     static SERVICE: RefCell<Option<Rc<RefCell<ServiceSnap>>>> = const { RefCell::new(None) };
     static HOST_UP: Cell<Option<bool>> = const { Cell::new(None) };
@@ -1757,26 +1772,14 @@ thread_local! {
     static QUIT_ROW: RefCell<Option<gtk::Widget>> = const { RefCell::new(None) };
     static ACTIVE_STATE: RefCell<Option<std::rc::Weak<DeckState>>> = const { RefCell::new(None) };
     static UI_START_OR_LAYOUT_CB: RefCell<Option<Rc<dyn Fn()>>> = const { RefCell::new(None) };
-    static UI_SERVICE_ANSWERING_CB: RefCell<Option<Rc<dyn Fn()>>> = const { RefCell::new(None) };
 }
 
-pub(crate) fn register_ui_callbacks(
-    on_start_or_layout: Rc<dyn Fn()>,
-    on_service_answering: Rc<dyn Fn()>,
-) {
+pub(crate) fn register_ui_callbacks(on_start_or_layout: Rc<dyn Fn()>) {
     UI_START_OR_LAYOUT_CB.with(|slot| *slot.borrow_mut() = Some(on_start_or_layout));
-    UI_SERVICE_ANSWERING_CB.with(|slot| *slot.borrow_mut() = Some(on_service_answering));
 }
 
 fn notify_ui_start_or_layout() {
     let cb = UI_START_OR_LAYOUT_CB.with(|slot| slot.borrow().clone());
-    if let Some(cb) = cb {
-        cb();
-    }
-}
-
-fn notify_ui_service_answering() {
-    let cb = UI_SERVICE_ANSWERING_CB.with(|slot| slot.borrow().clone());
     if let Some(cb) = cb {
         cb();
     }
@@ -4864,8 +4867,8 @@ fn computer_page() -> (
     content.append(&note);
     content.append(&segment_row);
     let (file_row, file_value) = fact_row(solstone_linux::copy::settings_file());
-    let loaded = config::load_config(crate::window_paths());
-    file_value.set_text(&loaded.config.config_path().display().to_string());
+    let loaded_config = load_cached_config();
+    file_value.set_text(&loaded_config.config_path().display().to_string());
     file_value.set_visible(true);
     content.append(&file_row);
     scroll.set_child(Some(&content));
@@ -4995,17 +4998,58 @@ fn wire_screen_retry(state: &Rc<DeckState>) {
                 refresh(&state);
                 return;
             }
-            if let Ok(mut next) = fetch_service().await {
-                let prev = current_snap();
-                resolve_kept_for_snap(&mut next, &prev).await;
-                SERVICE.with(|slot| {
-                    if let Some(snap) = slot.borrow().as_ref() {
-                        *snap.borrow_mut() = next;
+            let poll_id = crate::ui::alloc_poll_id();
+            match fetch_service().await {
+                ServicePollOutcome::OwnerLive {
+                    owner,
+                    control_reply,
+                    obsidian_raw,
+                    offer,
+                    snap: Ok(mut next),
+                } => {
+                    crate::ui::deliver_poll_update(
+                        poll_id,
+                        crate::ui::UiPollUpdate::OwnerLive {
+                            owner,
+                            control_reply,
+                            obsidian_raw,
+                            offer,
+                        },
+                    );
+                    let prev = current_snap();
+                    resolve_kept_for_snap(&mut next, &prev).await;
+                    SERVICE.with(|slot| {
+                        if let Some(snap) = slot.borrow().as_ref() {
+                            *snap.borrow_mut() = *next;
+                        }
+                    });
+                    refresh(&state);
+                }
+                ServicePollOutcome::OwnerLive {
+                    owner,
+                    control_reply,
+                    obsidian_raw,
+                    offer,
+                    snap: Err(_),
+                } => {
+                    crate::ui::deliver_poll_update(
+                        poll_id,
+                        crate::ui::UiPollUpdate::OwnerLive {
+                            owner,
+                            control_reply,
+                            obsidian_raw,
+                            offer,
+                        },
+                    );
+                    if is_terminal {
+                        refresh(&state);
                     }
-                });
-                refresh(&state);
-            } else if is_terminal {
-                refresh(&state);
+                }
+                ServicePollOutcome::OwnerAbsent { .. } => {
+                    if is_terminal {
+                        refresh(&state);
+                    }
+                }
             }
         });
     });
@@ -5049,7 +5093,7 @@ fn wire_browsers_discard(state: &Rc<DeckState>) {
                 cancel_btn.set_sensitive(false);
                 let state = Rc::clone(&state_commit);
                 glib::MainContext::default().spawn_local(async move {
-                    let base_dir = config::load_config(crate::window_paths()).config.base_dir;
+                    let base_dir = load_cached_config().base_dir;
                     let result = gio::spawn_blocking(move || {
                         solstone_linux::browser::discard_waiting(&base_dir)
                     })
@@ -5294,7 +5338,7 @@ fn open_add_more(state: &Rc<DeckState>) {
     state.page_open.set(true);
     state.ui.unpaired_setup_pane.set_visible(false);
     state.ui.page.add_more.clear_open_error();
-    let config = config::load_config(crate::window_paths()).config;
+    let config = load_cached_config();
     *state.cached_config.borrow_mut() = config.clone();
     let snap = effective_snap(state.runtime.borrow().deck_fixture.as_ref());
     refresh_offline_disk_facts(&mut state.offline_disk_facts.borrow_mut(), &snap, &config);
@@ -5558,7 +5602,7 @@ fn maybe_scan_browser_custody(state: &Rc<DeckState>) {
         }
         rt.browsers_custody_scan_inflight = true;
     }
-    let base_dir = config::load_config(crate::window_paths()).config.base_dir;
+    let base_dir = load_cached_config().base_dir;
     let state = Rc::clone(state);
     glib::MainContext::default().spawn_local(async move {
         let has_held = gio::spawn_blocking(move || {
@@ -5630,7 +5674,7 @@ fn current_extra_staged(
 }
 
 fn refresh(state: &Rc<DeckState>) {
-    let mut config = config::load_config(crate::window_paths()).config;
+    let mut config = load_cached_config();
     SERVICE.with(|slot| {
         if let Some(snap) = slot.borrow().as_ref() {
             snap.borrow().apply_remote_switches(&mut config);
@@ -6979,7 +7023,7 @@ fn apply_shot_hooks(state: &Rc<DeckState>) {
     if which == "add_more" {
         state.selected.set(Some(SelectedPane::AddMore));
         state.page_open.set(true);
-        let config = config::load_config(crate::window_paths()).config;
+        let config = load_cached_config();
         let snap = effective_snap(state.runtime.borrow().deck_fixture.as_ref());
         let view = state.view.borrow();
         let input = build_add_more_input(state, &view, &snap, &config);
@@ -7039,7 +7083,7 @@ fn read_view(
     deck_fixture: Option<&DeckFixture>,
     rt: ReadViewRuntime<'_>,
 ) -> View {
-    let intake = source_intake::read_rows(&config.state_dir().join(source_intake::FILENAME));
+    let intake = read_cached_intake(&config.state_dir().join(source_intake::FILENAME));
     let snap = effective_snap(deck_fixture);
     let paused = pause_left(config, &snap);
     let app_paused = paused.is_some();
@@ -8525,9 +8569,7 @@ fn pause_left(config: &solstone_linux::config::Config, snap: &ServiceSnap) -> Op
 }
 
 fn state_dir() -> std::path::PathBuf {
-    config::load_config(crate::window_paths())
-        .config
-        .state_dir()
+    load_cached_config().state_dir()
 }
 
 fn unix_secs() -> f64 {
@@ -10506,6 +10548,8 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
 
     let presence_remap = Rc::clone(&state.presence_probe);
     let ui_destroy = Rc::clone(&state.ui);
+    let watcher_tracker = Rc::new(StatusNotifierTracker::new());
+    let tracker_destroy = Rc::clone(&watcher_tracker);
     let driver = crate::poll_park::PollParkDriver::attach(
         &state.ui.window,
         Rc::clone(&state.service_wake),
@@ -10514,26 +10558,37 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
         },
         move || {
             ui_destroy.start.borrow_mut().cancel_timeout();
+            tracker_destroy.teardown();
         },
     );
 
     glib::MainContext::default().spawn_local(async move {
         let has_deck_fixture = state.runtime.borrow().deck_fixture.is_some();
         let mut first_poll = true;
-        let mut was_answering = false;
+        let mut watcher_initialized = false;
         loop {
             if !driver.wait_until_pollable(first_poll).await {
                 return;
             }
             first_poll = false;
 
-            let host = watcher_present().await;
-            if driver.is_destroyed() {
-                return;
+            if !watcher_initialized {
+                watcher_initialized = true;
+                watcher_tracker.init_once(&driver, &state).await;
+                if driver.is_destroyed() {
+                    return;
+                }
             }
-            HOST_UP.with(|cell| cell.set(host));
+
+            let poll_id = crate::ui::alloc_poll_id();
             match fetch_service().await {
-                Ok(mut next) => {
+                ServicePollOutcome::OwnerLive {
+                    owner,
+                    control_reply,
+                    obsidian_raw,
+                    offer,
+                    snap: Ok(mut next),
+                } => {
                     if driver.is_destroyed() {
                         return;
                     }
@@ -10553,12 +10608,17 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
                     if driver.is_destroyed() {
                         return;
                     }
-                    *snap.borrow_mut() = next;
+                    *snap.borrow_mut() = *next;
                     refresh(&state);
-                    if !was_answering {
-                        was_answering = true;
-                        notify_ui_service_answering();
-                    }
+                    crate::ui::deliver_poll_update(
+                        poll_id,
+                        crate::ui::UiPollUpdate::OwnerLive {
+                            owner,
+                            control_reply,
+                            obsidian_raw,
+                            offer,
+                        },
+                    );
                     if frame && !released.get() {
                         released.set(true);
                         let window = state.ui.window.clone();
@@ -10568,84 +10628,50 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
                         });
                     }
                 }
-                Err(error) => {
+                ServicePollOutcome::OwnerLive {
+                    owner,
+                    control_reply,
+                    obsidian_raw,
+                    offer,
+                    snap: Err(error),
+                } => {
                     if driver.is_destroyed() {
                         return;
                     }
-                    was_answering = false;
-                    // A timeout or a malformed reply can come from a live foreground
-                    // app even when the unit is stopped. Only a missing bus owner
-                    // lets the unit's inactive state earn a stopped verdict.
-                    let (presence, pairing_absent, at_login) =
-                        if error == ControlClientError::NoOwner {
-                            let starting_or_armed = {
-                                let start = state.ui.start.borrow();
-                                start.flight == StartFlight::Starting || start.auto_start_armed
-                            };
-                            let cached = state
-                                .presence_probe
-                                .borrow()
-                                .cached_if_fresh(starting_or_armed, Instant::now());
-                            if let Some(cached_presence) = cached {
-                                let absent = gio::spawn_blocking(
-                                    solstone_linux::local_journal::app_pairing_is_absent,
-                                )
-                                .await
-                                .unwrap_or(false);
-                                (Some(cached_presence), absent, None)
-                            } else {
-                                let probe_gen = state.presence_probe.borrow().generation();
-                                let probed = gio::spawn_blocking(|| {
-                                    (
-                                        Some(solstone_linux::service::classify_user_service(
-                                            &solstone_linux::cli::SystemRunner,
-                                        )),
-                                        solstone_linux::local_journal::app_pairing_is_absent(),
-                                        read_start_at_login(),
-                                    )
-                                })
-                                .await
-                                .unwrap_or((None, false, None));
-                                if let Some(presence) = probed.0 {
-                                    state.presence_probe.borrow_mut().record_if_current(
-                                        probe_gen,
-                                        presence,
-                                        Instant::now(),
-                                    );
-                                }
-                                probed
-                            }
-                        } else {
-                            state.presence_probe.borrow_mut().invalidate();
-                            let absent = gio::spawn_blocking(
-                                solstone_linux::local_journal::app_pairing_is_absent,
-                            )
-                            .await
-                            .unwrap_or(false);
-                            (None, absent, None)
-                        };
+                    crate::ui::deliver_poll_update(
+                        poll_id,
+                        crate::ui::UiPollUpdate::OwnerLive {
+                            owner,
+                            control_reply,
+                            obsidian_raw,
+                            offer,
+                        },
+                    );
+                    handle_unanswered_poll(&snap, &state, &driver, has_deck_fixture, error, false)
+                        .await;
+                }
+                ServicePollOutcome::OwnerAbsent { error } => {
                     if driver.is_destroyed() {
                         return;
                     }
-                    if let Some(at_login) = at_login {
-                        state.ui.start.borrow_mut().at_login = at_login;
+                    let pairing_absent = handle_unanswered_poll(
+                        &snap,
+                        &state,
+                        &driver,
+                        has_deck_fixture,
+                        error,
+                        true,
+                    )
+                    .await;
+                    if driver.is_destroyed() {
+                        return;
                     }
-                    if !has_deck_fixture {
-                        state.persisted_pairing_present.set(!pairing_absent);
-                    }
-                    let reading = ServiceReading::unanswered(presence);
-                    snap.borrow_mut().withdraw(presence);
-                    if !has_deck_fixture {
-                        let trigger = state.ui.start.borrow_mut().on_reading(reading, presence);
-                        if let StartTrigger::SpawnStart { generation } = trigger {
-                            spawn_start_attempt(&state, generation);
-                        }
-                        paint_start(&state.ui, false);
-                        notify_ui_start_or_layout();
-                    }
-                    if state.ui.window.is_mapped() {
-                        refresh(&state);
-                    }
+                    crate::ui::deliver_poll_update(
+                        poll_id,
+                        crate::ui::UiPollUpdate::OwnerAbsent {
+                            local_pairing_absent: pairing_absent,
+                        },
+                    );
                 }
             }
             if driver.is_destroyed() {
@@ -10664,6 +10690,87 @@ fn watch_service(snap: Rc<RefCell<ServiceSnap>>, state: Rc<DeckState>) {
             }
         }
     });
+}
+
+async fn handle_unanswered_poll(
+    snap: &Rc<RefCell<ServiceSnap>>,
+    state: &Rc<DeckState>,
+    driver: &crate::poll_park::PollParkDriver,
+    has_deck_fixture: bool,
+    error: ControlClientError,
+    owner_absent: bool,
+) -> bool {
+    // A timeout or a malformed reply can come from a live foreground
+    // app even when the unit is stopped. Only a missing bus owner
+    // lets the unit's inactive state earn a stopped verdict.
+    let (presence, pairing_absent, at_login) = if owner_absent
+        && error == ControlClientError::NoOwner
+    {
+        let starting_or_armed = {
+            let start = state.ui.start.borrow();
+            start.flight == StartFlight::Starting || start.auto_start_armed
+        };
+        let cached = state
+            .presence_probe
+            .borrow()
+            .cached_if_fresh(starting_or_armed, Instant::now());
+        if let Some(cached_presence) = cached {
+            let absent = gio::spawn_blocking(solstone_linux::local_journal::app_pairing_is_absent)
+                .await
+                .unwrap_or(false);
+            (Some(cached_presence), absent, None)
+        } else {
+            let probe_gen = state.presence_probe.borrow().generation();
+            let probed = gio::spawn_blocking(|| {
+                (
+                    Some(solstone_linux::service::classify_user_service(
+                        &solstone_linux::cli::SystemRunner,
+                    )),
+                    solstone_linux::local_journal::app_pairing_is_absent(),
+                    read_start_at_login(),
+                )
+            })
+            .await
+            .unwrap_or((None, false, None));
+            if let Some(presence) = probed.0 {
+                state.presence_probe.borrow_mut().record_if_current(
+                    probe_gen,
+                    presence,
+                    Instant::now(),
+                );
+            }
+            probed
+        }
+    } else {
+        state.presence_probe.borrow_mut().invalidate();
+        let absent = gio::spawn_blocking(solstone_linux::local_journal::app_pairing_is_absent)
+            .await
+            .unwrap_or(false);
+        (None, absent, None)
+    };
+    if driver.is_destroyed() {
+        return pairing_absent;
+    }
+    if let Some(at_login) = at_login {
+        state.ui.start.borrow_mut().at_login = at_login;
+    }
+    if !has_deck_fixture {
+        state.persisted_pairing_present.set(!pairing_absent);
+    }
+    let reading = ServiceReading::unanswered(presence);
+    snap.borrow_mut().withdraw(presence);
+    if !has_deck_fixture {
+        let trigger = state.ui.start.borrow_mut().on_reading(reading, presence);
+        if let StartTrigger::SpawnStart { generation } = trigger {
+            spawn_start_attempt(state, generation);
+        }
+        paint_start(&state.ui, false);
+        notify_ui_start_or_layout();
+    }
+    if state.ui.window.is_mapped() {
+        refresh(state);
+    }
+    pairing_absent
 }
 
 const START_TIMEOUT: Duration = Duration::from_secs(35);
@@ -11170,97 +11277,442 @@ fn request_import_reconcile() {
     });
 }
 
-fn optional_batch_reply(
-    result: Result<String, ControlClientError>,
-) -> Result<Option<String>, ControlClientError> {
+#[derive(Debug, PartialEq, Eq)]
+enum OptionalBatchStep {
+    Value(Option<String>),
+    TimedOut,
+    Abort(ControlClientError),
+}
+
+fn is_batch_abort_error(err: &ControlClientError) -> bool {
+    matches!(
+        err,
+        ControlClientError::NoOwner
+            | ControlClientError::LostOwner
+            | ControlClientError::Transport(_)
+    )
+}
+
+fn classify_optional_batch_reply(result: Result<String, ControlClientError>) -> OptionalBatchStep {
     match result {
-        Ok(value) => Ok(Some(value)),
-        Err(err)
-            if err.is_connection_broken()
-                || matches!(
-                    err,
-                    ControlClientError::NoOwner | ControlClientError::LostOwner
-                ) =>
-        {
-            Err(err)
-        }
-        Err(_) => Ok(None),
+        Ok(value) => OptionalBatchStep::Value(Some(value)),
+        Err(ControlClientError::Timeout) => OptionalBatchStep::TimedOut,
+        Err(err) if is_batch_abort_error(&err) => OptionalBatchStep::Abort(err),
+        Err(_) => OptionalBatchStep::Value(None),
     }
 }
 
-async fn fetch_service() -> Result<ServiceSnap, ControlClientError> {
-    let (owner, (mut snap, sessions)) = crate::dbus_session::run_with_client(|client| async move {
-        client
-            .with_verified_owner(|pinned| async move {
-                let state = pinned.get_control_state().await?;
-                let obsidian = optional_batch_reply(pinned.obsidian_state().await)?;
-                let screenshots = optional_batch_reply(pinned.screenshots_state().await)?;
-                let folders = optional_batch_reply(pinned.folders_state().await)?;
-                let mut snap = apply_document(
-                    &state,
-                    obsidian.as_deref(),
-                    screenshots.as_deref(),
-                    folders.as_deref(),
-                )
-                .ok_or_else(|| ControlClientError::Call("invalid control state".into()))?;
-                if snap.durable == "confirmed" {
-                    snap.others = optional_batch_reply(pinned.known_vaults().await)?
-                        .and_then(|s| {
-                            serde_json::from_str::<solstone_linux::shared_sources::VaultView>(&s)
-                                .ok()
-                        })
-                        .map(|v| v.rows)
-                        .unwrap_or_default();
+enum ServicePollOutcome {
+    OwnerLive {
+        owner: String,
+        control_reply: Result<String, ControlClientError>,
+        obsidian_raw: Option<String>,
+        offer: Option<Box<solstone_linux::local_journal::LocalJournalOffer>>,
+        snap: Result<Box<ServiceSnap>, ControlClientError>,
+    },
+    OwnerAbsent {
+        error: ControlClientError,
+    },
+}
+
+struct VerifiedBatchReply {
+    control_reply: Result<String, ControlClientError>,
+    obsidian_raw: Option<String>,
+    offer: Option<Box<solstone_linux::local_journal::LocalJournalOffer>>,
+    snap: Result<Box<ServiceSnap>, ControlClientError>,
+    sessions: Option<AgentSessionsStatus>,
+}
+
+trait ServiceBatchRpc {
+    async fn get_control_state(&self) -> Result<String, ControlClientError>;
+    async fn obsidian_state(&self) -> Result<String, ControlClientError>;
+    async fn local_journal_offer(&self) -> Result<String, ControlClientError>;
+    async fn screenshots_state(&self) -> Result<String, ControlClientError>;
+    async fn folders_state(&self) -> Result<String, ControlClientError>;
+    async fn known_vaults(&self) -> Result<String, ControlClientError>;
+    async fn import_state(&self) -> Result<String, ControlClientError>;
+    async fn import_discovery_state(&self) -> Result<String, ControlClientError>;
+    async fn takeout_photos_state(&self) -> Result<String, ControlClientError>;
+    async fn agent_sessions_status(&self) -> Result<String, ControlClientError>;
+}
+
+impl ServiceBatchRpc for solstone_linux::dbus_client::OwnerPinnedClient {
+    async fn get_control_state(&self) -> Result<String, ControlClientError> {
+        Self::get_control_state(self).await
+    }
+    async fn obsidian_state(&self) -> Result<String, ControlClientError> {
+        Self::obsidian_state(self).await
+    }
+    async fn local_journal_offer(&self) -> Result<String, ControlClientError> {
+        Self::local_journal_offer(self).await
+    }
+    async fn screenshots_state(&self) -> Result<String, ControlClientError> {
+        Self::screenshots_state(self).await
+    }
+    async fn folders_state(&self) -> Result<String, ControlClientError> {
+        Self::folders_state(self).await
+    }
+    async fn known_vaults(&self) -> Result<String, ControlClientError> {
+        Self::known_vaults(self).await
+    }
+    async fn import_state(&self) -> Result<String, ControlClientError> {
+        Self::import_state(self).await
+    }
+    async fn import_discovery_state(&self) -> Result<String, ControlClientError> {
+        Self::import_discovery_state(self).await
+    }
+    async fn takeout_photos_state(&self) -> Result<String, ControlClientError> {
+        Self::takeout_photos_state(self).await
+    }
+    async fn agent_sessions_status(&self) -> Result<String, ControlClientError> {
+        Self::agent_sessions_status(self).await
+    }
+}
+
+async fn collect_verified_batch<R: ServiceBatchRpc>(
+    pinned: &R,
+) -> Result<VerifiedBatchReply, ControlClientError> {
+    let control_reply = pinned.get_control_state().await;
+    if let Err(ref err) = control_reply {
+        if is_batch_abort_error(err) {
+            return Err(err.clone());
+        }
+        if matches!(err, ControlClientError::Timeout) {
+            // Do not stack extra 5 s timeouts on optional methods while the
+            // daemon is hung; let the closing get_owner() verify liveness.
+            return Ok(VerifiedBatchReply {
+                control_reply: Err(err.clone()),
+                obsidian_raw: None,
+                offer: None,
+                snap: Err(err.clone()),
+                sessions: None,
+            });
+        }
+    }
+
+    let mut obsidian_raw: Option<String> = None;
+    let mut offer: Option<Box<solstone_linux::local_journal::LocalJournalOffer>> = None;
+
+    macro_rules! optional_step {
+        ($fut:expr) => {
+            match classify_optional_batch_reply($fut.await) {
+                OptionalBatchStep::Value(val) => val,
+                OptionalBatchStep::TimedOut => {
+                    return Ok(VerifiedBatchReply {
+                        control_reply,
+                        obsidian_raw,
+                        offer,
+                        snap: Err(ControlClientError::Timeout),
+                        sessions: None,
+                    });
                 }
-                snap.imports = optional_batch_reply(pinned.import_state().await)?
-                    .and_then(|raw| serde_json::from_str(&raw).ok());
-                snap.import_discovery =
-                    optional_batch_reply(pinned.import_discovery_state().await)?
-                        .and_then(|raw| shell_model::discovery_model::parse_state(&raw));
-                snap.takeout_photos_raw =
-                    optional_batch_reply(pinned.takeout_photos_state().await)?;
-                let sessions = optional_batch_reply(pinned.agent_sessions_status().await)?
-                    .and_then(|raw| serde_json::from_str::<AgentSessionsStatus>(&raw).ok());
-                Ok((snap, sessions))
+                OptionalBatchStep::Abort(err) => return Err(err),
+            }
+        };
+    }
+
+    obsidian_raw = optional_step!(pinned.obsidian_state());
+    offer = match control_reply
+        .as_deref()
+        .map(solstone_linux::window_control::decode_control_str)
+    {
+        Ok(Ok(model)) if crate::controller::offer_applies(&model) => {
+            optional_step!(pinned.local_journal_offer())
+                .and_then(|raw| solstone_linux::local_journal::decode_offer(&raw))
+                .map(Box::new)
+        }
+        _ => None,
+    };
+    let state = match &control_reply {
+        Ok(state) => state,
+        Err(err) => {
+            return Ok(VerifiedBatchReply {
+                control_reply: Err(err.clone()),
+                obsidian_raw,
+                offer,
+                snap: Err(err.clone()),
+                sessions: None,
+            });
+        }
+    };
+    let screenshots = optional_step!(pinned.screenshots_state());
+    let folders = optional_step!(pinned.folders_state());
+    let Some(mut snap) = apply_document(
+        state,
+        obsidian_raw.as_deref(),
+        screenshots.as_deref(),
+        folders.as_deref(),
+    ) else {
+        return Ok(VerifiedBatchReply {
+            control_reply,
+            obsidian_raw,
+            offer,
+            snap: Err(ControlClientError::Call("invalid control state".into())),
+            sessions: None,
+        });
+    };
+    if snap.durable == "confirmed" {
+        snap.others = optional_step!(pinned.known_vaults())
+            .and_then(|s| {
+                serde_json::from_str::<solstone_linux::shared_sources::VaultView>(&s).ok()
             })
+            .map(|v| v.rows)
+            .unwrap_or_default();
+    }
+    snap.imports =
+        optional_step!(pinned.import_state()).and_then(|raw| serde_json::from_str(&raw).ok());
+    snap.import_discovery = optional_step!(pinned.import_discovery_state())
+        .and_then(|raw| shell_model::discovery_model::parse_state(&raw));
+    snap.takeout_photos_raw = optional_step!(pinned.takeout_photos_state());
+    let sessions = optional_step!(pinned.agent_sessions_status())
+        .and_then(|raw| serde_json::from_str::<AgentSessionsStatus>(&raw).ok());
+    Ok(VerifiedBatchReply {
+        control_reply,
+        obsidian_raw,
+        offer,
+        snap: Ok(Box::new(snap)),
+        sessions,
+    })
+}
+
+async fn fetch_service() -> ServicePollOutcome {
+    let batch = crate::dbus_session::run_with_client(|client| async move {
+        client
+            .with_verified_owner(|pinned| async move { collect_verified_batch(&pinned).await })
             .await
     })
-    .await?;
-    if let Some(status) = sessions {
-        snap.agent_sessions = status;
-    } else {
-        let previous = current_snap();
-        if previous.bus_owner.as_ref() == Some(&owner) {
-            snap.agent_sessions = previous.agent_sessions;
-            for source in [
-                &mut snap.agent_sessions.claude_code,
-                &mut snap.agent_sessions.codex,
-            ] {
-                source.error = source.is_visible(false);
-                source.busy = false;
+    .await;
+
+    let (owner, mut verified) = match batch {
+        Ok(pair) => pair,
+        Err(error) => return ServicePollOutcome::OwnerAbsent { error },
+    };
+    if let Ok(ref mut snap) = verified.snap {
+        if let Some(status) = verified.sessions {
+            snap.agent_sessions = status;
+        } else {
+            let previous = current_snap();
+            if previous.bus_owner.as_ref() == Some(&owner) {
+                snap.agent_sessions = previous.agent_sessions;
+                for source in [
+                    &mut snap.agent_sessions.claude_code,
+                    &mut snap.agent_sessions.codex,
+                ] {
+                    source.error = source.is_visible(false);
+                    source.busy = false;
+                }
             }
         }
+        snap.bus_owner = Some(owner.clone());
     }
-    snap.bus_owner = Some(owner);
-    Ok(snap)
+    ServicePollOutcome::OwnerLive {
+        owner,
+        control_reply: verified.control_reply,
+        obsidian_raw: verified.obsidian_raw,
+        offer: verified.offer,
+        snap: verified.snap,
+    }
 }
 
-async fn watcher_present() -> Option<bool> {
-    let bus = gio::bus_get_future(gio::BusType::Session).await.ok()?;
-    let reply = bus
-        .call_future(
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct StatusNotifierState {
+    host_up: Option<bool>,
+    signal_epoch: u64,
+    subscribed: bool,
+    closed: bool,
+}
+
+impl StatusNotifierState {
+    fn begin_subscribe(&mut self, destroyed: bool) -> bool {
+        if destroyed {
+            return false;
+        }
+        self.subscribed = true;
+        true
+    }
+
+    fn on_name_owner_changed(&mut self, name: &str, new_owner: &str) -> bool {
+        if self.closed || name != WATCHER_NAME {
+            return false;
+        }
+        self.signal_epoch = self.signal_epoch.saturating_add(1);
+        let next = Some(!new_owner.is_empty());
+        let changed = self.host_up != next;
+        self.host_up = next;
+        changed
+    }
+
+    fn on_initial_probe(&mut self, present: Option<bool>) -> bool {
+        if self.signal_epoch != 0 || self.closed {
+            return false;
+        }
+        let changed = self.host_up != present;
+        self.host_up = present;
+        changed
+    }
+
+    fn on_bus_closed(&mut self) -> bool {
+        self.closed = true;
+        self.signal_epoch = self.signal_epoch.saturating_add(1);
+        let changed = self.host_up.is_some();
+        self.host_up = None;
+        changed
+    }
+}
+
+struct StatusNotifierHandles {
+    _subscription: gio::SignalSubscription,
+    bus: gio::DBusConnection,
+    closed_handler: Option<glib::SignalHandlerId>,
+}
+
+impl Drop for StatusNotifierHandles {
+    fn drop(&mut self) {
+        if let Some(id) = self.closed_handler.take() {
+            self.bus.disconnect(id);
+        }
+    }
+}
+
+struct StatusNotifierTracker {
+    state: std::sync::Arc<std::sync::Mutex<StatusNotifierState>>,
+    handles: RefCell<Option<StatusNotifierHandles>>,
+    destroyed: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+
+impl StatusNotifierTracker {
+    fn new() -> Self {
+        Self {
+            state: std::sync::Arc::new(std::sync::Mutex::new(StatusNotifierState::default())),
+            handles: RefCell::new(None),
+            destroyed: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        }
+    }
+
+    fn teardown(&self) {
+        self.destroyed
+            .store(true, std::sync::atomic::Ordering::Release);
+        *self.handles.borrow_mut() = None;
+    }
+
+    /// Subscribe to `NameOwnerChanged` for `org.kde.StatusNotifierWatcher` first,
+    /// then run one initial `NameHasOwner` query so `HOST_UP` is populated before
+    /// the first paint and updated purely by D-Bus signals thereafter.
+    async fn init_once(
+        &self,
+        driver: &crate::poll_park::PollParkDriver,
+        deck_state: &Rc<DeckState>,
+    ) {
+        let Ok(bus) = gio::bus_get_future(gio::BusType::Session).await else {
+            HOST_UP.with(|cell| cell.set(None));
+            return;
+        };
+        if !self
+            .state
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .begin_subscribe(driver.is_destroyed())
+        {
+            return;
+        }
+
+        // Fail open (HOST_UP = None) if the session bus disconnects.
+        let closed_destroyed = std::sync::Arc::clone(&self.destroyed);
+        let closed_tracker_state = std::sync::Arc::clone(&self.state);
+        let closed_window = glib::SendWeakRef::from(deck_state.ui.window.downgrade());
+        let closed_handler = bus.connect_closed(move |_, _, _| {
+            if closed_destroyed.load(std::sync::atomic::Ordering::Acquire) {
+                return;
+            }
+            closed_tracker_state
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .on_bus_closed();
+            let win_ref = closed_window.clone();
+            let destroyed_main = std::sync::Arc::clone(&closed_destroyed);
+            glib::MainContext::default().invoke(move || {
+                if destroyed_main.load(std::sync::atomic::Ordering::Acquire) {
+                    return;
+                }
+                HOST_UP.with(|cell| cell.set(None));
+                if let Some(window) = win_ref.upgrade()
+                    && window.is_mapped()
+                {
+                    ACTIVE_STATE.with(|slot| {
+                        if let Some(weak) = slot.borrow().as_ref()
+                            && let Some(active) = weak.upgrade()
+                        {
+                            refresh(&active);
+                        }
+                    });
+                }
+            });
+        });
+
+        let sig_state = std::sync::Arc::clone(&self.state);
+        let sig_deck = Rc::downgrade(deck_state);
+        let sig_destroyed = std::sync::Arc::clone(&self.destroyed);
+        let subscription = bus.subscribe_to_signal(
             Some("org.freedesktop.DBus"),
-            "/org/freedesktop/DBus",
-            "org.freedesktop.DBus",
-            "NameHasOwner",
-            Some(&glib::Variant::from((WATCHER_NAME.to_owned(),))),
-            None,
-            gio::DBusCallFlags::NONE,
-            800,
-        )
-        .await
-        .ok()?;
-    reply.child_value(0).get::<bool>()
+            Some("org.freedesktop.DBus"),
+            Some("NameOwnerChanged"),
+            Some("/org/freedesktop/DBus"),
+            Some(WATCHER_NAME),
+            gio::DBusSignalFlags::NONE,
+            move |signal| {
+                if sig_destroyed.load(std::sync::atomic::Ordering::Acquire) {
+                    return;
+                }
+                let Some((name, _old_owner, new_owner)) =
+                    signal.parameters.get::<(String, String, String)>()
+                else {
+                    return;
+                };
+                let (changed, host_up) = {
+                    let mut st = sig_state.lock().unwrap_or_else(|p| p.into_inner());
+                    let changed = st.on_name_owner_changed(&name, &new_owner);
+                    (changed, st.host_up)
+                };
+                HOST_UP.with(|cell| cell.set(host_up));
+                if changed
+                    && let Some(active) = sig_deck.upgrade()
+                    && active.ui.window.is_mapped()
+                {
+                    refresh(&active);
+                }
+            },
+        );
+
+        *self.handles.borrow_mut() = Some(StatusNotifierHandles {
+            _subscription: subscription,
+            bus: bus.clone(),
+            closed_handler: Some(closed_handler),
+        });
+
+        let initial = bus
+            .call_future(
+                Some("org.freedesktop.DBus"),
+                "/org/freedesktop/DBus",
+                "org.freedesktop.DBus",
+                "NameHasOwner",
+                Some(&glib::Variant::from((WATCHER_NAME.to_owned(),))),
+                None,
+                gio::DBusCallFlags::NONE,
+                800,
+            )
+            .await
+            .ok()
+            .and_then(|reply| reply.child_value(0).get::<bool>());
+        if driver.is_destroyed() {
+            return;
+        }
+        let host_up = {
+            let mut st = self.state.lock().unwrap_or_else(|p| p.into_inner());
+            st.on_initial_probe(initial);
+            st.host_up
+        };
+        HOST_UP.with(|cell| cell.set(host_up));
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -11286,7 +11738,7 @@ impl KeptSize {
 }
 
 fn measure_kept() -> KeptSize {
-    let config = config::load_config(crate::window_paths()).config;
+    let config = load_cached_config();
     measure_kept_for_config(&config)
 }
 
@@ -12550,22 +13002,166 @@ mod tests {
 
     #[test]
     fn optional_batch_reply_short_circuits_on_broken_transport_and_tolerates_unknown_method() {
-        assert_eq!(optional_batch_reply(Ok("ok".into())), Ok(Some("ok".into())));
         assert_eq!(
-            optional_batch_reply(Err(ControlClientError::UnknownMethod)),
-            Ok(None)
+            classify_optional_batch_reply(Ok("ok".into())),
+            OptionalBatchStep::Value(Some("ok".into()))
         );
         assert_eq!(
-            optional_batch_reply(Err(ControlClientError::Timeout)),
-            Err(ControlClientError::Timeout)
+            classify_optional_batch_reply(Err(ControlClientError::UnknownMethod)),
+            OptionalBatchStep::Value(None)
         );
         assert_eq!(
-            optional_batch_reply(Err(ControlClientError::Transport("closed".into()))),
-            Err(ControlClientError::Transport("closed".into()))
+            classify_optional_batch_reply(Err(ControlClientError::Timeout)),
+            OptionalBatchStep::TimedOut
         );
         assert_eq!(
-            optional_batch_reply(Err(ControlClientError::NoOwner)),
-            Err(ControlClientError::NoOwner)
+            classify_optional_batch_reply(Err(ControlClientError::Transport("closed".into()))),
+            OptionalBatchStep::Abort(ControlClientError::Transport("closed".into()))
+        );
+        assert_eq!(
+            classify_optional_batch_reply(Err(ControlClientError::NoOwner)),
+            OptionalBatchStep::Abort(ControlClientError::NoOwner)
+        );
+    }
+
+    #[test]
+    fn collect_verified_batch_preserves_live_owner_on_timeout_unknown_method_and_invalid_json() {
+        struct FakeBatch {
+            calls: RefCell<Vec<&'static str>>,
+            control: Result<String, ControlClientError>,
+            obsidian: Result<String, ControlClientError>,
+            offer: Result<String, ControlClientError>,
+            screenshots: Result<String, ControlClientError>,
+            folders: Result<String, ControlClientError>,
+            known_vaults: Result<String, ControlClientError>,
+            imports: Result<String, ControlClientError>,
+            discovery: Result<String, ControlClientError>,
+            takeout: Result<String, ControlClientError>,
+            sessions: Result<String, ControlClientError>,
+        }
+
+        impl FakeBatch {
+            fn ok_control(durable: &str) -> Self {
+                Self {
+                    calls: RefCell::new(Vec::new()),
+                    control: Ok(format!(
+                        r#"{{"v":1,"durable":"{durable}","owner":"running","health":"connected","capture":"recording","settings":{{"draw_cursor":true,"start_paused":false,"segment_interval":300}},"saved_available":true}}"#
+                    )),
+                    obsidian: Err(ControlClientError::UnknownMethod),
+                    offer: Err(ControlClientError::UnknownMethod),
+                    screenshots: Err(ControlClientError::UnknownMethod),
+                    folders: Err(ControlClientError::UnknownMethod),
+                    known_vaults: Err(ControlClientError::UnknownMethod),
+                    imports: Err(ControlClientError::UnknownMethod),
+                    discovery: Err(ControlClientError::UnknownMethod),
+                    takeout: Err(ControlClientError::UnknownMethod),
+                    sessions: Err(ControlClientError::UnknownMethod),
+                }
+            }
+        }
+
+        impl ServiceBatchRpc for FakeBatch {
+            async fn get_control_state(&self) -> Result<String, ControlClientError> {
+                self.calls.borrow_mut().push("control");
+                self.control.clone()
+            }
+            async fn obsidian_state(&self) -> Result<String, ControlClientError> {
+                self.calls.borrow_mut().push("obsidian");
+                self.obsidian.clone()
+            }
+            async fn local_journal_offer(&self) -> Result<String, ControlClientError> {
+                self.calls.borrow_mut().push("offer");
+                self.offer.clone()
+            }
+            async fn screenshots_state(&self) -> Result<String, ControlClientError> {
+                self.calls.borrow_mut().push("screenshots");
+                self.screenshots.clone()
+            }
+            async fn folders_state(&self) -> Result<String, ControlClientError> {
+                self.calls.borrow_mut().push("folders");
+                self.folders.clone()
+            }
+            async fn known_vaults(&self) -> Result<String, ControlClientError> {
+                self.calls.borrow_mut().push("known_vaults");
+                self.known_vaults.clone()
+            }
+            async fn import_state(&self) -> Result<String, ControlClientError> {
+                self.calls.borrow_mut().push("imports");
+                self.imports.clone()
+            }
+            async fn import_discovery_state(&self) -> Result<String, ControlClientError> {
+                self.calls.borrow_mut().push("discovery");
+                self.discovery.clone()
+            }
+            async fn takeout_photos_state(&self) -> Result<String, ControlClientError> {
+                self.calls.borrow_mut().push("takeout");
+                self.takeout.clone()
+            }
+            async fn agent_sessions_status(&self) -> Result<String, ControlClientError> {
+                self.calls.borrow_mut().push("sessions");
+                self.sessions.clone()
+            }
+        }
+
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
+
+        // 1. GetControlState Timeout stays Ok(VerifiedBatchReply) so with_verified_owner runs
+        //    closing get_owner() and returns OwnerLive; zero optional RPCs invoked.
+        let mut timeout_control = FakeBatch::ok_control("confirmed");
+        timeout_control.control = Err(ControlClientError::Timeout);
+        let res = rt
+            .block_on(collect_verified_batch(&timeout_control))
+            .expect("GetControlState Timeout must not abort verified-owner batch");
+        assert_eq!(res.control_reply, Err(ControlClientError::Timeout));
+        assert!(matches!(res.snap, Err(ControlClientError::Timeout)));
+        assert_eq!(*timeout_control.calls.borrow(), vec!["control"]);
+
+        // 2. Optional RPC Timeout (folders_state) short-circuits remaining optional calls and
+        //    stays Ok(VerifiedBatchReply) preserving live control_reply.
+        let mut timeout_folders = FakeBatch::ok_control("confirmed");
+        timeout_folders.folders = Err(ControlClientError::Timeout);
+        let res = rt
+            .block_on(collect_verified_batch(&timeout_folders))
+            .expect("optional RPC Timeout must not turn a live daemon into OwnerAbsent");
+        assert!(res.control_reply.is_ok());
+        assert!(matches!(res.snap, Err(ControlClientError::Timeout)));
+        assert_eq!(
+            *timeout_folders.calls.borrow(),
+            vec!["control", "obsidian", "screenshots", "folders"]
+        );
+
+        // 3. UnknownMethod stays Ok(VerifiedBatchReply) with UnknownMethod for older_daemon.
+        let mut unknown = FakeBatch::ok_control("confirmed");
+        unknown.control = Err(ControlClientError::UnknownMethod);
+        let res = rt
+            .block_on(collect_verified_batch(&unknown))
+            .expect("UnknownMethod must preserve live owner");
+        assert_eq!(res.control_reply, Err(ControlClientError::UnknownMethod));
+        assert!(matches!(res.snap, Err(ControlClientError::UnknownMethod)));
+
+        // 4. Invalid JSON stays Ok(VerifiedBatchReply) preserving live owner.
+        let mut bad_json = FakeBatch::ok_control("confirmed");
+        bad_json.control = Ok("{not valid json".into());
+        let res = rt
+            .block_on(collect_verified_batch(&bad_json))
+            .expect("invalid JSON must preserve live owner");
+        assert_eq!(res.control_reply.as_deref(), Ok("{not valid json"));
+        assert!(matches!(res.snap, Err(ControlClientError::Call(_))));
+
+        // 5. Transport error aborts with_verified_owner so fetch_service returns OwnerAbsent.
+        let mut broken = FakeBatch::ok_control("confirmed");
+        broken.control = Err(ControlClientError::Transport("broken pipe".into()));
+        assert_eq!(
+            rt.block_on(collect_verified_batch(&broken)).err(),
+            Some(ControlClientError::Transport("broken pipe".into()))
+        );
+        let mut broken_opt = FakeBatch::ok_control("confirmed");
+        broken_opt.folders = Err(ControlClientError::LostOwner);
+        assert_eq!(
+            rt.block_on(collect_verified_batch(&broken_opt)).err(),
+            Some(ControlClientError::LostOwner)
         );
     }
 
@@ -13651,5 +14247,100 @@ mod tests {
             },
         );
         assert_eq!(from_fixture.screen_lock_unseen.as_deref(), Some(report));
+    }
+
+    #[test]
+    fn status_notifier_state_subscribe_before_query_transitions_and_disconnect() {
+        // Destroyed before subscribe skips subscription cleanly.
+        let mut destroyed_state = StatusNotifierState::default();
+        assert!(!destroyed_state.begin_subscribe(true));
+        assert!(!destroyed_state.subscribed);
+
+        // NameOwnerChanged arriving while initial NameHasOwner is in flight
+        // prevents the stale initial reply from clobbering HOST_UP.
+        let mut racing = StatusNotifierState::default();
+        assert!(racing.begin_subscribe(false));
+        assert!(racing.on_name_owner_changed(WATCHER_NAME, ":1.42"));
+        assert_eq!(racing.host_up, Some(true));
+        assert!(!racing.on_initial_probe(Some(false)));
+        assert_eq!(
+            racing.host_up,
+            Some(true),
+            "stale initial NameHasOwner must not clobber newer NameOwnerChanged"
+        );
+
+        // Unrelated bus names are ignored and do not bump signal_epoch.
+        let mut normal = StatusNotifierState::default();
+        assert!(normal.begin_subscribe(false));
+        assert!(!normal.on_name_owner_changed("org.example.Unrelated", ":1.99"));
+        assert_eq!(normal.signal_epoch, 0);
+        assert!(normal.on_initial_probe(Some(false)));
+        assert_eq!(normal.host_up, Some(false));
+
+        // Transitions: "" -> ":1.42" => Some(true), ":1.10" -> ":1.42" => Some(true),
+        // ":1.42" -> "" => Some(false), bus closed => None.
+        assert!(normal.on_name_owner_changed(WATCHER_NAME, ":1.10"));
+        assert_eq!(normal.host_up, Some(true));
+        assert!(!normal.on_name_owner_changed(WATCHER_NAME, ":1.42"));
+        assert_eq!(normal.host_up, Some(true));
+        assert!(normal.on_name_owner_changed(WATCHER_NAME, ""));
+        assert_eq!(normal.host_up, Some(false));
+        assert!(normal.on_bus_closed());
+        assert_eq!(normal.host_up, None);
+        assert!(!normal.on_initial_probe(Some(true)));
+        assert_eq!(normal.host_up, None);
+        // Late queued NameOwnerChanged after closed must not flip fail-open None back to Some.
+        assert!(!normal.on_name_owner_changed(WATCHER_NAME, ":1.55"));
+        assert_eq!(normal.host_up, None);
+    }
+
+    #[test]
+    fn deck_config_cache_serves_refresh_clone_and_measure_kept_without_mutation() {
+        struct TempDir(std::path::PathBuf);
+        impl Drop for TempDir {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+        let root =
+            std::env::temp_dir().join(format!("solstone-window-deck-cache-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let dir = TempDir(root);
+        let base_dir = dir.0.join("data");
+        let config_dir = dir.0.join("config");
+        let paths = config::ConfigPaths {
+            base_dir: Some(base_dir.clone()),
+            config_dir: Some(config_dir.clone()),
+        };
+        std::fs::create_dir_all(&config_dir).unwrap();
+        std::fs::create_dir_all(base_dir.join("captures/20261229")).unwrap();
+        std::fs::write(base_dir.join("captures/20261229/a.bin"), b"12345").unwrap();
+        std::fs::write(
+            config_dir.join("config.json"),
+            r#"{"terminal": false, "screen_capture": true, "audio_capture": false}"#,
+        )
+        .unwrap();
+
+        let cache = config::ConfigCache::new();
+        let mut for_refresh = cache.load(paths.clone());
+        assert!(!for_refresh.terminal);
+        let mut snap = ServiceSnap::unread();
+        snap.reading = ServiceReading::Answering;
+        snap.config_path = Some("/remote/override/config.json".into());
+        snap.saved_switches = Some((false, true, true));
+        snap.apply_remote_switches(&mut for_refresh);
+        assert!(for_refresh.terminal);
+        assert!(!for_refresh.desktop_capture);
+        assert!(for_refresh.audio_capture);
+
+        // Second load for measure_kept sees unmodified cached values and exact kept bytes.
+        let for_kept = cache.load(paths);
+        assert!(
+            !for_kept.terminal && for_kept.desktop_capture && !for_kept.audio_capture,
+            "apply_remote_switches must mutate only the owned clone"
+        );
+        let kept = measure_kept_for_config(&for_kept);
+        assert_eq!(kept.bytes, 5);
+        assert!(!kept.partial);
     }
 }

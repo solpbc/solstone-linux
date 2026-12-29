@@ -145,15 +145,6 @@ impl PendingJournalLink<PendingOpenTarget> {
 }
 
 #[derive(Clone, Debug, Default)]
-pub struct ServicePidCache {
-    pub last_owner: Option<String>,
-    pub last_bus_pid: Option<u32>,
-    pub last_service_pid: Option<u32>,
-    pub last_checked: Option<std::time::Instant>,
-    pub last_errored: bool,
-}
-
-#[derive(Clone, Debug, Default)]
 pub struct ObsidianScanCache {
     pub was_off: bool,
     pub last_scanned: Option<std::time::Instant>,
@@ -162,10 +153,13 @@ pub struct ObsidianScanCache {
 #[allow(dead_code)]
 pub struct Controller {
     pub refreshing: bool,
-    next_id: u64,
+    next_id: std::rc::Rc<std::cell::Cell<u64>>,
     last_status_id: u64,
+    /// Monotonic watermark across polls and status-advancing replies; never reset
+    /// on bus-owner transitions so a slower poll from an older owner or an
+    /// `OwnerAbsent` cannot overwrite a newer observation.
+    last_observation_id: u64,
     pub service_owner_pid: Option<u32>,
-    pub service_pid_cache: ServicePidCache,
     pub obsidian_scan_cache: ObsidianScanCache,
     pub older_daemon: bool,
     pub start_deadline: Option<std::time::Instant>,
@@ -213,12 +207,16 @@ impl Default for Controller {
 #[allow(dead_code)]
 impl Controller {
     pub fn new() -> Self {
+        Self::with_shared_seq(std::rc::Rc::new(std::cell::Cell::new(1)))
+    }
+
+    pub fn with_shared_seq(next_id: std::rc::Rc<std::cell::Cell<u64>>) -> Self {
         Self {
             refreshing: false,
-            next_id: 1,
+            next_id,
             last_status_id: 0,
+            last_observation_id: 0,
             service_owner_pid: None,
-            service_pid_cache: ServicePidCache::default(),
             obsidian_scan_cache: ObsidianScanCache::default(),
             older_daemon: false,
             start_deadline: None,
@@ -259,9 +257,22 @@ impl Controller {
     }
 
     pub fn alloc_id(&mut self) -> u64 {
-        let id = self.next_id;
-        self.next_id += 1;
+        let id = self.next_id.get();
+        self.next_id.set(id + 1);
         id
+    }
+
+    pub fn is_stale_observation(&self, id: u64) -> bool {
+        id < self.last_observation_id
+    }
+
+    pub fn record_observation_id(&mut self, id: u64) {
+        self.last_observation_id = self.last_observation_id.max(id);
+    }
+
+    fn advance_status_id(&mut self, id: u64) {
+        self.last_status_id = id;
+        self.last_observation_id = self.last_observation_id.max(id);
     }
 
     pub fn set_bus_owner(&mut self, owner: Option<String>) {
@@ -469,7 +480,8 @@ impl Controller {
                     if let Ok(model) = decode_control_str(&json)
                         && model.view != SessionView::Unknown
                     {
-                        self.last_status_id = self.alloc_id();
+                        let next = self.alloc_id();
+                        self.advance_status_id(next);
                         self.set_document(model);
                     }
                     self.pending_social_join.clear();
@@ -488,7 +500,8 @@ impl Controller {
                     };
                     let outcome = model.open_journal.clone();
                     if model.view != SessionView::Unknown {
-                        self.last_status_id = self.alloc_id();
+                        let next = self.alloc_id();
+                        self.advance_status_id(next);
                         self.set_document(model);
                     }
                     match outcome.as_deref() {
@@ -585,7 +598,8 @@ impl Controller {
                 if let Ok(model) = decode_control_str(&json)
                     && model.view != SessionView::Unknown
                 {
-                    self.last_status_id = self.alloc_id();
+                    let next = self.alloc_id();
+                    self.advance_status_id(next);
                     self.set_document(model);
                     if self.document.held_social_join.is_none() {
                         self.held_invite_feedback = None;
@@ -678,7 +692,7 @@ impl Controller {
         if Some(reply_owner) != self.bus_owner.as_deref() || id < self.last_status_id {
             return;
         }
-        self.last_status_id = id;
+        self.advance_status_id(id);
 
         let older_daemon = matches!(reply, Err(ControlClientError::UnknownMethod));
         let model = match reply {
@@ -774,7 +788,11 @@ impl Controller {
             return;
         }
         match reply {
-            Ok(_) => self.intake_confirm_after = self.alloc_id(),
+            Ok(_) => {
+                let next = self.alloc_id();
+                self.intake_confirm_after = next;
+                self.record_observation_id(next);
+            }
             Err(error) => {
                 self.make_intake_unverified();
                 self.intake_error = Some(error.to_string());
@@ -845,7 +863,7 @@ impl Controller {
                     if id < self.last_status_id {
                         return;
                     }
-                    self.last_status_id = id;
+                    self.advance_status_id(id);
                     match decode_control_str(&payload) {
                         Ok(model) if model.view != SessionView::Unknown => self.set_document(model),
                         _ => {

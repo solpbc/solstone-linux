@@ -1509,18 +1509,45 @@ pub enum IntakeFile {
     Rows(Box<IntakeRows>),
 }
 
-/// Parse `path` and do not create it, lock it, or rewrite it.
-#[must_use]
-pub fn read_rows(path: &Path) -> IntakeFile {
-    let bytes = match fs::read(path) {
-        Ok(bytes) => bytes,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return IntakeFile::Missing,
-        Err(_) => return IntakeFile::Refused,
-    };
-    let Some(value) = parse_file(&bytes) else {
-        return IntakeFile::Refused;
-    };
-    IntakeFile::Rows(Box::new(IntakeRows {
+/// Fail-closed, `StampCache`-backed reader for `state/source-intake.json`.
+///
+/// Preserves [`IntakeFile::Missing`] on `NotFound` and [`IntakeFile::Refused`] on
+/// `EACCES`, non-regular targets (symlink/directory), or corrupt JSON.
+pub struct IntakeCache {
+    cache: Mutex<crate::private_file::StampCache<IntakeRows>>,
+}
+
+impl Default for IntakeCache {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl IntakeCache {
+    pub const fn new() -> Self {
+        Self {
+            cache: Mutex::new(crate::private_file::StampCache::new()),
+        }
+    }
+
+    #[must_use]
+    pub fn read_rows(&self, path: &Path) -> IntakeFile {
+        match crate::private_file::load_cached_regular(&self.cache, path, None, parse_rows_bytes) {
+            crate::private_file::CachedRead::Absent => IntakeFile::Missing,
+            crate::private_file::CachedRead::Present(rows) => IntakeFile::Rows(Box::new(rows)),
+            crate::private_file::CachedRead::Unusable => IntakeFile::Refused,
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn test_open_count(&self, path: &Path) -> usize {
+        crate::private_file::test_cached_open_count(&self.cache, path)
+    }
+}
+
+fn parse_rows_bytes(bytes: &[u8]) -> Option<IntakeRows> {
+    let value = parse_file(bytes)?;
+    Some(IntakeRows {
         audio: counter_of(&value, "audio", "seconds"),
         screen: counter_of(&value, "screen", "seconds"),
         terminal: counter_of(&value, "terminal", "seconds"),
@@ -1529,7 +1556,21 @@ pub fn read_rows(path: &Path) -> IntakeFile {
         screenshots: counter_of(&value, "screenshots", "screenshots"),
         imports: counter_of(&value, "imports", "items"),
         folders: counter_of(&value, "folders", "items"),
-    }))
+    })
+}
+
+/// Parse `path` and do not create it, lock it, or rewrite it.
+#[must_use]
+pub fn read_rows(path: &Path) -> IntakeFile {
+    let bytes = match fs::read(path) {
+        Ok(bytes) => bytes,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return IntakeFile::Missing,
+        Err(_) => return IntakeFile::Refused,
+    };
+    let Some(rows) = parse_rows_bytes(&bytes) else {
+        return IntakeFile::Refused;
+    };
+    IntakeFile::Rows(Box::new(rows))
 }
 
 fn counter_of(value: &Value, source: &str, field: &str) -> Counter {
@@ -4449,5 +4490,74 @@ mod scaling_and_cache_tests {
             reads_cached,
             d_uncached.as_secs_f64() / d_cached.as_secs_f64().max(1e-9)
         );
+    }
+
+    #[test]
+    fn intake_cache_avoids_rereads_and_preserves_missing_vs_refused() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let temp = tempfile::tempdir().unwrap();
+        let state_dir = temp.path().join("state");
+        fs::create_dir_all(&state_dir).unwrap();
+        let file_path = path(&state_dir);
+        let cache = IntakeCache::new();
+
+        // NotFound -> Missing with 0 opens.
+        assert_eq!(cache.read_rows(&file_path), IntakeFile::Missing);
+        assert_eq!(cache.test_open_count(&file_path), 0);
+
+        // Valid file -> 1 open across consecutive reads.
+        add_screen_seconds(&state_dir, 12);
+        let IntakeFile::Rows(r1) = cache.read_rows(&file_path) else {
+            panic!("expected Rows");
+        };
+        assert_eq!(r1.screen.total, 12);
+        let IntakeFile::Rows(r2) = cache.read_rows(&file_path) else {
+            panic!("expected cached Rows");
+        };
+        assert_eq!(r2.screen.total, 12);
+        assert_eq!(cache.test_open_count(&file_path), 1);
+
+        // Atomic update -> reloads on next call.
+        add_screen_seconds(&state_dir, 8);
+        let IntakeFile::Rows(r3) = cache.read_rows(&file_path) else {
+            panic!("expected updated Rows");
+        };
+        assert_eq!(r3.screen.total, 20);
+        assert_eq!(cache.test_open_count(&file_path), 2);
+
+        // chmod 000 (non-root) -> Refused on next call.
+        if rustix::process::geteuid().as_raw() != 0 {
+            struct RestoreMode(PathBuf);
+            impl Drop for RestoreMode {
+                fn drop(&mut self) {
+                    let _ = fs::set_permissions(&self.0, fs::Permissions::from_mode(0o600));
+                }
+            }
+            fs::set_permissions(&file_path, fs::Permissions::from_mode(0o000)).unwrap();
+            let _restore = RestoreMode(file_path.clone());
+            assert_eq!(cache.read_rows(&file_path), IntakeFile::Refused);
+            drop(_restore);
+        }
+
+        // Corrupt JSON -> Refused.
+        fs::write(&file_path, b"not-json").unwrap();
+        assert_eq!(cache.read_rows(&file_path), IntakeFile::Refused);
+
+        // Symlink -> Refused (fail closed).
+        let target = temp.path().join("other-intake.json");
+        fs::write(&target, b"{}").unwrap();
+        fs::remove_file(&file_path).unwrap();
+        std::os::unix::fs::symlink(&target, &file_path).unwrap();
+        assert_eq!(cache.read_rows(&file_path), IntakeFile::Refused);
+
+        // Directory -> Refused.
+        fs::remove_file(&file_path).unwrap();
+        fs::create_dir(&file_path).unwrap();
+        assert_eq!(cache.read_rows(&file_path), IntakeFile::Refused);
+
+        // Removed -> Missing again.
+        fs::remove_dir(&file_path).unwrap();
+        assert_eq!(cache.read_rows(&file_path), IntakeFile::Missing);
     }
 }

@@ -560,7 +560,105 @@ pub fn load_config(paths: ConfigPaths) -> LoadedConfig {
     load_resolved_config(resolve_config_paths(&paths))
 }
 
-fn load_resolved_config(mut config: Config) -> LoadedConfig {
+/// Fail-closed, `StampCache`-backed reader for `config.json`.
+///
+/// Reuses the parsed JSON object across steady-state reads while `symlink_metadata`
+/// matches the 10-field `FileStamp`, building a fresh owned [`Config`] on each call
+/// so callers may mutate it (e.g. remote switch overlays) without mutating cached state.
+pub struct ConfigCache {
+    cache: std::sync::Mutex<crate::private_file::StampCache<serde_json::Map<String, Value>>>,
+}
+
+impl Default for ConfigCache {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ConfigCache {
+    pub const fn new() -> Self {
+        Self {
+            cache: std::sync::Mutex::new(crate::private_file::StampCache::new()),
+        }
+    }
+
+    pub fn load(&self, paths: ConfigPaths) -> Config {
+        let resolved = resolve_config_paths(&paths);
+        let config_path = resolved.config_path();
+        match crate::private_file::load_cached_regular(
+            &self.cache,
+            &config_path,
+            None,
+            parse_config_values,
+        ) {
+            crate::private_file::CachedRead::Present(values) => {
+                let mut warnings = Vec::new();
+                apply_config_values(resolved, &values, &mut warnings)
+            }
+            crate::private_file::CachedRead::Absent => {
+                if resolved.base_dir.join("config/config.json").exists() {
+                    load_resolved_config(resolved).config
+                } else {
+                    resolved
+                }
+            }
+            crate::private_file::CachedRead::Unusable => resolved,
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn test_open_count(&self, path: &std::path::Path) -> usize {
+        crate::private_file::test_cached_open_count(&self.cache, path)
+    }
+}
+
+fn parse_config_values(bytes: &[u8]) -> Option<serde_json::Map<String, Value>> {
+    let text = std::str::from_utf8(bytes).ok()?;
+    let value: Value = serde_json::from_str(text).ok()?;
+    let mut values = value.as_object()?.clone();
+    for legacy in RETIRED_CONFIG_KEYS {
+        values.remove(legacy);
+    }
+    Some(values)
+}
+
+fn apply_config_values(
+    mut config: Config,
+    values: &serde_json::Map<String, Value>,
+    warnings: &mut Vec<ConfigWarning>,
+) -> Config {
+    config.stream = load_string(values, "stream", warnings);
+    config.segment_interval = load_int(values, "segment_interval", 300, warnings);
+    config.sync_retry_delays =
+        load_int_list(values, "sync_retry_delays", &DEFAULT_RETRY_DELAYS, warnings);
+    config.sync_max_retries = load_int(values, "sync_max_retries", 10, warnings);
+    config.sync_stale_threshold = load_int(
+        values,
+        "sync_stale_threshold",
+        DEFAULT_SYNC_STALE_THRESHOLD,
+        warnings,
+    );
+    config.draw_cursor = json_truthy(values.get("draw_cursor"), true);
+    config.start_paused = json_truthy(values.get("start_paused"), false);
+    config.panel_icon_offer = json_truthy(values.get("panel_icon_offer"), true);
+    apply_loaded_activity_policy(values, &mut config, warnings);
+    config.activity_only = json_truthy(values.get("activity_only"), false);
+    config.terminal = load_owner_bool(values, "terminal", DEFAULT_TERMINAL, warnings);
+    (config.desktop_capture, config.audio_capture) = desktop_inputs(values);
+    config.terminal_settings = values.get("terminal_settings").cloned();
+    config.misplaced_terminal_settings = crate::terminal::settings::misplaced_keys(values);
+    for key in &config.misplaced_terminal_settings {
+        warnings.push(ConfigWarning {
+            field: None,
+            message: format!(
+                "{key} is a terminal setting and is read only inside terminal_settings; ignored at the top level"
+            ),
+        });
+    }
+    config
+}
+
+fn load_resolved_config(config: Config) -> LoadedConfig {
     let mut warnings = Vec::new();
     if let Err(error) = migrate(&config) {
         warnings.push(ConfigWarning {
@@ -608,39 +706,7 @@ fn load_resolved_config(mut config: Config) -> LoadedConfig {
     for legacy in RETIRED_CONFIG_KEYS {
         values.remove(legacy);
     }
-    let values = &values;
-    config.stream = load_string(values, "stream", &mut warnings);
-    config.segment_interval = load_int(values, "segment_interval", 300, &mut warnings);
-    config.sync_retry_delays = load_int_list(
-        values,
-        "sync_retry_delays",
-        &DEFAULT_RETRY_DELAYS,
-        &mut warnings,
-    );
-    config.sync_max_retries = load_int(values, "sync_max_retries", 10, &mut warnings);
-    config.sync_stale_threshold = load_int(
-        values,
-        "sync_stale_threshold",
-        DEFAULT_SYNC_STALE_THRESHOLD,
-        &mut warnings,
-    );
-    config.draw_cursor = json_truthy(values.get("draw_cursor"), true);
-    config.start_paused = json_truthy(values.get("start_paused"), false);
-    config.panel_icon_offer = json_truthy(values.get("panel_icon_offer"), true);
-    apply_loaded_activity_policy(values, &mut config, &mut warnings);
-    config.activity_only = json_truthy(values.get("activity_only"), false);
-    config.terminal = load_owner_bool(values, "terminal", DEFAULT_TERMINAL, &mut warnings);
-    (config.desktop_capture, config.audio_capture) = desktop_inputs(values);
-    config.terminal_settings = values.get("terminal_settings").cloned();
-    config.misplaced_terminal_settings = crate::terminal::settings::misplaced_keys(values);
-    for key in &config.misplaced_terminal_settings {
-        warnings.push(ConfigWarning {
-            field: None,
-            message: format!(
-                "{key} is a terminal setting and is read only inside terminal_settings; ignored at the top level"
-            ),
-        });
-    }
+    let config = apply_config_values(config, &values, &mut warnings);
     LoadedConfig { config, warnings }
 }
 
@@ -3730,5 +3796,81 @@ mod tests {
         assert_eq!(outcome, MarkerOutcome::KeptWriteFailed);
         assert!(outcome.forces_desktop_capture_off());
         assert!(resolved.desktop_capture_marker_path().exists());
+    }
+
+    #[test]
+    fn config_cache_avoids_rereads_and_fails_closed_across_transitions() {
+        let temp = tempfile::tempdir().unwrap();
+        let paths = ConfigPaths {
+            base_dir: Some(temp.path().join("data")),
+            config_dir: Some(temp.path().join("config")),
+        };
+        let resolved = resolve_config_paths(&paths);
+        let config_path = resolved.config_path();
+        fs::create_dir_all(&resolved.config_dir).unwrap();
+        let cache = ConfigCache::new();
+
+        // NotFound -> defaults with 0 opens.
+        let missing = cache.load(paths.clone());
+        assert_eq!(missing.segment_interval, 300);
+        assert_eq!(cache.test_open_count(&config_path), 0);
+
+        // Regular file -> 1 open across repeated reads; mutating returned Config does not
+        // mutate cached state.
+        fs::write(
+            &config_path,
+            r#"{"segment_interval": 120, "terminal": true}"#,
+        )
+        .unwrap();
+        let mut c1 = cache.load(paths.clone());
+        assert_eq!(c1.segment_interval, 120);
+        assert!(c1.terminal);
+        c1.terminal = false;
+        let c2 = cache.load(paths.clone());
+        assert_eq!(c2.segment_interval, 120);
+        assert!(
+            c2.terminal,
+            "caller mutation must not pollute cached config"
+        );
+        assert_eq!(cache.test_open_count(&config_path), 1);
+
+        // Atomic replace -> immediately reloads new content.
+        let tmp = resolved.config_dir.join("config.json.tmp");
+        fs::write(&tmp, r#"{"segment_interval": 450}"#).unwrap();
+        fs::rename(&tmp, &config_path).unwrap();
+        let c3 = cache.load(paths.clone());
+        assert_eq!(c3.segment_interval, 450);
+        assert_eq!(cache.test_open_count(&config_path), 2);
+
+        // chmod 000 (non-root) -> fail closed to defaults on next call.
+        if rustix::process::geteuid().as_raw() != 0 {
+            struct RestoreMode(PathBuf);
+            impl Drop for RestoreMode {
+                fn drop(&mut self) {
+                    let _ = fs::set_permissions(&self.0, fs::Permissions::from_mode(0o600));
+                }
+            }
+            fs::set_permissions(&config_path, fs::Permissions::from_mode(0o000)).unwrap();
+            let _restore = RestoreMode(config_path.clone());
+            let unreadable = cache.load(paths.clone());
+            assert_eq!(unreadable.segment_interval, 300);
+            drop(_restore);
+        }
+
+        // Corrupt JSON -> fail closed to defaults.
+        fs::write(&config_path, b"{not json").unwrap();
+        assert_eq!(cache.load(paths.clone()).segment_interval, 300);
+
+        // Symlink -> fail closed to defaults.
+        let real = temp.path().join("real.json");
+        fs::write(&real, r#"{"segment_interval": 600}"#).unwrap();
+        fs::remove_file(&config_path).unwrap();
+        std::os::unix::fs::symlink(&real, &config_path).unwrap();
+        assert_eq!(cache.load(paths.clone()).segment_interval, 300);
+
+        // Directory -> fail closed to defaults.
+        fs::remove_file(&config_path).unwrap();
+        fs::create_dir(&config_path).unwrap();
+        assert_eq!(cache.load(paths).segment_interval, 300);
     }
 }

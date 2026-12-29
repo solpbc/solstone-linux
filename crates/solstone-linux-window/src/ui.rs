@@ -58,10 +58,96 @@ pub fn show_source(app: &gtk::Application, tile: solstone_linux::shell_model::Ti
 /// Puts a clicked pairing link on the journal tab. It never pairs: that waits for the press.
 type ShowClickedLink = Rc<dyn Fn(&str)>;
 
+/// Shared poll snapshot handed from `deck::watch_service` to `ui::Controller`.
+#[derive(Clone, Debug)]
+pub(crate) enum UiPollUpdate {
+    OwnerLive {
+        owner: String,
+        control_reply: Result<String, ControlClientError>,
+        obsidian_raw: Option<String>,
+        offer: Option<Box<solstone_linux::local_journal::LocalJournalOffer>>,
+    },
+    OwnerAbsent {
+        local_pairing_absent: bool,
+    },
+}
+
+type UiPollHandler = Rc<dyn Fn(u64, UiPollUpdate)>;
+
+struct UiPollBridge {
+    seq: Rc<Cell<u64>>,
+    pending: Option<(u64, UiPollUpdate)>,
+    handler: Option<UiPollHandler>,
+}
+
+impl Default for UiPollBridge {
+    fn default() -> Self {
+        Self {
+            seq: Rc::new(Cell::new(1)),
+            pending: None,
+            handler: None,
+        }
+    }
+}
+
+impl UiPollBridge {
+    fn alloc_poll_id(&self) -> u64 {
+        let id = self.seq.get();
+        self.seq.set(id + 1);
+        id
+    }
+
+    fn deliver_or_buffer(
+        &mut self,
+        poll_id: u64,
+        update: UiPollUpdate,
+    ) -> Option<(UiPollHandler, u64, UiPollUpdate)> {
+        if let Some(handler) = self.handler.clone() {
+            Some((handler, poll_id, update))
+        } else {
+            if self
+                .pending
+                .as_ref()
+                .is_none_or(|(prev_id, _)| poll_id >= *prev_id)
+            {
+                self.pending = Some((poll_id, update));
+            }
+            None
+        }
+    }
+
+    fn register_and_take_pending(&mut self, handler: UiPollHandler) -> Option<(u64, UiPollUpdate)> {
+        self.handler = Some(handler);
+        self.pending.take()
+    }
+
+    fn clear_handler(&mut self) {
+        self.handler = None;
+        self.pending = None;
+    }
+}
+
 thread_local! {
     static SETUP_GOAL: Cell<Option<crate::welcome::Destination>> = const { Cell::new(None) };
     static SHOW_CLICKED_LINK: RefCell<Option<ShowClickedLink>> = const { RefCell::new(None) };
     static JOURNAL_DIDNT_OPEN: RefCell<Option<Rc<dyn Fn()>>> = const { RefCell::new(None) };
+    static UI_POLL_BRIDGE: RefCell<UiPollBridge> = RefCell::new(UiPollBridge::default());
+}
+
+/// Allocates a monotonic `Controller` sequence ID before dispatching a D-Bus
+/// poll so slower polls can never overwrite fresher action replies.
+pub(crate) fn alloc_poll_id() -> u64 {
+    UI_POLL_BRIDGE.with(|bridge| bridge.borrow().alloc_poll_id())
+}
+
+/// Delivers a `deck::watch_service` poll result to the deferred `ui` pages,
+/// buffering tick 1 if deferred pages have not finished registering yet.
+pub(crate) fn deliver_poll_update(poll_id: u64, update: UiPollUpdate) {
+    let to_call =
+        UI_POLL_BRIDGE.with(|bridge| bridge.borrow_mut().deliver_or_buffer(poll_id, update));
+    if let Some((handler, poll_id, update)) = to_call {
+        handler(poll_id, update);
+    }
 }
 
 pub(crate) fn open_setup(goal: crate::welcome::Destination) {
@@ -149,7 +235,8 @@ fn schedule_pages(window: gtk::ApplicationWindow) {
 }
 
 fn build_deferred_pages(window: &gtk::ApplicationWindow) {
-    let controller = Rc::new(RefCell::new(Controller::new()));
+    let shared_seq = UI_POLL_BRIDGE.with(|bridge| Rc::clone(&bridge.borrow().seq));
+    let controller = Rc::new(RefCell::new(Controller::with_shared_seq(shared_seq)));
     let changed: Changed = Rc::new(RefCell::new(None));
 
     // The journal page sits under the shelf's "your journal" row.
@@ -250,46 +337,79 @@ fn build_deferred_pages(window: &gtk::ApplicationWindow) {
     };
 
     *changed.borrow_mut() = Some(Rc::clone(&update_all));
-    let poll_driver = crate::poll_park::PollParkDriver::attach(
-        window,
-        Rc::new(tokio::sync::Notify::new()),
-        || {},
-        || {},
-    );
+    let destroyed = Rc::new(Cell::new(false));
     {
-        let on_start_or_layout = Rc::clone(&update_all);
-        let ctrl_answering = Rc::clone(&controller);
-        let upd_answering = Rc::clone(&update_all);
-        let driver_answering = poll_driver.clone();
-        crate::deck::register_ui_callbacks(
-            on_start_or_layout,
-            Rc::new(move || {
-                if driver_answering.is_destroyed() {
-                    return;
-                }
-                let ctrl = Rc::clone(&ctrl_answering);
-                let upd = Rc::clone(&upd_answering);
-                let driver = driver_answering.clone();
+        let destroyed = Rc::clone(&destroyed);
+        window.connect_destroy(move |_| {
+            destroyed.set(true);
+            UI_POLL_BRIDGE.with(|bridge| bridge.borrow_mut().clear_handler());
+        });
+    }
+    crate::deck::register_ui_callbacks(Rc::clone(&update_all));
+
+    {
+        let ctrl_poll = Rc::clone(&controller);
+        let upd_poll = Rc::clone(&update_all);
+        let destroyed_poll = Rc::clone(&destroyed);
+        let handler: UiPollHandler = Rc::new(move |poll_id, update| {
+            if destroyed_poll.get() {
+                return;
+            }
+            let action = {
+                let mut c = ctrl_poll.borrow_mut();
+                apply_ui_poll_update(
+                    &mut c,
+                    poll_id,
+                    update,
+                    crate::deck::obsidian_page_open(),
+                    Instant::now(),
+                )
+            };
+            upd_poll();
+            if action == ObsidianVaultAction::Scan {
+                let ctrl_scan = Rc::clone(&ctrl_poll);
+                let upd_scan = Rc::clone(&upd_poll);
+                let destroyed_scan = Rc::clone(&destroyed_poll);
                 glib::MainContext::default().spawn_local(async move {
-                    refresh_state(&ctrl).await;
-                    if driver.is_destroyed() {
+                    let vaults = gio::spawn_blocking(solstone_linux::obsidian::found_vaults)
+                        .await
+                        .unwrap_or_default();
+                    if destroyed_scan.get() {
                         return;
                     }
-                    upd();
+                    let should_paint = {
+                        let mut c = ctrl_scan.borrow_mut();
+                        let still_off = c.obsidian.as_ref().is_some_and(|doc| {
+                            doc.status.state == solstone_linux::obsidian::State::Off
+                        });
+                        if still_off {
+                            c.obsidian_found = vaults;
+                            true
+                        } else {
+                            false
+                        }
+                    };
+                    if should_paint {
+                        upd_scan();
+                    }
                 });
-            }),
-        );
+            }
+        });
+        let pending = UI_POLL_BRIDGE.with(|bridge| {
+            bridge
+                .borrow_mut()
+                .register_and_take_pending(Rc::clone(&handler))
+        });
+        if let Some((poll_id, update)) = pending {
+            handler(poll_id, update);
+        } else {
+            update_all();
+        }
     }
-    update_all();
 
     show_any_clicked_link();
-
-    // Kick off async poll loop
-    spawn_poll_loop(poll_driver, Rc::clone(&controller), Rc::clone(&update_all));
 }
 
-const SERVICE_PID_ERROR_RETRY: Duration = Duration::from_secs(5);
-const SERVICE_PID_FOREGROUND_RECHECK: Duration = Duration::from_secs(30);
 const OBSIDIAN_VAULT_SCAN_INTERVAL: Duration = Duration::from_secs(10);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -297,39 +417,6 @@ enum ObsidianVaultAction {
     Clear,
     Scan,
     Keep,
-}
-
-#[allow(clippy::too_many_arguments)]
-fn should_query_service_pid(
-    owner: &str,
-    bus_pid: Option<u32>,
-    service_owner_pid: Option<u32>,
-    start_in_flight: bool,
-    restart_expected: bool,
-    cache: &crate::controller::ServicePidCache,
-    now: Instant,
-) -> bool {
-    if start_in_flight || restart_expected {
-        return true;
-    }
-    if bus_pid.is_none() || bus_pid == Some(0) {
-        return true;
-    }
-    let Some(last_checked) = cache.last_checked else {
-        return true;
-    };
-    if cache.last_owner.as_deref() != Some(owner) || cache.last_bus_pid != bus_pid {
-        return true;
-    }
-    if service_owner_pid == bus_pid && bus_pid.is_some() {
-        return false;
-    }
-    let retry_after = if cache.last_errored {
-        SERVICE_PID_ERROR_RETRY
-    } else {
-        SERVICE_PID_FOREGROUND_RECHECK
-    };
-    now.saturating_duration_since(last_checked) >= retry_after
 }
 
 fn should_scan_obsidian_vaults(
@@ -356,12 +443,87 @@ fn should_scan_obsidian_vaults(
 
 fn apply_absent_owner_state(c: &mut Controller, local_pairing_absent: bool) {
     c.local_pairing_absent = local_pairing_absent;
-    c.service_pid_cache = crate::controller::ServicePidCache::default();
     c.obsidian = None;
     c.obsidian_found.clear();
     c.obsidian_scan_cache = crate::controller::ObsidianScanCache::default();
     c.local_journal_offer = None;
     c.set_bus_owner(None);
+}
+
+fn apply_ui_poll_update(
+    c: &mut Controller,
+    poll_id: u64,
+    update: UiPollUpdate,
+    obsidian_page_open: bool,
+    now: Instant,
+) -> ObsidianVaultAction {
+    let action = if c.is_stale_observation(poll_id) {
+        ObsidianVaultAction::Keep
+    } else {
+        c.record_observation_id(poll_id);
+        match update {
+            UiPollUpdate::OwnerLive {
+                owner,
+                control_reply,
+                obsidian_raw,
+                offer,
+            } => {
+                let obsidian_doc = obsidian_raw
+                    .as_deref()
+                    .and_then(solstone_linux::obsidian::decode_document);
+                let is_off = obsidian_doc
+                    .as_ref()
+                    .is_some_and(|doc| doc.status.state == solstone_linux::obsidian::State::Off);
+                let obsidian_action = should_scan_obsidian_vaults(
+                    is_off,
+                    c.obsidian_scan_cache.was_off,
+                    obsidian_page_open,
+                    c.obsidian_scan_cache.last_scanned,
+                    now,
+                );
+                c.local_pairing_absent = false;
+                c.obsidian = obsidian_doc;
+                match obsidian_action {
+                    ObsidianVaultAction::Clear => {
+                        c.obsidian_found.clear();
+                        c.obsidian_scan_cache.was_off = false;
+                        c.obsidian_scan_cache.last_scanned = None;
+                    }
+                    ObsidianVaultAction::Scan => {
+                        c.obsidian_scan_cache.was_off = true;
+                        c.obsidian_scan_cache.last_scanned = Some(now);
+                    }
+                    ObsidianVaultAction::Keep => {
+                        c.obsidian_scan_cache.was_off = true;
+                    }
+                }
+                c.local_journal_offer = offer.map(|boxed| *boxed);
+                c.observe_service_reply(poll_id, &owner, None, None, control_reply);
+                obsidian_action
+            }
+            UiPollUpdate::OwnerAbsent {
+                local_pairing_absent,
+            } => {
+                apply_absent_owner_state(c, local_pairing_absent);
+                ObsidianVaultAction::Keep
+            }
+        }
+    };
+    if c.start_deadline.is_some_and(|deadline| now >= deadline) {
+        c.start = None;
+        c.start_deadline = None;
+        c.start_error = Some("unavailable".into());
+    }
+    if c.restart_expected
+        .as_ref()
+        .is_some_and(|(_, _, _, deadline)| now >= *deadline)
+    {
+        c.restart = None;
+        c.restart_expected = None;
+        c.restart_error = Some("unavailable".into());
+    }
+    c.expire_intake(now);
+    action
 }
 
 fn should_abort_daemon_rpc(err: &ControlClientError) -> bool {
@@ -376,16 +538,10 @@ async fn refresh_state(controller: &Rc<RefCell<Controller>>) {
         }
         c.refreshing = true;
     }
-    use solstone_linux::service::user_service_pid;
     let id = controller.borrow_mut().alloc_id();
     let result = crate::dbus_session::run_with_client(|client| async move {
         client
             .with_verified_owner(|pinned| async move {
-                let pid = match pinned.get_connection_unix_process_id().await {
-                    Ok(pid) => Some(pid),
-                    Err(err) if err.is_connection_broken() => return Err(err),
-                    Err(_) => None,
-                };
                 let reply = pinned.get_control_state().await;
                 if let Err(ref err) = reply {
                     if should_abort_daemon_rpc(err) {
@@ -394,9 +550,8 @@ async fn refresh_state(controller: &Rc<RefCell<Controller>>) {
                     if matches!(err, ControlClientError::Timeout) {
                         // A slow/hung daemon should not stack extra 5 s timeouts on optional
                         // methods; let the closing get_owner() verify whether the bus and owner
-                        // are still live so observe_service_reply preserves bus_owner and
-                        // service_owner_pid for Restart.
-                        return Ok((pid, reply, None, None));
+                        // are still live so observe_service_reply preserves bus_owner.
+                        return Ok((reply, None, None));
                     }
                 }
                 let obsidian = match pinned.obsidian_state().await {
@@ -418,155 +573,53 @@ async fn refresh_state(controller: &Rc<RefCell<Controller>>) {
                     }
                     _ => None,
                 };
-                Ok((pid, reply, offer, obsidian))
+                Ok((reply, offer, obsidian))
             })
             .await
     })
     .await
     .ok();
 
-    if let Some((owner, (pid, reply, offer, obsidian))) = result {
-        let now = Instant::now();
-        let (need_service_pid, cached_service_pid) = {
-            let c = controller.borrow();
-            let need = should_query_service_pid(
-                &owner,
-                pid,
-                c.service_owner_pid,
-                c.start.is_some(),
-                c.restart_expected.is_some(),
-                &c.service_pid_cache,
-                now,
-            );
-            let preserved = if c.service_owner_pid == pid && pid.is_some() {
-                c.service_owner_pid
-            } else {
-                c.service_pid_cache.last_service_pid
-            };
-            (need, preserved)
-        };
-        let service_pid_update = if need_service_pid {
-            let queried = gio::spawn_blocking(|| {
-                let runner = solstone_linux::cli::SystemRunner;
-                user_service_pid(&runner)
-            })
-            .await
-            .ok();
-            let errored = queried.as_ref().is_none_or(Result::is_err);
-            let value = queried.and_then(Result::ok);
-            Some((value, errored))
-        } else {
-            None
-        };
-        let service_pid = service_pid_update
-            .map(|(value, _)| value)
-            .unwrap_or(cached_service_pid);
-
-        let obsidian_doc = obsidian
-            .as_deref()
-            .and_then(solstone_linux::obsidian::decode_document);
-        let is_off = obsidian_doc
-            .as_ref()
-            .is_some_and(|doc| doc.status.state == solstone_linux::obsidian::State::Off);
-        let obsidian_action = {
-            let c = controller.borrow();
-            should_scan_obsidian_vaults(
-                is_off,
-                c.obsidian_scan_cache.was_off,
-                crate::deck::obsidian_page_open(),
-                c.obsidian_scan_cache.last_scanned,
-                now,
-            )
-        };
-        let scanned_vaults = match obsidian_action {
-            ObsidianVaultAction::Scan => Some(
-                gio::spawn_blocking(solstone_linux::obsidian::found_vaults)
-                    .await
-                    .unwrap_or_default(),
-            ),
-            ObsidianVaultAction::Clear | ObsidianVaultAction::Keep => None,
-        };
-
-        let mut c = controller.borrow_mut();
-        c.local_pairing_absent = false;
-        if let Some((value, errored)) = service_pid_update {
-            c.service_pid_cache = crate::controller::ServicePidCache {
-                last_owner: Some(owner.clone()),
-                last_bus_pid: pid,
-                last_service_pid: value,
-                last_checked: Some(Instant::now()),
-                last_errored: errored,
-            };
+    let update = if let Some((owner, (control_reply, offer, obsidian_raw))) = result {
+        UiPollUpdate::OwnerLive {
+            owner,
+            control_reply,
+            obsidian_raw,
+            offer: offer.map(Box::new),
         }
-        c.obsidian = obsidian_doc;
-        match obsidian_action {
-            ObsidianVaultAction::Clear => {
-                c.obsidian_found.clear();
-                c.obsidian_scan_cache.was_off = false;
-                c.obsidian_scan_cache.last_scanned = None;
-            }
-            ObsidianVaultAction::Scan => {
-                c.obsidian_found = scanned_vaults.unwrap_or_default();
-                c.obsidian_scan_cache.was_off = true;
-                c.obsidian_scan_cache.last_scanned = Some(Instant::now());
-            }
-            ObsidianVaultAction::Keep => {
-                c.obsidian_scan_cache.was_off = true;
-            }
-        }
-        c.local_journal_offer = offer;
-        c.observe_service_reply(id, &owner, pid, service_pid, reply);
     } else {
         let local_pairing_absent =
             gio::spawn_blocking(solstone_linux::local_journal::app_pairing_is_absent)
                 .await
                 .unwrap_or(false);
-        let mut c = controller.borrow_mut();
-        apply_absent_owner_state(&mut c, local_pairing_absent);
-    }
-    let mut c = controller.borrow_mut();
-    let now = std::time::Instant::now();
-    if c.start_deadline.is_some_and(|deadline| now >= deadline) {
-        c.start = None;
-        c.start_deadline = None;
-        c.start_error = Some("unavailable".into());
-    }
-    if c.restart_expected
-        .as_ref()
-        .is_some_and(|(_, _, _, deadline)| now >= *deadline)
-    {
-        c.restart = None;
-        c.restart_expected = None;
-        c.restart_error = Some("unavailable".into());
-    }
-    c.expire_intake(now);
-    c.refreshing = false;
-}
-
-/// Every 2 s while the window is on screen. Parks with zero timers armed when the
-/// window is unmapped or minimized, waking immediately on remap for catch-up.
-fn spawn_poll_loop(
-    driver: crate::poll_park::PollParkDriver,
-    controller: Rc<RefCell<Controller>>,
-    update_all: Rc<dyn Fn()>,
-) {
-    glib::MainContext::default().spawn_local(async move {
-        let mut first_poll = true;
-        loop {
-            if !driver.wait_until_pollable(first_poll).await {
-                return;
-            }
-            first_poll = false;
-            refresh_state(&controller).await;
-            if driver.is_destroyed() {
-                return;
-            }
-            update_all();
-            if !driver.wait_next(Duration::from_secs(2)).await {
-                return;
-            }
+        UiPollUpdate::OwnerAbsent {
+            local_pairing_absent,
         }
-    });
+    };
+
+    let action = {
+        let mut c = controller.borrow_mut();
+        apply_ui_poll_update(
+            &mut c,
+            id,
+            update,
+            crate::deck::obsidian_page_open(),
+            Instant::now(),
+        )
+    };
+    if action == ObsidianVaultAction::Scan {
+        let vaults = gio::spawn_blocking(solstone_linux::obsidian::found_vaults)
+            .await
+            .unwrap_or_default();
+        let mut c = controller.borrow_mut();
+        if c.obsidian
+            .as_ref()
+            .is_some_and(|doc| doc.status.state == solstone_linux::obsidian::State::Off)
+        {
+            c.obsidian_found = vaults;
+        }
+    }
+    controller.borrow_mut().refreshing = false;
 }
 
 #[expect(dead_code, reason = "guarded service restart has no visible control")]
@@ -2932,14 +2985,16 @@ fn show_invalid_link(window: &gtk::ApplicationWindow) {
 #[cfg(test)]
 mod tests {
     use super::{
-        JournalBannerState, JournalStartBoxMode, ObsidianVaultAction, apply_absent_owner_state,
-        connect_left_visible, journal_banner_state, should_abort_daemon_rpc,
-        should_query_service_pid, should_scan_obsidian_vaults,
+        JournalBannerState, JournalStartBoxMode, ObsidianVaultAction, UiPollBridge, UiPollUpdate,
+        apply_absent_owner_state, apply_ui_poll_update, connect_left_visible, journal_banner_state,
+        should_abort_daemon_rpc, should_scan_obsidian_vaults,
     };
-    use crate::controller::{Controller, ServicePidCache};
+    use crate::controller::{Controller, IntakeCommand, PairingCommand};
     use crate::deck::ServiceStartPhase;
     use solstone_linux::copy::CopyKey;
     use solstone_linux::dbus_client::ControlClientError;
+    use std::cell::RefCell;
+    use std::rc::Rc;
     use std::time::{Duration, Instant};
 
     #[test]
@@ -3023,208 +3078,447 @@ mod tests {
         assert!(!connect_left_visible(true, true, true));
     }
 
+    fn sample_control_json(durable: &str, capture: &str) -> String {
+        format!(
+            r#"{{"v":1,"durable":"{durable}","owner":"running","health":"connected","capture":"{capture}","settings":{{"draw_cursor":true,"start_paused":false,"segment_interval":300}},"saved_available":true}}"#
+        )
+    }
+
     #[test]
-    fn should_query_service_pid_skips_steady_systemd_owner_and_throttles_mismatches() {
+    fn shared_poll_sequence_prevents_stale_poll_overwrite_and_false_intake_confirm() {
+        let bridge = UiPollBridge::default();
+        let mut c = Controller::with_shared_seq(Rc::clone(&bridge.seq));
         let t0 = Instant::now();
-        let empty = ServicePidCache::default();
 
-        // Startup always queries.
-        assert!(should_query_service_pid(
-            ":1.10",
-            Some(1234),
-            None,
+        // Establish initial live owner.
+        let id0 = bridge.alloc_poll_id();
+        apply_ui_poll_update(
+            &mut c,
+            id0,
+            UiPollUpdate::OwnerLive {
+                owner: ":1.10".into(),
+                control_reply: Ok(sample_control_json("unpaired", "recording")),
+                obsidian_raw: None,
+                offer: None,
+            },
             false,
-            false,
-            &empty,
             t0,
-        ));
+        );
+        assert_eq!(c.bus_owner.as_deref(), Some(":1.10"));
+        assert_eq!(c.document.durable, "unpaired");
 
-        // Steady systemd-owned daemon skips indefinitely without spawning systemctl.
-        let matched = ServicePidCache {
-            last_owner: Some(":1.10".into()),
-            last_bus_pid: Some(1234),
-            last_service_pid: Some(1234),
-            last_checked: Some(t0),
-            last_errored: false,
-        };
-        assert!(!should_query_service_pid(
+        // Pre-dispatch poll allocates id BEFORE D-Bus round-trip.
+        let slow_poll_id = bridge.alloc_poll_id();
+
+        // While slow poll is in flight, a pairing action starts and replies FIRST.
+        let pair_id = c.start_pairing(":1.10", PairingCommand::Begin("solstone://pair".into()));
+        assert!(pair_id > slow_poll_id);
+        c.apply_pairing_reply(
+            pair_id,
             ":1.10",
-            Some(1234),
-            Some(1234),
-            false,
-            false,
-            &matched,
-            t0 + Duration::from_secs(3600),
-        ));
+            Ok(sample_control_json("confirmed", "recording")),
+        );
+        assert_eq!(c.document.durable, "confirmed");
 
-        // Owner change or PID change forces re-query immediately.
-        assert!(should_query_service_pid(
-            ":1.11",
-            Some(1234),
-            Some(1234),
+        // Slower poll now arrives with stale "unpaired" snapshot: MUST NOT overwrite "confirmed".
+        apply_ui_poll_update(
+            &mut c,
+            slow_poll_id,
+            UiPollUpdate::OwnerLive {
+                owner: ":1.10".into(),
+                control_reply: Ok(sample_control_json("unpaired", "recording")),
+                obsidian_raw: None,
+                offer: None,
+            },
             false,
+            t0 + Duration::from_secs(1),
+        );
+        assert_eq!(
+            c.document.durable, "confirmed",
+            "stale pre-dispatch poll must not overwrite fresher pairing reply"
+        );
+
+        // Pre-dispatch poll racing with Pause intake command must not overwrite state,
+        // drop bus_owner/obsidian, or falsely confirm Pause.
+        let slow_intake_poll_id = bridge.alloc_poll_id();
+        let pause_id = c.start_intake_command(":1.10", IntakeCommand::Pause(15));
+        c.apply_intake_reply(pause_id, ":1.10", Ok("paused".into()));
+        assert!(c.intake_command.is_some());
+
+        apply_ui_poll_update(
+            &mut c,
+            slow_intake_poll_id,
+            UiPollUpdate::OwnerLive {
+                owner: ":1.10".into(),
+                control_reply: Ok(sample_control_json("unpaired", "paused")),
+                obsidian_raw: None,
+                offer: None,
+            },
             false,
-            &matched,
             t0 + Duration::from_secs(2),
-        ));
-        assert!(should_query_service_pid(
-            ":1.10",
-            Some(5678),
-            Some(1234),
+        );
+        assert!(
+            c.intake_command.is_some(),
+            "poll allocated before Pause reply must not falsely confirm Pause"
+        );
+        assert_eq!(
+            c.document.durable, "confirmed",
+            "stale poll after apply_intake_reply must not overwrite newer document"
+        );
+        apply_ui_poll_update(
+            &mut c,
+            slow_intake_poll_id,
+            UiPollUpdate::OwnerAbsent {
+                local_pairing_absent: true,
+            },
             false,
-            false,
-            &matched,
             t0 + Duration::from_secs(2),
-        ));
+        );
+        assert_eq!(
+            c.bus_owner.as_deref(),
+            Some(":1.10"),
+            "stale OwnerAbsent after apply_intake_reply must not clear bus_owner"
+        );
+        assert!(
+            c.intake_command.is_some(),
+            "stale OwnerAbsent after apply_intake_reply must not unverify intake_command"
+        );
 
-        // Start or restart in flight forces re-query immediately.
-        assert!(should_query_service_pid(
+        // Pre-dispatch poll racing with apply_open_journal_reply must not overwrite its document.
+        let slow_open_poll_id = bridge.alloc_poll_id();
+        let open_id = c.alloc_id();
+        c.browser_request = Some(crate::controller::InFlight {
+            id: open_id,
+            bus_owner: ":1.10".into(),
+            payload: (),
+        });
+        c.apply_open_journal_reply(
+            open_id,
             ":1.10",
-            Some(1234),
-            Some(1234),
-            true,
+            None,
+            Ok(sample_control_json("confirmed", "recording")),
+        );
+        apply_ui_poll_update(
+            &mut c,
+            slow_open_poll_id,
+            UiPollUpdate::OwnerLive {
+                owner: ":1.10".into(),
+                control_reply: Ok(sample_control_json("unpaired", "idle")),
+                obsidian_raw: None,
+                offer: None,
+            },
             false,
-            &matched,
             t0 + Duration::from_secs(2),
-        ));
-        assert!(should_query_service_pid(
-            ":1.10",
-            Some(1234),
-            Some(1234),
-            false,
-            true,
-            &matched,
-            t0 + Duration::from_secs(2),
-        ));
+        );
+        assert_eq!(
+            c.document.durable, "confirmed",
+            "stale poll after apply_open_journal_reply must not overwrite newer document"
+        );
+        assert_eq!(c.bus_owner.as_deref(), Some(":1.10"));
 
-        // Missing or zero bus PID forces re-query.
-        assert!(should_query_service_pid(
-            ":1.10",
-            None,
-            None,
+        // A genuinely newer poll allocated after apply_intake_reply confirms Pause.
+        let fresh_poll_id = bridge.alloc_poll_id();
+        apply_ui_poll_update(
+            &mut c,
+            fresh_poll_id,
+            UiPollUpdate::OwnerLive {
+                owner: ":1.10".into(),
+                control_reply: Ok(sample_control_json("confirmed", "paused")),
+                obsidian_raw: None,
+                offer: None,
+            },
             false,
-            false,
-            &matched,
-            t0 + Duration::from_secs(2),
-        ));
-        assert!(should_query_service_pid(
-            ":1.10",
-            Some(0),
-            None,
-            false,
-            false,
-            &matched,
-            t0 + Duration::from_secs(2),
-        ));
+            t0 + Duration::from_secs(3),
+        );
+        assert!(c.intake_command.is_none());
+    }
 
-        // Foreground daemon (non-matching PID, no error) throttles to 30 s.
-        let foreground = ServicePidCache {
-            last_owner: Some(":1.10".into()),
-            last_bus_pid: Some(5678),
-            last_service_pid: Some(0),
-            last_checked: Some(t0),
-            last_errored: false,
-        };
-        assert!(!should_query_service_pid(
-            ":1.10",
-            Some(5678),
-            None,
-            false,
-            false,
-            &foreground,
-            t0 + Duration::from_secs(29),
-        ));
-        assert!(should_query_service_pid(
-            ":1.10",
-            Some(5678),
-            None,
-            false,
-            false,
-            &foreground,
-            t0 + Duration::from_secs(30),
-        ));
-
-        // Transient error retries after 5 s.
-        let errored = ServicePidCache {
-            last_owner: Some(":1.10".into()),
-            last_bus_pid: Some(1234),
-            last_service_pid: None,
-            last_checked: Some(t0),
-            last_errored: true,
-        };
-        assert!(!should_query_service_pid(
-            ":1.10",
-            Some(1234),
-            None,
-            false,
-            false,
-            &errored,
-            t0 + Duration::from_secs(4),
-        ));
-        assert!(should_query_service_pid(
-            ":1.10",
-            Some(1234),
-            None,
-            false,
-            false,
-            &errored,
-            t0 + Duration::from_secs(5),
-        ));
-
-        // Preserving cached service_owner_pid across skipped ticks retains service_owner_pid
-        // and keeps UnknownMethod -> older_daemon and absent local_pairing_absent intact.
+    #[test]
+    fn shared_poll_preserves_owner_on_timeout_and_unknown_method_and_absent_expires_deadlines() {
         let mut c = Controller::new();
+        let t0 = Instant::now();
+
+        // UnknownMethod keeps bus_owner and marks older_daemon = true.
         let id1 = c.alloc_id();
-        c.observe_service_reply(
+        apply_ui_poll_update(
+            &mut c,
             id1,
-            ":1.10",
-            Some(1234),
-            Some(1234),
-            Err(ControlClientError::UnknownMethod),
+            UiPollUpdate::OwnerLive {
+                owner: ":1.10".into(),
+                control_reply: Err(ControlClientError::UnknownMethod),
+                obsidian_raw: None,
+                offer: None,
+            },
+            false,
+            t0,
         );
-        assert_eq!(c.service_owner_pid, Some(1234));
-        assert!(c.older_daemon);
-        let id2 = c.alloc_id();
-        let preserved = c.service_owner_pid;
-        c.observe_service_reply(
-            id2,
-            ":1.10",
-            Some(1234),
-            preserved,
-            Err(ControlClientError::UnknownMethod),
-        );
-        assert_eq!(c.service_owner_pid, Some(1234));
+        assert_eq!(c.bus_owner.as_deref(), Some(":1.10"));
         assert!(c.older_daemon);
 
-        // Live daemon Timeout does not abort the verified-owner batch (unlike Transport),
-        // so observe_service_reply keeps bus_owner and service_owner_pid intact for Restart.
+        // Start in-flight pairing and intake, then deliver OwnerLive with Timeout:
+        // bus_owner and in-flight commands MUST stay intact.
         assert!(!should_abort_daemon_rpc(&ControlClientError::Timeout));
         assert!(should_abort_daemon_rpc(&ControlClientError::Transport(
             "broken pipe".into()
         )));
-        let id3 = c.alloc_id();
-        let preserved_for_timeout = c.service_owner_pid;
-        c.observe_service_reply(
-            id3,
-            ":1.10",
-            Some(1234),
-            preserved_for_timeout,
-            Err(ControlClientError::Timeout),
+        let _pair_id = c.start_pairing(":1.10", PairingCommand::Begin("solstone://pair".into()));
+        let _pause_id = c.start_intake_command(":1.10", IntakeCommand::Pause(15));
+        let id2 = c.alloc_id();
+        apply_ui_poll_update(
+            &mut c,
+            id2,
+            UiPollUpdate::OwnerLive {
+                owner: ":1.10".into(),
+                control_reply: Err(ControlClientError::Timeout),
+                obsidian_raw: None,
+                offer: None,
+            },
+            false,
+            t0 + Duration::from_secs(1),
         );
         assert_eq!(c.bus_owner.as_deref(), Some(":1.10"));
-        assert_eq!(c.service_owner_pid, Some(1234));
+        assert!(c.pairing.is_some());
+        assert!(c.intake_command.is_some());
 
-        // Absent-owner helper clears cached service/Obsidian state while recording local_pairing_absent.
-        c.service_pid_cache = matched.clone();
+        // OwnerAbsent runs apply_absent_owner_state and expires deadlines.
         c.obsidian_scan_cache.was_off = true;
         c.obsidian_scan_cache.last_scanned = Some(t0);
-        apply_absent_owner_state(&mut c, true);
+        c.start_deadline = Some(t0 + Duration::from_secs(10));
+        c.restart_expected = Some((":1.10".into(), 1234, None, t0 + Duration::from_secs(10)));
+        let id3 = c.alloc_id();
+        apply_ui_poll_update(
+            &mut c,
+            id3,
+            UiPollUpdate::OwnerAbsent {
+                local_pairing_absent: true,
+            },
+            false,
+            t0 + Duration::from_secs(60),
+        );
         assert!(c.bus_owner.is_none());
-        assert!(c.service_owner_pid.is_none());
-        assert!(c.service_pid_cache.last_checked.is_none());
+        assert!(c.local_pairing_absent);
         assert!(!c.obsidian_scan_cache.was_off);
         assert!(c.obsidian_scan_cache.last_scanned.is_none());
-        assert!(c.local_pairing_absent);
+        assert_eq!(c.start_error.as_deref(), Some("unavailable"));
+        assert_eq!(c.restart_error.as_deref(), Some("unavailable"));
+        assert!(c.intake_command.is_none());
+
+        // Direct absent-owner helper sanity.
+        apply_absent_owner_state(&mut c, false);
+        assert!(!c.local_pairing_absent);
+    }
+
+    #[test]
+    fn poll_bridge_buffers_tick_one_and_replays_immediately_on_registration() {
+        let mut bridge = UiPollBridge::default();
+        let tick1_id = bridge.alloc_poll_id();
+        assert_eq!(tick1_id, 1);
+
+        // Tick 1 completes before deferred pages register.
+        assert!(
+            bridge
+                .deliver_or_buffer(
+                    tick1_id,
+                    UiPollUpdate::OwnerLive {
+                        owner: ":1.42".into(),
+                        control_reply: Ok(sample_control_json("confirmed", "recording")),
+                        obsidian_raw: None,
+                        offer: None,
+                    },
+                )
+                .is_none()
+        );
+        assert!(bridge.pending.is_some());
+
+        // An out-of-order older poll must not replace a newer buffered poll.
+        let tick2_id = bridge.alloc_poll_id();
+        assert_eq!(tick2_id, 2);
+        assert!(
+            bridge
+                .deliver_or_buffer(
+                    tick2_id,
+                    UiPollUpdate::OwnerLive {
+                        owner: ":1.43".into(),
+                        control_reply: Ok(sample_control_json("confirmed", "recording")),
+                        obsidian_raw: None,
+                        offer: None,
+                    },
+                )
+                .is_none()
+        );
+        assert!(
+            bridge
+                .deliver_or_buffer(
+                    tick1_id,
+                    UiPollUpdate::OwnerAbsent {
+                        local_pairing_absent: true,
+                    },
+                )
+                .is_none()
+        );
+
+        // Deferred pages build Controller sharing bridge.seq and register handler.
+        let ctrl = Rc::new(RefCell::new(Controller::with_shared_seq(Rc::clone(
+            &bridge.seq,
+        ))));
+        let delivered_ids = Rc::new(RefCell::new(Vec::new()));
+        let ctrl_cb = Rc::clone(&ctrl);
+        let ids_cb = Rc::clone(&delivered_ids);
+        let handler: super::UiPollHandler = Rc::new(move |poll_id, update| {
+            ids_cb.borrow_mut().push(poll_id);
+            apply_ui_poll_update(
+                &mut ctrl_cb.borrow_mut(),
+                poll_id,
+                update,
+                false,
+                Instant::now(),
+            );
+        });
+        let replayed = bridge.register_and_take_pending(Rc::clone(&handler));
+        let (replayed_id, replayed_update) = replayed.expect("buffered poll must replay");
+        handler(replayed_id, replayed_update);
+
+        assert!(bridge.pending.is_none());
+        assert_eq!(*delivered_ids.borrow(), vec![2]);
+        assert_eq!(ctrl.borrow().bus_owner.as_deref(), Some(":1.43"));
+        assert_eq!(ctrl.borrow().document.durable, "confirmed");
+        assert_eq!(ctrl.borrow_mut().alloc_id(), 3);
+    }
+
+    #[test]
+    fn stale_absent_prior_owner_and_same_owner_polls_cannot_overwrite_newer_observations() {
+        let bridge = UiPollBridge::default();
+        let mut c = Controller::with_shared_seq(Rc::clone(&bridge.seq));
+        let t0 = Instant::now();
+
+        // 1. Stale OwnerAbsent finishing after a fresher OwnerLive (e.g. on-demand refresh_state)
+        //    must NOT wipe bus_owner, document, or in-flight pairing/intake.
+        let slow_absent_id = bridge.alloc_poll_id();
+        let live_id = bridge.alloc_poll_id();
+        let off_obsidian_raw = serde_json::to_string(&solstone_linux::obsidian::ObsidianDocument {
+            v: 1,
+            status: solstone_linux::obsidian::Status {
+                state: solstone_linux::obsidian::State::Off,
+                vault: None,
+                warning: None,
+                last_checked_ms: None,
+                waiting: 0,
+                sealed_waiting: 0,
+                first_sync: None,
+                not_on_device: 0,
+                too_large: 0,
+                attention: None,
+            },
+            refusal: None,
+            has_chosen_vault: None,
+            choice_unsaved: false,
+            save_retrying: false,
+        })
+        .unwrap();
+        let live_action = apply_ui_poll_update(
+            &mut c,
+            live_id,
+            UiPollUpdate::OwnerLive {
+                owner: ":1.20".into(),
+                control_reply: Ok(sample_control_json("confirmed", "recording")),
+                obsidian_raw: Some(off_obsidian_raw),
+                offer: None,
+            },
+            true,
+            t0,
+        );
+        assert_eq!(live_action, ObsidianVaultAction::Scan);
+        c.obsidian_found = vec![solstone_linux::obsidian::FoundVault {
+            name: "Notes".into(),
+            path: "/tmp/notes".into(),
+        }];
+        let _pair_id = c.start_pairing(":1.20", PairingCommand::Begin("solstone://pair".into()));
+        let _pause_id = c.start_intake_command(":1.20", IntakeCommand::Pause(15));
+
+        let stale_absent_action = apply_ui_poll_update(
+            &mut c,
+            slow_absent_id,
+            UiPollUpdate::OwnerAbsent {
+                local_pairing_absent: true,
+            },
+            true,
+            t0 + Duration::from_secs(1),
+        );
+        assert_eq!(stale_absent_action, ObsidianVaultAction::Keep);
+        assert_eq!(c.bus_owner.as_deref(), Some(":1.20"));
+        assert_eq!(c.document.durable, "confirmed");
+        assert!(!c.local_pairing_absent);
+        assert!(c.pairing.is_some());
+        assert!(c.intake_command.is_some());
+        assert_eq!(c.obsidian_found.len(), 1);
+
+        // 2. Stale OwnerLive from an OLDER bus_owner must NOT revert bus_owner back to the dead
+        //    owner or reset last_status_id.
+        let stale_owner_action = apply_ui_poll_update(
+            &mut c,
+            slow_absent_id,
+            UiPollUpdate::OwnerLive {
+                owner: ":1.10".into(),
+                control_reply: Ok(sample_control_json("unpaired", "idle")),
+                obsidian_raw: None,
+                offer: None,
+            },
+            true,
+            t0 + Duration::from_secs(2),
+        );
+        assert_eq!(stale_owner_action, ObsidianVaultAction::Keep);
+        assert_eq!(c.bus_owner.as_deref(), Some(":1.20"));
+        assert_eq!(c.document.durable, "confirmed");
+
+        // 3. Stale same-owner OwnerLive allocated before apply_pairing_reply must NOT overwrite
+        //    obsidian, obsidian_found, obsidian_scan_cache, local_journal_offer, or trigger Scan.
+        let slow_same_owner_id = bridge.alloc_poll_id();
+        let fresher_pair_id =
+            c.start_pairing(":1.20", PairingCommand::Begin("solstone://pair".into()));
+        c.apply_pairing_reply(
+            fresher_pair_id,
+            ":1.20",
+            Ok(sample_control_json("confirmed", "recording")),
+        );
+        let stale_same_action = apply_ui_poll_update(
+            &mut c,
+            slow_same_owner_id,
+            UiPollUpdate::OwnerLive {
+                owner: ":1.20".into(),
+                control_reply: Ok(sample_control_json("unpaired", "idle")),
+                obsidian_raw: None,
+                offer: Some(Box::new(solstone_linux::local_journal::LocalJournalOffer {
+                    instance_id: "stale-inst".into(),
+                    mark: solstone_linux::window_control::MarkRenderDocument {
+                        icon1: serde_json::from_value(serde_json::json!({
+                            "name": "a", "svg": "", "color": {"name": "b", "hex": "#000000"}, "rot": 0
+                        }))
+                        .unwrap(),
+                        icon2: serde_json::from_value(serde_json::json!({
+                            "name": "c", "svg": "", "color": {"name": "d", "hex": "#000000"}, "rot": 0
+                        }))
+                        .unwrap(),
+                        words: ["one".into(), "two".into()],
+                    },
+                })),
+            },
+            true,
+            t0 + Duration::from_secs(20),
+        );
+        assert_eq!(stale_same_action, ObsidianVaultAction::Keep);
+        assert!(
+            c.obsidian.is_some(),
+            "stale same-owner poll must not wipe obsidian"
+        );
+        assert_eq!(
+            c.obsidian_found.len(),
+            1,
+            "stale same-owner poll must not clear obsidian_found"
+        );
+        assert!(
+            c.local_journal_offer.is_none(),
+            "stale same-owner poll must not overwrite local_journal_offer"
+        );
     }
 
     #[test]
