@@ -3028,6 +3028,7 @@ mod tests {
             ("es-419", "1,843", "."),
             ("id", "1.843", ","),
             ("pt-BR", "1.843", ","),
+            ("vi", "1.843", ","),
         ] {
             let locale = number_locale(tag);
             assert_eq!(1843.to_formatted_string(&locale), count, "{tag}");
