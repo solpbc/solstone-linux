@@ -495,13 +495,169 @@ async fn a_source_that_is_off_rests_between_looks() {
         temp.path().join("outbox"),
         Converter::Fixed(Err(())),
     );
-    let before = super::TURNS.load(std::sync::atomic::Ordering::Relaxed);
+    let turn_count = worker.turn_count();
     let task = tokio::spawn(worker.run());
     tokio::time::sleep(StdDuration::from_millis(500)).await;
-    let turns = super::TURNS.load(std::sync::atomic::Ordering::Relaxed) - before;
-    // Other workers' tests may turn a few times meanwhile; a loop without rest
-    // turns thousands of times in half a second.
-    assert!(turns < 50, "{turns} turns in half a second");
+    let turns = turn_count.load(std::sync::atomic::Ordering::Acquire);
+    assert!(turns <= 2, "{turns} turns in half a second");
+    handle.shutdown(task).await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn off_screenshots_worker_parks_at_idle_wait_wakes_on_enable_and_retries_save_failed() {
+    use std::os::unix::fs::PermissionsExt;
+    use std::sync::atomic::Ordering;
+
+    struct RestorePerm(PathBuf);
+    impl Drop for RestorePerm {
+        fn drop(&mut self) {
+            let _ = fs::set_permissions(&self.0, fs::Permissions::from_mode(0o755));
+        }
+    }
+
+    async fn wait_for_turns(counter: &std::sync::atomic::AtomicUsize, target: usize) {
+        let deadline = std::time::Instant::now() + StdDuration::from_secs(5);
+        while counter.load(Ordering::Acquire) < target {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "timed out waiting for worker turn {target}, saw {}",
+                counter.load(Ordering::Acquire)
+            );
+            tokio::task::yield_now().await;
+            std::thread::sleep(StdDuration::from_millis(5));
+        }
+        // `turn_count` increments right before `tokio::select!` with zero `.await`s
+        // in between; yielding lets the single-threaded runtime register the timer.
+        tokio::task::yield_now().await;
+        tokio::task::yield_now().await;
+    }
+
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path().join("home");
+    let shots_folder = home.join("Pictures/Screenshots");
+    fs::create_dir_all(&shots_folder).unwrap();
+    let state_dir = temp.path().join("state");
+    let places = folder::Places {
+        config: home.join(".config"),
+        data: home.join(".local/share"),
+        home: home.clone(),
+        locale_dirs: Vec::new(),
+        languages: Vec::new(),
+    };
+    let engine = Engine::open(state_dir.clone(), places, Arc::new(SystemClock));
+    assert_eq!(engine.ledger().mode, Mode::NotSetUp);
+    let (_paused_tx, paused_rx) = watch::channel(snapshot(false));
+    let (handle, worker) = spawnable(
+        engine,
+        Arc::new(FakeJournal::default()),
+        paused_rx,
+        temp.path().join("outbox"),
+        Converter::Fixed(Err(())),
+    );
+    let turn_count = worker.turn_count();
+    let task = tokio::spawn(worker.run());
+
+    // (a1) Mode::NotSetUp executes 0 extra turns across 60 s of paused time.
+    wait_for_turns(&turn_count, 1).await;
+    let base_not_set_up = turn_count.load(Ordering::Acquire);
+    for _ in 0..12 {
+        tokio::time::advance(StdDuration::from_secs(5)).await;
+        tokio::task::yield_now().await;
+    }
+    assert_eq!(
+        turn_count.load(Ordering::Acquire),
+        base_not_set_up,
+        "Mode::NotSetUp must execute 0 extra turns across 60 s"
+    );
+
+    // (b) TurnOn wakes immediately (Mode::Choosing); Confirm transitions to Mode::On
+    //     and advancing 15 s executes LOOK_EVERY (5 s) polling turns (>= 2 turns).
+    let choosing = decode_document(&handle.turn_on().await).unwrap();
+    assert_eq!(choosing.mode, Mode::Choosing);
+    let chosen = decode_document(
+        &handle
+            .choose_folder(shots_folder.display().to_string())
+            .await,
+    )
+    .unwrap();
+    assert_eq!(chosen.mode, Mode::Choosing);
+    let before_confirm = turn_count.load(Ordering::Acquire);
+    let on_doc = decode_document(&handle.confirm("last_30_days".to_owned()).await).unwrap();
+    assert_eq!(on_doc.mode, Mode::On);
+    wait_for_turns(&turn_count, before_confirm + 1).await;
+    let before_on_advance = turn_count.load(Ordering::Acquire);
+    for step in 1..=3 {
+        tokio::time::advance(StdDuration::from_secs(5)).await;
+        wait_for_turns(&turn_count, before_on_advance + step).await;
+    }
+    let on_turns = turn_count.load(Ordering::Acquire) - before_on_advance;
+    assert!(
+        on_turns >= 2,
+        "Mode::On must poll on LOOK_EVERY (5 s) across 15 s, saw {on_turns} extra turns"
+    );
+
+    // (a2) Mode::Off executes 0 extra turns across 60 s of paused time.
+    let before_off = turn_count.load(Ordering::Acquire);
+    let off_doc = decode_document(&handle.turn_off().await).unwrap();
+    assert_eq!(off_doc.mode, Mode::Off);
+    wait_for_turns(&turn_count, before_off + 1).await;
+    let base_off = turn_count.load(Ordering::Acquire);
+    for _ in 0..12 {
+        tokio::time::advance(StdDuration::from_secs(5)).await;
+        tokio::task::yield_now().await;
+    }
+    assert_eq!(
+        turn_count.load(Ordering::Acquire),
+        base_off,
+        "Mode::Off must execute 0 extra turns across 60 s"
+    );
+
+    // (c) With save_failed == true while Mode::Off, advancing 10 s retries within 5 s;
+    //     once writable and save succeeds, advancing another 60 s executes 0 extra turns.
+    if rustix::process::geteuid().as_raw() != 0 {
+        let _ = handle.turn_on().await;
+        let _ = handle.confirm("last_30_days".to_owned()).await;
+        // Make state_dir read-only so TurnOff cannot save ledger.json -> save_failed == true.
+        let restore_guard = RestorePerm(state_dir.clone());
+        fs::set_permissions(&state_dir, fs::Permissions::from_mode(0o555)).unwrap();
+        let before_failed_off = turn_count.load(Ordering::Acquire);
+        let failed_off = decode_document(&handle.turn_off().await).unwrap();
+        assert_eq!(failed_off.mode, Mode::Off);
+        assert!(
+            failed_off.choice_unsaved,
+            "read-only state_dir must fail save and set choice_unsaved"
+        );
+        wait_for_turns(&turn_count, before_failed_off + 1).await;
+        let before_retry = turn_count.load(Ordering::Acquire);
+        tokio::time::advance(StdDuration::from_secs(5)).await;
+        wait_for_turns(&turn_count, before_retry + 1).await;
+        assert!(
+            turn_count.load(Ordering::Acquire) > before_retry,
+            "save_failed while Mode::Off must retry within 5 s"
+        );
+
+        // Restore permissions so the next 5 s retry saves cleanly and returns to IDLE_WAIT.
+        drop(restore_guard);
+        let before_recover = turn_count.load(Ordering::Acquire);
+        tokio::time::advance(StdDuration::from_secs(5)).await;
+        wait_for_turns(&turn_count, before_recover + 1).await;
+        let recovered = decode_document(&handle.state_json()).unwrap();
+        assert!(
+            !recovered.choice_unsaved,
+            "recovery turn must clear save_failed / choice_unsaved"
+        );
+        let after_recover = turn_count.load(Ordering::Acquire);
+        for _ in 0..12 {
+            tokio::time::advance(StdDuration::from_secs(5)).await;
+            tokio::task::yield_now().await;
+        }
+        assert_eq!(
+            turn_count.load(Ordering::Acquire),
+            after_recover,
+            "after save_failed recovers while Mode::Off, worker must return to IDLE_WAIT (0 turns in 60 s)"
+        );
+    }
+
     handle.shutdown(task).await;
 }
 

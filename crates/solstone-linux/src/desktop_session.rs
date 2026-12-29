@@ -890,30 +890,25 @@ impl LoginSessions for NativeLogind {
     }
 }
 
-async fn list_sessions(connection: &zbus::Connection, uid: u32) -> zbus::Result<Vec<LoginSession>> {
+async fn collect_seated_sessions<F, Fut, E>(
+    uid: u32,
+    listed: Vec<(String, u32, String, String, zbus::zvariant::OwnedObjectPath)>,
+    mut fetch_props: F,
+) -> Vec<LoginSession>
+where
+    F: FnMut(&zbus::zvariant::OwnedObjectPath) -> Fut,
+    Fut: std::future::Future<
+            Output = Result<std::collections::HashMap<String, zbus::zvariant::OwnedValue>, E>,
+        >,
+{
     use zbus::zvariant::{OwnedObjectPath, OwnedValue};
-    let manager = zbus::Proxy::new(
-        connection,
-        "org.freedesktop.login1",
-        "/org/freedesktop/login1",
-        "org.freedesktop.login1.Manager",
-    )
-    .await?;
-    let listed: Vec<(String, u32, String, String, OwnedObjectPath)> =
-        manager.call("ListSessions", &()).await?;
-    let interface = zbus::names::InterfaceName::try_from("org.freedesktop.login1.Session")?;
     let mut sessions = Vec::new();
     for (id, session_uid, _user, seat, path) in listed {
-        if session_uid != uid {
+        if session_uid != uid || seat.is_empty() {
             continue;
         }
-        let properties = zbus::fdo::PropertiesProxy::builder(connection)
-            .destination("org.freedesktop.login1")?
-            .path(path.clone())?
-            .build()
-            .await?;
         // A session can close between the listing and this read; skip it.
-        let Ok(values) = properties.get_all(interface.clone()).await else {
+        let Ok(values) = fetch_props(&path).await else {
             continue;
         };
         let text = |name: &str| -> String {
@@ -947,6 +942,34 @@ async fn list_sessions(connection: &zbus::Connection, uid: u32) -> zbus::Result<
             state: text("State"),
         });
     }
+    sessions
+}
+
+async fn list_sessions(connection: &zbus::Connection, uid: u32) -> zbus::Result<Vec<LoginSession>> {
+    use zbus::zvariant::OwnedObjectPath;
+    let manager = zbus::Proxy::new(
+        connection,
+        "org.freedesktop.login1",
+        "/org/freedesktop/login1",
+        "org.freedesktop.login1.Manager",
+    )
+    .await?;
+    let listed: Vec<(String, u32, String, String, OwnedObjectPath)> =
+        manager.call("ListSessions", &()).await?;
+    let interface = zbus::names::InterfaceName::try_from("org.freedesktop.login1.Session")?;
+    let sessions = collect_seated_sessions(uid, listed, |path| {
+        let path = path.clone();
+        let interface = interface.clone();
+        async move {
+            let properties = zbus::fdo::PropertiesProxy::builder(connection)
+                .destination("org.freedesktop.login1")?
+                .path(path)?
+                .build()
+                .await?;
+            properties.get_all(interface).await
+        }
+    })
+    .await;
     Ok(sessions)
 }
 
@@ -1188,8 +1211,8 @@ pub fn logind_answers(uid: u32) -> bool {
 pub type NativeResolver = Resolver<NativeLogind, ProcSessionProcesses, NativeXServer>;
 
 /// The resolver plus the target it publishes for the video backend.
-pub struct SessionFollower {
-    resolver: NativeResolver,
+pub struct SessionFollower<L = NativeLogind, P = ProcSessionProcesses, X = NativeXServer> {
+    resolver: Resolver<L, P, X>,
     shared: SharedTarget,
     environment_read_at: Option<Instant>,
 }
@@ -1197,8 +1220,8 @@ pub struct SessionFollower {
 /// While no desktop is live, how often the user manager's environment is read again.
 const SESSION_ENVIRONMENT_RECHECK: Duration = Duration::from_secs(60);
 
-impl SessionFollower {
-    pub fn new(resolver: NativeResolver) -> Self {
+impl<L: LoginSessions, P: SessionProcesses, X: XServer> SessionFollower<L, P, X> {
+    pub fn new(resolver: Resolver<L, P, X>) -> Self {
         let shared = Arc::new(Mutex::new(resolver.current().clone()));
         Self {
             resolver,
@@ -1212,21 +1235,32 @@ impl SessionFollower {
     }
 
     pub fn resolve(&mut self) -> CaptureTarget {
-        let now = Instant::now();
+        self.resolve_with(Instant::now(), || {
+            reread_manager_environment();
+            startup_environment()
+        })
+    }
+
+    fn resolve_with(
+        &mut self,
+        now: Instant,
+        mut reread: impl FnMut() -> StartupEnvironment,
+    ) -> CaptureTarget {
         let was_live = self.resolver.current().presence.is_live();
+        let mut reread_this_call = false;
         if !was_live
             && self
                 .environment_read_at
                 .is_none_or(|at| now.saturating_duration_since(at) >= SESSION_ENVIRONMENT_RECHECK)
         {
             self.environment_read_at = Some(now);
-            reread_manager_environment();
-            self.resolver.adopt_startup(startup_environment());
+            self.resolver.adopt_startup(reread());
+            reread_this_call = true;
         }
         let target = self.resolver.resolve(now);
-        if !was_live && self.resolver.current().presence.is_live() {
-            reread_manager_environment();
-            self.resolver.adopt_startup(startup_environment());
+        if !was_live && self.resolver.current().presence.is_live() && !reread_this_call {
+            self.environment_read_at = Some(now);
+            self.resolver.adopt_startup(reread());
         }
         *self.shared.lock().expect("capture target lock") = target.clone();
         target
@@ -2107,5 +2141,189 @@ mod tests {
             8,
             "same session_id with newer epoch within TTL must re-walk immediately"
         );
+    }
+
+    #[tokio::test]
+    async fn collect_seated_sessions_skips_seatless_foreign_and_closed_sessions() {
+        use std::collections::HashMap;
+        use zbus::zvariant::{OwnedObjectPath, OwnedValue};
+
+        let path = |s: &str| OwnedObjectPath::try_from(s).unwrap();
+        let listed = vec![
+            (
+                "foreign".to_owned(),
+                2000_u32,
+                "other".to_owned(),
+                "seat0".to_owned(),
+                path("/org/freedesktop/login1/session/foreign"),
+            ),
+            (
+                "ssh1".to_owned(),
+                1000_u32,
+                "owner".to_owned(),
+                String::new(),
+                path("/org/freedesktop/login1/session/ssh1"),
+            ),
+            (
+                "manager".to_owned(),
+                1000_u32,
+                "owner".to_owned(),
+                String::new(),
+                path("/org/freedesktop/login1/session/manager"),
+            ),
+            (
+                "2".to_owned(),
+                1000_u32,
+                "owner".to_owned(),
+                "seat0".to_owned(),
+                path("/org/freedesktop/login1/session/_32"),
+            ),
+            (
+                "closed".to_owned(),
+                1000_u32,
+                "owner".to_owned(),
+                "seat1".to_owned(),
+                path("/org/freedesktop/login1/session/closed"),
+            ),
+        ];
+
+        let mut fetched = Vec::new();
+        let sessions = collect_seated_sessions(1000, listed, |p| {
+            let p_str = p.to_string();
+            fetched.push(p_str.clone());
+            async move {
+                if p_str.ends_with("/closed") {
+                    return Err("session closed");
+                }
+                let mut map: HashMap<String, OwnedValue> = HashMap::new();
+                map.insert(
+                    "Type".into(),
+                    OwnedValue::from(zbus::zvariant::Str::from("wayland")),
+                );
+                map.insert(
+                    "Class".into(),
+                    OwnedValue::from(zbus::zvariant::Str::from("user")),
+                );
+                map.insert("Active".into(), OwnedValue::from(true));
+                map.insert("Remote".into(), OwnedValue::from(false));
+                map.insert(
+                    "State".into(),
+                    OwnedValue::from(zbus::zvariant::Str::from("active")),
+                );
+                Ok(map)
+            }
+        })
+        .await;
+
+        assert_eq!(
+            fetched,
+            vec![
+                "/org/freedesktop/login1/session/_32".to_owned(),
+                "/org/freedesktop/login1/session/closed".to_owned(),
+            ],
+            "seatless and foreign-uid sessions must be skipped before Properties.GetAll"
+        );
+        assert_eq!(sessions.len(), 1);
+        assert_eq!(sessions[0].id, "2");
+        assert_eq!(sessions[0].seat, "seat0");
+        assert!(sessions[0].is_local());
+    }
+
+    #[test]
+    fn session_follower_resolve_with_deduplicates_manager_environment_rereads() {
+        type ScriptedBatches = Rc<RefCell<VecDeque<Result<Vec<LoginSession>, String>>>>;
+        struct ScriptedLogind(ScriptedBatches);
+        impl LoginSessions for ScriptedLogind {
+            fn list(&mut self, _uid: u32) -> Result<Vec<LoginSession>, String> {
+                self.0.borrow_mut().pop_front().unwrap_or(Ok(Vec::new()))
+            }
+        }
+        struct StaticProcs;
+        impl SessionProcesses for StaticProcs {
+            fn environments(&mut self, _session_id: &str) -> Vec<HashMap<String, String>> {
+                vec![HashMap::from([(
+                    "WAYLAND_DISPLAY".to_owned(),
+                    "wayland-0".to_owned(),
+                )])]
+            }
+        }
+        struct StaticX;
+        impl XServer for StaticX {
+            fn connect(&mut self, _display: &str, _credential: &XCredential) -> Result<(), String> {
+                Err("unused".into())
+            }
+        }
+
+        let make_follower = |q: ScriptedBatches| {
+            let resolver = Resolver::new(
+                ScriptedLogind(q),
+                StaticProcs,
+                StaticX,
+                1000,
+                PathBuf::from("/tmp/unused-xauth"),
+                StartupEnvironment::default(),
+            );
+            SessionFollower::new(resolver)
+        };
+
+        let t0 = Instant::now();
+
+        // (a) Initial offline -> live invokes reread exactly once (not twice),
+        // (d) Live -> live >= 60 s invokes reread 0 times.
+        let q_live = Rc::new(RefCell::new(VecDeque::from([
+            Ok(vec![session("1", "wayland", true)]),
+            Ok(vec![session("1", "wayland", true)]),
+        ])));
+        let mut follower_live = make_follower(q_live);
+        let mut calls_live = 0_usize;
+        let first = follower_live.resolve_with(t0, || {
+            calls_live += 1;
+            StartupEnvironment::default()
+        });
+        assert!(first.presence.is_live());
+        assert_eq!(calls_live, 1, "initial offline -> live must reread once");
+        let second = follower_live.resolve_with(t0 + Duration::from_secs(120), || {
+            calls_live += 1;
+            StartupEnvironment::default()
+        });
+        assert!(second.presence.is_live());
+        assert_eq!(calls_live, 1, "live -> live >= 60 s must reread 0 times");
+
+        // (b) Offline -> offline: initial 1, < 60 s = 0, >= 60 s = 1;
+        // (c) Offline -> live (< 60 s after offline reread) invokes reread once immediately
+        //     and updates environment_read_at.
+        let q_bc = Rc::new(RefCell::new(VecDeque::from([
+            Ok(Vec::new()),
+            Ok(Vec::new()),
+            Ok(Vec::new()),
+            Ok(vec![session("2", "wayland", true)]),
+        ])));
+        let mut follower_bc = make_follower(q_bc);
+        let calls_bc = std::cell::Cell::new(0_usize);
+        let bump = || {
+            calls_bc.set(calls_bc.get() + 1);
+            StartupEnvironment::default()
+        };
+
+        assert!(!follower_bc.resolve_with(t0, bump).presence.is_live());
+        assert_eq!(calls_bc.get(), 1);
+        assert!(
+            !follower_bc
+                .resolve_with(t0 + Duration::from_secs(30), bump)
+                .presence
+                .is_live()
+        );
+        assert_eq!(calls_bc.get(), 1);
+        assert!(
+            !follower_bc
+                .resolve_with(t0 + Duration::from_secs(60), bump)
+                .presence
+                .is_live()
+        );
+        assert_eq!(calls_bc.get(), 2);
+        let live_t = t0 + Duration::from_secs(70);
+        assert!(follower_bc.resolve_with(live_t, bump).presence.is_live());
+        assert_eq!(calls_bc.get(), 3);
+        assert_eq!(follower_bc.environment_read_at, Some(live_t));
     }
 }
