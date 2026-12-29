@@ -4125,3 +4125,25 @@ linux.windows.unavailable = o app não consegue configurar essas janelas neste c
 linux.windows.updates = seu app fica na sua pasta pessoal. as atualizações comuns não vão pedir de novo.
 
 linux.windows.waiting = verificando do que essas janelas precisam…
+
+linux.folders.software.confirmaction = importá-los
+
+linux.folders.software.confirmbody = tudo o que estiver dentro deles e corresponder aos tipos e ao intervalo que você escolheu vai para o seu diário. podem ser milhares de arquivos, e eles permanecem lá se você desativar isto depois.
+
+linux.folders.software.confirmtitle = importar pacotes de software?
+
+linux.folders.software.heading = pacotes de software
+
+linux.folders.software.leftout = pacotes de software deixados de fora
+
+linux.folders.software.offnote = kits de ferramentas, bibliotecas de código e saída de compilação geralmente não são trabalho seu, então ficam de fora, a menos que você ative isto.
+
+linux.folders.software.onnote = kits de ferramentas, bibliotecas de código e saída de compilação também entram, mas só o que corresponde aos tipos e ao intervalo que você escolheu.
+
+linux.folders.software.showall = mostrar todos os { $count }
+
+linux.folders.software.staysnote = o que já está no seu diário permanece.
+
+linux.folders.software.toggle = importar pacotes de software
+
+linux.home.screenlockunseen = o app não consegue saber quando sua tela está bloqueada, então bloqueá-la não interrompe a recepção da tela, da atividade na área de trabalho nem do navegador.

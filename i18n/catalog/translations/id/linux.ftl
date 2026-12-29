@@ -3447,3 +3447,25 @@ linux.windows.unavailable = aplikasi tidak dapat menyiapkan jendela ini di kompu
 linux.windows.updates = aplikasi Anda tetap berada di folder home Anda. pembaruan biasa tidak akan meminta persetujuan lagi.
 
 linux.windows.waiting = memeriksa apa yang diperlukan jendela ini…
+
+linux.folders.software.confirmaction = masukkan paket tersebut
+
+linux.folders.software.confirmbody = apa pun di dalamnya yang cocok dengan jenis dan rentang pilihan Anda akan masuk ke jurnal Anda. jumlahnya dapat mencapai ribuan file, dan file tersebut tetap ada di sana jika Anda menonaktifkan opsi ini nanti.
+
+linux.folders.software.confirmtitle = masukkan paket perangkat lunak?
+
+linux.folders.software.heading = paket perangkat lunak
+
+linux.folders.software.leftout = paket perangkat lunak yang tidak disertakan
+
+linux.folders.software.offnote = toolkit, pustaka kode, dan hasil build biasanya bukan hasil kerja Anda sendiri, jadi semuanya tidak disertakan kecuali Anda mengaktifkan opsi ini.
+
+linux.folders.software.onnote = toolkit, pustaka kode, dan hasil build juga masuk, tetapi hanya yang cocok dengan jenis dan rentang pilihan Anda.
+
+linux.folders.software.showall = tampilkan semua ({ $count })
+
+linux.folders.software.staysnote = yang sudah ada di jurnal Anda tetap ada.
+
+linux.folders.software.toggle = masukkan paket perangkat lunak
+
+linux.home.screenlockunseen = aplikasi tidak dapat mengetahui kapan layar Anda terkunci, jadi mengunci layar tidak akan menghentikan penerimaan layar, aktivitas desktop, atau browser.

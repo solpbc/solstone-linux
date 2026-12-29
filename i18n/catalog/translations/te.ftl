@@ -3611,3 +3611,25 @@ linux.windows.unavailable = యాప్ ప్రస్తుతం ఈ కం�
 linux.windows.updates = మీ యాప్ మీ హోమ్ ఫోల్డర్‌లోనే ఉంటుంది. సాధారణ అప్‌డేట్‌లు మళ్ళీ అడగవు.
 
 linux.windows.waiting = ఈ విండోలకు ఏమి కావాలో తనిఖీ చేస్తోంది…
+
+linux.folders.software.confirmaction = వాటిని తీసుకురండి
+
+linux.folders.software.confirmbody = వాటిలో మీరు ఎంచుకున్న రకాలకు, పరిధికి సరిపోయేవి ఏవైనా మీ జర్నల్‌లోకి వెళ్తాయి. అవి వేల కొద్దీ ఫైళ్లు కావచ్చు; తర్వాత దీన్ని ఆఫ్ చేసినా అవి అక్కడే ఉంటాయి.
+
+linux.folders.software.confirmtitle = సాఫ్ట్‌వేర్ ప్యాకేజీలను తీసుకురావాలా?
+
+linux.folders.software.heading = సాఫ్ట్‌వేర్ ప్యాకేజీలు
+
+linux.folders.software.leftout = మినహాయించిన సాఫ్ట్‌వేర్ ప్యాకేజీలు
+
+linux.folders.software.offnote = టూల్‌కిట్‌లు, కోడ్ లైబ్రరీలు, బిల్డ్ అవుట్‌పుట్ సాధారణంగా మీ సొంత పని కాదు, కాబట్టి మీరు దీన్ని ఆన్ చేసే వరకు అవి బయటే ఉంటాయి.
+
+linux.folders.software.onnote = టూల్‌కిట్‌లు, కోడ్ లైబ్రరీలు, బిల్డ్ అవుట్‌పుట్ కూడా వస్తాయి, కానీ మీరు ఎంచుకున్న రకాలకు, పరిధికి సరిపోయేవి మాత్రమే.
+
+linux.folders.software.showall = అన్నీ చూపండి ({ $count })
+
+linux.folders.software.staysnote = ఇప్పటికే మీ జర్నల్‌లో ఉన్నది అక్కడే ఉంటుంది.
+
+linux.folders.software.toggle = సాఫ్ట్‌వేర్ ప్యాకేజీలను తీసుకురండి
+
+linux.home.screenlockunseen = మీ స్క్రీన్ ఎప్పుడు లాక్ అయిందో యాప్ చెప్పలేదు, కాబట్టి స్క్రీన్ లాక్ చేసినంత మాత్రాన స్క్రీన్, డెస్క్‌టాప్ కార్యకలాపం, లేదా బ్రౌజర్ స్వీకరణ ఆగవు.

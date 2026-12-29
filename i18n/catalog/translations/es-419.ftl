@@ -3731,3 +3731,25 @@ linux.windows.unavailable = la app no puede configurar estas ventanas en esta co
 linux.windows.updates = tu app permanece en tu carpeta personal. las actualizaciones normales no volverán a pedirlo.
 
 linux.windows.waiting = revisando qué necesitan estas ventanas…
+
+linux.folders.software.confirmaction = agregarlos
+
+linux.folders.software.confirmbody = todo lo que haya dentro de esos paquetes y coincida con los tipos y el período que elegiste irá a tu diario. pueden ser miles de archivos y se quedarán ahí si desactivas esto después.
+
+linux.folders.software.confirmtitle = ¿agregar paquetes de software?
+
+linux.folders.software.heading = paquetes de software
+
+linux.folders.software.leftout = paquetes de software excluidos
+
+linux.folders.software.offnote = los kits de herramientas, las bibliotecas de código y la salida de compilación no suelen ser trabajo tuyo, así que quedan fuera a menos que actives esto.
+
+linux.folders.software.onnote = los kits de herramientas, las bibliotecas de código y la salida de compilación también se reciben, pero solo lo que coincida con los tipos y el período que elegiste.
+
+linux.folders.software.showall = mostrar los { $count }
+
+linux.folders.software.staysnote = lo que ya está en tu diario se queda.
+
+linux.folders.software.toggle = agregar paquetes de software
+
+linux.home.screenlockunseen = la app no puede saber cuándo está bloqueada la pantalla, así que bloquearla no detendrá la recepción de pantalla, de actividad de escritorio ni del navegador.

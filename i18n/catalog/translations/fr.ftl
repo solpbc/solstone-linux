@@ -3741,3 +3741,25 @@ linux.windows.unavailable = l’app ne peut pas configurer ces fenêtres sur cet
 linux.windows.updates = ton app reste dans ton dossier personnel. les mises à jour ordinaires ne redemanderont pas d’autorisation.
 
 linux.windows.waiting = vérification de ce dont ces fenêtres ont besoin…
+
+linux.folders.software.confirmaction = les importer
+
+linux.folders.software.confirmbody = tout ce qu’ils contiennent et qui correspond aux types et à la période que tu as choisis ira dans ton journal. cela peut représenter des milliers de fichiers, et ils y restent si tu désactives cette option plus tard.
+
+linux.folders.software.confirmtitle = importer les paquets logiciels ?
+
+linux.folders.software.heading = paquets logiciels
+
+linux.folders.software.leftout = paquets logiciels exclus
+
+linux.folders.software.offnote = les kits de développement, les bibliothèques de code et les fichiers générés par la compilation ne sont généralement pas ton propre travail ; ils restent donc exclus sauf si tu actives cette option.
+
+linux.folders.software.onnote = les kits de développement, les bibliothèques de code et les fichiers générés par la compilation sont aussi importés, mais uniquement ce qui correspond aux types et à la période que tu as choisis.
+
+linux.folders.software.showall = tout afficher ({ $count })
+
+linux.folders.software.staysnote = ce qui est déjà dans ton journal y reste.
+
+linux.folders.software.toggle = importer les paquets logiciels
+
+linux.home.screenlockunseen = l’app ne peut pas savoir quand ton écran est verrouillé ; le verrouiller n’arrêtera donc pas la réception de l’écran, de l’activité du bureau ou du navigateur.

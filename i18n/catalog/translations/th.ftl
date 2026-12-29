@@ -3453,3 +3453,25 @@ linux.windows.unavailable = ตอนนี้แอปตั้งค่าห�
 linux.windows.updates = แอปของคุณยังอยู่ในโฟลเดอร์หลัก การอัปเดตทั่วไปจะไม่ถามอีก
 
 linux.windows.waiting = กำลังตรวจสอบสิ่งที่หน้าต่างเหล่านี้ต้องใช้…
+
+linux.folders.software.confirmaction = นำเข้าแพ็กเกจเหล่านี้
+
+linux.folders.software.confirmbody = ไฟล์ใดก็ตามข้างในที่ตรงกับประเภทไฟล์และช่วงเวลาที่คุณเลือกจะเข้า journal ของคุณ ซึ่งอาจมีหลายพันไฟล์ และไฟล์เหล่านั้นจะยังอยู่หากคุณปิดตัวเลือกนี้ภายหลัง
+
+linux.folders.software.confirmtitle = นำเข้าแพ็กเกจซอฟต์แวร์ไหม?
+
+linux.folders.software.heading = แพ็กเกจซอฟต์แวร์
+
+linux.folders.software.leftout = แพ็กเกจซอฟต์แวร์ที่เว้นไว้
+
+linux.folders.software.offnote = ชุดเครื่องมือ ไลบรารีโค้ด และผลลัพธ์จากการบิลด์มักไม่ใช่งานของคุณเอง จึงจะเว้นไว้หากคุณไม่เปิดตัวเลือกนี้
+
+linux.folders.software.onnote = ชุดเครื่องมือ ไลบรารีโค้ด และผลลัพธ์จากการบิลด์จะเข้ามาด้วย แต่เฉพาะที่ตรงกับประเภทไฟล์และช่วงเวลาที่คุณเลือก
+
+linux.folders.software.showall = แสดงทั้งหมด { $count } รายการ
+
+linux.folders.software.staysnote = สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่
+
+linux.folders.software.toggle = นำเข้าแพ็กเกจซอฟต์แวร์
+
+linux.home.screenlockunseen = แอปไม่ทราบว่าหน้าจอล็อกอยู่เมื่อใด ดังนั้นการล็อกหน้าจอจึงไม่หยุดการรับข้อมูลหน้าจอ กิจกรรมบนเดสก์ท็อป หรือเบราว์เซอร์

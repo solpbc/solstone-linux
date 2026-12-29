@@ -3596,3 +3596,25 @@ linux.windows.unavailable = die App kann diese Fenster auf diesem Computer gerad
 linux.windows.updates = deine App bleibt in deinem Home-Verzeichnis. normale Aktualisierungen fragen nicht erneut nach.
 
 linux.windows.waiting = es wird geprüft, was diese Fenster benötigen…
+
+linux.folders.software.confirmaction = übernehmen
+
+linux.folders.software.confirmbody = alles darin, was den gewählten Typen und dem Zeitraum entspricht, wird in dein Journal übernommen. das können tausende Dateien sein, und sie bleiben dort, wenn du das später ausschaltest.
+
+linux.folders.software.confirmtitle = Softwarepakete übernehmen?
+
+linux.folders.software.heading = Softwarepakete
+
+linux.folders.software.leftout = ausgelassene Softwarepakete
+
+linux.folders.software.offnote = Toolkits, Code-Bibliotheken und Build-Ausgaben sind meist nicht deine eigene Arbeit und bleiben daher ausgelassen, sofern du das nicht einschaltest.
+
+linux.folders.software.onnote = Toolkits, Code-Bibliotheken und Build-Ausgaben werden ebenfalls übernommen, aber nur, was den gewählten Typen und dem Zeitraum entspricht.
+
+linux.folders.software.showall = alle { $count } anzeigen
+
+linux.folders.software.staysnote = was schon in deinem Journal ist, bleibt dort.
+
+linux.folders.software.toggle = Softwarepakete übernehmen
+
+linux.home.screenlockunseen = die App kann nicht erkennen, wann dein Bildschirm gesperrt ist, daher stoppt das Sperren die Annahme von Bildschirm, Desktop-Aktivität oder Browser nicht.

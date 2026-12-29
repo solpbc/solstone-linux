@@ -3741,3 +3741,25 @@ linux.windows.unavailable = l'app non può configurare queste finestre su questo
 linux.windows.updates = l'app resta nella tua cartella home. gli aggiornamenti ordinari non lo chiederanno più.
 
 linux.windows.waiting = controllo di ciò che serve a queste finestre in corso…
+
+linux.folders.software.confirmaction = importali
+
+linux.folders.software.confirmbody = tutto ciò che contengono e che corrisponde ai tipi e all'intervallo che hai scelto andrà nel tuo diario. possono essere migliaia di file e resteranno lì se in seguito disattivi questa opzione.
+
+linux.folders.software.confirmtitle = importare i pacchetti software?
+
+linux.folders.software.heading = pacchetti software
+
+linux.folders.software.leftout = pacchetti software esclusi
+
+linux.folders.software.offnote = toolkit, librerie di codice e output di compilazione di solito non sono un tuo lavoro, quindi restano esclusi a meno che tu non attivi questa opzione.
+
+linux.folders.software.onnote = arrivano anche toolkit, librerie di codice e output di compilazione, ma solo ciò che corrisponde ai tipi e all'intervallo che hai scelto.
+
+linux.folders.software.showall = mostra tutti ({ $count })
+
+linux.folders.software.staysnote = quello che è già nel tuo diario resta.
+
+linux.folders.software.toggle = importa pacchetti software
+
+linux.home.screenlockunseen = l'app non sa quando lo schermo è bloccato, quindi bloccarlo non fermerà la ricezione dello schermo, delle attività sul desktop o del browser.

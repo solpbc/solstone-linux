@@ -3592,3 +3592,25 @@ linux.windows.unavailable = ऐप अभी इस कंप्यूटर प
 linux.windows.updates = आपका ऐप आपके होम फ़ोल्डर में ही रहता है। सामान्य अपडेट में फिर नहीं पूछा जाएगा।
 
 linux.windows.waiting = जाँच हो रही है कि इन विंडो को क्या चाहिए…
+
+linux.folders.software.confirmaction = इन्हें जोड़ें
+
+linux.folders.software.confirmbody = इनके अंदर जो कुछ भी आपके चुने हुए प्रकार और दायरे से मेल खाता है, वह आपके जर्नल में जाएगा। ये हज़ारों फ़ाइलें हो सकती हैं, और बाद में इसे बंद करने पर भी वे वहीं रहती हैं।
+
+linux.folders.software.confirmtitle = सॉफ़्टवेयर पैकेज जोड़ें?
+
+linux.folders.software.heading = सॉफ़्टवेयर पैकेज
+
+linux.folders.software.leftout = शामिल न किए गए सॉफ़्टवेयर पैकेज
+
+linux.folders.software.offnote = टूलकिट, कोड लाइब्रेरी और बिल्ड आउटपुट आमतौर पर आपका अपना काम नहीं होते, इसलिए जब तक आप इसे चालू न करें, ये शामिल नहीं रहते।
+
+linux.folders.software.onnote = टूलकिट, कोड लाइब्रेरी और बिल्ड आउटपुट भी आते हैं, लेकिन सिर्फ़ वही जो आपके चुने हुए प्रकार और दायरे से मेल खाता है।
+
+linux.folders.software.showall = सभी { $count } दिखाएँ
+
+linux.folders.software.staysnote = आपके जर्नल में पहले से मौजूद डेटा वहीं रहता है।
+
+linux.folders.software.toggle = सॉफ़्टवेयर पैकेज जोड़ें
+
+linux.home.screenlockunseen = ऐप यह पता नहीं लगा सकता कि आपकी स्क्रीन कब लॉक है, इसलिए स्क्रीन लॉक करने से स्क्रीन, डेस्कटॉप गतिविधि या ब्राउज़र का डेटा लेना बंद नहीं होगा।

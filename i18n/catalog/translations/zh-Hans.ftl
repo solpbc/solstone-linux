@@ -3484,3 +3484,25 @@ linux.windows.unavailable = 应用目前无法在这台电脑上设置这些窗�
 linux.windows.updates = 你的应用留在你的主文件夹中。普通更新不会再次询问。
 
 linux.windows.waiting = 正在检查这些窗口所需的内容…
+
+linux.folders.software.confirmaction = 导入它们
+
+linux.folders.software.confirmbody = 其中符合你选择的种类和范围的内容都会进入你的 journal。这可能包含数千个文件。如果之后关闭此项，这些文件仍会留在你的 journal 里。
+
+linux.folders.software.confirmtitle = 导入软件包？
+
+linux.folders.software.heading = 软件包
+
+linux.folders.software.leftout = 已排除的软件包
+
+linux.folders.software.offnote = 工具包、代码库和构建输出通常不是你自己的作品，除非打开此项，否则不会导入。
+
+linux.folders.software.onnote = 工具包、代码库和构建输出也会导入，但只限于符合你选择的种类和范围的内容。
+
+linux.folders.software.showall = 显示全部 { $count } 个
+
+linux.folders.software.staysnote = 已经在你的 journal 里的内容会留着。
+
+linux.folders.software.toggle = 导入软件包
+
+linux.home.screenlockunseen = 应用无法判断屏幕何时锁定，因此锁屏不会停止屏幕、桌面活动或浏览器的接收。
