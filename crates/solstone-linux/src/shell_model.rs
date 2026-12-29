@@ -754,10 +754,16 @@ fn is_indonesian_locale(locale: &str) -> bool {
     primary.eq_ignore_ascii_case("id") || primary.eq_ignore_ascii_case("in")
 }
 
+fn is_vietnamese_locale(locale: &str) -> bool {
+    let primary = locale.trim().split(['-', '_']).next().unwrap_or_default();
+    primary.eq_ignore_ascii_case("vi")
+}
+
 /// Greeting catalog message id for `hour` in `locale`.
 ///
 /// Most locales keep the three bands morning 5–11, afternoon 12–16, evening otherwise.
 /// Indonesian splits afternoon into siang (12–14) and sore (15–17), with malam from 18–4.
+/// Vietnamese afternoon (chiều) lasts until 18:00.
 #[must_use]
 pub fn greeting_message_id_in(hour: u32, locale: &str) -> &'static str {
     match hour {
@@ -768,6 +774,7 @@ pub fn greeting_message_id_in(hour: u32, locale: &str) -> &'static str {
             _ => "linux.shell.evening",
         },
         12..=16 => "linux.shell.afternoon",
+        17 if is_vietnamese_locale(locale) => "linux.shell.afternoon",
         _ => "linux.shell.evening",
     }
 }
@@ -4108,6 +4115,13 @@ mod tests {
             assert_eq!(greeting_message_id_in(17, loc), "linux.shell.lateafternoon");
             assert_eq!(greeting_message_id_in(18, loc), "linux.shell.evening");
             assert_eq!(greeting_message_id_in(23, loc), "linux.shell.evening");
+        }
+        for loc in ["vi", "vi-VN", "vi_VN"] {
+            assert_eq!(greeting_message_id_in(4, loc), "linux.shell.evening");
+            assert_eq!(greeting_message_id_in(5, loc), "linux.shell.morning");
+            assert_eq!(greeting_message_id_in(12, loc), "linux.shell.afternoon");
+            assert_eq!(greeting_message_id_in(17, loc), "linux.shell.afternoon");
+            assert_eq!(greeting_message_id_in(18, loc), "linux.shell.evening");
         }
         let id_siang = solstone_i18n::render("id", "linux.shell.afternoon", &[]);
         let id_sore = solstone_i18n::render("id", "linux.shell.lateafternoon", &[]);
