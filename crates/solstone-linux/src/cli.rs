@@ -4959,6 +4959,7 @@ mod tests {
             screen_start_failure: None,
             screen_retry_seq: 0,
             audio_available: true,
+            screen_lock_unseen: None,
         });
         let handle = crate::browser::server::start(crate::browser::server::ServerConfig {
             base_dir: running_config.base_dir.clone(),

@@ -1800,6 +1800,8 @@ m6c696e75782e686f6d652e72756e6e696e67636f756e74 = { $i18nCategory ->
 
 m6c696e75782e686f6d652e72756e6e696e6770617573656470616972 = { $running }, { $paused }
 
+m6c696e75782e686f6d652e73637265656e6c6f636b756e7365656e = the app can't tell when your screen is locked, so locking it won't stop screen, desktop activity, or browser intake.
+
 m6c696e75782e686f6d652e74696c652e613131792e68696e74 = ఈ టైల్‌ను తెరుస్తుంది
 
 m6c696e75782e686f6d652e74696c652e613131792e6b696e64 = టైల్

@@ -1,0 +1,17 @@
+{
+  "description": "Standing notice on Home shown only while the Linux desktop reports no screen lock signal, explaining that locking the screen will not stop screen, desktop activity, or browser intake.",
+  "context": "Calm standing notice card at the top of the Linux app Home deck, paired with a 'get help' link and a collapsed 'technical details' expander. Do not tell the owner to install a screen-saver service.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 200,
+  "source_revision": "3bde5e9f3b20f9468fad6db5f7ffe680b6f8f2becc15d779aa94f47f3ec253cc",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

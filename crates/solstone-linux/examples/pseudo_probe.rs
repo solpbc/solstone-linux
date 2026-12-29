@@ -163,6 +163,7 @@ fn snap(mode: Mode, paused: bool, pause_until: Option<f64>) -> StateSnapshot {
         screen_start_failure: None,
         screen_retry_seq: 0,
         audio_available: true,
+        screen_lock_unseen: None,
     }
 }
 

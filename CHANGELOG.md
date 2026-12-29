@@ -5,6 +5,10 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- when the solstone app can't tell whether your screen is locked, such as on LXQt, the app now shows a standing notice on home that locking your screen won't stop screen, desktop activity, or browser intake, with a get help link and technical details.
+
 ### Changed
 
 - folders you add or already have now leave out software packages (toolkits, code libraries and build output) by default. the setup preview and folder page list what's left out, with a switch to bring them in. files from them that are already in your journal stay there.

@@ -147,6 +147,8 @@ struct DeckFixture {
     card_menu: Option<String>,
     lifted: Option<String>,
     drop_slot: Option<String>,
+    screen_lock_unseen: Option<String>,
+    screen_lock_details_expanded: Option<bool>,
 }
 
 type TakeoutPhotosObserver = Rc<dyn Fn(Option<&str>)>;
@@ -608,6 +610,7 @@ struct View {
     start_paused: bool,
     segment_interval: i64,
     journal_notice_alerts: Option<bool>,
+    screen_lock_unseen: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -684,6 +687,7 @@ struct ServiceSnap {
     pause_bounded: Option<bool>,
     mark: Option<MarkRenderDocument>,
     journal_notice_alerts: Option<bool>,
+    screen_lock_unseen: Option<String>,
 }
 
 impl ServiceSnap {
@@ -749,6 +753,7 @@ impl ServiceSnap {
             pause_bounded: None,
             mark: None,
             journal_notice_alerts: None,
+            screen_lock_unseen: None,
         }
     }
 
@@ -1007,10 +1012,13 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
     quiet_box.append(&quiet_toggle);
     quiet_box.append(&quiet_rows);
 
+    let screen_lock_notice = make_screen_lock_notice();
+
     let deck_content = gtk::Box::new(gtk::Orientation::Vertical, 14);
     deck_content.add_css_class("sol-deck-content");
     deck_content.set_hexpand(true);
     deck_content.set_valign(gtk::Align::Start);
+    deck_content.append(&screen_lock_notice.card);
     deck_content.append(&grid);
     deck_content.append(&discovery_card);
     deck_content.append(&quiet_box);
@@ -1112,6 +1120,7 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         shelf: chrome.shelf.clone(),
         body: chrome.body.clone(),
         deck_column: column,
+        screen_lock_notice,
         grid: grid.clone(),
         discovery_card,
         discovery_body,
@@ -2204,6 +2213,155 @@ pub fn show_screen() {
 mod glow;
 #[cfg(feature = "glow")]
 mod glow_guide;
+struct ScreenLockNoticeUi {
+    card: gtk::Box,
+    help_error: gtk::Label,
+    details_expander: gtk::Expander,
+    details_label: gtk::Label,
+    visible_gen: Rc<Cell<u64>>,
+    was_visible: Cell<bool>,
+}
+
+fn make_screen_lock_notice() -> ScreenLockNoticeUi {
+    let card = gtk::Box::new(gtk::Orientation::Vertical, 4);
+    card.add_css_class("sol-lock-notice");
+    card.set_visible(false);
+
+    let body = gtk::Label::new(Some(text!("linux.home.screenlockunseen")));
+    body.add_css_class("sol-ink");
+    body.set_halign(gtk::Align::Fill);
+    body.set_hexpand(true);
+    body.set_xalign(0.0);
+    crate::format::wrap_label(&body);
+    body.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+    body.set_width_chars(1);
+
+    let help_button = gtk::Button::with_label(text!("linux.copy.gethelp"));
+    help_button.set_has_frame(false);
+    help_button.add_css_class("sol-link-btn");
+    help_button.set_halign(gtk::Align::Start);
+
+    let help_error = gtk::Label::builder()
+        .accessible_role(gtk::AccessibleRole::Alert)
+        .halign(gtk::Align::Fill)
+        .hexpand(true)
+        .xalign(0.0)
+        .selectable(true)
+        .visible(false)
+        .build();
+    help_error.add_css_class("sol-attn");
+    crate::format::wrap_label(&help_error);
+    help_error.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+    help_error.set_width_chars(1);
+
+    let visible_gen = Rc::new(Cell::new(0u64));
+    {
+        let card = card.clone();
+        let help_error = help_error.clone();
+        let visible_gen = Rc::clone(&visible_gen);
+        help_button.connect_clicked(move |button| {
+            let click_gen = visible_gen.get();
+            let button = button.clone();
+            let card = card.clone();
+            let help_error = help_error.clone();
+            let visible_gen = Rc::clone(&visible_gen);
+            help_error.set_text("");
+            help_error.set_visible(false);
+            button.set_sensitive(false);
+            glib::MainContext::default().spawn_local(async move {
+                let opened =
+                    crate::ui::open_link(solstone_linux::support::HELP_URL.to_owned()).await;
+                button.set_sensitive(true);
+                if !opened && card.is_visible() && visible_gen.get() == click_gen {
+                    help_error.set_text(solstone_linux::copy::CopyKey::HelpLinkFailed.as_str());
+                    help_error.set_visible(true);
+                }
+            });
+        });
+    }
+
+    let details_expander = gtk::Expander::new(None);
+    let details_title = gtk::Label::new(Some(text!("linux.window.technicaldetails")));
+    details_title.add_css_class("sol-faint");
+    details_expander.set_label_widget(Some(&details_title));
+    details_expander.add_css_class("sol-faint");
+    details_expander.add_css_class("sol-lock-technical");
+    details_expander.set_expanded(false);
+
+    let details_box = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    details_box.add_css_class("sol-lock-details-box");
+    let details_label = gtk::Label::new(None);
+    details_label.add_css_class("sol-ink");
+    details_label.add_css_class("sol-lock-details-text");
+    details_label.set_selectable(true);
+    details_label.set_halign(gtk::Align::Fill);
+    details_label.set_hexpand(true);
+    details_label.set_xalign(0.0);
+    crate::format::wrap_label(&details_label);
+    details_label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+    details_label.set_width_chars(1);
+    details_box.append(&details_label);
+
+    // GTK tries to focus a collapsed expander's selectable child when tabbing
+    // past it. Attach the diagnostic inset only while expanded.
+    let details_child = details_box.clone();
+    details_expander.connect_expanded_notify(move |expander| {
+        expander.set_child(expander.is_expanded().then_some(&details_child));
+    });
+
+    card.append(&body);
+    card.append(&help_button);
+    card.append(&help_error);
+    card.append(&details_expander);
+
+    ScreenLockNoticeUi {
+        card,
+        help_error,
+        details_expander,
+        details_label,
+        visible_gen,
+        was_visible: Cell::new(false),
+    }
+}
+
+fn screen_lock_notice_report(service: ServiceReading, report: Option<&str>) -> Option<&str> {
+    (service == ServiceReading::Answering)
+        .then_some(report)
+        .flatten()
+        .filter(|text| !text.is_empty())
+}
+
+fn paint_screen_lock_notice(state: &DeckState, view: &View) {
+    let notice = &state.ui.screen_lock_notice;
+    let Some(report) = view.screen_lock_unseen.as_deref() else {
+        if notice.was_visible.replace(false) {
+            notice
+                .visible_gen
+                .set(notice.visible_gen.get().wrapping_add(1));
+            notice.details_expander.set_expanded(false);
+            notice.help_error.set_text("");
+            notice.help_error.set_visible(false);
+        }
+        notice.card.set_visible(false);
+        return;
+    };
+    notice.was_visible.set(true);
+    if notice.details_label.text().as_str() != report {
+        notice.details_label.set_text(report);
+    }
+    if let Some(expanded) = state
+        .runtime
+        .borrow()
+        .deck_fixture
+        .as_ref()
+        .and_then(|fx| fx.screen_lock_details_expanded)
+        && notice.details_expander.is_expanded() != expanded
+    {
+        notice.details_expander.set_expanded(expanded);
+    }
+    notice.card.set_visible(true);
+}
+
 struct Ui {
     welcome: Option<welcome::Welcome>,
     home_setup: gtk::Box,
@@ -2215,6 +2373,7 @@ struct Ui {
     shelf: gtk::Box,
     body: gtk::Box,
     deck_column: gtk::Box,
+    screen_lock_notice: ScreenLockNoticeUi,
     grid: gtk::Grid,
     discovery_card: gtk::Box,
     discovery_body: gtk::Label,
@@ -5696,6 +5855,7 @@ fn apply_view(state: &DeckState, view: &View) {
     }
     paint_waiting_section(state, view);
     paint_technical_details(state, view);
+    paint_screen_lock_notice(state, view);
     let confirmed = snap.reading == ServiceReading::Answering && snap.durable == "confirmed";
     ui.page
         .screenshots
@@ -7053,6 +7213,11 @@ fn read_view(
         start_paused: config.start_paused,
         segment_interval: config.segment_interval,
         journal_notice_alerts: snap.journal_notice_alerts,
+        screen_lock_unseen: screen_lock_notice_report(
+            snap.reading,
+            snap.screen_lock_unseen.as_deref(),
+        )
+        .map(str::to_owned),
     };
     if let Some(fx) = deck_fixture {
         if let Some(on) = fx.screen_on {
@@ -7817,6 +7982,9 @@ fn effective_snap(deck_fixture: Option<&DeckFixture>) -> ServiceSnap {
         if let Some(agent_sessions) = fx.agent_sessions {
             snap.agent_sessions = agent_sessions;
         }
+        if let Some(report) = &fx.screen_lock_unseen {
+            snap.screen_lock_unseen = Some(report.clone());
+        }
     }
     snap
 }
@@ -7976,6 +8144,8 @@ fn load_deck_fixture() -> Option<DeckFixture> {
         card_menu: text_field("card_menu"),
         lifted: text_field("lifted"),
         drop_slot: text_field("drop_slot"),
+        screen_lock_unseen: text_field("screen_lock_unseen"),
+        screen_lock_details_expanded: flag("screen_lock_details_expanded"),
     })
 }
 
@@ -8980,6 +9150,88 @@ window.sol-dark button.sol-status-import:hover {\
 window.sol-dark .sol-discovery-card {\
   background-color: #2A221C;\
   border-color: rgba(232, 145, 58, 0.40);\
+}\
+.sol-lock-notice {\
+  background-color: #FEFCF8;\
+  border: 1px solid rgba(201, 154, 46, 0.42);\
+  border-radius: 16px;\
+  padding: 12px 14px;\
+}\
+window.sol-dark .sol-lock-notice {\
+  background-color: #2A221C;\
+  border-color: rgba(206, 162, 69, 0.40);\
+}\
+.sol-lock-notice button.sol-link-btn {\
+  background: none;\
+  background-image: none;\
+  border: none;\
+  box-shadow: none;\
+  padding: 4px 0;\
+  min-height: 28px;\
+  min-width: 0;\
+}\
+.sol-lock-notice button.sol-link-btn,\
+.sol-lock-notice button.sol-link-btn > label {\
+  text-decoration: underline;\
+}\
+.sol-lock-notice button.sol-link-btn:focus,\
+.sol-lock-technical title:focus {\
+  outline: none;\
+  box-shadow: none;\
+}\
+.sol-lock-notice button.sol-link-btn:focus-visible,\
+.sol-lock-technical title:focus-visible {\
+  outline: 2px solid #B06A1A;\
+  outline-offset: 2px;\
+  border-radius: 4px;\
+}\
+window.sol-dark .sol-lock-notice button.sol-link-btn:focus-visible,\
+window.sol-dark .sol-lock-technical title:focus-visible {\
+  outline-color: #F2A451;\
+}\
+.sol-lock-technical title {\
+  padding: 4px 0;\
+}\
+.sol-lock-technical title,\
+.sol-lock-technical title:backdrop,\
+.sol-lock-technical title label,\
+.sol-lock-technical title label:backdrop,\
+.sol-lock-technical title expander,\
+.sol-lock-technical title expander:backdrop {\
+  color: rgba(58, 46, 36, 0.72);\
+}\
+.sol-lock-technical title:hover,\
+.sol-lock-technical title:hover label,\
+.sol-lock-technical title:hover expander {\
+  color: #3A2E24;\
+}\
+window.sol-dark .sol-lock-technical title,\
+window.sol-dark .sol-lock-technical title:backdrop,\
+window.sol-dark .sol-lock-technical title label,\
+window.sol-dark .sol-lock-technical title label:backdrop,\
+window.sol-dark .sol-lock-technical title expander,\
+window.sol-dark .sol-lock-technical title expander:backdrop {\
+  color: rgba(246, 237, 227, 0.72);\
+}\
+window.sol-dark .sol-lock-technical title:hover,\
+window.sol-dark .sol-lock-technical title:hover label,\
+window.sol-dark .sol-lock-technical title:hover expander {\
+  color: #F6EDE3;\
+}\
+.sol-lock-details-box {\
+  background-color: #FCF3E4;\
+  border: 1px solid rgba(58, 46, 36, 0.14);\
+  border-radius: 10px;\
+  padding: 8px 10px;\
+  margin-top: 6px;\
+}\
+window.sol-dark .sol-lock-details-box {\
+  background-color: #221C19;\
+  border-color: rgba(255, 244, 230, 0.16);\
+}\
+.sol-lock-details-text {\
+  font-family: monospace;\
+  font-size: 12px;\
 }\
 .sol-quiet-fold {\
   background-color: rgba(254, 252, 248, 0.72);\
@@ -10890,6 +11142,7 @@ fn apply_document(
         } else {
             None
         },
+        screen_lock_unseen: doc.screen_lock_unseen,
     })
 }
 
@@ -11894,6 +12147,7 @@ mod tests {
             start_paused: false,
             segment_interval: 300,
             journal_notice_alerts: None,
+            screen_lock_unseen: None,
         };
 
         // Terminal ReadyToSetUp surfaces detail reason (falling back to tile reason when absent).
@@ -12794,6 +13048,7 @@ mod tests {
             start_paused: false,
             segment_interval: 300,
             journal_notice_alerts: None,
+            screen_lock_unseen: None,
         }
     }
 
@@ -13270,5 +13525,130 @@ mod tests {
         assert!(offline.obsidian_has_chosen_vault);
         assert!(offline.screenshots_configured);
         assert!(offline.folders_configured);
+    }
+
+    #[test]
+    fn screen_lock_notice_gating_withdraw_and_wire_decode() {
+        let report = "desktop: lxqt\nasked: org.freedesktop.ScreenSaver";
+
+        // Single gating boundary: only Answering with a non-empty report displays the notice.
+        assert_eq!(
+            screen_lock_notice_report(ServiceReading::Answering, Some(report)),
+            Some(report)
+        );
+        assert_eq!(
+            screen_lock_notice_report(ServiceReading::Answering, Some("")),
+            None
+        );
+        assert_eq!(
+            screen_lock_notice_report(ServiceReading::Answering, None),
+            None
+        );
+        for reading in [
+            ServiceReading::Checking,
+            ServiceReading::Stopped,
+            ServiceReading::Unavailable,
+        ] {
+            assert_eq!(screen_lock_notice_report(reading, Some(report)), None);
+        }
+
+        // Independently authored legacy daemon JSON omitting screen_lock_unseen decodes as None.
+        let legacy_json = r#"{"v":1,"durable":"confirmed","owner":"running","health":"connected","capture":"recording","settings":{"draw_cursor":true,"start_paused":false,"segment_interval":300},"saved_available":true}"#;
+        let legacy_snap = apply_document(legacy_json, None, None, None).unwrap();
+        assert_eq!(legacy_snap.screen_lock_unseen, None);
+
+        // Populated ControlDocument JSON propagates screen_lock_unseen and withdraw clears it.
+        let unseen_json = r#"{"v":1,"durable":"confirmed","owner":"running","health":"connected","capture":"recording","settings":{"draw_cursor":true,"start_paused":false,"segment_interval":300},"saved_available":true,"screen_lock_unseen":"desktop: lxqt\nasked: org.freedesktop.ScreenSaver"}"#;
+        let mut live_snap = apply_document(unseen_json, None, None, None).unwrap();
+        assert_eq!(live_snap.screen_lock_unseen.as_deref(), Some(report));
+        live_snap.withdraw(Some(ServicePresence::Inactive));
+        assert_eq!(live_snap.reading, ServiceReading::Stopped);
+        assert_eq!(live_snap.screen_lock_unseen, None);
+
+        // read_view propagates live snap and fixture overrides only while Answering.
+        let base = std::env::temp_dir().join(format!(
+            "solstone-lock-notice-view-test-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_nanos()
+        ));
+        let cfg = config::Config {
+            base_dir: base.join("data"),
+            config_dir: base.join("config"),
+            ..config::Config::default()
+        };
+        let seen = Cell::new(false);
+        let empty_busy = BTreeSet::new();
+        let empty_errors = BTreeSet::new();
+        let mut grace = shell_model::BrowserStaleGrace::default();
+        let snap_cell = Rc::new(RefCell::new(ServiceSnap::unread()));
+        let previous = SERVICE.with(|slot| slot.borrow_mut().replace(Rc::clone(&snap_cell)));
+        struct RestoreService(Option<Rc<RefCell<ServiceSnap>>>);
+        impl Drop for RestoreService {
+            fn drop(&mut self) {
+                SERVICE.with(|slot| *slot.borrow_mut() = self.0.take());
+            }
+        }
+        let _restore = RestoreService(previous);
+
+        // Stopped/Checking reading suppresses even a populated field on snap.
+        snap_cell.borrow_mut().screen_lock_unseen = Some(report.to_owned());
+        let checking = read_view(
+            &cfg,
+            &seen,
+            None,
+            None,
+            ReadViewRuntime {
+                browsers_held_custody: false,
+                browsers_was_active: false,
+                browsers_stale_grace: &mut grace,
+                agent_busy: &empty_busy,
+                agent_errors: &empty_errors,
+                audio_starting: false,
+            },
+        );
+        assert_eq!(checking.screen_lock_unseen, None);
+
+        // Answering reading propagates the report into View.
+        snap_cell.borrow_mut().reading = ServiceReading::Answering;
+        let answering = read_view(
+            &cfg,
+            &seen,
+            Some(true),
+            None,
+            ReadViewRuntime {
+                browsers_held_custody: false,
+                browsers_was_active: false,
+                browsers_stale_grace: &mut grace,
+                agent_busy: &empty_busy,
+                agent_errors: &empty_errors,
+                audio_starting: false,
+            },
+        );
+        assert_eq!(answering.screen_lock_unseen.as_deref(), Some(report));
+
+        // Fixture override surfaces the report for frame captures.
+        snap_cell.borrow_mut().screen_lock_unseen = None;
+        let fx = DeckFixture {
+            screen_lock_unseen: Some(report.to_owned()),
+            ..DeckFixture::default()
+        };
+        let from_fixture = read_view(
+            &cfg,
+            &seen,
+            Some(true),
+            Some(&fx),
+            ReadViewRuntime {
+                browsers_held_custody: false,
+                browsers_was_active: false,
+                browsers_stale_grace: &mut grace,
+                agent_busy: &empty_busy,
+                agent_errors: &empty_errors,
+                audio_starting: false,
+            },
+        );
+        assert_eq!(from_fixture.screen_lock_unseen.as_deref(), Some(report));
     }
 }

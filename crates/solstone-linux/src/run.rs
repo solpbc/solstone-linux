@@ -1153,6 +1153,7 @@ pub(crate) fn initial_snapshot(
         screen_start_failure: None,
         screen_retry_seq: 0,
         audio_available: false,
+        screen_lock_unseen: None,
     }
 }
 
@@ -2407,6 +2408,7 @@ mod tests {
             screen_start_failure: None,
             screen_retry_seq: 0,
             audio_available: true,
+            screen_lock_unseen: None,
         };
         let (states, receiver) = WatchStateSink::channel(snapshot.clone());
         (
@@ -2626,6 +2628,7 @@ mod tests {
             screen_start_failure: None,
             screen_retry_seq: 0,
             audio_available: true,
+            screen_lock_unseen: None,
         };
         let health = crate::sync_health::derive_health(
             &crate::sync_health::SyncFacts::default(),

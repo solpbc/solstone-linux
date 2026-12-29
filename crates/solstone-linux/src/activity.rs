@@ -110,7 +110,6 @@ pub struct LockLookups {
     pub errors: Vec<String>,
 }
 
-#[cfg(feature = "glow")]
 impl LockLookups {
     /// What was asked and what failed, as technical text for whoever is
     /// looking into it.

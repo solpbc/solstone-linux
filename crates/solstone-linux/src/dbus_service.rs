@@ -792,6 +792,7 @@ mod tests {
             screen_start_failure: None,
             screen_retry_seq: 0,
             audio_available: true,
+            screen_lock_unseen: None,
         }
     }
     fn not_reported_health() -> SyncHealth {
@@ -913,6 +914,7 @@ mod tests {
             screen_start_failure: None,
             screen_retry_seq: 0,
             audio_available: true,
+            screen_lock_unseen: None,
         };
         let health = crate::sync_health::derive_health(&Default::default(), 0.0, 600.0);
         let service = Observer1 {
@@ -963,6 +965,7 @@ mod tests {
             screen_start_failure: None,
             screen_retry_seq: 0,
             audio_available: true,
+            screen_lock_unseen: None,
         };
         let service = Observer1 {
             snapshot: Arc::new(Mutex::new(snapshot)),

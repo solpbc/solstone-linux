@@ -214,6 +214,8 @@ pub struct ControlDocument {
     pub config_path: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub held_social_join: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub screen_lock_unseen: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -366,6 +368,7 @@ pub struct ControlModel {
     pub daemon_version: Option<String>,
     pub config_path: Option<String>,
     pub held_social_join: Option<String>,
+    pub screen_lock_unseen: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -461,6 +464,7 @@ impl ControlModel {
             daemon_version: None,
             config_path: None,
             held_social_join: None,
+            screen_lock_unseen: None,
         }
     }
 }
@@ -558,6 +562,7 @@ pub fn decode_control<E: std::fmt::Display>(
         daemon_version: doc.daemon_version,
         config_path: doc.config_path,
         held_social_join: doc.held_social_join,
+        screen_lock_unseen: doc.screen_lock_unseen,
     })
 }
 
@@ -1327,6 +1332,7 @@ fn build_control_document(
         daemon_version: Some(env!("CARGO_PKG_VERSION").to_string()),
         config_path: Some(resolve_config_file(config_paths).display().to_string()),
         held_social_join: held_social_join_status(config_paths),
+        screen_lock_unseen: snapshot.screen_lock_unseen.clone(),
     }
 }
 
@@ -3392,6 +3398,7 @@ impl Default for WindowControlHandler {
                         screen_start_failure: None,
                         screen_retry_seq: 0,
                         audio_available: true,
+                        screen_lock_unseen: None,
                     })),
                     effective_settings: Arc::new(Mutex::new(None)),
                     route_status: Arc::new(Mutex::new(None)),
@@ -4153,6 +4160,7 @@ mod tests {
             screen_start_failure: None,
             screen_retry_seq: 0,
             audio_available: true,
+            screen_lock_unseen: None,
         }
     }
 
@@ -9185,5 +9193,64 @@ mod tests {
         assert!(fresh.restart_required.is_none());
         drop(custom);
         assert!(supervisor.cmd_rx.is_closed());
+    }
+
+    #[test]
+    fn control_document_propagates_and_decodes_screen_lock_unseen() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = ConfigPaths {
+            base_dir: Some(dir.path().to_path_buf()),
+            config_dir: Some(dir.path().to_path_buf()),
+        };
+        let phase = Phase {
+            durable: "unpaired".into(),
+            owner_status: "absent".into(),
+            attempt: None,
+            fault: None,
+            restart_required: None,
+            open_journal: None,
+            failed_owner_pairing_id: None,
+            current_owner_pairing_id: None,
+            pending_instance_id: None,
+            #[cfg(feature = "spl2")]
+            pairing_ended: false,
+        };
+        let health = crate::sync_health::derive_health(&Default::default(), 0.0, 600.0);
+
+        // Absent on snapshot -> omitted from JSON and decoded as None.
+        let mut snap = test_snapshot(Mode::Idle, false);
+        let absent_doc = build_control_document(
+            &phase, &health, &snap, &paths, None, None, None, None, None, None,
+        );
+        assert_eq!(absent_doc.screen_lock_unseen, None);
+        let absent_json = serialize_control_document(&absent_doc);
+        assert!(!absent_json.contains("screen_lock_unseen"), "{absent_json}");
+        assert_eq!(
+            decode_control_str(&absent_json).unwrap().screen_lock_unseen,
+            None
+        );
+
+        // Present on snapshot -> propagated in JSON and decoded back verbatim.
+        let report = "desktop: lxqt\nasked: org.freedesktop.ScreenSaver";
+        snap.screen_lock_unseen = Some(report.to_owned());
+        let present_doc = build_control_document(
+            &phase, &health, &snap, &paths, None, None, None, None, None, None,
+        );
+        assert_eq!(present_doc.screen_lock_unseen.as_deref(), Some(report));
+        let present_json = serialize_control_document(&present_doc);
+        assert_eq!(
+            decode_control_str(&present_json)
+                .unwrap()
+                .screen_lock_unseen
+                .as_deref(),
+            Some(report)
+        );
+
+        // Independently authored legacy daemon JSON omitting screen_lock_unseen decodes as None.
+        let legacy_json = r#"{"v":1,"durable":"confirmed","owner":"running","health":"connected","capture":"recording","settings":{"draw_cursor":true,"start_paused":false,"segment_interval":300},"saved_available":true}"#;
+        assert_eq!(
+            decode_control_str(legacy_json).unwrap().screen_lock_unseen,
+            None
+        );
     }
 }

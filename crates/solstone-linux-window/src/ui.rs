@@ -2572,7 +2572,7 @@ fn help_button(text: &str) -> gtk::Button {
 
 /// Open a link in the owner's own app for it. gio looks that app up in a list some
 /// desktops never write, Debian's KDE among them, and xdg-open finds it anyway.
-async fn open_link(uri: String) -> bool {
+pub(crate) async fn open_link(uri: String) -> bool {
     let asked = gio::AppInfo::launch_default_for_uri_future(&uri, None::<&gio::AppLaunchContext>);
     match tokio::time::timeout(Duration::from_secs(10), asked).await {
         Ok(Ok(())) => true,

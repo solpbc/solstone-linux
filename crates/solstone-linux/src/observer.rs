@@ -265,6 +265,9 @@ pub struct StateSnapshot {
     pub screen_retry_seq: u64,
     /// True only when at least one audio input is available.
     pub audio_available: bool,
+    /// Technical diagnostic when a live desktop session has no screen-lock
+    /// signal, fresh and without a timed-out lookup. `None` otherwise.
+    pub screen_lock_unseen: Option<String>,
 }
 pub trait StateSink {
     fn publish(&mut self, snapshot: StateSnapshot);
@@ -376,6 +379,8 @@ pub struct ObserverState {
     pub pending_screen_seconds: u64,
     /// When the screen stream opened, on the monotonic clock.
     pub screen_open_mono: Option<f64>,
+    /// Technical diagnostic when the live session has no screen-lock signal.
+    pub screen_lock_unseen: Option<String>,
 }
 
 pub struct Observer<V, A, P, M, W, E, C, Q, N> {
@@ -475,6 +480,7 @@ where
                 pending_audio_seconds: 0,
                 pending_screen_seconds: 0,
                 screen_open_mono: None,
+                screen_lock_unseen: None,
             },
         }
     }
@@ -707,8 +713,9 @@ where
             let _ = self.backends.audio.drain();
             // Nothing is taken in, but whether anyone is here still reaches the
             // browser intake, which an owner can keep reading through a pause.
-            if let Ok(activity) = self.backends.activity.probe() {
-                self.take_activity(activity);
+            match self.backends.activity.probe() {
+                Ok(activity) => self.take_activity(activity),
+                Err(_) => self.state.screen_lock_unseen = None,
             }
             self.publish();
             return Ok(());
@@ -1013,18 +1020,7 @@ where
     pub(crate) fn glow_lock_unseen(&mut self) -> Option<String> {
         let a = self.backends.activity.probe().ok()?;
         let f = self.backends.activity.activity_facts();
-        if !a.session.is_live()
-            || f.bound.lock_signal().is_some()
-            || f.session_epoch != a.session_epoch
-            || f.sampled?.elapsed() > crate::activity::POLL_INTERVAL * 2
-            || f.lock_lookups
-                .errors
-                .iter()
-                .any(|error| error.contains(crate::activity::TIMED_OUT))
-        {
-            return None;
-        }
-        Some(f.lock_lookups.report())
+        unseen_lock_report(a, &f)
     }
 
     #[cfg(feature = "glow")]
@@ -1521,8 +1517,9 @@ where
     fn tick_activity_only(&mut self) -> Result<(), ObserverError> {
         if self.state.activity_held {
             self.finish_paused_segment()?;
-            if let Ok(activity) = self.backends.activity.probe() {
-                self.take_activity(activity);
+            match self.backends.activity.probe() {
+                Ok(activity) => self.take_activity(activity),
+                Err(_) => self.state.screen_lock_unseen = None,
             }
             self.publish();
             return Ok(());
@@ -1726,9 +1723,15 @@ where
     }
 
     fn probe_status(&mut self) -> Result<Mode, String> {
-        let activity = self.backends.activity.probe()?;
-        let muted = self.backends.mute.probe_muted()?;
+        let activity = match self.backends.activity.probe() {
+            Ok(activity) => activity,
+            Err(error) => {
+                self.state.screen_lock_unseen = None;
+                return Err(error);
+            }
+        };
         self.take_activity(activity);
+        let muted = self.backends.mute.probe_muted()?;
         self.state.cached_is_muted = muted;
         let target = if self.config.desktop_capture {
             mode(activity)
@@ -1748,6 +1751,8 @@ where
             }
         }
         self.state.cached_activity = activity;
+        let facts = self.backends.activity.activity_facts();
+        self.state.screen_lock_unseen = unseen_lock_report(activity, &facts);
     }
     fn publish(&mut self) {
         self.backends.states.publish(StateSnapshot {
@@ -1778,8 +1783,31 @@ where
                 && !self.config.activity_only
                 && self.session_live()
                 && self.backends.audio.audio_available(),
+            screen_lock_unseen: self.state.screen_lock_unseen.clone(),
         })
     }
+}
+
+/// Technical diagnostic when a live desktop session has no bound screen-lock
+/// signal. Returns `None` while that may only be transient (never sampled,
+/// stale sample, mismatched session epoch, or a lookup that timed out).
+pub(crate) fn unseen_lock_report(
+    activity: ActivityState,
+    facts: &crate::activity::ActivityFacts,
+) -> Option<String> {
+    if !activity.session.is_live()
+        || facts.bound.lock_signal().is_some()
+        || facts.session_epoch != activity.session_epoch
+        || facts.sampled?.elapsed() > crate::activity::POLL_INTERVAL * 2
+        || facts
+            .lock_lookups
+            .errors
+            .iter()
+            .any(|error| error.contains(crate::activity::TIMED_OUT))
+    {
+        return None;
+    }
+    Some(facts.lock_lookups.report())
 }
 
 /// How long after a session change a refused video start is retried instead of fatal.
@@ -2036,13 +2064,12 @@ pub(crate) mod tests {
     struct FakeActivity(
         VecDeque<Result<ActivityState, String>>,
         bool,
-        #[cfg(feature = "glow")] crate::activity::ActivityFacts,
+        crate::activity::ActivityFacts,
     );
     impl ActivityProbe for FakeActivity {
         fn presence_sampled(&self) -> bool {
             self.1
         }
-        #[cfg(feature = "glow")]
         fn activity_facts(&self) -> crate::activity::ActivityFacts {
             self.2.clone()
         }
@@ -2259,12 +2286,7 @@ pub(crate) mod tests {
                 probe_release: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
                 probe_started: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
             },
-            activity: FakeActivity(
-                VecDeque::new(),
-                true,
-                #[cfg(feature = "glow")]
-                Default::default(),
-            ),
+            activity: FakeActivity(VecDeque::new(), true, Default::default()),
             mute: FakeMute(VecDeque::new()),
             writer: writes.clone(),
             events: events.clone(),
@@ -5276,5 +5298,258 @@ pub(crate) mod tests {
             assert!(f.observer.pause(0));
             assert_eq!(*f.writes.0.borrow(), [audio_output_plan(true)]);
         }
+    }
+
+    #[test]
+    fn unseen_lock_report_distinguishes_absent_lock_from_transient_and_non_live_states() {
+        let now = std::time::Instant::now();
+        let mut facts = crate::activity::ActivityFacts::default();
+        // Never sampled: may only be early startup.
+        assert_eq!(unseen_lock_report(active(), &facts), None);
+
+        // Fresh live sample with no lock backend bound.
+        facts.sampled = Some(now);
+        facts.lock_lookups.desktop = "lxqt".into();
+        let report = unseen_lock_report(active(), &facts).unwrap();
+        assert!(
+            report.starts_with("desktop: lxqt\nasked: org.freedesktop.ScreenSaver"),
+            "{report}"
+        );
+        assert!(!report.contains("login1"), "{report}");
+
+        // Non-timeout error (e.g., AccessDenied) still reports unseen lock with that error line.
+        facts.lock_lookups.errors = vec!["AccessDenied: lock lookup refused".into()];
+        let report = unseen_lock_report(active(), &facts).unwrap();
+        assert!(
+            report.ends_with("AccessDenied: lock lookup refused"),
+            "{report}"
+        );
+
+        // A timed-out lookup may answer on the next poll: suppress notice.
+        facts
+            .lock_lookups
+            .errors
+            .push(format!("a lock lookup {} 2s", crate::activity::TIMED_OUT));
+        assert_eq!(unseen_lock_report(active(), &facts), None);
+
+        // Any bound lock signal suppresses the notice.
+        facts.lock_lookups.errors.clear();
+        facts.bound.logind_lock = true;
+        assert_eq!(unseen_lock_report(active(), &facts), None);
+        facts.bound.logind_lock = false;
+        facts.bound.fdo_lock = true;
+        assert_eq!(unseen_lock_report(active(), &facts), None);
+        facts.bound.fdo_lock = false;
+
+        // Stale sample suppresses the notice.
+        facts.sampled = now.checked_sub(crate::activity::POLL_INTERVAL * 3);
+        assert_eq!(unseen_lock_report(active(), &facts), None);
+
+        // Mismatched session epoch suppresses the notice.
+        facts.sampled = Some(std::time::Instant::now());
+        facts.session_epoch = active().session_epoch + 1;
+        assert_eq!(unseen_lock_report(active(), &facts), None);
+        facts.session_epoch = active().session_epoch;
+
+        // Non-live sessions suppress the notice.
+        for session in [
+            SessionPresence::NotActive,
+            SessionPresence::NoDesktop,
+            SessionPresence::Unreachable,
+            SessionPresence::LoginUnavailable,
+        ] {
+            let non_live = ActivityState {
+                session,
+                ..active()
+            };
+            assert_eq!(unseen_lock_report(non_live, &facts), None);
+        }
+    }
+
+    #[test]
+    fn observer_publishes_clears_and_preserves_screen_lock_unseen() {
+        let mut f = fixture(false);
+        initialize(&mut f);
+        // Never sampled at startup -> None.
+        assert_eq!(f.states.0.borrow().last().unwrap().screen_lock_unseen, None);
+
+        // Tick 1: fresh unseen lock on lxqt with a non-timeout error.
+        let now = std::time::Instant::now();
+        f.observer.backends.activity.2.sampled = Some(now);
+        f.observer.backends.activity.2.lock_lookups.desktop = "lxqt".into();
+        f.observer.backends.activity.2.lock_lookups.errors =
+            vec!["AccessDenied: lock lookup refused".into()];
+        f.observer.tick().unwrap();
+        let published = f
+            .states
+            .0
+            .borrow()
+            .last()
+            .unwrap()
+            .screen_lock_unseen
+            .clone()
+            .expect("unseen lock should publish");
+        assert!(published.starts_with("desktop: lxqt\n"), "{published}");
+        assert!(
+            published.ends_with("AccessDenied: lock lookup refused"),
+            "{published}"
+        );
+
+        // Age sampled past POLL_INTERVAL * 2 between ticks: pause/resume must not flicker to None,
+        // and the subsequent tick must clear it once the stale reading is observed.
+        f.observer.backends.activity.2.sampled =
+            now.checked_sub(crate::activity::POLL_INTERVAL * 3);
+        assert!(f.observer.pause(0));
+        assert_eq!(
+            f.states
+                .0
+                .borrow()
+                .last()
+                .unwrap()
+                .screen_lock_unseen
+                .as_deref(),
+            Some(published.as_str())
+        );
+        assert!(f.observer.resume());
+        assert_eq!(
+            f.states
+                .0
+                .borrow()
+                .last()
+                .unwrap()
+                .screen_lock_unseen
+                .as_deref(),
+            Some(published.as_str())
+        );
+        f.observer.tick().unwrap();
+        assert_eq!(f.states.0.borrow().last().unwrap().screen_lock_unseen, None);
+
+        // Re-establish unseen lock, then bind a lock backend -> clears to None.
+        f.observer.backends.activity.2.sampled = Some(std::time::Instant::now());
+        f.observer.tick().unwrap();
+        assert!(
+            f.states
+                .0
+                .borrow()
+                .last()
+                .unwrap()
+                .screen_lock_unseen
+                .is_some()
+        );
+        f.observer.backends.activity.2.bound.logind_lock = true;
+        f.observer.tick().unwrap();
+        assert_eq!(f.states.0.borrow().last().unwrap().screen_lock_unseen, None);
+
+        // Re-establish unseen lock, then leave the live session -> clears to None.
+        f.observer.backends.activity.2.bound.logind_lock = false;
+        f.observer.tick().unwrap();
+        assert!(
+            f.states
+                .0
+                .borrow()
+                .last()
+                .unwrap()
+                .screen_lock_unseen
+                .is_some()
+        );
+        f.observer.backends.activity.0.push_back(Ok(away()));
+        f.observer.tick().unwrap();
+        assert_eq!(f.states.0.borrow().last().unwrap().screen_lock_unseen, None);
+
+        // Activity probe succeeds while mute probe fails -> screen_lock_unseen still updates.
+        f.observer.backends.activity.0.push_back(Ok(active()));
+        f.observer
+            .backends
+            .mute
+            .0
+            .push_back(Err("pulse unavailable".into()));
+        f.observer.tick().unwrap();
+        assert!(
+            f.states
+                .0
+                .borrow()
+                .last()
+                .unwrap()
+                .screen_lock_unseen
+                .is_some()
+        );
+        f.observer.backends.activity.2.bound.fdo_lock = true;
+        f.observer.backends.activity.0.push_back(Ok(active()));
+        f.observer
+            .backends
+            .mute
+            .0
+            .push_back(Err("pulse unavailable".into()));
+        f.observer.tick().unwrap();
+        assert_eq!(f.states.0.borrow().last().unwrap().screen_lock_unseen, None);
+        f.observer.backends.activity.2.bound.fdo_lock = false;
+
+        // Probe error transitions Some -> None in probe_status (active tick).
+        f.observer.tick().unwrap();
+        assert!(
+            f.states
+                .0
+                .borrow()
+                .last()
+                .unwrap()
+                .screen_lock_unseen
+                .is_some()
+        );
+        f.observer
+            .backends
+            .activity
+            .0
+            .push_back(Err("probe failed".into()));
+        f.observer.tick().unwrap();
+        assert_eq!(f.states.0.borrow().last().unwrap().screen_lock_unseen, None);
+
+        // Probe error transitions Some -> None in paused/held tick.
+        f.observer.tick().unwrap();
+        assert!(
+            f.states
+                .0
+                .borrow()
+                .last()
+                .unwrap()
+                .screen_lock_unseen
+                .is_some()
+        );
+        assert!(f.observer.pause(0));
+        f.observer
+            .backends
+            .activity
+            .0
+            .push_back(Err("probe failed".into()));
+        f.observer.tick().unwrap();
+        assert_eq!(f.states.0.borrow().last().unwrap().screen_lock_unseen, None);
+        assert!(f.observer.resume());
+
+        // Probe error transitions Some -> None in tick_activity_only (held branch).
+        let mut ao = fixture(false);
+        ao.observer.config.activity_only = true;
+        ao.observer.config.desktop_capture = false;
+        ao.observer.backends.activity.2.sampled = Some(std::time::Instant::now());
+        ao.observer.backends.activity.2.lock_lookups.desktop = "lxqt".into();
+        initialize(&mut ao);
+        ao.observer.tick().unwrap();
+        assert!(
+            ao.states
+                .0
+                .borrow()
+                .last()
+                .unwrap()
+                .screen_lock_unseen
+                .is_some()
+        );
+        ao.observer
+            .backends
+            .activity
+            .0
+            .push_back(Err("probe failed".into()));
+        ao.observer.tick().unwrap();
+        assert_eq!(
+            ao.states.0.borrow().last().unwrap().screen_lock_unseen,
+            None
+        );
     }
 }

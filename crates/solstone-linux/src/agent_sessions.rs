@@ -768,6 +768,7 @@ mod tests {
             screen_start_failure: None,
             screen_retry_seq: 0,
             audio_available: false,
+            screen_lock_unseen: None,
         }
     }
 

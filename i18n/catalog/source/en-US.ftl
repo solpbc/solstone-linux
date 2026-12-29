@@ -1399,6 +1399,7 @@ linux.home.discoveryobsidianmany =
     }
 linux.home.discoveryturnon = set up
 linux.home.discoverynotnow = not now
+linux.home.screenlockunseen = the app can't tell when your screen is locked, so locking it won't stop screen, desktop activity, or browser intake.
 linux.import.stagedfile = { $file } is ready to review in your journal.
 linux.import.stagedfallback = ready to review in your journal.
 linux.import.stagedthoughts =

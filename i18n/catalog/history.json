@@ -13985,6 +13985,18 @@
       "selector": null
     },
     {
+      "id": "linux.home.screenlockunseen",
+      "resource": "m6c696e75782e686f6d652e73637265656e6c6f636b756e7365656e",
+      "namespace": "linux.home",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.home.tile.a11y.hint",
       "resource": "m6c696e75782e686f6d652e74696c652e613131792e68696e74",
       "namespace": "linux.home.tile.a11y",
