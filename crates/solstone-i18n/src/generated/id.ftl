@@ -1414,25 +1414,25 @@ m6c696e75782e666f6c646572732e72656d6f766568656164696e67 = keluarkan { $folder } 
 
 m6c696e75782e666f6c646572732e73636f70656e6f7465 = termasuk subfolder. unduhan yang belum selesai menunggu sampai selesai; file tersembunyi dilewati.
 
-m6c696e75782e666f6c646572732e736f6674776172652e636f6e6669726d616374696f6e = bring them in
+m6c696e75782e666f6c646572732e736f6674776172652e636f6e6669726d616374696f6e = masukkan paket tersebut
 
-m6c696e75782e666f6c646572732e736f6674776172652e636f6e6669726d626f6479 = anything inside them that matches the kinds and range you chose will go into your journal. that can be thousands of files, and they stay there if you turn this off later.
+m6c696e75782e666f6c646572732e736f6674776172652e636f6e6669726d626f6479 = apa pun di dalamnya yang cocok dengan jenis dan rentang pilihan Anda akan masuk ke jurnal Anda. jumlahnya dapat mencapai ribuan file, dan file tersebut tetap ada di sana jika Anda menonaktifkan opsi ini nanti.
 
-m6c696e75782e666f6c646572732e736f6674776172652e636f6e6669726d7469746c65 = bring in software packages?
+m6c696e75782e666f6c646572732e736f6674776172652e636f6e6669726d7469746c65 = masukkan paket perangkat lunak?
 
-m6c696e75782e666f6c646572732e736f6674776172652e68656164696e67 = software packages
+m6c696e75782e666f6c646572732e736f6674776172652e68656164696e67 = paket perangkat lunak
 
-m6c696e75782e666f6c646572732e736f6674776172652e6c6566746f7574 = software packages left out
+m6c696e75782e666f6c646572732e736f6674776172652e6c6566746f7574 = paket perangkat lunak yang tidak disertakan
 
-m6c696e75782e666f6c646572732e736f6674776172652e6f66666e6f7465 = toolkits, code libraries and build output usually aren't your own work, so they stay out unless you turn this on.
+m6c696e75782e666f6c646572732e736f6674776172652e6f66666e6f7465 = toolkit, pustaka kode, dan hasil build biasanya bukan hasil kerja Anda sendiri, jadi semuanya tidak disertakan kecuali Anda mengaktifkan opsi ini.
 
-m6c696e75782e666f6c646572732e736f6674776172652e6f6e6e6f7465 = toolkits, code libraries and build output come in too, but only what matches the kinds and range you chose.
+m6c696e75782e666f6c646572732e736f6674776172652e6f6e6e6f7465 = toolkit, pustaka kode, dan hasil build juga masuk, tetapi hanya yang cocok dengan jenis dan rentang pilihan Anda.
 
-m6c696e75782e666f6c646572732e736f6674776172652e73686f77616c6c = show all { $count }
+m6c696e75782e666f6c646572732e736f6674776172652e73686f77616c6c = tampilkan semua ({ $count })
 
-m6c696e75782e666f6c646572732e736f6674776172652e73746179736e6f7465 = what's already in your journal stays.
+m6c696e75782e666f6c646572732e736f6674776172652e73746179736e6f7465 = yang sudah ada di jurnal Anda tetap ada.
 
-m6c696e75782e666f6c646572732e736f6674776172652e746f67676c65 = bring in software packages
+m6c696e75782e666f6c646572732e736f6674776172652e746f67676c65 = masukkan paket perangkat lunak
 
 m6c696e75782e666f6c646572732e737461727466726f6d746f646179 = mulai dari hari ini
 
@@ -1754,7 +1754,7 @@ m6c696e75782e686f6d652e72756e6e696e67636f756e74 = { $i18nCategory ->
 
 m6c696e75782e686f6d652e72756e6e696e6770617573656470616972 = { $running }, { $paused }
 
-m6c696e75782e686f6d652e73637265656e6c6f636b756e7365656e = the app can't tell when your screen is locked, so locking it won't stop screen, desktop activity, or browser intake.
+m6c696e75782e686f6d652e73637265656e6c6f636b756e7365656e = aplikasi tidak dapat mengetahui kapan layar Anda terkunci, jadi mengunci layar tidak akan menghentikan penerimaan dari layar, dari aktivitas desktop, atau dari browser.
 
 m6c696e75782e686f6d652e74696c652e613131792e68696e74 = membuka petak ini
 

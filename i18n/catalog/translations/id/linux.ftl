@@ -3468,4 +3468,4 @@ linux.folders.software.staysnote = yang sudah ada di jurnal Anda tetap ada.
 
 linux.folders.software.toggle = masukkan paket perangkat lunak
 
-linux.home.screenlockunseen = aplikasi tidak dapat mengetahui kapan layar Anda terkunci, jadi mengunci layar tidak akan menghentikan penerimaan layar, aktivitas desktop, atau browser.
+linux.home.screenlockunseen = aplikasi tidak dapat mengetahui kapan layar Anda terkunci, jadi mengunci layar tidak akan menghentikan penerimaan dari layar, dari aktivitas desktop, atau dari browser.

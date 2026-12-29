@@ -3762,4 +3762,4 @@ linux.folders.software.staysnote = quello che è già nel tuo diario resta.
 
 linux.folders.software.toggle = importa pacchetti software
 
-linux.home.screenlockunseen = l'app non sa quando lo schermo è bloccato, quindi bloccarlo non fermerà la ricezione dello schermo, delle attività sul desktop o del browser.
+linux.home.screenlockunseen = l'app non sa quando lo schermo è bloccato, quindi bloccarlo non fermerà la ricezione dello schermo, dell'attività sul desktop o del browser.

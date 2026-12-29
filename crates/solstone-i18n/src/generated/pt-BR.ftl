@@ -1490,25 +1490,25 @@ m6c696e75782e666f6c646572732e72656d6f766568656164696e67 = remover { $folder } do
 
 m6c696e75782e666f6c646572732e73636f70656e6f7465 = inclui subpastas. downloads não terminados aguardam até terminarem; arquivos ocultos são ignorados.
 
-m6c696e75782e666f6c646572732e736f6674776172652e636f6e6669726d616374696f6e = bring them in
+m6c696e75782e666f6c646572732e736f6674776172652e636f6e6669726d616374696f6e = importá-los
 
-m6c696e75782e666f6c646572732e736f6674776172652e636f6e6669726d626f6479 = anything inside them that matches the kinds and range you chose will go into your journal. that can be thousands of files, and they stay there if you turn this off later.
+m6c696e75782e666f6c646572732e736f6674776172652e636f6e6669726d626f6479 = tudo o que estiver dentro deles e corresponder aos tipos e ao intervalo que você escolheu vai para o seu diário. podem ser milhares de arquivos, e eles permanecem lá se você desativar isto depois.
 
-m6c696e75782e666f6c646572732e736f6674776172652e636f6e6669726d7469746c65 = bring in software packages?
+m6c696e75782e666f6c646572732e736f6674776172652e636f6e6669726d7469746c65 = importar pacotes de software?
 
-m6c696e75782e666f6c646572732e736f6674776172652e68656164696e67 = software packages
+m6c696e75782e666f6c646572732e736f6674776172652e68656164696e67 = pacotes de software
 
-m6c696e75782e666f6c646572732e736f6674776172652e6c6566746f7574 = software packages left out
+m6c696e75782e666f6c646572732e736f6674776172652e6c6566746f7574 = pacotes de software deixados de fora
 
-m6c696e75782e666f6c646572732e736f6674776172652e6f66666e6f7465 = toolkits, code libraries and build output usually aren't your own work, so they stay out unless you turn this on.
+m6c696e75782e666f6c646572732e736f6674776172652e6f66666e6f7465 = kits de ferramentas, bibliotecas de código e saída de compilação geralmente não são trabalho seu, então ficam de fora, a menos que você ative isto.
 
-m6c696e75782e666f6c646572732e736f6674776172652e6f6e6e6f7465 = toolkits, code libraries and build output come in too, but only what matches the kinds and range you chose.
+m6c696e75782e666f6c646572732e736f6674776172652e6f6e6e6f7465 = kits de ferramentas, bibliotecas de código e saída de compilação também entram, mas só o que corresponde aos tipos e ao intervalo que você escolheu.
 
-m6c696e75782e666f6c646572732e736f6674776172652e73686f77616c6c = show all { $count }
+m6c696e75782e666f6c646572732e736f6674776172652e73686f77616c6c = mostrar todos os { $count }
 
-m6c696e75782e666f6c646572732e736f6674776172652e73746179736e6f7465 = what's already in your journal stays.
+m6c696e75782e666f6c646572732e736f6674776172652e73746179736e6f7465 = o que já está no seu diário permanece.
 
-m6c696e75782e666f6c646572732e736f6674776172652e746f67676c65 = bring in software packages
+m6c696e75782e666f6c646572732e736f6674776172652e746f67676c65 = importar pacotes de software
 
 m6c696e75782e666f6c646572732e737461727466726f6d746f646179 = começar a partir de hoje
 
@@ -1842,7 +1842,7 @@ m6c696e75782e686f6d652e72756e6e696e67636f756e74 = { $i18nCategory ->
 
 m6c696e75782e686f6d652e72756e6e696e6770617573656470616972 = { $running }, { $paused }
 
-m6c696e75782e686f6d652e73637265656e6c6f636b756e7365656e = the app can't tell when your screen is locked, so locking it won't stop screen, desktop activity, or browser intake.
+m6c696e75782e686f6d652e73637265656e6c6f636b756e7365656e = o app não consegue saber quando sua tela está bloqueada, então bloqueá-la não interrompe a recepção da tela, da atividade da área de trabalho nem do navegador.
 
 m6c696e75782e686f6d652e74696c652e613131792e68696e74 = abre este tile
 

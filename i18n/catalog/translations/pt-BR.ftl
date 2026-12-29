@@ -4146,4 +4146,4 @@ linux.folders.software.staysnote = o que já está no seu diário permanece.
 
 linux.folders.software.toggle = importar pacotes de software
 
-linux.home.screenlockunseen = o app não consegue saber quando sua tela está bloqueada, então bloqueá-la não interrompe a recepção da tela, da atividade na área de trabalho nem do navegador.
+linux.home.screenlockunseen = o app não consegue saber quando sua tela está bloqueada, então bloqueá-la não interrompe a recepção da tela, da atividade da área de trabalho nem do navegador.

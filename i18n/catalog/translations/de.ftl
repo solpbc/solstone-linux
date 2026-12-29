@@ -3617,4 +3617,4 @@ linux.folders.software.staysnote = was schon in deinem Journal ist, bleibt dort.
 
 linux.folders.software.toggle = Softwarepakete übernehmen
 
-linux.home.screenlockunseen = die App kann nicht erkennen, wann dein Bildschirm gesperrt ist, daher stoppt das Sperren die Annahme von Bildschirm, Desktop-Aktivität oder Browser nicht.
+linux.home.screenlockunseen = die App kann nicht erkennen, wann dein Bildschirm gesperrt ist, daher stoppt das Sperren die Bildschirm-Annahme, die Desktop-Aktivität oder die Browser-Annahme nicht.
