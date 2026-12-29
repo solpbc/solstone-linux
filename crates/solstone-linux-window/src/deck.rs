@@ -9396,9 +9396,10 @@ button.sol-quiet-toggle:focus-visible, button.sol-quiet-row:focus-visible,\
 fn install_deck_css(window: &gtk::ApplicationWindow) {
     let provider = gtk::CssProvider::new();
     provider.load_from_data(&format!(
-        "{DECK_CSS}{}{}",
+        "{DECK_CSS}{}{}{}",
         home_tiles::TILE_CSS,
-        crate::takeout_photos::TAKEOUT_PHOTOS_CSS
+        crate::takeout_photos::TAKEOUT_PHOTOS_CSS,
+        crate::mark_card::MARK_CARD_CSS
     ));
     gtk::style_context_add_provider_for_display(
         &gtk::prelude::WidgetExt::display(window),

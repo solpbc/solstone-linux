@@ -16,7 +16,7 @@ mod meta_parser;
 #[cfg(feature = "pseudo-locale")]
 pub mod pseudo;
 
-use locales::SUPPORTED_LOCALES;
+pub use locales::SUPPORTED_LOCALES;
 
 pub use generated::Value;
 

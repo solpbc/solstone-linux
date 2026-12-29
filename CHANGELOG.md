@@ -16,6 +16,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ### Fixed
 
+- in Hindi, Telugu, Burmese, Thai, Japanese, Korean and Simplified Chinese, when a journal mark couldn't be shown (before setup, while unavailable, or under "what answered"), its label could appear as missing-character boxes instead of text. it now uses your system fonts.
 - on some desktops, such as LXQt, glow said to try again in a moment when waiting wasn't going to help. it now says the app can't tell when your screen is locked, and where to get help.
 - after a disk error, new browser pages could stop reaching your journal, even after you restarted the app.
 - another program running under your account could keep you from pausing the app or stop it from noticing when you locked your screen. the app could keep adding screenshots to your journal.

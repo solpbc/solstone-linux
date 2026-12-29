@@ -2,7 +2,9 @@
 // Copyright (c) 2026 sol pbc
 
 use gtk::cairo;
+use gtk::glib;
 use gtk::prelude::*;
+use gtk::subclass::prelude::*;
 use resvg::usvg::{Options, Tree, fontdb};
 use solstone_linux::copy::CopyKey;
 use solstone_linux::window_control::MarkRenderDocument;
@@ -33,6 +35,106 @@ fn shared_font_database() -> Arc<fontdb::Database> {
 const CARD_WIDTH: f32 = 240.0;
 const CARD_HEIGHT: f32 = 130.0;
 const CARD_SIDE_PADDING: f32 = 22.0;
+const EMPTY_CHIPS_WIDTH: f32 = 134.0;
+const EMPTY_CHIPS_HEIGHT: f32 = 76.0;
+
+/// Card surface and word typography for fallback mark cards (`your · journal`,
+/// `mark · unavailable`, `not · presented`). Rendering the translated words with
+/// GTK/Pango rather than Comfortaa-only `resvg` gives every non-Latin script
+/// native Fontconfig and HarfBuzz fallback while still using Comfortaa for Latin.
+pub const MARK_CARD_CSS: &str = "\
+.sol-mark-card, window.sol-dark .sol-mark-card {\
+  background-color: #fffdf9;\
+  border: 1px solid #e7d8c6;\
+  border-radius: 12px;\
+  padding: 6px 22px 16px 22px;\
+  min-width: 194px;\
+}\
+.sol-mark-card:focus-visible {\
+  outline: 2px solid #E8913A;\
+  outline-offset: 2px;\
+}\
+.sol-mark-card-words {\
+  font-family: \"Comfortaa\", sans-serif;\
+  font-weight: 700;\
+  font-size: 18px;\
+}\
+";
+
+mod mark_card_imp {
+    use super::*;
+
+    /// A vertical container that takes keyboard focus itself rather than delegating
+    /// to its presentation children. Plain `gtk::Box` passes focus only to children,
+    /// so Tab would skip a fallback mark card with non-focusable children.
+    #[derive(Default)]
+    pub(super) struct MarkCard;
+
+    #[glib::object_subclass]
+    impl ObjectSubclass for MarkCard {
+        const NAME: &'static str = "SolMarkCard";
+        type Type = super::MarkCard;
+        type ParentType = gtk::Widget;
+
+        fn class_init(klass: &mut Self::Class) {
+            klass.set_layout_manager_type::<gtk::BoxLayout>();
+            klass.set_css_name("solmarkcard");
+            klass.set_accessible_role(gtk::AccessibleRole::Img);
+        }
+    }
+
+    impl ObjectImpl for MarkCard {
+        fn constructed(&self) {
+            self.parent_constructed();
+            let card = self.obj();
+            card.set_focusable(true);
+            if let Some(layout) = card.layout_manager().and_downcast::<gtk::BoxLayout>() {
+                layout.set_orientation(gtk::Orientation::Vertical);
+                layout.set_spacing(8);
+            }
+        }
+
+        fn dispose(&self) {
+            while let Some(child) = self.obj().first_child() {
+                child.unparent();
+            }
+        }
+    }
+
+    impl WidgetImpl for MarkCard {
+        fn grab_focus(&self) -> bool {
+            let card = self.obj();
+            if !card.is_focusable() {
+                return false;
+            }
+            let Some(root) = card.root() else {
+                return false;
+            };
+            root.set_focus(Some(&*card));
+            true
+        }
+
+        fn focus(&self, _direction: gtk::DirectionType) -> bool {
+            let card = self.obj();
+            if card.is_focus() {
+                return false;
+            }
+            card.grab_focus()
+        }
+    }
+}
+
+glib::wrapper! {
+    struct MarkCard(ObjectSubclass<mark_card_imp::MarkCard>)
+        @extends gtk::Widget,
+        @implements gtk::Buildable, gtk::ConstraintTarget;
+}
+
+impl MarkCard {
+    fn append(&self, child: &impl IsA<gtk::Widget>) {
+        child.set_parent(self);
+    }
+}
 
 /// The width of the two words as the card draws them, in the bundled font.
 fn measured_words_width(word1: &str, word2: &str) -> Option<f32> {
@@ -170,62 +272,59 @@ fn split_middot_pair(phrase: &str) -> (&str, &str) {
     }
 }
 
-fn empty_mark_card_svg(state: EmptyMark) -> (String, &'static str) {
-    let (first, second, speech, fill, border1, border2, backing, dash, rotation, glyph) =
-        match state {
-            EmptyMark::Unavailable => (
-                CopyKey::MarkUnavailableFirst.as_str(),
-                CopyKey::MarkUnavailableSecond.as_str(),
-                CopyKey::MarkUnavailableSpeech,
-                "#FEFCF8",
-                "#ECE3D0",
-                "#ECE3D0",
-                "0",
-                "none",
-                0,
-                "?",
-            ),
-            EmptyMark::Generic => (
-                CopyKey::MarkGenericFirst.as_str(),
-                CopyKey::MarkGenericSecond.as_str(),
-                CopyKey::MarkGenericSpeech,
-                "#FEFCF8",
-                "#B06A1A",
-                "#A57F0E",
-                "6",
-                "5.69 4.27",
-                45,
-                "",
-            ),
-            EmptyMark::NotPresented => {
-                let (first, second) = split_middot_pair(CopyKey::MarkNotPresented.as_str());
-                (
-                    first,
-                    second,
-                    CopyKey::UnknownJournalNoIdentity,
-                    "#FEFCF8",
-                    "#6E6453",
-                    "#6E6453",
-                    "6",
-                    "5.69 4.27",
-                    45,
-                    "",
-                )
-            }
-        };
-    let w1 = gtk::glib::markup_escape_text(first);
-    let w2 = gtk::glib::markup_escape_text(second);
-    let svg = format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="240" height="130" viewBox="0 0 240 130">
-<rect x="0.5" y="0.5" width="239" height="129" rx="12" fill="#fffdf9" stroke="#e7d8c6"/>
-<rect x="66.5" y="20" width="48" height="48" rx="12" fill="{fill}" stroke="{fill}" stroke-width="{backing}"/>
-<rect x="66.5" y="20" width="48" height="48" rx="12" fill="none" stroke="{border1}" stroke-width="2" stroke-dasharray="{dash}"/>
-<g transform="rotate({rotation},149.5,44)"><rect x="125.5" y="20" width="48" height="48" rx="12" fill="{fill}" stroke="{fill}" stroke-width="{backing}"/><rect x="125.5" y="20" width="48" height="48" rx="12" fill="none" stroke="{border2}" stroke-width="2" stroke-dasharray="{dash}"/></g>
-<text x="90.5" y="53" font-family="Comfortaa" font-size="28" text-anchor="middle" fill="#6E6453">{glyph}</text>
-<text x="149.5" y="53" font-family="Comfortaa" font-size="28" text-anchor="middle" fill="#6E6453">{glyph}</text>
-<text x="120" y="105" font-family="Comfortaa" font-weight="700" font-size="18" text-anchor="middle" xml:space="preserve"><tspan fill="#1A1A1A">{w1}</tspan><tspan fill="#6E6453"> · </tspan><tspan fill="#1A1A1A">{w2}</tspan></text></svg>"##
-    );
-    (svg, speech.as_str())
+fn empty_mark_words(state: EmptyMark) -> (&'static str, &'static str) {
+    match state {
+        EmptyMark::Unavailable => (
+            CopyKey::MarkUnavailableFirst.as_str(),
+            CopyKey::MarkUnavailableSecond.as_str(),
+        ),
+        EmptyMark::Generic => (
+            CopyKey::MarkGenericFirst.as_str(),
+            CopyKey::MarkGenericSecond.as_str(),
+        ),
+        EmptyMark::NotPresented => split_middot_pair(CopyKey::MarkNotPresented.as_str()),
+    }
+}
+
+fn empty_mark_speech(state: EmptyMark) -> &'static str {
+    match state {
+        EmptyMark::Unavailable => CopyKey::MarkUnavailableSpeech.as_str(),
+        EmptyMark::Generic => CopyKey::MarkGenericSpeech.as_str(),
+        EmptyMark::NotPresented => CopyKey::UnknownJournalNoIdentity.as_str(),
+    }
+}
+
+fn empty_mark_words_markup(first: &str, second: &str) -> String {
+    format!(
+        r##"<span foreground="#1A1A1A">{}</span><span foreground="#6E6453"> · </span><span foreground="#1A1A1A">{}</span>"##,
+        gtk::glib::markup_escape_text(first),
+        gtk::glib::markup_escape_text(second),
+    )
+}
+
+/// Draws only the two placeholder chips. Translated words live in a GTK/Pango
+/// label so scripts outside bundled Comfortaa use system fonts instead of `.notdef`.
+fn empty_mark_chips_svg(state: EmptyMark) -> String {
+    let (fill, border1, border2, backing, dash, rotation, glyphs) = match state {
+        EmptyMark::Unavailable => (
+            "#FEFCF8",
+            "#ECE3D0",
+            "#ECE3D0",
+            "0",
+            "none",
+            0,
+            r##"<text x="37.5" y="47" font-family="Comfortaa" font-size="28" text-anchor="middle" fill="#6E6453">?</text><text x="96.5" y="47" font-family="Comfortaa" font-size="28" text-anchor="middle" fill="#6E6453">?</text>"##,
+        ),
+        EmptyMark::Generic => ("#FEFCF8", "#B06A1A", "#A57F0E", "6", "5.69 4.27", 45, ""),
+        EmptyMark::NotPresented => ("#FEFCF8", "#6E6453", "#6E6453", "6", "5.69 4.27", 45, ""),
+    };
+    format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{EMPTY_CHIPS_WIDTH}" height="{EMPTY_CHIPS_HEIGHT}" viewBox="0 0 {EMPTY_CHIPS_WIDTH} {EMPTY_CHIPS_HEIGHT}">
+<rect x="13.5" y="14" width="48" height="48" rx="12" fill="{fill}" stroke="{fill}" stroke-width="{backing}"/>
+<rect x="13.5" y="14" width="48" height="48" rx="12" fill="none" stroke="{border1}" stroke-width="2" stroke-dasharray="{dash}"/>
+<g transform="rotate({rotation},96.5,38)"><rect x="72.5" y="14" width="48" height="48" rx="12" fill="{fill}" stroke="{fill}" stroke-width="{backing}"/><rect x="72.5" y="14" width="48" height="48" rx="12" fill="none" stroke="{border2}" stroke-width="2" stroke-dasharray="{dash}"/></g>
+{glyphs}</svg>"##
+    )
 }
 
 pub fn create_empty_mark_widget(unavailable: bool) -> gtk::Widget {
@@ -242,8 +341,42 @@ pub fn create_not_presented_mark_widget() -> gtk::Widget {
 }
 
 fn create_empty_state_widget(state: EmptyMark) -> gtk::Widget {
-    let (svg, speech) = empty_mark_card_svg(state);
-    create_card_widget(svg, speech.into(), CARD_WIDTH)
+    // GtkBuilder sets the accessible label on GTK 4.6 without needing 4.10 APIs;
+    // SolMarkCard takes Tab focus itself instead of delegating to presentation children.
+    let name = gtk::glib::markup_escape_text(empty_mark_speech(state));
+    let card_ui = format!(
+        r#"<interface><object class="SolMarkCard" id="card"><accessibility><property name="label">{name}</property></accessibility></object></interface>"#
+    );
+    MarkCard::static_type();
+    let card: MarkCard = gtk::Builder::from_string(&card_ui)
+        .object("card")
+        .expect("the card's interface names its one object");
+    card.add_css_class("sol-mark-card");
+    card.set_halign(gtk::Align::Center);
+
+    let chips_ui = r#"<interface><object class="GtkDrawingArea" id="chips"><property name="accessible-role">presentation</property><property name="focusable">false</property></object></interface>"#;
+    let chips: gtk::DrawingArea = gtk::Builder::from_string(chips_ui)
+        .object("chips")
+        .expect("the chips interface names its one object");
+    chips.set_content_width(EMPTY_CHIPS_WIDTH as i32);
+    chips.set_content_height(EMPTY_CHIPS_HEIGHT as i32);
+    chips.set_halign(gtk::Align::Center);
+    let svg = empty_mark_chips_svg(state);
+    chips.set_draw_func(move |widget, cr, _width, _height| paint_svg(widget, cr, &svg));
+
+    let (first, second) = empty_mark_words(state);
+    let words_ui = r#"<interface><object class="GtkLabel" id="words"><property name="accessible-role">presentation</property><property name="focusable">false</property></object></interface>"#;
+    let words: gtk::Label = gtk::Builder::from_string(words_ui)
+        .object("words")
+        .expect("the words interface names its one object");
+    words.set_markup(&empty_mark_words_markup(first, second));
+    words.add_css_class("sol-display");
+    words.add_css_class("sol-mark-card-words");
+    words.set_halign(gtk::Align::Center);
+
+    card.append(&chips);
+    card.append(&words);
+    card.upcast()
 }
 
 fn create_card_widget(svg: String, accessible_name: String, width: f32) -> gtk::Widget {
@@ -360,26 +493,44 @@ mod tests {
     }
 
     #[test]
-    fn empty_mark_words_and_unavailable_questions_draw_visible_ink() {
+    fn empty_mark_chips_draw_visible_ink_and_keep_translated_words_out_of_svg() {
         for state in [
             EmptyMark::Generic,
             EmptyMark::Unavailable,
             EmptyMark::NotPresented,
         ] {
-            let (svg, _) = empty_mark_card_svg(state);
+            let svg = empty_mark_chips_svg(state);
             let pixmap = render_mark_card_svg(&svg, 1.0).unwrap();
+            let (first, second) = empty_mark_words(state);
             assert!(
-                dark_pixels(&pixmap, 20..220, 85..115) > 50,
-                "empty mark words must remain visible"
+                !svg.contains(first) && !svg.contains(second),
+                "translated words must render via GTK/Pango, never Comfortaa-only SVG: {svg}"
             );
             if state == EmptyMark::Unavailable {
                 assert!(
-                    dark_pixels(&pixmap, 75..105, 25..60) > 10,
+                    dark_pixels(&pixmap, 22..52, 20..56) > 10,
                     "first unavailable chip must contain its question mark"
                 );
                 assert!(
-                    dark_pixels(&pixmap, 135..165, 25..60) > 10,
+                    dark_pixels(&pixmap, 82..112, 20..56) > 10,
                     "second unavailable chip must contain its question mark"
+                );
+            } else {
+                assert!(
+                    !svg.contains("<text"),
+                    "generic and not-presented chip SVGs must carry no text elements: {svg}"
+                );
+                let non_paper_pixels = (10..66u32)
+                    .flat_map(|y| (10..124u32).map(move |x| (x, y)))
+                    .filter(|&(x, y)| {
+                        let pixel = pixmap.pixel(x, y).unwrap();
+                        pixel.alpha() > 200
+                            && (pixel.red() < 220 || pixel.green() < 220 || pixel.blue() < 220)
+                    })
+                    .count();
+                assert!(
+                    non_paper_pixels > 50,
+                    "dashed chip borders must draw visible ink; got {non_paper_pixels}"
                 );
             }
         }
@@ -387,38 +538,122 @@ mod tests {
 
     #[test]
     fn nothing_claimed_keeps_the_slot_and_speaks_its_own_name() {
-        let (not_presented, speech) = empty_mark_card_svg(EmptyMark::NotPresented);
-        let (generic, generic_speech) = empty_mark_card_svg(EmptyMark::Generic);
+        let speech = empty_mark_speech(EmptyMark::NotPresented);
+        let generic_speech = empty_mark_speech(EmptyMark::Generic);
         assert_eq!(speech, CopyKey::UnknownJournalNoIdentity.as_str());
         assert_ne!(speech, generic_speech);
 
-        // Same two-word slot, so the layout doesn't jump, in its own colour.
-        let not_presented = render_mark_card_svg(&not_presented, 1.0).unwrap();
-        let generic = render_mark_card_svg(&generic, 1.0).unwrap();
+        // Same chip slot geometry, so the layout doesn't jump, in neutral ink.
+        let not_presented =
+            render_mark_card_svg(&empty_mark_chips_svg(EmptyMark::NotPresented), 1.0).unwrap();
+        let generic = render_mark_card_svg(&empty_mark_chips_svg(EmptyMark::Generic), 1.0).unwrap();
         assert_eq!(not_presented.width(), generic.width());
         assert_eq!(not_presented.height(), generic.height());
         assert_ne!(not_presented.data(), generic.data());
     }
 
     #[test]
-    fn split_middot_pair_and_not_presented_svg_populate_both_word_slots() {
+    fn split_middot_pair_and_not_presented_markup_populate_both_word_slots() {
         assert_eq!(split_middot_pair("not · presented"), ("not", "presented"));
         assert_eq!(split_middot_pair("दिखाया · नहीं गया"), ("दिखाया", "नहीं गया"));
-
-        let (first, second) = split_middot_pair(CopyKey::MarkNotPresented.as_str());
-        assert!(!first.is_empty() && !first.contains('·'));
-        assert!(!second.is_empty() && !second.contains('·'));
-
-        let (svg, _) = empty_mark_card_svg(EmptyMark::NotPresented);
-        let expected_slot = format!(
-            r##"<tspan fill="#1A1A1A">{}</tspan><tspan fill="#6E6453"> · </tspan><tspan fill="#1A1A1A">{}</tspan>"##,
-            gtk::glib::markup_escape_text(first),
-            gtk::glib::markup_escape_text(second),
+        assert_eq!(
+            split_middot_pair("အထောက်အထား · မပြထားပါ"),
+            ("အထောက်အထား", "မပြထားပါ")
         );
+
+        for state in [
+            EmptyMark::Generic,
+            EmptyMark::Unavailable,
+            EmptyMark::NotPresented,
+        ] {
+            let (first, second) = empty_mark_words(state);
+            assert!(!first.is_empty() && !first.contains('·'));
+            assert!(!second.is_empty() && !second.contains('·'));
+
+            let markup = empty_mark_words_markup(first, second);
+            let (_, plain, _) = gtk::pango::parse_markup(&markup, '\0')
+                .expect("empty mark word markup must be valid Pango markup");
+            assert_eq!(plain.as_str(), format!("{first} · {second}"));
+        }
+
+        // Synthetic escaping check: `&`, `<`, `>` must stay literal text in Pango markup.
+        let escaped_markup = empty_mark_words_markup("a & b", "<c>");
+        let (_, escaped_plain, _) = gtk::pango::parse_markup(&escaped_markup, '\0')
+            .expect("escaped markup must parse cleanly");
+        assert_eq!(escaped_plain.as_str(), "a & b · <c>");
+
+        // Verify every shipped locale's not-presented phrase produces clean Pango markup.
+        for loc in solstone_i18n::SUPPORTED_LOCALES {
+            let phrase = solstone_i18n::render(loc, "linux.copy.notpresented", &[]);
+            let (first, second) = split_middot_pair(&phrase);
+            assert!(!first.is_empty() && !first.contains('·'), "locale {loc}");
+            assert!(!second.is_empty() && !second.contains('·'), "locale {loc}");
+            let markup = empty_mark_words_markup(first, second);
+            let (_, plain, _) =
+                gtk::pango::parse_markup(&markup, '\0').expect("valid Pango markup");
+            assert_eq!(
+                plain.as_str(),
+                format!("{first} · {second}"),
+                "locale {loc}"
+            );
+        }
+    }
+
+    /// Needs a display, so it runs on request under Xvfb:
+    /// `cargo test -p solstone-linux-window empty_mark_card_takes_focus_from_tab -- --ignored`.
+    #[test]
+    #[ignore = "needs a display"]
+    fn empty_mark_card_takes_focus_from_tab() {
+        gtk::init().expect("a display");
+        let settle = || {
+            let ctx = glib::MainContext::default();
+            while ctx.iteration(false) {}
+        };
+
+        let before = gtk::Button::with_label("before");
+        let card = create_not_presented_mark_widget();
+        let after = gtk::Button::with_label("after");
+        assert_eq!(
+            card.property::<gtk::AccessibleRole>("accessible-role"),
+            gtk::AccessibleRole::Img
+        );
+
+        let container = gtk::Box::new(gtk::Orientation::Vertical, 8);
+        container.append(&before);
+        container.append(&card);
+        container.append(&after);
+
+        let window = gtk::Window::new();
+        window.set_child(Some(&container));
+        window.present();
+        settle();
+
+        before.grab_focus();
+        settle();
+        assert!(before.is_focus());
+
+        window.child_focus(gtk::DirectionType::TabForward);
+        assert!(card.is_focus(), "Tab must land on the fallback mark card");
+
+        window.child_focus(gtk::DirectionType::TabForward);
+        assert!(after.is_focus(), "next Tab must advance past the mark card");
+
+        window.child_focus(gtk::DirectionType::TabBackward);
         assert!(
-            svg.contains(&expected_slot),
-            "not-presented SVG must populate both word slots cleanly: {svg}"
+            card.is_focus(),
+            "Shift+Tab must return to the fallback mark card"
         );
+
+        // Callers like unknown_journal_mark_block may opt out of focus explicitly.
+        card.set_focusable(false);
+        before.grab_focus();
+        settle();
+        window.child_focus(gtk::DirectionType::TabForward);
+        assert!(
+            after.is_focus(),
+            "non-focusable fallback mark card must be skipped by Tab"
+        );
+        window.destroy();
     }
 
     fn mark_with_words(word1: &str, word2: &str) -> MarkRenderDocument {
