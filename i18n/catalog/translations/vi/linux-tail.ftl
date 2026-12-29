@@ -16,7 +16,7 @@ linux.cli.autopaused = cập nhật tự động đã tạm dừng sau hai lần
 
 linux.cli.autounavailable = lệnh này dùng khi trình cài đặt solstone chỉ cài ứng dụng trong thư mục chính của bạn. nếu trình cài đặt cũng đã thiết lập nhật ký, chạy solstone update --automatic status.
 
-linux.cli.browserendpointisnottrusted = điểm cuối của trình duyệt không tin cậy
+linux.cli.browserendpointisnottrusted = điểm cuối của trình duyệt không được tin cậy
 
 linux.cli.cachedays = { $count ->
    *[other] trong { $count } ngày
@@ -114,7 +114,7 @@ linux.cli.settingsintprompt = { $label } [{ $current }]:{ $ws1 }
 
 linux.cli.settingssavedtox = { $ws1 }đã lưu cài đặt vào { $value1 }
 
-linux.cli.setupappalreadyrunning = không bắt đầu thiết lập được vì ứng dụng solstone đang chạy. dừng ứng dụng solstone trước rồi thử lại. chưa có dữ liệu nào bị thay đổi; trạng thái, cấu hình và trạng thái nội bộ của ứng dụng vẫn giữ nguyên.
+linux.cli.setupappalreadyrunning = không bắt đầu thiết lập được vì ứng dụng solstone đang chạy. dừng ứng dụng solstone trước rồi thử lại. chưa dùng đến dữ liệu nhập nào; trạng thái, cấu hình và trạng thái nội bộ của ứng dụng vẫn giữ nguyên.
 
 linux.cli.setupconfigfailed = thiết lập không thành công trước khi ghép nối vì ứng dụng solstone không cập nhật an toàn được cấu hình.
 
@@ -198,7 +198,7 @@ linux.health.markclaimed = tự khai, chưa xác minh
 
 linux.health.n0pending = 0 đang chờ
 
-linux.health.noidentitypresented = chưa hiển thị danh tính
+linux.health.noidentitypresented = không hiển thị danh tính
 
 linux.health.onconfirmingwithyourjournal = đang bật, đang xác nhận với nhật ký của bạn
 
@@ -326,7 +326,7 @@ linux.health.unknownjournalseenthroughtherelay = thấy nhật ký không rõ qu
 
 linux.health.uptodateat = tình trạng đồng bộ: đã đồng bộ đầy đủ lúc { $timestamp }
 
-linux.health.waitingforyoutoconfirmyourjournalsmarknothi = đang chờ bạn xác nhận dấu nhận biết của nhật ký. chưa có gì đang chờ đi vào nhật ký cho đến khi bạn xác nhận.{ $ws1 }khi sẵn sàng, chạy: { $literal2 }
+linux.health.waitingforyoutoconfirmyourjournalsmarknothi = đang chờ bạn xác nhận dấu nhận biết của nhật ký. những gì đang chờ sẽ không đi vào nhật ký cho đến khi bạn xác nhận.{ $ws1 }khi sẵn sàng, chạy: { $literal2 }
 
 linux.tray.aboutsolstone = giới thiệu về solstone
 
@@ -388,7 +388,7 @@ linux.tray.screensharingnotallowed = chưa được phép chia sẻ màn hình
 
 linux.tray.tooltip = { $status }{ $break }{ $health }
 
-linux.tray.untiliresume = cho đến khi tiếp tục
+linux.tray.untiliresume = cho đến khi tôi tiếp tục
 
 linux.tray.waitingforscreenintake = đang chờ tiếp nhận màn hình
 
