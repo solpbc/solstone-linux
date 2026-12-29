@@ -2329,6 +2329,13 @@ impl std::fmt::Debug for OpenJournalCapability {
 }
 
 impl OpenJournalCapability {
+    #[cfg(test)]
+    pub(crate) fn closed_for_test() -> Self {
+        Self {
+            target: std::sync::Weak::new(),
+        }
+    }
+
     pub(crate) fn same_target(&self, other: &Self) -> bool {
         self.target.ptr_eq(&other.target)
     }

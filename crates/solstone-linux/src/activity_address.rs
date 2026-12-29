@@ -324,60 +324,118 @@ impl AddressReader for NativeAddressReader {
 }
 
 trait AccessibilitySetting {
-    fn enabled(&mut self) -> Option<bool>;
-    fn set_enabled(&mut self, enabled: bool) -> Option<()>;
+    async fn enabled(&mut self) -> Option<bool>;
+    async fn set_enabled(&mut self, enabled: bool) -> Option<()>;
     fn owned(&self) -> bool;
     fn save_owned(&mut self, owned: bool) -> Option<()>;
 }
 
-fn reconcile(setting: &mut impl AccessibilitySetting, wanted: bool) -> Option<()> {
+async fn reconcile(setting: &mut impl AccessibilitySetting, wanted: bool) -> Option<()> {
     if !wanted && !setting.owned() {
         return Some(());
     }
-    let enabled = setting.enabled()?;
+    let enabled = setting.enabled().await?;
     if wanted {
         if !enabled {
-            setting.set_enabled(true)?;
+            setting.set_enabled(true).await?;
             if setting.save_owned(true).is_none() {
-                setting.set_enabled(false)?;
+                setting.set_enabled(false).await?;
                 return None;
             }
         }
     } else {
         if enabled {
-            setting.set_enabled(false)?;
+            setting.set_enabled(false).await?;
         }
         setting.save_owned(false)?;
     }
     Some(())
 }
 
+#[cfg(test)]
+type SessionConnector = Box<
+    dyn FnMut() -> std::pin::Pin<
+            Box<dyn std::future::Future<Output = Option<zbus::Connection>> + Send>,
+        > + Send,
+>;
+
 struct NativeSetting {
     marker: PathBuf,
+    connection: Option<zbus::Connection>,
+    #[cfg(test)]
+    connector: Option<SessionConnector>,
+}
+
+impl NativeSetting {
+    fn new(marker: PathBuf) -> Self {
+        Self {
+            marker,
+            connection: None,
+            #[cfg(test)]
+            connector: None,
+        }
+    }
+
+    async fn connect(&mut self) -> Option<zbus::Connection> {
+        if let Some(conn) = &self.connection {
+            return Some(conn.clone());
+        }
+        #[cfg(test)]
+        if let Some(connector) = self.connector.as_mut() {
+            let conn = connector().await?;
+            self.connection = Some(conn.clone());
+            return Some(conn);
+        }
+        let conn = zbus::connection::Builder::session()
+            .ok()?
+            .method_timeout(Duration::from_millis(500))
+            .build()
+            .await
+            .ok()?;
+        self.connection = Some(conn.clone());
+        Some(conn)
+    }
+
+    async fn proxy(&mut self) -> Option<zbus::Proxy<'static>> {
+        let conn = self.connect().await?;
+        let builder = zbus::proxy::Builder::<zbus::Proxy<'static>>::new(&conn)
+            .destination("org.a11y.Bus")
+            .ok()?
+            .path("/org/a11y/bus")
+            .ok()?
+            .interface("org.a11y.Status")
+            .ok()?
+            .cache_properties(zbus::proxy::CacheProperties::No);
+        match builder.build().await {
+            Ok(proxy) => Some(proxy),
+            Err(_) => {
+                self.connection = None;
+                None
+            }
+        }
+    }
 }
 
 impl AccessibilitySetting for NativeSetting {
-    fn enabled(&mut self) -> Option<bool> {
-        let conn = zbus::blocking::connection::Builder::session()
-            .ok()?
-            .method_timeout(Duration::from_millis(500))
-            .build()
-            .ok()?;
-        zbus::blocking::Proxy::new(&conn, "org.a11y.Bus", "/org/a11y/bus", "org.a11y.Status")
-            .ok()?
-            .get_property("IsEnabled")
-            .ok()
+    async fn enabled(&mut self) -> Option<bool> {
+        let proxy = self.proxy().await?;
+        match proxy.get_property::<bool>("IsEnabled").await {
+            Ok(value) => Some(value),
+            Err(_) => {
+                self.connection = None;
+                None
+            }
+        }
     }
-    fn set_enabled(&mut self, enabled: bool) -> Option<()> {
-        let conn = zbus::blocking::connection::Builder::session()
-            .ok()?
-            .method_timeout(Duration::from_millis(500))
-            .build()
-            .ok()?;
-        zbus::blocking::Proxy::new(&conn, "org.a11y.Bus", "/org/a11y/bus", "org.a11y.Status")
-            .ok()?
-            .set_property("IsEnabled", enabled)
-            .ok()
+    async fn set_enabled(&mut self, enabled: bool) -> Option<()> {
+        let proxy = self.proxy().await?;
+        match proxy.set_property("IsEnabled", enabled).await {
+            Ok(()) => Some(()),
+            Err(_) => {
+                self.connection = None;
+                None
+            }
+        }
     }
     fn owned(&self) -> bool {
         self.marker.is_file()
@@ -407,39 +465,55 @@ impl AccessibilitySetting for NativeSetting {
 const RETRY_FIRST: Duration = Duration::from_millis(500);
 const RETRY_LONGEST: Duration = Duration::from_secs(30);
 
-pub fn follow_permission(prefs: Arc<ActivityPrefs>, state_dir: PathBuf) {
-    std::thread::spawn(move || {
-        let mut setting = NativeSetting {
-            marker: state_dir.join("activity-address-accessibility-owned"),
-        };
-        follow(&mut setting, &prefs, |seen, timeout| {
-            prefs.wait_policy_change(seen, timeout);
-            true
-        });
-    });
+fn spawn_permission_follower(
+    prefs: Arc<ActivityPrefs>,
+    mut setting: NativeSetting,
+    runtime: &tokio::runtime::Handle,
+) -> tokio::task::AbortHandle {
+    runtime
+        .spawn(async move {
+            follow(&mut setting, &prefs, |seen, timeout| {
+                let prefs = Arc::clone(&prefs);
+                async move {
+                    prefs.wait_policy_change_async(seen, timeout).await;
+                    true
+                }
+            })
+            .await;
+        })
+        .abort_handle()
+}
+
+pub fn follow_permission(
+    prefs: Arc<ActivityPrefs>,
+    state_dir: PathBuf,
+    runtime: &tokio::runtime::Handle,
+) -> tokio::task::AbortHandle {
+    let setting = NativeSetting::new(state_dir.join("activity-address-accessibility-owned"));
+    spawn_permission_follower(prefs, setting, runtime)
 }
 
 /// Keep the setting where the owner's choice wants it. Once it is there, sleep until
 /// the choice changes; while it can't be reached, retry with a growing wait.
-fn follow(
-    setting: &mut impl AccessibilitySetting,
-    prefs: &ActivityPrefs,
-    mut wait: impl FnMut(u64, Option<Duration>) -> bool,
-) {
+async fn follow<F, Fut>(setting: &mut impl AccessibilitySetting, prefs: &ActivityPrefs, mut wait: F)
+where
+    F: FnMut(u64, Option<Duration>) -> Fut,
+    Fut: std::future::Future<Output = bool>,
+{
     let mut applied = None;
     let mut retry: Option<Duration> = None;
     loop {
         let seen = prefs.policy_changes();
         let wanted = prefs.snapshot().urls;
         if applied != Some(wanted) {
-            if reconcile(setting, wanted).is_some() {
+            if reconcile(setting, wanted).await.is_some() {
                 applied = Some(wanted);
                 retry = None;
             } else {
                 retry = Some(retry.map_or(RETRY_FIRST, |last| (last * 2).min(RETRY_LONGEST)));
             }
         }
-        if !wait(seen, retry) {
+        if !wait(seen, retry).await {
             return;
         }
     }
@@ -595,10 +669,10 @@ mod tests {
         fail: bool,
     }
     impl AccessibilitySetting for Setting {
-        fn enabled(&mut self) -> Option<bool> {
+        async fn enabled(&mut self) -> Option<bool> {
             Some(self.enabled)
         }
-        fn set_enabled(&mut self, v: bool) -> Option<()> {
+        async fn set_enabled(&mut self, v: bool) -> Option<()> {
             self.calls.push(v);
             if self.fail {
                 return None;
@@ -614,37 +688,37 @@ mod tests {
             Some(())
         }
     }
-    #[test]
-    fn permission_consent_and_restart_ownership() {
+    #[tokio::test]
+    async fn permission_consent_and_restart_ownership() {
         let mut s = Setting::default();
-        reconcile(&mut s, false).unwrap();
+        reconcile(&mut s, false).await.unwrap();
         assert!(s.calls.is_empty());
-        reconcile(&mut s, true).unwrap();
+        reconcile(&mut s, true).await.unwrap();
         assert!(s.enabled && s.owned);
         let mut restarted = Setting {
             enabled: s.enabled,
             owned: s.owned,
             ..Setting::default()
         };
-        reconcile(&mut restarted, false).unwrap();
+        reconcile(&mut restarted, false).await.unwrap();
         assert!(!restarted.enabled && !restarted.owned);
         let mut external = Setting {
             enabled: true,
             ..Setting::default()
         };
-        reconcile(&mut external, true).unwrap();
-        reconcile(&mut external, false).unwrap();
+        reconcile(&mut external, true).await.unwrap();
+        reconcile(&mut external, false).await.unwrap();
         assert!(external.enabled && external.calls.is_empty());
         let mut failed = Setting {
             fail: true,
             ..Setting::default()
         };
-        assert!(reconcile(&mut failed, true).is_none());
+        assert!(reconcile(&mut failed, true).await.is_none());
         assert!(!failed.owned);
     }
 
-    #[test]
-    fn the_follower_sleeps_until_a_change_and_backs_off_while_unreachable() {
+    #[tokio::test]
+    async fn the_follower_sleeps_until_a_change_and_backs_off_while_unreachable() {
         let config = crate::config::Config {
             activity_urls: true,
             ..crate::config::Config::default()
@@ -654,8 +728,10 @@ mod tests {
         let mut reached = Setting::default();
         follow(&mut reached, &prefs, |_, timeout| {
             waits.push(timeout);
-            waits.len() < 5
-        });
+            let keep_going = waits.len() < 5;
+            async move { keep_going }
+        })
+        .await;
         assert!(reached.enabled);
         assert_eq!(waits, vec![None; 5], "an applied choice polled again");
 
@@ -666,10 +742,185 @@ mod tests {
         let mut retries = Vec::new();
         follow(&mut unreachable, &prefs, |_, timeout| {
             retries.push(timeout.expect("a failed reach is retried"));
-            retries.len() < 10
-        });
+            let keep_going = retries.len() < 10;
+            async move { keep_going }
+        })
+        .await;
         assert!(retries.windows(2).all(|pair| pair[1] >= pair[0]));
         assert!(retries[0] >= Duration::from_millis(500));
         assert_eq!(retries[9], RETRY_LONGEST);
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[test]
+    fn native_setting_async_p2p_cache_properties_no_reconnect_and_clean_abort() {
+        use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+        struct FakeA11yStatus {
+            enabled: Arc<AtomicBool>,
+            get_calls: Arc<AtomicUsize>,
+            set_calls: Arc<AtomicUsize>,
+            get_all_canary: Arc<AtomicUsize>,
+        }
+
+        #[zbus::interface(name = "org.a11y.Status")]
+        impl FakeA11yStatus {
+            #[zbus(property, name = "IsEnabled")]
+            fn is_enabled(&self) -> bool {
+                self.get_calls.fetch_add(1, Ordering::AcqRel);
+                self.enabled.load(Ordering::Acquire)
+            }
+
+            #[zbus(property, name = "IsEnabled")]
+            fn set_is_enabled(&mut self, value: bool) {
+                self.set_calls.fetch_add(1, Ordering::AcqRel);
+                self.enabled.store(value, Ordering::Release);
+            }
+
+            /// Only read by `GetAll`; must stay 0 under `CacheProperties::No`.
+            #[zbus(property, name = "ScreenReaderEnabled")]
+            fn screen_reader_enabled(&self) -> bool {
+                self.get_all_canary.fetch_add(1, Ordering::AcqRel);
+                false
+            }
+        }
+
+        let rt = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(2)
+            .enable_all()
+            .build()
+            .unwrap();
+        let tmp = tempfile::tempdir().unwrap();
+        let marker = tmp.path().join("activity-address-accessibility-owned");
+
+        let enabled = Arc::new(AtomicBool::new(false));
+        let get_calls = Arc::new(AtomicUsize::new(0));
+        let set_calls = Arc::new(AtomicUsize::new(0));
+        let get_all_canary = Arc::new(AtomicUsize::new(0));
+        let connects = Arc::new(AtomicUsize::new(0));
+
+        rt.block_on(async {
+            let spawn_pair = |enabled: Arc<AtomicBool>,
+                              get_calls: Arc<AtomicUsize>,
+                              set_calls: Arc<AtomicUsize>,
+                              get_all_canary: Arc<AtomicUsize>| async move {
+                let (server_sock, client_sock) = tokio::net::UnixStream::pair().unwrap();
+                let guid = zbus::Guid::generate();
+                let svc = FakeA11yStatus {
+                    enabled,
+                    get_calls,
+                    set_calls,
+                    get_all_canary,
+                };
+                let (server, client) = tokio::join!(
+                    zbus::connection::Builder::unix_stream(server_sock)
+                        .server(guid)
+                        .unwrap()
+                        .p2p()
+                        .serve_at("/org/a11y/bus", svc)
+                        .unwrap()
+                        .build(),
+                    zbus::connection::Builder::unix_stream(client_sock)
+                        .p2p()
+                        .method_timeout(Duration::from_millis(500))
+                        .build(),
+                );
+                (server.unwrap(), client.unwrap())
+            };
+
+            let (server1, client1) = spawn_pair(
+                Arc::clone(&enabled),
+                Arc::clone(&get_calls),
+                Arc::clone(&set_calls),
+                Arc::clone(&get_all_canary),
+            )
+            .await;
+            let (server2, client2) = spawn_pair(
+                Arc::clone(&enabled),
+                Arc::clone(&get_calls),
+                Arc::clone(&set_calls),
+                Arc::clone(&get_all_canary),
+            )
+            .await;
+            let mut queue = std::collections::VecDeque::from([client1, client2]);
+            let connects_clone = Arc::clone(&connects);
+            let mut setting = NativeSetting {
+                marker: marker.clone(),
+                connection: None,
+                connector: Some(Box::new(move || {
+                    connects_clone.fetch_add(1, Ordering::AcqRel);
+                    let next = queue.pop_front();
+                    Box::pin(async move { next })
+                })),
+            };
+
+            // First enabled() + set_enabled(true) + enabled() reuse a single connection;
+            // CacheProperties::No avoids any GetAll/AddMatch setup on the P2P server.
+            assert_eq!(setting.enabled().await, Some(false));
+            assert_eq!(setting.set_enabled(true).await, Some(()));
+            assert_eq!(setting.enabled().await, Some(true));
+            assert_eq!(connects.load(Ordering::Acquire), 1);
+            assert_eq!(set_calls.load(Ordering::Acquire), 1);
+            assert!(get_calls.load(Ordering::Acquire) >= 2);
+            assert_eq!(
+                get_all_canary.load(Ordering::Acquire),
+                0,
+                "CacheProperties::No must never issue GetAll"
+            );
+
+            // Closing server1 causes enabled() to clear the cached connection and return None,
+            // then the next call reconnects cleanly to server2.
+            server1.close().await.unwrap();
+            assert_eq!(setting.enabled().await, None);
+            assert!(setting.connection.is_none());
+            assert_eq!(setting.enabled().await, Some(true));
+            assert_eq!(connects.load(Ordering::Acquire), 2);
+
+            // Verify spawn_permission_follower drives reconcile + wait_policy_change_async
+            // against the P2P server (never touching live DBUS_SESSION_BUS_ADDRESS), then
+            // aborts cleanly before Runtime::drop with zero panics.
+            enabled.store(false, Ordering::Release);
+            let marker2 = tmp.path().join("follower-owned");
+            let (server3, client3) = spawn_pair(
+                Arc::clone(&enabled),
+                Arc::clone(&get_calls),
+                Arc::clone(&set_calls),
+                Arc::clone(&get_all_canary),
+            )
+            .await;
+            let mut q3 = std::collections::VecDeque::from([client3]);
+            let follower_setting = NativeSetting {
+                marker: marker2.clone(),
+                connection: None,
+                connector: Some(Box::new(move || {
+                    let next = q3.pop_front();
+                    Box::pin(async move { next })
+                })),
+            };
+            let config = crate::config::Config {
+                activity_urls: true,
+                ..crate::config::Config::default()
+            };
+            let prefs = Arc::new(ActivityPrefs::new(&config));
+            let handle =
+                spawn_permission_follower(Arc::clone(&prefs), follower_setting, rt.handle());
+            tokio::time::timeout(Duration::from_secs(2), async {
+                loop {
+                    if enabled.load(Ordering::Acquire) && marker2.is_file() {
+                        break;
+                    }
+                    tokio::time::sleep(Duration::from_millis(10)).await;
+                }
+            })
+            .await
+            .expect("follower must reconcile IsEnabled=true over P2P and write marker");
+            assert_eq!(get_all_canary.load(Ordering::Acquire), 0);
+            // Allow the follower task to park inside wait_policy_change_async, then abort.
+            tokio::time::sleep(Duration::from_millis(20)).await;
+            handle.abort();
+            drop(server2);
+            drop(server3);
+        });
+        drop(rt);
     }
 }

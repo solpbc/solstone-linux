@@ -626,14 +626,26 @@ fn handle_window_failure(stderr_str: &str, runtime_unavailable: bool) -> i32 {
         WindowLaunchNotice::Silent => String::new(),
     };
 
-    let notif_res = notify_rust::Notification::new()
-        .appname(text!("linux.metadata.name"))
-        .summary(crate::copy::launch_failure_title())
-        .body(&body)
-        .show();
+    let notif_ok = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .ok()
+        .is_some_and(|rt| {
+            rt.block_on(async {
+                let mut notification = notify_rust::Notification::new();
+                notification
+                    .appname(text!("linux.metadata.name"))
+                    .summary(crate::copy::launch_failure_title())
+                    .body(&body);
+                matches!(
+                    tokio::time::timeout(Duration::from_secs(5), notification.show_async()).await,
+                    Ok(Ok(_))
+                )
+            })
+        });
 
     if let WindowLaunchNotice::Retained { path } =
-        window_launch_notice(false, runtime_unavailable, diag_path, notif_res.is_ok())
+        window_launch_notice(false, runtime_unavailable, diag_path, notif_ok)
     {
         let retained_file = state_dir.join("window-retained.txt");
         let _ = crate::private_file::atomic_write_bytes(

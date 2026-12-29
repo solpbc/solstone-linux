@@ -822,6 +822,8 @@ fn window_from_snapshot(
 /// Compositor-selected foreground and committed document addresses.
 pub struct ProductionForeground {
     state_dir: Option<std::path::PathBuf>,
+    runtime: Option<tokio::runtime::Handle>,
+    permission_task: Option<tokio::task::AbortHandle>,
     prefs: Option<std::sync::Arc<crate::activity_prefs::ActivityPrefs>>,
     addresses: Box<dyn crate::activity_address::AddressReader>,
     sway: Box<dyn crate::activity_live::SwayBus>,
@@ -833,16 +835,27 @@ pub struct ProductionForeground {
     kwin_expected: Option<(String, String, u32)>,
 }
 
+impl Drop for ProductionForeground {
+    fn drop(&mut self) {
+        if let Some(handle) = self.permission_task.take() {
+            handle.abort();
+        }
+    }
+}
+
 impl ProductionForeground {
     /// Opens the helper socket and KWin bus name. Tests do not call this.
-    pub fn start(state_dir: std::path::PathBuf) -> Self {
+    pub fn start(state_dir: std::path::PathBuf, runtime: tokio::runtime::Handle) -> Self {
+        let live = crate::activity_live::LiveDesktop::start(runtime.clone());
         Self {
             state_dir: Some(state_dir),
+            runtime: Some(runtime),
+            permission_task: None,
             prefs: None,
             addresses: Box::new(crate::activity_address::NativeAddressReader::start()),
             sway: Box::new(crate::activity_live::NativeSwayBus),
             sway_expected: None,
-            live: crate::activity_live::LiveDesktop::start(),
+            live,
             x11_expected: None,
             gnome_expected: None,
             kwin_expected: None,
@@ -1004,8 +1017,12 @@ impl ForegroundProvider for ProductionForeground {
     }
 
     fn bind_prefs(&mut self, prefs: std::sync::Arc<crate::activity_prefs::ActivityPrefs>) {
-        if let Some(state_dir) = self.state_dir.take() {
-            crate::activity_address::follow_permission(prefs.clone(), state_dir);
+        if let (Some(state_dir), Some(runtime)) = (self.state_dir.take(), self.runtime.as_ref()) {
+            self.permission_task = Some(crate::activity_address::follow_permission(
+                prefs.clone(),
+                state_dir,
+                runtime,
+            ));
         }
         self.prefs = Some(prefs.clone());
         self.live.bind_prefs(prefs);
@@ -1130,6 +1147,8 @@ mod tests {
             let changed = Arc::new(AtomicBool::new(title_excluded && !mutate));
             let mut provider = ProductionForeground {
                 state_dir: None,
+                runtime: None,
+                permission_task: None,
                 prefs: None,
                 addresses: Box::new(Addresses {
                     reads: reads.clone(),

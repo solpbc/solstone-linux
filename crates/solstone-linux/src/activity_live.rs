@@ -416,16 +416,26 @@ impl KwinInterest {
 pub struct LiveDesktop {
     helper: Box<dyn HelperBus>,
     pub kwin: Arc<Mutex<KwinInterest>>,
+    kwin_task: Option<tokio::task::AbortHandle>,
+}
+
+impl Drop for LiveDesktop {
+    fn drop(&mut self) {
+        if let Some(handle) = self.kwin_task.take() {
+            handle.abort();
+        }
+    }
 }
 
 impl LiveDesktop {
     /// Binds the GNOME helper socket and the KWin bus name. Only daemon startup calls this.
-    pub fn start() -> Self {
+    pub fn start(runtime: tokio::runtime::Handle) -> Self {
         let kwin = Arc::new(Mutex::new(KwinInterest::default()));
-        spawn_kwin_bus(Arc::clone(&kwin));
+        let kwin_task = Some(spawn_kwin_bus(Arc::clone(&kwin), &runtime));
         Self {
             helper: Box::new(GnomeEndpoint::bind()),
             kwin,
+            kwin_task,
         }
     }
 
@@ -434,6 +444,7 @@ impl LiveDesktop {
         Self {
             helper,
             kwin: Arc::new(Mutex::new(KwinInterest::default())),
+            kwin_task: None,
         }
     }
 
@@ -570,23 +581,37 @@ impl LiveDesktop {
     }
 }
 
-fn spawn_kwin_bus(state: Arc<Mutex<KwinInterest>>) {
-    let _ = std::thread::Builder::new()
-        .name("solstone-kwin-activity".into())
-        .spawn(move || {
-            let service = KwinService { state };
-            let connection = zbus::blocking::connection::Builder::session()
-                .and_then(|builder| builder.serve_at("/org/solpbc/SolstoneLinux/Activity", service))
-                .and_then(|builder| builder.name("org.solpbc.SolstoneLinux"))
-                .and_then(|builder| builder.build());
-            let Ok(_connection) = connection else {
+fn spawn_kwin_connection<F>(
+    runtime: &tokio::runtime::Handle,
+    connect: F,
+) -> tokio::task::AbortHandle
+where
+    F: std::future::Future<Output = Option<zbus::Connection>> + Send + 'static,
+{
+    runtime
+        .spawn(async move {
+            let Some(_connection) = connect.await else {
                 return;
             };
-            // The connection's executor thread serves the script. Hold the name until exit.
-            loop {
-                std::thread::park();
-            }
-        });
+            // Hold the connection and name alive on the bounded runtime until aborted.
+            std::future::pending::<()>().await;
+        })
+        .abort_handle()
+}
+
+fn spawn_kwin_bus(
+    state: Arc<Mutex<KwinInterest>>,
+    runtime: &tokio::runtime::Handle,
+) -> tokio::task::AbortHandle {
+    spawn_kwin_connection(runtime, async move {
+        let service = KwinService { state };
+        let builder = zbus::connection::Builder::session().ok()?;
+        let builder = builder
+            .serve_at("/org/solpbc/SolstoneLinux/Activity", service)
+            .ok()?;
+        let builder = builder.name("org.solpbc.SolstoneLinux").ok()?;
+        builder.build().await.ok()
+    })
 }
 
 struct KwinService {
@@ -885,5 +910,127 @@ mod tests {
         fs::write(&sentinel, b"keep-me").unwrap();
         assert!(GnomeEndpoint::bind_in_dir(&occupied_dir).is_err());
         assert_eq!(fs::read(&sentinel).unwrap(), b"keep-me");
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn kwin_service_async_p2p_round_trip_and_drop_abort() {
+        struct DummyHelper;
+        impl HelperBus for DummyHelper {
+            fn exchange(&mut self, _line: &str) -> Result<String, &'static str> {
+                Err("unavailable")
+            }
+        }
+
+        let (interest, _prefs) = admitted_kwin();
+        let kwin = Arc::new(Mutex::new(interest));
+        {
+            let mut gate = kwin.lock().unwrap();
+            gate.generation = 7;
+            gate.pending = true;
+            gate.want_title = true;
+            gate.expected_window = "win-1".into();
+            gate.expected_class = "org.example.App".into();
+            gate.expected_pid = 4242;
+        }
+
+        let (server_sock, client_sock) = tokio::net::UnixStream::pair().unwrap();
+        let guid = zbus::Guid::generate();
+        let service = KwinService {
+            state: Arc::clone(&kwin),
+        };
+        let (server, client) = tokio::join!(
+            zbus::connection::Builder::unix_stream(server_sock)
+                .server(guid)
+                .unwrap()
+                .p2p()
+                .serve_at("/org/solpbc/SolstoneLinux/Activity", service)
+                .unwrap()
+                .build(),
+            zbus::connection::Builder::unix_stream(client_sock)
+                .p2p()
+                .build(),
+        );
+        let (server, client) = (server.unwrap(), client.unwrap());
+
+        let kwin_task =
+            spawn_kwin_connection(
+                &tokio::runtime::Handle::current(),
+                async move { Some(server) },
+            );
+
+        let desktop = LiveDesktop {
+            helper: Box::new(DummyHelper),
+            kwin: Arc::clone(&kwin),
+            kwin_task: Some(kwin_task),
+        };
+
+        let proxy = zbus::proxy::Builder::<zbus::Proxy<'_>>::new(&client)
+            .destination("org.solpbc.SolstoneLinux")
+            .unwrap()
+            .path("/org/solpbc/SolstoneLinux/Activity")
+            .unwrap()
+            .interface("org.solpbc.SolstoneLinux.Activity")
+            .unwrap()
+            .cache_properties(zbus::proxy::CacheProperties::No)
+            .build()
+            .await
+            .unwrap();
+
+        let auth: (bool, u64, bool, String, u32, String) =
+            proxy.call("AuthorizeRead", &()).await.unwrap();
+        assert_eq!(
+            auth,
+            (
+                true,
+                7,
+                true,
+                "org.example.App".to_owned(),
+                4242,
+                "win-1".to_owned()
+            )
+        );
+
+        let now_ms = current_unix_ms();
+        let payload = serde_json::json!({
+            "resourceClass": "org.example.App",
+            "pid": 4242,
+            "internalId": "win-1",
+            "caption": "Design Doc",
+            "captured_unix_ms": now_ms,
+            "generation": 7
+        })
+        .to_string();
+        let _: () = proxy
+            .call("SubmitSnapshot", &("7", payload.as_str()))
+            .await
+            .unwrap();
+
+        let latest = desktop.kwin.lock().unwrap().latest.clone().unwrap();
+        assert_eq!(latest.window_token, "win-1");
+        assert_eq!(latest.title.as_deref(), Some("Design Doc"));
+
+        // Dropping LiveDesktop must abort the serving task cleanly and never spawn
+        // a dedicated "solstone-kwin-activity" OS thread.
+        drop(desktop);
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        let post_drop: Result<(bool, u64, bool, String, u32, String), _> =
+            proxy.call("AuthorizeRead", &()).await;
+        assert!(
+            post_drop.is_err(),
+            "server task must abort on LiveDesktop drop"
+        );
+
+        if let Ok(entries) = std::fs::read_dir("/proc/self/task") {
+            for entry in entries.flatten() {
+                if let Ok(comm) = std::fs::read_to_string(entry.path().join("comm")) {
+                    assert_ne!(
+                        comm.trim(),
+                        "solstone-kwin-activity",
+                        "dedicated KWin OS thread must not exist"
+                    );
+                }
+            }
+        }
     }
 }

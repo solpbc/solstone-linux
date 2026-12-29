@@ -352,6 +352,7 @@ fn run_capture(
                 Arc::clone(&portal),
                 follower.shared(),
                 Arc::clone(&notifier),
+                Some(runtime.handle().clone()),
             ))
         },
         || Ok(LazyAudio::new(Arc::clone(&shared_probe))),
@@ -794,7 +795,10 @@ fn run_capture(
             .map(std::path::PathBuf::from)
             .collect(),
     ));
-    let foreground = crate::activity_source::ProductionForeground::start(config.state_dir());
+    let foreground = crate::activity_source::ProductionForeground::start(
+        config.state_dir(),
+        runtime.handle().clone(),
+    );
     let mut observer = Observer::with_starting_pause(config, backends, zone, starting_pause);
     observer.install_activity(
         activity_prefs,
@@ -808,6 +812,7 @@ fn run_capture(
     let window_control_until_linked_stage = window_control.clone();
     let quit_pending = Arc::new(AtomicBool::new(false));
     let router_open_journal = open_journal.clone();
+    let router_runtime = runtime.handle().clone();
     #[cfg(feature = "glow")]
     if crate::glow::start(
         runtime,
@@ -831,7 +836,7 @@ fn run_capture(
                     immediate_hold.set_paused(true);
                     pause_portal.lock().expect("portal token").cancel();
                 },
-                move || trigger_open_journal(&router_open_journal),
+                move || trigger_open_journal(&router_open_journal, Some(&router_runtime)),
                 move || trigger_quit_in_background(Arc::clone(&quit_pending)),
             );
         })
@@ -1022,18 +1027,24 @@ fn run_capture(
             #[cfg(feature = "glow")]
             Err(RecvTimeoutError::Timeout) if Instant::now() < next_tick => continue,
             Ok(command) => {
+                let handle = runtime.handle();
                 run_result = dispatch_wake(
                     &mut observer,
                     LoopWake::Command(command),
-                    |observer, command| apply_command(observer, command, &open_journal),
+                    |observer, command| {
+                        apply_command(observer, command, &open_journal, Some(handle))
+                    },
                     |observer| tick_once(notifier.as_ref(), || observer.tick()),
                 );
             }
             Err(RecvTimeoutError::Timeout) => {
+                let handle = runtime.handle();
                 run_result = dispatch_wake(
                     &mut observer,
                     LoopWake::Tick,
-                    |observer, command| apply_command(observer, command, &open_journal),
+                    |observer, command| {
+                        apply_command(observer, command, &open_journal, Some(handle))
+                    },
                     |observer| tick_once(notifier.as_ref(), || observer.tick()),
                 );
                 next_tick = advance_tick_deadline(next_tick, Instant::now());
@@ -1210,16 +1221,73 @@ fn trigger_quit_in_background(pending: Arc<AtomicBool>) {
     }
 }
 
-fn trigger_open_journal(open_journal: &crate::private_link::OpenJournalAccess) {
-    let notify = || {
-        let _ = notify_rust::Notification::new()
-            .summary(text!("linux.panel.solstoneapp"))
-            .body(crate::desktop_component::open_journal_remediation())
-            .show();
+const NOTIFICATION_TIMEOUT: Duration = Duration::from_secs(5);
+
+fn dispatch_bounded<F>(
+    runtime: Option<&tokio::runtime::Handle>,
+    timeout: Duration,
+    fut: F,
+    on_timeout: impl FnOnce() + Send + 'static,
+) where
+    F: std::future::Future<Output = ()> + Send + 'static,
+{
+    let bounded = async move {
+        if tokio::time::timeout(timeout, fut).await.is_err() {
+            on_timeout();
+        }
     };
-    if open_journal.open_from_tray(notify).is_err() {
+    if let Some(handle) = runtime {
+        handle.spawn(bounded);
+    } else if let Ok(rt) = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+    {
+        rt.block_on(bounded);
+    }
+}
+
+fn dispatch_notification(
+    runtime: Option<&tokio::runtime::Handle>,
+    notification: notify_rust::Notification,
+    on_error: impl FnOnce(notify_rust::error::Error) + Send + 'static,
+) {
+    dispatch_bounded(
+        runtime,
+        NOTIFICATION_TIMEOUT,
+        async move {
+            if let Err(error) = notification.show_async().await {
+                on_error(error);
+            }
+        },
+        || tracing::debug!("desktop notification timed out"),
+    );
+}
+
+fn trigger_open_journal_with(
+    open_journal: &crate::private_link::OpenJournalAccess,
+    runtime: Option<&tokio::runtime::Handle>,
+    on_notify: impl Fn(Option<&tokio::runtime::Handle>) + Clone + Send + 'static,
+) {
+    let notify_runtime = runtime.cloned();
+    let notify = move || {
+        on_notify(notify_runtime.as_ref());
+    };
+    if open_journal.open_from_tray(notify.clone()).is_err() {
         notify();
     }
+}
+
+fn trigger_open_journal(
+    open_journal: &crate::private_link::OpenJournalAccess,
+    runtime: Option<&tokio::runtime::Handle>,
+) {
+    trigger_open_journal_with(open_journal, runtime, |notify_runtime| {
+        let mut notification = notify_rust::Notification::new();
+        notification
+            .summary(text!("linux.panel.solstoneapp"))
+            .body(crate::desktop_component::open_journal_remediation());
+        dispatch_notification(notify_runtime, notification, |_| {});
+    });
 }
 
 /// A stop that lands while screen sharing is still starting is an ordinary stop.
@@ -1336,6 +1404,7 @@ fn apply_command<V, A, P, M, W, E, C, Q, N>(
     observer: &mut Observer<V, A, P, M, W, E, C, Q, N>,
     command: TrayCommand,
     open_journal: &crate::private_link::OpenJournalAccess,
+    runtime: Option<&tokio::runtime::Handle>,
 ) where
     V: VideoCapture,
     A: crate::observer::AudioCapture,
@@ -1376,7 +1445,7 @@ fn apply_command<V, A, P, M, W, E, C, Q, N>(
             }
         }
         ObserverAction::Desktop(TrayCommand::OpenJournal) => {
-            trigger_open_journal(open_journal);
+            trigger_open_journal(open_journal, runtime);
         }
         ObserverAction::Desktop(command) => {
             if let Err(error) = crate::desktop_component::DesktopComponent::with_open_journal(
@@ -1388,24 +1457,25 @@ fn apply_command<V, A, P, M, W, E, C, Q, N>(
                 tracing::warn!(%error, "Failed to perform desktop command");
                 if matches!(command, TrayCommand::CopyAbout(_)) {
                     let message = error.as_str();
-                    if let Err(notification_error) = notify_rust::Notification::new()
+                    let mut notification = notify_rust::Notification::new();
+                    notification
                         .summary(text!("linux.panel.solstoneapp"))
-                        .body(message)
-                        .show()
-                    {
+                        .body(message);
+                    dispatch_notification(runtime, notification, |notification_error| {
                         tracing::warn!(
                             %notification_error,
                             "Failed to show Open Journal notification"
                         );
-                    }
+                    });
                 }
-            } else if matches!(command, TrayCommand::CopyAbout(_))
-                && let Err(error) = notify_rust::Notification::new()
+            } else if matches!(command, TrayCommand::CopyAbout(_)) {
+                let mut notification = notify_rust::Notification::new();
+                notification
                     .summary(text!("linux.panel.solstoneapp"))
-                    .body(text!("linux.notification.copied"))
-                    .show()
-            {
-                tracing::debug!(%error, "Could not show clipboard confirmation");
+                    .body(text!("linux.notification.copied"));
+                dispatch_notification(runtime, notification, |error| {
+                    tracing::debug!(%error, "Could not show clipboard confirmation");
+                });
             }
         }
     }
@@ -1840,6 +1910,7 @@ struct VideoBackend {
     portal_startup_cancellation: CancellationToken,
     portal: Arc<Mutex<CancellationToken>>,
     notifier: Arc<dyn ServiceNotifier>,
+    runtime: Option<tokio::runtime::Handle>,
     last_failure: Option<crate::observer::ScreenStartFailureKind>,
 }
 
@@ -1863,6 +1934,7 @@ impl VideoBackend {
         portal: Arc<Mutex<CancellationToken>>,
         target: SharedTarget,
         notifier: Arc<dyn ServiceNotifier>,
+        runtime: Option<tokio::runtime::Handle>,
     ) -> Self {
         Self {
             active: None,
@@ -1871,6 +1943,7 @@ impl VideoBackend {
             portal_startup_cancellation,
             portal,
             notifier,
+            runtime,
             last_failure: None,
         }
     }
@@ -1946,8 +2019,9 @@ impl VideoCapture for VideoBackend {
         // for as long as the start blocks the tick thread.
         let notifier = Arc::clone(&self.notifier);
         with_watchdog(notifier, STARTUP_WATCHDOG_INTERVAL, || {
+            let runtime = self.runtime.clone();
             let active = self.follow_target()?;
-            if let Err((elements, pipewire)) = screen_elements_present(active) {
+            if let Err((elements, pipewire)) = screen_elements_present(active, runtime.as_ref()) {
                 let joined = elements.join(", ");
                 self.last_failure =
                     Some(crate::observer::ScreenStartFailureKind::MissingElements {
@@ -2001,7 +2075,10 @@ static SCREEN_ELEMENTS_NOTICE_SHOWN: std::sync::atomic::AtomicBool =
 /// A screen pipeline can't be built while a GStreamer element it uses is missing.
 /// Checked before the desktop is asked to share the screen, and the owner is told
 /// once per run.
-fn screen_elements_present(active: &ActiveVideo) -> Result<(), (Vec<String>, bool)> {
+fn screen_elements_present(
+    active: &ActiveVideo,
+    runtime: Option<&tokio::runtime::Handle>,
+) -> Result<(), (Vec<String>, bool)> {
     let output = std::path::Path::new("screen.webm");
     let (description, pipewire) = match active {
         ActiveVideo::Portal(_) => (crate::pipeline::pipeline_description(0, 0, output), true),
@@ -2030,14 +2107,15 @@ fn screen_elements_present(active: &ActiveVideo) -> Result<(), (Vec<String>, boo
     } else {
         message!("linux.notification.screenelementsmissingx11", "elements" => elements.as_str())
     };
-    if !SCREEN_ELEMENTS_NOTICE_SHOWN.swap(true, std::sync::atomic::Ordering::AcqRel)
-        && let Err(error) = notify_rust::Notification::new()
+    if !SCREEN_ELEMENTS_NOTICE_SHOWN.swap(true, std::sync::atomic::Ordering::AcqRel) {
+        let mut notification = notify_rust::Notification::new();
+        notification
             .appname(text!("linux.metadata.name"))
             .summary(text!("linux.panel.solstoneapp"))
-            .body(&body)
-            .show()
-    {
-        tracing::warn!(%error, "could not show the missing screen elements notice");
+            .body(&body);
+        dispatch_notification(runtime, notification, |error| {
+            tracing::warn!(%error, "could not show the missing screen elements notice");
+        });
     }
     Err((missing, pipewire))
 }
@@ -2694,7 +2772,7 @@ mod tests {
         (item_15m.activate)(&mut tray);
         let cmd = cmd_rx.recv().unwrap();
         assert_eq!(cmd, TrayCommand::Pause(900));
-        apply_command(&mut observer, cmd, &open_journal);
+        apply_command(&mut observer, cmd, &open_journal, None);
         let published = receiver.borrow().clone();
         assert!(published.paused);
         assert_eq!(published.pause_until, Some(942.0));
@@ -2707,7 +2785,7 @@ mod tests {
         (item_30m.activate)(&mut tray);
         let cmd = cmd_rx.recv().unwrap();
         assert_eq!(cmd, TrayCommand::Pause(1800));
-        apply_command(&mut observer, cmd, &open_journal);
+        apply_command(&mut observer, cmd, &open_journal, None);
         let published = receiver.borrow().clone();
         assert!(published.paused);
         assert_eq!(published.pause_until, Some(1842.0));
@@ -2720,7 +2798,7 @@ mod tests {
         (item_1h.activate)(&mut tray);
         let cmd = cmd_rx.recv().unwrap();
         assert_eq!(cmd, TrayCommand::Pause(3600));
-        apply_command(&mut observer, cmd, &open_journal);
+        apply_command(&mut observer, cmd, &open_journal, None);
         let published = receiver.borrow().clone();
         assert!(published.paused);
         assert_eq!(published.pause_until, Some(3642.0));
@@ -2733,7 +2811,7 @@ mod tests {
         (item_indefinite.activate)(&mut tray);
         let cmd = cmd_rx.recv().unwrap();
         assert_eq!(cmd, TrayCommand::PauseIndefinite);
-        apply_command(&mut observer, cmd, &open_journal);
+        apply_command(&mut observer, cmd, &open_journal, None);
         let published = receiver.borrow().clone();
         assert!(published.paused);
         assert_eq!(published.pause_until, None);
@@ -2752,7 +2830,7 @@ mod tests {
         (resume_item.activate)(&mut tray);
         let cmd = cmd_rx.recv().unwrap();
         assert_eq!(cmd, TrayCommand::Resume);
-        apply_command(&mut observer, cmd, &open_journal);
+        apply_command(&mut observer, cmd, &open_journal, None);
         let published = receiver.borrow().clone();
         assert!(!published.paused);
         assert_eq!(published.pause_until, None);
@@ -4477,5 +4555,59 @@ mod tests {
                 "parallelism={parallelism:?}"
             );
         }
+    }
+
+    #[test]
+    fn trigger_open_journal_captures_runtime_across_worker_thread_and_bounds_fallback() {
+        let runtime = build_observer_runtime_with(Some(2)).unwrap();
+        let access = crate::private_link::OpenJournalAccess::default();
+        // A closed capability passes open_from_tray's snapshot check, spawns the real
+        // "journal-open" OS thread, fails capability.open() without launching a browser,
+        // and runs the failure callback on that non-Tokio worker thread.
+        access.install(crate::private_link::OpenJournalCapability::closed_for_test());
+
+        let (tx, rx) = std::sync::mpsc::channel();
+        trigger_open_journal_with(&access, Some(runtime.handle()), move |captured_rt| {
+            let worker_name = std::thread::current().name().map(str::to_owned);
+            let worker_tid = std::thread::current().id();
+            assert_eq!(worker_name.as_deref(), Some("journal-open"));
+            assert!(
+                tokio::runtime::Handle::try_current().is_err(),
+                "journal-open worker thread must not already be inside a Tokio context"
+            );
+            assert!(
+                captured_rt.is_some(),
+                "trigger_open_journal must retain the captured daemon Handle across open_from_tray"
+            );
+            let tx = tx.clone();
+            dispatch_bounded(
+                captured_rt,
+                NOTIFICATION_TIMEOUT,
+                async move {
+                    let on_runtime_tid = std::thread::current().id();
+                    assert_ne!(on_runtime_tid, worker_tid);
+                    assert!(tokio::runtime::Handle::try_current().is_ok());
+                    let _ = tx.send(true);
+                },
+                || {},
+            );
+        });
+        assert!(rx.recv_timeout(Duration::from_secs(2)).unwrap());
+
+        // No-runtime fallback must enforce the timeout inside dispatch_bounded itself
+        // when handed an unwrapped std::future::pending().
+        let timed_out = Arc::new(AtomicBool::new(false));
+        let timed_out_flag = Arc::clone(&timed_out);
+        let started = Instant::now();
+        dispatch_bounded(
+            None,
+            Duration::from_millis(50),
+            std::future::pending::<()>(),
+            move || {
+                timed_out_flag.store(true, Ordering::Release);
+            },
+        );
+        assert!(timed_out.load(Ordering::Acquire));
+        assert!(started.elapsed() < Duration::from_secs(2));
     }
 }

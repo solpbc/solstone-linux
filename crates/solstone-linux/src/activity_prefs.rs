@@ -2,7 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Condvar, Mutex, RwLock};
+use std::sync::{Mutex, RwLock};
 use std::time::Duration;
 
 use crate::config::Config;
@@ -51,7 +51,7 @@ pub struct ActivityPrefs {
     generation: AtomicU64,
     /// Counts owner policy changes, so a follower can sleep until the next one.
     policy_changes: Mutex<u64>,
-    policy_changed: Condvar,
+    policy_notify: tokio::sync::Notify,
 }
 
 impl ActivityPrefs {
@@ -71,7 +71,7 @@ impl ActivityPrefs {
             state: RwLock::new(snapshot),
             generation: AtomicU64::new(initial_gen),
             policy_changes: Mutex::new(0),
-            policy_changed: Condvar::new(),
+            policy_notify: tokio::sync::Notify::new(),
         }
     }
 
@@ -119,7 +119,7 @@ impl ActivityPrefs {
             .policy_changes
             .lock()
             .unwrap_or_else(|p| p.into_inner()) += 1;
-        self.policy_changed.notify_all();
+        self.policy_notify.notify_waiters();
         next
     }
 
@@ -131,24 +131,24 @@ impl ActivityPrefs {
             .unwrap_or_else(|p| p.into_inner())
     }
 
-    /// Sleep until the policy changes after `seen` changes, or `timeout` passes.
-    pub fn wait_policy_change(&self, seen: u64, timeout: Option<Duration>) {
-        let changes = self
-            .policy_changes
-            .lock()
-            .unwrap_or_else(|p| p.into_inner());
-        let unchanged = |changes: &mut u64| *changes == seen;
-        match timeout {
-            Some(timeout) => drop(
-                self.policy_changed
-                    .wait_timeout_while(changes, timeout, unchanged)
-                    .unwrap_or_else(|p| p.into_inner()),
-            ),
-            None => drop(
-                self.policy_changed
-                    .wait_while(changes, unchanged)
-                    .unwrap_or_else(|p| p.into_inner()),
-            ),
+    /// Asynchronously wait until the policy changes after `seen` changes, or `timeout` passes.
+    pub async fn wait_policy_change_async(&self, seen: u64, timeout: Option<Duration>) {
+        let deadline = timeout.map(|d| tokio::time::Instant::now() + d);
+        loop {
+            let notified = self.policy_notify.notified();
+            tokio::pin!(notified);
+            notified.as_mut().enable();
+            if self.policy_changes() != seen {
+                return;
+            }
+            match deadline {
+                Some(deadline) => {
+                    if tokio::time::timeout_at(deadline, notified).await.is_err() {
+                        return;
+                    }
+                }
+                None => notified.await,
+            }
         }
     }
 

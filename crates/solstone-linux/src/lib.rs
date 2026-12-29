@@ -97,6 +97,8 @@ pub mod window_control;
 mod windows;
 
 #[cfg(test)]
+mod blocking_dbus_policy_tests;
+#[cfg(test)]
 mod docs_policy_tests;
 #[cfg(test)]
 mod linked_authority_policy_tests;
