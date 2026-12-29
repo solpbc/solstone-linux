@@ -56,7 +56,7 @@ linux.cli.discardfailed = टाकून देणे अयशस्वी
 
 linux.cli.discardreplytoolarge = टाकून देण्याचा प्रतिसाद खूप मोठा आहे
 
-linux.cli.discardwaitingbrowserpages = प्रतीक्षेत असलेली ब्राउझरची पेज टाकून द्या
+linux.cli.discardwaitingbrowserpages = प्रतीक्षेतील ब्राउझर पेज टाकून द्या
 
 linux.cli.drawcursor = कर्सर दाखवा
 
@@ -117,9 +117,9 @@ linux.cli.settingsintprompt = { $label } [{ $current }]:{ $ws1 }
 
 linux.cli.settingssavedtox = { $ws1 }सेटिंग्ज { $value1 } येथे सेव्ह केल्या
 
-linux.cli.setupappalreadyrunning = solstone ॲप सुरू असल्याने सेटअप सुरू करता आले नाही. आधी solstone ॲप थांबवा आणि पुन्हा प्रयत्न करा. कोणतेही इनपुट वापरले नाही. ॲपची स्थिती, कॉन्फिगरेशन आणि अंतर्गत स्थिती बदललेली नाही.
+linux.cli.setupappalreadyrunning = solstone ॲप सुरू असल्याने सेटअप सुरू करता आला नाही. आधी solstone ॲप थांबवा आणि पुन्हा प्रयत्न करा. कोणतेही इनपुट वापरले नाही. ॲपची स्थिती, कॉन्फिगरेशन आणि अंतर्गत स्थिती बदललेली नाहीत.
 
-linux.cli.setupconfigfailed = solstone ॲपला त्याचे कॉन्फिगरेशन सुरक्षितपणे अपडेट करता न आल्यामुळे पेअरिंगपूर्वीच सेटअप अयशस्वी झाले.
+linux.cli.setupconfigfailed = solstone ॲपला त्याचे कॉन्फिगरेशन सुरक्षितपणे अपडेट करता न आल्यामुळे पेअरिंगपूर्वीच सेटअप अयशस्वी झाला.
 
 linux.cli.setupconnectionfailed = सेटअप अयशस्वी: solstone ॲप तुमच्या जर्नलशी कनेक्ट होऊ शकले नाही.
 
@@ -273,7 +273,7 @@ linux.health.synchealthwaitwhilethisdeviceconfirmswithyou = सिंक स्�
 
 linux.health.synchealthyourjournalisreceivingnotconfirmed = सिंक स्थिती: सिंक होत आहे. तुमच्या जर्नलने अजून पुष्टी केलेली नाही
 
-linux.health.syncingfallback = सिंक होत आहे…
+linux.health.syncingfallback = सिंक होत आहे...
 
 linux.health.syncnostatus = सिंक: स्थिती नाही
 
@@ -323,9 +323,9 @@ linux.health.syncwaitwhilethisdeviceconnectstoyourjournal = सिंक: हे
 
 linux.health.thesolstoneappisnotrunningorhasnostatusyet = solstone ॲप सुरू नाही, किंवा अजून स्थिती नाही
 
-linux.health.unknownjournalseenatx = { $address } येथे अज्ञात जर्नल आढळले
+linux.health.unknownjournalseenatx = { $address } येथे अज्ञात जर्नल दिसले
 
-linux.health.unknownjournalseenthroughtherelay = रिलेमार्फत अज्ञात जर्नल आढळले
+linux.health.unknownjournalseenthroughtherelay = रिलेमार्फत अज्ञात जर्नल दिसले
 
 linux.health.uptodateat = सिंक स्थिती: { $timestamp } पर्यंत अद्ययावत
 
