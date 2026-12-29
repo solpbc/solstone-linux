@@ -454,7 +454,7 @@ linux.copy.nologfilesareavailableyettryagainafterusing = 아직 로그 파일이
 
 linux.copy.norecentlogsareavailableyettryagainafterusi = 아직 최근 로그가 없습니다. 앱을 사용한 뒤 다시 시도하세요.
 
-linux.copy.not = 제시되지
+linux.copy.notpresented = 제시되지 · 않음
 
 linux.copy.notesprogress = { $count ->
    *[other] 메모 { $found }개 중 { $sent }개가 내 저널에 있음
@@ -551,8 +551,6 @@ linux.copy.pause = 일시 중지
 linux.copy.paused = 일시 중지됨
 
 linux.copy.pausing = 일시 중지 중…
-
-linux.copy.presented = 않음
 
 linux.copy.quit = solstone 끝내기
 

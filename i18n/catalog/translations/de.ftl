@@ -518,7 +518,7 @@ linux.copy.nologfilesareavailableyettryagainafterusing = noch keine Protokolldat
 
 linux.copy.norecentlogsareavailableyettryagainafterusi = noch keine neueren Protokolle. versuch es noch einmal, nachdem du die App genutzt hast.
 
-linux.copy.not = nicht
+linux.copy.notpresented = nicht · vorgelegt
 
 linux.copy.nothingthiscomputerhaskept = nichts, was dieser Computer behalten hat, ist über diesen Link in dieses Journal gegangen. du hast vielleicht den falschen Link eingefügt, oder etwas stimmt nicht. hol einen neuen Kopplungslink aus deinem Journal und versuch es noch einmal, oder schreib an { $literal1 }, und wir helfen.
 
@@ -584,8 +584,6 @@ linux.copy.pause = pausieren
 linux.copy.paused = pausiert
 
 linux.copy.pausing = wird pausiert…
-
-linux.copy.presented = vorgelegt
 
 linux.copy.quit = solstone beenden
 

@@ -454,7 +454,7 @@ linux.copy.nologfilesareavailableyettryagainafterusing = 利用できるログ�
 
 linux.copy.norecentlogsareavailableyettryagainafterusi = 利用できる最近のログはまだありません。アプリを使ったあとで、もう一度お試しください。
 
-linux.copy.not = 未
+linux.copy.notpresented = 未 · 提示
 
 linux.copy.notesprogress = { $count ->
        *[other] { $found }件中{ $sent }件のメモがジャーナルにあります
@@ -551,8 +551,6 @@ linux.copy.pause = 一時停止
 linux.copy.paused = 一時停止中
 
 linux.copy.pausing = 一時停止しています…
-
-linux.copy.presented = 提示
 
 linux.copy.quit = solstoneを終了
 

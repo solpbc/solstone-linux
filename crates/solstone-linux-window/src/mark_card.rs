@@ -163,12 +163,19 @@ enum EmptyMark {
     NotPresented,
 }
 
+fn split_middot_pair(phrase: &str) -> (&str, &str) {
+    match phrase.split_once('·') {
+        Some((first, second)) => (first.trim(), second.trim()),
+        None => (phrase.trim(), ""),
+    }
+}
+
 fn empty_mark_card_svg(state: EmptyMark) -> (String, &'static str) {
     let (first, second, speech, fill, border1, border2, backing, dash, rotation, glyph) =
         match state {
             EmptyMark::Unavailable => (
-                CopyKey::MarkUnavailableFirst,
-                CopyKey::MarkUnavailableSecond,
+                CopyKey::MarkUnavailableFirst.as_str(),
+                CopyKey::MarkUnavailableSecond.as_str(),
                 CopyKey::MarkUnavailableSpeech,
                 "#FEFCF8",
                 "#ECE3D0",
@@ -179,8 +186,8 @@ fn empty_mark_card_svg(state: EmptyMark) -> (String, &'static str) {
                 "?",
             ),
             EmptyMark::Generic => (
-                CopyKey::MarkGenericFirst,
-                CopyKey::MarkGenericSecond,
+                CopyKey::MarkGenericFirst.as_str(),
+                CopyKey::MarkGenericSecond.as_str(),
                 CopyKey::MarkGenericSpeech,
                 "#FEFCF8",
                 "#B06A1A",
@@ -190,21 +197,24 @@ fn empty_mark_card_svg(state: EmptyMark) -> (String, &'static str) {
                 45,
                 "",
             ),
-            EmptyMark::NotPresented => (
-                CopyKey::MarkNotPresentedFirst,
-                CopyKey::MarkNotPresentedSecond,
-                CopyKey::UnknownJournalNoIdentity,
-                "#FEFCF8",
-                "#6E6453",
-                "#6E6453",
-                "6",
-                "5.69 4.27",
-                45,
-                "",
-            ),
+            EmptyMark::NotPresented => {
+                let (first, second) = split_middot_pair(CopyKey::MarkNotPresented.as_str());
+                (
+                    first,
+                    second,
+                    CopyKey::UnknownJournalNoIdentity,
+                    "#FEFCF8",
+                    "#6E6453",
+                    "#6E6453",
+                    "6",
+                    "5.69 4.27",
+                    45,
+                    "",
+                )
+            }
         };
-    let w1 = gtk::glib::markup_escape_text(first.as_str());
-    let w2 = gtk::glib::markup_escape_text(second.as_str());
+    let w1 = gtk::glib::markup_escape_text(first);
+    let w2 = gtk::glib::markup_escape_text(second);
     let svg = format!(
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="240" height="130" viewBox="0 0 240 130">
 <rect x="0.5" y="0.5" width="239" height="129" rx="12" fill="#fffdf9" stroke="#e7d8c6"/>
@@ -388,6 +398,27 @@ mod tests {
         assert_eq!(not_presented.width(), generic.width());
         assert_eq!(not_presented.height(), generic.height());
         assert_ne!(not_presented.data(), generic.data());
+    }
+
+    #[test]
+    fn split_middot_pair_and_not_presented_svg_populate_both_word_slots() {
+        assert_eq!(split_middot_pair("not · presented"), ("not", "presented"));
+        assert_eq!(split_middot_pair("दिखाया · नहीं गया"), ("दिखाया", "नहीं गया"));
+
+        let (first, second) = split_middot_pair(CopyKey::MarkNotPresented.as_str());
+        assert!(!first.is_empty() && !first.contains('·'));
+        assert!(!second.is_empty() && !second.contains('·'));
+
+        let (svg, _) = empty_mark_card_svg(EmptyMark::NotPresented);
+        let expected_slot = format!(
+            r##"<tspan fill="#1A1A1A">{}</tspan><tspan fill="#6E6453"> · </tspan><tspan fill="#1A1A1A">{}</tspan>"##,
+            gtk::glib::markup_escape_text(first),
+            gtk::glib::markup_escape_text(second),
+        );
+        assert!(
+            svg.contains(&expected_slot),
+            "not-presented SVG must populate both word slots cleanly: {svg}"
+        );
     }
 
     fn mark_with_words(word1: &str, word2: &str) -> MarkRenderDocument {

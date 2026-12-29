@@ -1272,8 +1272,7 @@ pub enum CopyKey {
     MarkUnavailableFirst,
     MarkUnavailableSecond,
     MarkUnavailableSpeech,
-    MarkNotPresentedFirst,
-    MarkNotPresentedSecond,
+    MarkNotPresented,
     UnknownJournalSeenThroughRelay,
     UnknownJournalViewDetails,
     UnknownJournalHeading,
@@ -1491,8 +1490,7 @@ impl CopyKey {
             Self::MarkUnavailableSpeech => {
                 text!("linux.copy.yourjournalsmarkunavailablerightnow")
             }
-            Self::MarkNotPresentedFirst => text!("linux.copy.not"),
-            Self::MarkNotPresentedSecond => text!("linux.copy.presented"),
+            Self::MarkNotPresented => text!("linux.copy.notpresented"),
             Self::UnknownJournalSeenThroughRelay => unknown_journal_seen_through_relay(),
             Self::UnknownJournalViewDetails => unknown_journal_view_details(),
             Self::UnknownJournalHeading => unknown_journal_heading(),

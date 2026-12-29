@@ -9803,36 +9803,6 @@
     {
       "bundle": "linux",
       "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.copy.not\u0004m6c696e75782e636f70792e6e6f74",
-        "gettext_plural_key": "m6c696e75782e636f70792e6e6f74_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "de",
-        "message_id": "linux.copy.not",
-        "resource_key": "m6c696e75782e636f70792e6e6f74",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "resource-golden",
-      "expected": "nicht",
-      "folder": null,
-      "inputs": {},
-      "locale": "de",
-      "logical_expected": "nicht",
-      "message_id": "linux.copy.not",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"de\", \"linux.copy.not\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e636f70792e6e6f74",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
         "arguments": [
           {
             "name": "count",
@@ -10388,6 +10358,36 @@
       "own_reader_call": "render(\"de\", \"linux.copy.notpaired\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e636f70792e6e6f74706169726564",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.copy.notpresented\u0004m6c696e75782e636f70792e6e6f7470726573656e746564",
+        "gettext_plural_key": "m6c696e75782e636f70792e6e6f7470726573656e746564_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "de",
+        "message_id": "linux.copy.notpresented",
+        "resource_key": "m6c696e75782e636f70792e6e6f7470726573656e746564",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "nicht · vorgelegt",
+      "folder": null,
+      "inputs": {},
+      "locale": "de",
+      "logical_expected": "nicht · vorgelegt",
+      "message_id": "linux.copy.notpresented",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"de\", \"linux.copy.notpresented\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e636f70792e6e6f7470726573656e746564",
       "target": "rust"
     },
     {
@@ -11320,36 +11320,6 @@
       "own_reader_call": "render(\"de\", \"linux.copy.pausing\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e636f70792e70617573696e67",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.copy.presented\u0004m6c696e75782e636f70792e70726573656e746564",
-        "gettext_plural_key": "m6c696e75782e636f70792e70726573656e746564_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "de",
-        "message_id": "linux.copy.presented",
-        "resource_key": "m6c696e75782e636f70792e70726573656e746564",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "resource-golden",
-      "expected": "vorgelegt",
-      "folder": null,
-      "inputs": {},
-      "locale": "de",
-      "logical_expected": "vorgelegt",
-      "message_id": "linux.copy.presented",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"de\", \"linux.copy.presented\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e636f70792e70726573656e746564",
       "target": "rust"
     },
     {
@@ -68771,36 +68741,6 @@
     {
       "bundle": "linux",
       "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.copy.not\u0004m6c696e75782e636f70792e6e6f74",
-        "gettext_plural_key": "m6c696e75782e636f70792e6e6f74_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "en-US",
-        "message_id": "linux.copy.not",
-        "resource_key": "m6c696e75782e636f70792e6e6f74",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "resource-golden",
-      "expected": "not",
-      "folder": null,
-      "inputs": {},
-      "locale": "en-US",
-      "logical_expected": "not",
-      "message_id": "linux.copy.not",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"en-US\", \"linux.copy.not\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e636f70792e6e6f74",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
         "arguments": [
           {
             "name": "count",
@@ -69356,6 +69296,36 @@
       "own_reader_call": "render(\"en-US\", \"linux.copy.notpaired\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e636f70792e6e6f74706169726564",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.copy.notpresented\u0004m6c696e75782e636f70792e6e6f7470726573656e746564",
+        "gettext_plural_key": "m6c696e75782e636f70792e6e6f7470726573656e746564_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "linux.copy.notpresented",
+        "resource_key": "m6c696e75782e636f70792e6e6f7470726573656e746564",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "not · presented",
+      "folder": null,
+      "inputs": {},
+      "locale": "en-US",
+      "logical_expected": "not · presented",
+      "message_id": "linux.copy.notpresented",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"linux.copy.notpresented\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e636f70792e6e6f7470726573656e746564",
       "target": "rust"
     },
     {
@@ -70288,36 +70258,6 @@
       "own_reader_call": "render(\"en-US\", \"linux.copy.pausing\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e636f70792e70617573696e67",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.copy.presented\u0004m6c696e75782e636f70792e70726573656e746564",
-        "gettext_plural_key": "m6c696e75782e636f70792e70726573656e746564_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "en-US",
-        "message_id": "linux.copy.presented",
-        "resource_key": "m6c696e75782e636f70792e70726573656e746564",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "resource-golden",
-      "expected": "presented",
-      "folder": null,
-      "inputs": {},
-      "locale": "en-US",
-      "logical_expected": "presented",
-      "message_id": "linux.copy.presented",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"en-US\", \"linux.copy.presented\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e636f70792e70726573656e746564",
       "target": "rust"
     },
     {
@@ -127739,36 +127679,6 @@
     {
       "bundle": "linux",
       "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.copy.not\u0004m6c696e75782e636f70792e6e6f74",
-        "gettext_plural_key": "m6c696e75782e636f70792e6e6f74_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "es-419",
-        "message_id": "linux.copy.not",
-        "resource_key": "m6c696e75782e636f70792e6e6f74",
-        "signed_quantity": null
-      },
-      "cardinal": "one-many",
-      "expectation_kind": "resource-golden",
-      "expected": "no",
-      "folder": null,
-      "inputs": {},
-      "locale": "es-419",
-      "logical_expected": "no",
-      "message_id": "linux.copy.not",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"es-419\", \"linux.copy.not\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e636f70792e6e6f74",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
         "arguments": [
           {
             "name": "count",
@@ -128324,6 +128234,36 @@
       "own_reader_call": "render(\"es-419\", \"linux.copy.notpaired\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e636f70792e6e6f74706169726564",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.copy.notpresented\u0004m6c696e75782e636f70792e6e6f7470726573656e746564",
+        "gettext_plural_key": "m6c696e75782e636f70792e6e6f7470726573656e746564_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "es-419",
+        "message_id": "linux.copy.notpresented",
+        "resource_key": "m6c696e75782e636f70792e6e6f7470726573656e746564",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "no · presentada",
+      "folder": null,
+      "inputs": {},
+      "locale": "es-419",
+      "logical_expected": "no · presentada",
+      "message_id": "linux.copy.notpresented",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"es-419\", \"linux.copy.notpresented\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e636f70792e6e6f7470726573656e746564",
       "target": "rust"
     },
     {
@@ -129256,36 +129196,6 @@
       "own_reader_call": "render(\"es-419\", \"linux.copy.pausing\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e636f70792e70617573696e67",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.copy.presented\u0004m6c696e75782e636f70792e70726573656e746564",
-        "gettext_plural_key": "m6c696e75782e636f70792e70726573656e746564_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "es-419",
-        "message_id": "linux.copy.presented",
-        "resource_key": "m6c696e75782e636f70792e70726573656e746564",
-        "signed_quantity": null
-      },
-      "cardinal": "one-many",
-      "expectation_kind": "resource-golden",
-      "expected": "presentada",
-      "folder": null,
-      "inputs": {},
-      "locale": "es-419",
-      "logical_expected": "presentada",
-      "message_id": "linux.copy.presented",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"es-419\", \"linux.copy.presented\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e636f70792e70726573656e746564",
       "target": "rust"
     },
     {
@@ -186707,36 +186617,6 @@
     {
       "bundle": "linux",
       "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.copy.not\u0004m6c696e75782e636f70792e6e6f74",
-        "gettext_plural_key": "m6c696e75782e636f70792e6e6f74_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "fr",
-        "message_id": "linux.copy.not",
-        "resource_key": "m6c696e75782e636f70792e6e6f74",
-        "signed_quantity": null
-      },
-      "cardinal": "one-zero-many",
-      "expectation_kind": "resource-golden",
-      "expected": "non",
-      "folder": null,
-      "inputs": {},
-      "locale": "fr",
-      "logical_expected": "non",
-      "message_id": "linux.copy.not",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"fr\", \"linux.copy.not\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e636f70792e6e6f74",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
         "arguments": [
           {
             "name": "count",
@@ -187292,6 +187172,36 @@
       "own_reader_call": "render(\"fr\", \"linux.copy.notpaired\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e636f70792e6e6f74706169726564",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.copy.notpresented\u0004m6c696e75782e636f70792e6e6f7470726573656e746564",
+        "gettext_plural_key": "m6c696e75782e636f70792e6e6f7470726573656e746564_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "fr",
+        "message_id": "linux.copy.notpresented",
+        "resource_key": "m6c696e75782e636f70792e6e6f7470726573656e746564",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero-many",
+      "expectation_kind": "resource-golden",
+      "expected": "non · présentée",
+      "folder": null,
+      "inputs": {},
+      "locale": "fr",
+      "logical_expected": "non · présentée",
+      "message_id": "linux.copy.notpresented",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"fr\", \"linux.copy.notpresented\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e636f70792e6e6f7470726573656e746564",
       "target": "rust"
     },
     {
@@ -188224,36 +188134,6 @@
       "own_reader_call": "render(\"fr\", \"linux.copy.pausing\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e636f70792e70617573696e67",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.copy.presented\u0004m6c696e75782e636f70792e70726573656e746564",
-        "gettext_plural_key": "m6c696e75782e636f70792e70726573656e746564_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "fr",
-        "message_id": "linux.copy.presented",
-        "resource_key": "m6c696e75782e636f70792e70726573656e746564",
-        "signed_quantity": null
-      },
-      "cardinal": "one-zero-many",
-      "expectation_kind": "resource-golden",
-      "expected": "présentée",
-      "folder": null,
-      "inputs": {},
-      "locale": "fr",
-      "logical_expected": "présentée",
-      "message_id": "linux.copy.presented",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"fr\", \"linux.copy.presented\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e636f70792e70726573656e746564",
       "target": "rust"
     },
     {
@@ -245675,36 +245555,6 @@
     {
       "bundle": "linux",
       "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.copy.not\u0004m6c696e75782e636f70792e6e6f74",
-        "gettext_plural_key": "m6c696e75782e636f70792e6e6f74_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "hi",
-        "message_id": "linux.copy.not",
-        "resource_key": "m6c696e75782e636f70792e6e6f74",
-        "signed_quantity": null
-      },
-      "cardinal": "one-zero",
-      "expectation_kind": "resource-golden",
-      "expected": "नहीं",
-      "folder": null,
-      "inputs": {},
-      "locale": "hi",
-      "logical_expected": "नहीं",
-      "message_id": "linux.copy.not",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"hi\", \"linux.copy.not\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e636f70792e6e6f74",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
         "arguments": [
           {
             "name": "count",
@@ -246260,6 +246110,36 @@
       "own_reader_call": "render(\"hi\", \"linux.copy.notpaired\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e636f70792e6e6f74706169726564",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.copy.notpresented\u0004m6c696e75782e636f70792e6e6f7470726573656e746564",
+        "gettext_plural_key": "m6c696e75782e636f70792e6e6f7470726573656e746564_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "hi",
+        "message_id": "linux.copy.notpresented",
+        "resource_key": "m6c696e75782e636f70792e6e6f7470726573656e746564",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero",
+      "expectation_kind": "resource-golden",
+      "expected": "दिखाया · नहीं गया",
+      "folder": null,
+      "inputs": {},
+      "locale": "hi",
+      "logical_expected": "दिखाया · नहीं गया",
+      "message_id": "linux.copy.notpresented",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"hi\", \"linux.copy.notpresented\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e636f70792e6e6f7470726573656e746564",
       "target": "rust"
     },
     {
@@ -247192,36 +247072,6 @@
       "own_reader_call": "render(\"hi\", \"linux.copy.pausing\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e636f70792e70617573696e67",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.copy.presented\u0004m6c696e75782e636f70792e70726573656e746564",
-        "gettext_plural_key": "m6c696e75782e636f70792e70726573656e746564_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "hi",
-        "message_id": "linux.copy.presented",
-        "resource_key": "m6c696e75782e636f70792e70726573656e746564",
-        "signed_quantity": null
-      },
-      "cardinal": "one-zero",
-      "expectation_kind": "resource-golden",
-      "expected": "दिखाया गया",
-      "folder": null,
-      "inputs": {},
-      "locale": "hi",
-      "logical_expected": "दिखाया गया",
-      "message_id": "linux.copy.presented",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"hi\", \"linux.copy.presented\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e636f70792e70726573656e746564",
       "target": "rust"
     },
     {
@@ -304643,36 +304493,6 @@
     {
       "bundle": "linux",
       "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.copy.not\u0004m6c696e75782e636f70792e6e6f74",
-        "gettext_plural_key": "m6c696e75782e636f70792e6e6f74_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "id",
-        "message_id": "linux.copy.not",
-        "resource_key": "m6c696e75782e636f70792e6e6f74",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "resource-golden",
-      "expected": "tidak",
-      "folder": null,
-      "inputs": {},
-      "locale": "id",
-      "logical_expected": "tidak",
-      "message_id": "linux.copy.not",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"id\", \"linux.copy.not\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e636f70792e6e6f74",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
         "arguments": [
           {
             "name": "count",
@@ -305228,6 +305048,36 @@
       "own_reader_call": "render(\"id\", \"linux.copy.notpaired\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e636f70792e6e6f74706169726564",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.copy.notpresented\u0004m6c696e75782e636f70792e6e6f7470726573656e746564",
+        "gettext_plural_key": "m6c696e75782e636f70792e6e6f7470726573656e746564_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "id",
+        "message_id": "linux.copy.notpresented",
+        "resource_key": "m6c696e75782e636f70792e6e6f7470726573656e746564",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "tidak · diberikan",
+      "folder": null,
+      "inputs": {},
+      "locale": "id",
+      "logical_expected": "tidak · diberikan",
+      "message_id": "linux.copy.notpresented",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"id\", \"linux.copy.notpresented\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e636f70792e6e6f7470726573656e746564",
       "target": "rust"
     },
     {
@@ -306160,36 +306010,6 @@
       "own_reader_call": "render(\"id\", \"linux.copy.pausing\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e636f70792e70617573696e67",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.copy.presented\u0004m6c696e75782e636f70792e70726573656e746564",
-        "gettext_plural_key": "m6c696e75782e636f70792e70726573656e746564_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "id",
-        "message_id": "linux.copy.presented",
-        "resource_key": "m6c696e75782e636f70792e70726573656e746564",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "resource-golden",
-      "expected": "diberikan",
-      "folder": null,
-      "inputs": {},
-      "locale": "id",
-      "logical_expected": "diberikan",
-      "message_id": "linux.copy.presented",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"id\", \"linux.copy.presented\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e636f70792e70726573656e746564",
       "target": "rust"
     },
     {
@@ -363611,36 +363431,6 @@
     {
       "bundle": "linux",
       "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.copy.not\u0004m6c696e75782e636f70792e6e6f74",
-        "gettext_plural_key": "m6c696e75782e636f70792e6e6f74_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "it",
-        "message_id": "linux.copy.not",
-        "resource_key": "m6c696e75782e636f70792e6e6f74",
-        "signed_quantity": null
-      },
-      "cardinal": "one-many",
-      "expectation_kind": "resource-golden",
-      "expected": "non",
-      "folder": null,
-      "inputs": {},
-      "locale": "it",
-      "logical_expected": "non",
-      "message_id": "linux.copy.not",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"it\", \"linux.copy.not\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e636f70792e6e6f74",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
         "arguments": [
           {
             "name": "count",
@@ -364196,6 +363986,36 @@
       "own_reader_call": "render(\"it\", \"linux.copy.notpaired\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e636f70792e6e6f74706169726564",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.copy.notpresented\u0004m6c696e75782e636f70792e6e6f7470726573656e746564",
+        "gettext_plural_key": "m6c696e75782e636f70792e6e6f7470726573656e746564_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "it",
+        "message_id": "linux.copy.notpresented",
+        "resource_key": "m6c696e75782e636f70792e6e6f7470726573656e746564",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "non · presentata",
+      "folder": null,
+      "inputs": {},
+      "locale": "it",
+      "logical_expected": "non · presentata",
+      "message_id": "linux.copy.notpresented",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"it\", \"linux.copy.notpresented\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e636f70792e6e6f7470726573656e746564",
       "target": "rust"
     },
     {
@@ -365128,36 +364948,6 @@
       "own_reader_call": "render(\"it\", \"linux.copy.pausing\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e636f70792e70617573696e67",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.copy.presented\u0004m6c696e75782e636f70792e70726573656e746564",
-        "gettext_plural_key": "m6c696e75782e636f70792e70726573656e746564_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "it",
-        "message_id": "linux.copy.presented",
-        "resource_key": "m6c696e75782e636f70792e70726573656e746564",
-        "signed_quantity": null
-      },
-      "cardinal": "one-many",
-      "expectation_kind": "resource-golden",
-      "expected": "presentata",
-      "folder": null,
-      "inputs": {},
-      "locale": "it",
-      "logical_expected": "presentata",
-      "message_id": "linux.copy.presented",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"it\", \"linux.copy.presented\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e636f70792e70726573656e746564",
       "target": "rust"
     },
     {
@@ -422579,36 +422369,6 @@
     {
       "bundle": "linux",
       "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.copy.not\u0004m6c696e75782e636f70792e6e6f74",
-        "gettext_plural_key": "m6c696e75782e636f70792e6e6f74_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "ja",
-        "message_id": "linux.copy.not",
-        "resource_key": "m6c696e75782e636f70792e6e6f74",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "resource-golden",
-      "expected": "未",
-      "folder": null,
-      "inputs": {},
-      "locale": "ja",
-      "logical_expected": "未",
-      "message_id": "linux.copy.not",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"ja\", \"linux.copy.not\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e636f70792e6e6f74",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
         "arguments": [
           {
             "name": "count",
@@ -423164,6 +422924,36 @@
       "own_reader_call": "render(\"ja\", \"linux.copy.notpaired\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e636f70792e6e6f74706169726564",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.copy.notpresented\u0004m6c696e75782e636f70792e6e6f7470726573656e746564",
+        "gettext_plural_key": "m6c696e75782e636f70792e6e6f7470726573656e746564_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "ja",
+        "message_id": "linux.copy.notpresented",
+        "resource_key": "m6c696e75782e636f70792e6e6f7470726573656e746564",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "未 · 提示",
+      "folder": null,
+      "inputs": {},
+      "locale": "ja",
+      "logical_expected": "未 · 提示",
+      "message_id": "linux.copy.notpresented",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"ja\", \"linux.copy.notpresented\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e636f70792e6e6f7470726573656e746564",
       "target": "rust"
     },
     {
@@ -424096,36 +423886,6 @@
       "own_reader_call": "render(\"ja\", \"linux.copy.pausing\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e636f70792e70617573696e67",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.copy.presented\u0004m6c696e75782e636f70792e70726573656e746564",
-        "gettext_plural_key": "m6c696e75782e636f70792e70726573656e746564_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "ja",
-        "message_id": "linux.copy.presented",
-        "resource_key": "m6c696e75782e636f70792e70726573656e746564",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "resource-golden",
-      "expected": "提示",
-      "folder": null,
-      "inputs": {},
-      "locale": "ja",
-      "logical_expected": "提示",
-      "message_id": "linux.copy.presented",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"ja\", \"linux.copy.presented\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e636f70792e70726573656e746564",
       "target": "rust"
     },
     {
@@ -481547,36 +481307,6 @@
     {
       "bundle": "linux",
       "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.copy.not\u0004m6c696e75782e636f70792e6e6f74",
-        "gettext_plural_key": "m6c696e75782e636f70792e6e6f74_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "ko",
-        "message_id": "linux.copy.not",
-        "resource_key": "m6c696e75782e636f70792e6e6f74",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "resource-golden",
-      "expected": "제시되지",
-      "folder": null,
-      "inputs": {},
-      "locale": "ko",
-      "logical_expected": "제시되지",
-      "message_id": "linux.copy.not",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"ko\", \"linux.copy.not\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e636f70792e6e6f74",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
         "arguments": [
           {
             "name": "count",
@@ -482132,6 +481862,36 @@
       "own_reader_call": "render(\"ko\", \"linux.copy.notpaired\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e636f70792e6e6f74706169726564",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.copy.notpresented\u0004m6c696e75782e636f70792e6e6f7470726573656e746564",
+        "gettext_plural_key": "m6c696e75782e636f70792e6e6f7470726573656e746564_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "ko",
+        "message_id": "linux.copy.notpresented",
+        "resource_key": "m6c696e75782e636f70792e6e6f7470726573656e746564",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "제시되지 · 않음",
+      "folder": null,
+      "inputs": {},
+      "locale": "ko",
+      "logical_expected": "제시되지 · 않음",
+      "message_id": "linux.copy.notpresented",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"ko\", \"linux.copy.notpresented\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e636f70792e6e6f7470726573656e746564",
       "target": "rust"
     },
     {
@@ -483064,36 +482824,6 @@
       "own_reader_call": "render(\"ko\", \"linux.copy.pausing\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e636f70792e70617573696e67",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.copy.presented\u0004m6c696e75782e636f70792e70726573656e746564",
-        "gettext_plural_key": "m6c696e75782e636f70792e70726573656e746564_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "ko",
-        "message_id": "linux.copy.presented",
-        "resource_key": "m6c696e75782e636f70792e70726573656e746564",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "resource-golden",
-      "expected": "않음",
-      "folder": null,
-      "inputs": {},
-      "locale": "ko",
-      "logical_expected": "않음",
-      "message_id": "linux.copy.presented",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"ko\", \"linux.copy.presented\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e636f70792e70726573656e746564",
       "target": "rust"
     },
     {
@@ -540515,36 +540245,6 @@
     {
       "bundle": "linux",
       "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.copy.not\u0004m6c696e75782e636f70792e6e6f74",
-        "gettext_plural_key": "m6c696e75782e636f70792e6e6f74_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "my",
-        "message_id": "linux.copy.not",
-        "resource_key": "m6c696e75782e636f70792e6e6f74",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "resource-golden",
-      "expected": "မ",
-      "folder": null,
-      "inputs": {},
-      "locale": "my",
-      "logical_expected": "မ",
-      "message_id": "linux.copy.not",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"my\", \"linux.copy.not\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e636f70792e6e6f74",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
         "arguments": [
           {
             "name": "count",
@@ -541100,6 +540800,36 @@
       "own_reader_call": "render(\"my\", \"linux.copy.notpaired\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e636f70792e6e6f74706169726564",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.copy.notpresented\u0004m6c696e75782e636f70792e6e6f7470726573656e746564",
+        "gettext_plural_key": "m6c696e75782e636f70792e6e6f7470726573656e746564_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "my",
+        "message_id": "linux.copy.notpresented",
+        "resource_key": "m6c696e75782e636f70792e6e6f7470726573656e746564",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "အထောက်အထား · မပြထားပါ",
+      "folder": null,
+      "inputs": {},
+      "locale": "my",
+      "logical_expected": "အထောက်အထား · မပြထားပါ",
+      "message_id": "linux.copy.notpresented",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"my\", \"linux.copy.notpresented\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e636f70792e6e6f7470726573656e746564",
       "target": "rust"
     },
     {
@@ -542032,36 +541762,6 @@
       "own_reader_call": "render(\"my\", \"linux.copy.pausing\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e636f70792e70617573696e67",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.copy.presented\u0004m6c696e75782e636f70792e70726573656e746564",
-        "gettext_plural_key": "m6c696e75782e636f70792e70726573656e746564_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "my",
-        "message_id": "linux.copy.presented",
-        "resource_key": "m6c696e75782e636f70792e70726573656e746564",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "resource-golden",
-      "expected": "ပြထား",
-      "folder": null,
-      "inputs": {},
-      "locale": "my",
-      "logical_expected": "ပြထား",
-      "message_id": "linux.copy.presented",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"my\", \"linux.copy.presented\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e636f70792e70726573656e746564",
       "target": "rust"
     },
     {
@@ -599483,36 +599183,6 @@
     {
       "bundle": "linux",
       "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.copy.not\u0004m6c696e75782e636f70792e6e6f74",
-        "gettext_plural_key": "m6c696e75782e636f70792e6e6f74_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "pt-BR",
-        "message_id": "linux.copy.not",
-        "resource_key": "m6c696e75782e636f70792e6e6f74",
-        "signed_quantity": null
-      },
-      "cardinal": "one-zero-many",
-      "expectation_kind": "resource-golden",
-      "expected": "não",
-      "folder": null,
-      "inputs": {},
-      "locale": "pt-BR",
-      "logical_expected": "não",
-      "message_id": "linux.copy.not",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"pt-BR\", \"linux.copy.not\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e636f70792e6e6f74",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
         "arguments": [
           {
             "name": "count",
@@ -600068,6 +599738,36 @@
       "own_reader_call": "render(\"pt-BR\", \"linux.copy.notpaired\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e636f70792e6e6f74706169726564",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.copy.notpresented\u0004m6c696e75782e636f70792e6e6f7470726573656e746564",
+        "gettext_plural_key": "m6c696e75782e636f70792e6e6f7470726573656e746564_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "pt-BR",
+        "message_id": "linux.copy.notpresented",
+        "resource_key": "m6c696e75782e636f70792e6e6f7470726573656e746564",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero-many",
+      "expectation_kind": "resource-golden",
+      "expected": "não · apresentada",
+      "folder": null,
+      "inputs": {},
+      "locale": "pt-BR",
+      "logical_expected": "não · apresentada",
+      "message_id": "linux.copy.notpresented",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"pt-BR\", \"linux.copy.notpresented\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e636f70792e6e6f7470726573656e746564",
       "target": "rust"
     },
     {
@@ -601000,36 +600700,6 @@
       "own_reader_call": "render(\"pt-BR\", \"linux.copy.pausing\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e636f70792e70617573696e67",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.copy.presented\u0004m6c696e75782e636f70792e70726573656e746564",
-        "gettext_plural_key": "m6c696e75782e636f70792e70726573656e746564_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "pt-BR",
-        "message_id": "linux.copy.presented",
-        "resource_key": "m6c696e75782e636f70792e70726573656e746564",
-        "signed_quantity": null
-      },
-      "cardinal": "one-zero-many",
-      "expectation_kind": "resource-golden",
-      "expected": "apresentada",
-      "folder": null,
-      "inputs": {},
-      "locale": "pt-BR",
-      "logical_expected": "apresentada",
-      "message_id": "linux.copy.presented",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"pt-BR\", \"linux.copy.presented\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e636f70792e70726573656e746564",
       "target": "rust"
     },
     {
@@ -658451,36 +658121,6 @@
     {
       "bundle": "linux",
       "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.copy.not\u0004m6c696e75782e636f70792e6e6f74",
-        "gettext_plural_key": "m6c696e75782e636f70792e6e6f74_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "te",
-        "message_id": "linux.copy.not",
-        "resource_key": "m6c696e75782e636f70792e6e6f74",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "resource-golden",
-      "expected": "మార్క్",
-      "folder": null,
-      "inputs": {},
-      "locale": "te",
-      "logical_expected": "మార్క్",
-      "message_id": "linux.copy.not",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"te\", \"linux.copy.not\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e636f70792e6e6f74",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
         "arguments": [
           {
             "name": "count",
@@ -659036,6 +658676,36 @@
       "own_reader_call": "render(\"te\", \"linux.copy.notpaired\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e636f70792e6e6f74706169726564",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.copy.notpresented\u0004m6c696e75782e636f70792e6e6f7470726573656e746564",
+        "gettext_plural_key": "m6c696e75782e636f70792e6e6f7470726573656e746564_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "te",
+        "message_id": "linux.copy.notpresented",
+        "resource_key": "m6c696e75782e636f70792e6e6f7470726573656e746564",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "మార్క్ · చూపలేదు",
+      "folder": null,
+      "inputs": {},
+      "locale": "te",
+      "logical_expected": "మార్క్ · చూపలేదు",
+      "message_id": "linux.copy.notpresented",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"te\", \"linux.copy.notpresented\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e636f70792e6e6f7470726573656e746564",
       "target": "rust"
     },
     {
@@ -659968,36 +659638,6 @@
       "own_reader_call": "render(\"te\", \"linux.copy.pausing\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e636f70792e70617573696e67",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.copy.presented\u0004m6c696e75782e636f70792e70726573656e746564",
-        "gettext_plural_key": "m6c696e75782e636f70792e70726573656e746564_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "te",
-        "message_id": "linux.copy.presented",
-        "resource_key": "m6c696e75782e636f70792e70726573656e746564",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "resource-golden",
-      "expected": "చూపలేదు",
-      "folder": null,
-      "inputs": {},
-      "locale": "te",
-      "logical_expected": "చూపలేదు",
-      "message_id": "linux.copy.presented",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"te\", \"linux.copy.presented\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e636f70792e70726573656e746564",
       "target": "rust"
     },
     {
@@ -717419,36 +717059,6 @@
     {
       "bundle": "linux",
       "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.copy.not\u0004m6c696e75782e636f70792e6e6f74",
-        "gettext_plural_key": "m6c696e75782e636f70792e6e6f74_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "th",
-        "message_id": "linux.copy.not",
-        "resource_key": "m6c696e75782e636f70792e6e6f74",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "resource-golden",
-      "expected": "ไม่ได้",
-      "folder": null,
-      "inputs": {},
-      "locale": "th",
-      "logical_expected": "ไม่ได้",
-      "message_id": "linux.copy.not",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"th\", \"linux.copy.not\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e636f70792e6e6f74",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
         "arguments": [
           {
             "name": "count",
@@ -718004,6 +717614,36 @@
       "own_reader_call": "render(\"th\", \"linux.copy.notpaired\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e636f70792e6e6f74706169726564",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.copy.notpresented\u0004m6c696e75782e636f70792e6e6f7470726573656e746564",
+        "gettext_plural_key": "m6c696e75782e636f70792e6e6f7470726573656e746564_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "th",
+        "message_id": "linux.copy.notpresented",
+        "resource_key": "m6c696e75782e636f70792e6e6f7470726573656e746564",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "ไม่ได้ · แสดง",
+      "folder": null,
+      "inputs": {},
+      "locale": "th",
+      "logical_expected": "ไม่ได้ · แสดง",
+      "message_id": "linux.copy.notpresented",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"th\", \"linux.copy.notpresented\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e636f70792e6e6f7470726573656e746564",
       "target": "rust"
     },
     {
@@ -718936,36 +718576,6 @@
       "own_reader_call": "render(\"th\", \"linux.copy.pausing\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e636f70792e70617573696e67",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.copy.presented\u0004m6c696e75782e636f70792e70726573656e746564",
-        "gettext_plural_key": "m6c696e75782e636f70792e70726573656e746564_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "th",
-        "message_id": "linux.copy.presented",
-        "resource_key": "m6c696e75782e636f70792e70726573656e746564",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "resource-golden",
-      "expected": "แสดง",
-      "folder": null,
-      "inputs": {},
-      "locale": "th",
-      "logical_expected": "แสดง",
-      "message_id": "linux.copy.presented",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"th\", \"linux.copy.presented\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e636f70792e70726573656e746564",
       "target": "rust"
     },
     {
@@ -776387,36 +775997,6 @@
     {
       "bundle": "linux",
       "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.copy.not\u0004m6c696e75782e636f70792e6e6f74",
-        "gettext_plural_key": "m6c696e75782e636f70792e6e6f74_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "zh-Hans",
-        "message_id": "linux.copy.not",
-        "resource_key": "m6c696e75782e636f70792e6e6f74",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "resource-golden",
-      "expected": "未",
-      "folder": null,
-      "inputs": {},
-      "locale": "zh-Hans",
-      "logical_expected": "未",
-      "message_id": "linux.copy.not",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"zh-Hans\", \"linux.copy.not\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e636f70792e6e6f74",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
         "arguments": [
           {
             "name": "count",
@@ -776972,6 +776552,36 @@
       "own_reader_call": "render(\"zh-Hans\", \"linux.copy.notpaired\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e636f70792e6e6f74706169726564",
+      "target": "rust"
+    },
+    {
+      "bundle": "linux",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "linux",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "linux.copy.notpresented\u0004m6c696e75782e636f70792e6e6f7470726573656e746564",
+        "gettext_plural_key": "m6c696e75782e636f70792e6e6f7470726573656e746564_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "zh-Hans",
+        "message_id": "linux.copy.notpresented",
+        "resource_key": "m6c696e75782e636f70792e6e6f7470726573656e746564",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "未 · 出示",
+      "folder": null,
+      "inputs": {},
+      "locale": "zh-Hans",
+      "logical_expected": "未 · 出示",
+      "message_id": "linux.copy.notpresented",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"zh-Hans\", \"linux.copy.notpresented\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m6c696e75782e636f70792e6e6f7470726573656e746564",
       "target": "rust"
     },
     {
@@ -777904,36 +777514,6 @@
       "own_reader_call": "render(\"zh-Hans\", \"linux.copy.pausing\", &[])",
       "platform_reader": "pending",
       "resource_key": "m6c696e75782e636f70792e70617573696e67",
-      "target": "rust"
-    },
-    {
-      "bundle": "linux",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "linux",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "linux.copy.presented\u0004m6c696e75782e636f70792e70726573656e746564",
-        "gettext_plural_key": "m6c696e75782e636f70792e70726573656e746564_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "zh-Hans",
-        "message_id": "linux.copy.presented",
-        "resource_key": "m6c696e75782e636f70792e70726573656e746564",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "resource-golden",
-      "expected": "出示",
-      "folder": null,
-      "inputs": {},
-      "locale": "zh-Hans",
-      "logical_expected": "出示",
-      "message_id": "linux.copy.presented",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"zh-Hans\", \"linux.copy.presented\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m6c696e75782e636f70792e70726573656e746564",
       "target": "rust"
     },
     {

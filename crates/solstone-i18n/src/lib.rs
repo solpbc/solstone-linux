@@ -898,6 +898,22 @@ mod tests {
     }
 
     #[test]
+    fn not_presented_phrase_splits_into_two_parts_in_every_locale() {
+        for loc in locales::SUPPORTED_LOCALES {
+            let phrase = render(loc, "linux.copy.notpresented", &[]);
+            let parts: Vec<&str> = phrase.split('·').map(str::trim).collect();
+            assert_eq!(parts.len(), 2, "locale {loc}: {phrase:?}");
+            assert!(
+                parts.iter().all(|part| !part.is_empty()),
+                "locale {loc}: {phrase:?}"
+            );
+            if *loc == ENGLISH {
+                assert_eq!(parts, vec!["not", "presented"]);
+            }
+        }
+    }
+
+    #[test]
     fn release_fallback_preserves_existing_owner_visible_behavior() {
         let rtl_fallback = render_with_fallback(
             "ar",

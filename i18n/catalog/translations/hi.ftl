@@ -312,7 +312,7 @@ linux.copy.nologfilesareavailableyettryagainafterusing = अभी कोई ल
 
 linux.copy.norecentlogsareavailableyettryagainafterusi = अभी हाल का कोई लॉग उपलब्ध नहीं है। ऐप इस्तेमाल करने के बाद फिर कोशिश करें।
 
-linux.copy.not = नहीं
+linux.copy.notpresented = दिखाया · नहीं गया
 
 linux.copy.nothingthiscomputerhaskept = इस कंप्यूटर पर रखा कुछ भी इस लिंक के ज़रिए उस जर्नल में नहीं गया। हो सकता है आपने गलत लिंक पेस्ट किया हो या कुछ ठीक न हो। अपने जर्नल से नया लिंक लेकर फिर कोशिश करें, या मदद के लिए { $literal1 } पर ईमेल करें।
 
@@ -365,8 +365,6 @@ linux.copy.pause = रोकें
 linux.copy.paused = रुका है
 
 linux.copy.pausing = रुक रहा है…
-
-linux.copy.presented = दिखाया गया
 
 linux.copy.quit = solstone बंद करें
 

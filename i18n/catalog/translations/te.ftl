@@ -294,7 +294,7 @@ linux.copy.nologfilesareavailableyettryagainafterusing = ఇంకా లాగ�
 
 linux.copy.norecentlogsareavailableyettryagainafterusi = ఇటీవలి లాగ్‌లు ఇంకా అందుబాటులో లేవు. యాప్ వాడిన తర్వాత మళ్ళీ ప్రయత్నించండి.
 
-linux.copy.not = మార్క్
+linux.copy.notpresented = మార్క్ · చూపలేదు
 
 linux.copy.nothingthiscomputerhaskept = ఈ లింక్ ద్వారా, ఈ కంప్యూటర్ ఉంచినది ఏదీ ఆ జర్నల్‌కు వెళ్ళలేదు. మీరు తప్పు లింక్ పేస్ట్ చేసి ఉండవచ్చు, లేదా ఏదో సరిగా లేదు. మీ జర్నల్ నుండి కొత్త పెయిరింగ్ లింక్ తీసుకుని మళ్ళీ ప్రయత్నించండి, లేదా ఇమెయిల్ పంపండి: { $literal1 }. మేము సహాయం చేస్తాము.
 
@@ -347,8 +347,6 @@ linux.copy.pause = పాజ్ చేయండి
 linux.copy.paused = పాజ్ అయి ఉంది
 
 linux.copy.pausing = పాజ్ అవుతోంది…
-
-linux.copy.presented = చూపలేదు
 
 linux.copy.quit = solstone నుండి నిష్క్రమించండి
 

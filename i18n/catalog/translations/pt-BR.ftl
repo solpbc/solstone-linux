@@ -596,7 +596,7 @@ linux.copy.nologfilesareavailableyettryagainafterusing = ainda não há arquivos
 
 linux.copy.norecentlogsareavailableyettryagainafterusi = ainda não há registros recentes. tente novamente depois de usar o app.
 
-linux.copy.not = não
+linux.copy.notpresented = não · apresentada
 
 linux.copy.nothingthiscomputerhaskept = nada do que este computador guardou foi para esse diário por este link. você pode ter colado o link errado, ou algo não está certo. obtenha um novo link de pareamento do seu diário e tente novamente, ou envie um e-mail para { $literal1 } e vamos ajudar.
 
@@ -691,8 +691,6 @@ linux.copy.pause = pausar
 linux.copy.paused = em pausa
 
 linux.copy.pausing = pausando…
-
-linux.copy.presented = apresentada
 
 linux.copy.quit = encerrar o solstone
 

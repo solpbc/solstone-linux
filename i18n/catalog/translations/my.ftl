@@ -312,7 +312,7 @@ linux.copy.nologfilesareavailableyettryagainafterusing = လုပ်ဆော�
 
 linux.copy.norecentlogsareavailableyettryagainafterusi = မကြာသေးမီက လုပ်ဆောင်မှုမှတ်တမ်း မရှိသေးပါ။ အက်ပ် သုံးပြီးနောက် ထပ်စမ်းပါ။
 
-linux.copy.not = မ
+linux.copy.notpresented = အထောက်အထား · မပြထားပါ
 
 linux.copy.nothingthiscomputerhaskept = ဤကွန်ပျူတာက သိမ်းထားသည့်အရာ တစ်ခုမျှ ဤလင့်ခ်ကတစ်ဆင့် ထိုဂျာနယ်သို့ မရောက်ခဲ့ပါ။ လင့်ခ်မှား ကူးထည့်မိနိုင်သည် သို့မဟုတ် တစ်ခုခု မမှန်ပါ။ ဂျာနယ်မှ တွဲချိတ်လင့်ခ်အသစ် ရယူပြီး ထပ်စမ်းပါ၊ သို့မဟုတ် { $literal1 } သို့ အီးမေးလ်ပို့ပြီး အကူအညီရယူပါ။
 
@@ -365,8 +365,6 @@ linux.copy.pause = ခဏရပ်
 linux.copy.paused = ခဏရပ်ထားသည်
 
 linux.copy.pausing = ခဏရပ်နေသည်…
-
-linux.copy.presented = ပြထား
 
 linux.copy.quit = solstone မှ ထွက်
 

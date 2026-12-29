@@ -459,7 +459,7 @@ linux.copy.nologfilesareavailableyettryagainafterusing = अजून लॉग 
 
 linux.copy.norecentlogsareavailableyettryagainafterusi = अलीकडचे लॉग अजून उपलब्ध नाहीत. ॲप वापरल्यानंतर पुन्हा प्रयत्न करा.
 
-linux.copy.not = न
+linux.copy.notpresented = न · दाखवलेली
 
 linux.copy.notesprogress = { $count ->
     [one] { $found } पैकी { $sent } नोट तुमच्या जर्नलमध्ये
@@ -558,8 +558,6 @@ linux.copy.pause = पॉज करा
 linux.copy.paused = पॉज केले
 
 linux.copy.pausing = पॉज करत आहे…
-
-linux.copy.presented = दाखवलेली
 
 linux.copy.quit = solstone बंद करा
 

@@ -514,7 +514,7 @@ linux.copy.nologfilesareavailableyettryagainafterusing = ยังไม่ม�
 
 linux.copy.norecentlogsareavailableyettryagainafterusi = ยังไม่มีบันทึกระบบล่าสุด ลองอีกครั้งหลังใช้แอป
 
-linux.copy.not = ไม่ได้
+linux.copy.notpresented = ไม่ได้ · แสดง
 
 linux.copy.nothingthiscomputerhaskept = ไม่มีข้อมูลที่คอมพิวเตอร์นี้เก็บไว้ถูกส่งไปยัง journal นั้นผ่านลิงก์นี้ คุณอาจวางลิงก์ผิดหรือมีบางอย่างผิดปกติ ขอรับลิงก์จับคู่ใหม่จาก journal ของคุณแล้วลองอีกครั้ง หรือส่งอีเมลถึงเราที่ { $literal1 } เพื่อขอความช่วยเหลือ
 
@@ -579,8 +579,6 @@ linux.copy.pause = พัก
 linux.copy.paused = พักอยู่
 
 linux.copy.pausing = กำลังพัก…
-
-linux.copy.presented = แสดง
 
 linux.copy.quit = ออกจาก solstone
 

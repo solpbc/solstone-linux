@@ -454,7 +454,7 @@ linux.copy.nologfilesareavailableyettryagainafterusing = belum ada file log yang
 
 linux.copy.norecentlogsareavailableyettryagainafterusi = belum ada log terbaru yang tersedia. coba lagi setelah menggunakan aplikasi.
 
-linux.copy.not = tidak
+linux.copy.notpresented = tidak · diberikan
 
 linux.copy.notesprogress = { $count ->
    *[other] { $sent } dari { $found } catatan di jurnal Anda
@@ -551,8 +551,6 @@ linux.copy.pause = jeda
 linux.copy.paused = dijeda
 
 linux.copy.pausing = menjeda…
-
-linux.copy.presented = diberikan
 
 linux.copy.quit = keluar dari solstone
 

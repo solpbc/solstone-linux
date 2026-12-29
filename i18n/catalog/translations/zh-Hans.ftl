@@ -312,7 +312,7 @@ linux.copy.nologfilesareavailableyettryagainafterusing = 还没有可用的日�
 
 linux.copy.norecentlogsareavailableyettryagainafterusi = 还没有可用的近期日志。使用应用后再重试。
 
-linux.copy.not = 未
+linux.copy.notpresented = 未 · 出示
 
 linux.copy.nothingthiscomputerhaskept = 这台电脑留着的内容没有通过这个链接进入那个 journal。你可能粘贴了错误的链接，或者有地方不对。从你的 journal 获取新的配对链接并重试，或给 { $literal1 } 发电子邮件，我们会帮忙。
 
@@ -365,8 +365,6 @@ linux.copy.pause = 暂停
 linux.copy.paused = 已暂停
 
 linux.copy.pausing = 正在暂停…
-
-linux.copy.presented = 出示
 
 linux.copy.quit = 退出 solstone
 

@@ -312,7 +312,7 @@ linux.copy.nologfilesareavailableyettryagainafterusing = aucun fichier de logs p
 
 linux.copy.norecentlogsareavailableyettryagainafterusi = aucun log récent pour l’instant. réessaie après avoir utilisé l’app.
 
-linux.copy.not = non
+linux.copy.notpresented = non · présentée
 
 linux.copy.nothingthiscomputerhaskept = rien de ce que cet ordinateur a gardé n’est allé vers ce journal via ce lien. tu as peut-être collé le mauvais lien, ou quelque chose ne va pas. prends un nouveau lien d’association dans ton journal et réessaie, ou écris à { $literal1 } et on t’aidera.
 
@@ -365,8 +365,6 @@ linux.copy.pause = mettre en pause
 linux.copy.paused = en pause
 
 linux.copy.pausing = mise en pause en cours…
-
-linux.copy.presented = présentée
 
 linux.copy.quit = quitter solstone
 
