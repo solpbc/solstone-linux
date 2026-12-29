@@ -3427,3 +3427,25 @@ linux.windows.missingtools = このコンピューターには、アプリのセ
 linux.technical.delete = 削除
 
 linux.shell.lateafternoon = こんにちは
+
+linux.folders.software.confirmaction = 取り込む
+
+linux.folders.software.confirmbody = ソフトウェアパッケージの中にあるもののうち、選んだ種類と期間に合うものがジャーナルに入ります。数千個のファイルになることもあり、あとでこれをオフにしても、ジャーナルに残ります。
+
+linux.folders.software.confirmtitle = ソフトウェアパッケージを取り込みますか？
+
+linux.folders.software.heading = ソフトウェアパッケージ
+
+linux.folders.software.leftout = 除外中のソフトウェアパッケージ
+
+linux.folders.software.offnote = ツールキット、コードライブラリ、ビルドの生成物は、通常は自分で作ったものではないため、これをオンにしない限り除外されます。
+
+linux.folders.software.onnote = ツールキット、コードライブラリ、ビルドの生成物も入りますが、選んだ種類と期間に合うものだけです。
+
+linux.folders.software.showall = { $count }個をすべて表示
+
+linux.folders.software.staysnote = すでにジャーナルにあるものは残ります。
+
+linux.folders.software.toggle = ソフトウェアパッケージを取り込む
+
+linux.home.screenlockunseen = 画面がいつロックされたかをアプリが判別できないため、画面をロックしても、画面、デスクトップのアクティビティ、ブラウザの受け取りは停止しません。
