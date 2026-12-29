@@ -3447,3 +3447,25 @@ linux.windows.missingtools = 앱이 설정을 마치는 데 필요한 항목이 
 linux.technical.delete = 삭제
 
 linux.shell.lateafternoon = 안녕하세요
+
+linux.folders.software.confirmaction = 가져오기
+
+linux.folders.software.confirmbody = 패키지 안에서 선택한 종류와 범위에 맞는 것은 모두 내 저널로 들어갑니다. 파일이 수천 개에 이를 수 있으며, 나중에 이 옵션을 꺼도 그 파일들은 내 저널에 그대로 남습니다.
+
+linux.folders.software.confirmtitle = 소프트웨어 패키지를 가져오시겠습니까?
+
+linux.folders.software.heading = 소프트웨어 패키지
+
+linux.folders.software.leftout = 제외된 소프트웨어 패키지
+
+linux.folders.software.offnote = 툴킷, 코드 라이브러리, 빌드 결과물은 대개 직접 만든 것이 아니므로, 이 옵션을 켜지 않으면 들어오지 않습니다.
+
+linux.folders.software.onnote = 툴킷, 코드 라이브러리, 빌드 결과물도 들어오지만, 선택한 종류와 범위에 맞는 것만 들어옵니다.
+
+linux.folders.software.showall = { $count }개 모두 보기
+
+linux.folders.software.staysnote = 이미 내 저널에 있는 것은 그대로 남습니다.
+
+linux.folders.software.toggle = 소프트웨어 패키지 가져오기
+
+linux.home.screenlockunseen = 앱이 화면이 언제 잠기는지 알 수 없어서, 화면을 잠가도 화면, 데스크톱 활동, 브라우저 수신이 중지되지 않습니다.
