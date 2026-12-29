@@ -3448,4 +3448,4 @@ linux.folders.software.staysnote = すでにジャーナルにあるものは残
 
 linux.folders.software.toggle = ソフトウェアパッケージを取り込む
 
-linux.home.screenlockunseen = 画面がいつロックされたかをアプリが判別できないため、画面をロックしても、画面、デスクトップのアクティビティ、ブラウザの受け取りは停止しません。
+linux.home.screenlockunseen = 画面がロックされているかどうかをアプリが判別できないため、画面をロックしても、画面、デスクトップのアクティビティ、ブラウザの受け取りは停止しません。
