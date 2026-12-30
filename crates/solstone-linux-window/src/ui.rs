@@ -980,6 +980,10 @@ struct PairingSuccess {
 }
 
 impl PairingSuccess {
+    fn leave_page(&self) -> bool {
+        self.armed.replace(false)
+    }
+
     fn show(&self, pairing: bool, connected: bool, title: Option<CopyKey>) -> bool {
         if pairing {
             self.armed.set(true);
@@ -1186,7 +1190,7 @@ fn create_journal_page(
         let success = success.clone();
         let notice = pairing_notice.downgrade();
         scrolled.connect_unmap(move |_| {
-            if success.armed.replace(false)
+            if success.leave_page()
                 && let Some(notice) = notice.upgrade()
             {
                 notice.set_visible(false);
@@ -3069,7 +3073,7 @@ mod tests {
             assert!(!notice.show(true, false, None));
             assert!(notice.show(false, true, success));
             if leave {
-                notice.armed.set(false);
+                assert!(notice.leave_page());
             } else {
                 assert!(!notice.show(false, false, success));
             }
