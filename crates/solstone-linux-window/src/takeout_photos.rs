@@ -243,9 +243,29 @@ fn availability_line_key(avail: TakeoutPhotosAvailability) -> &'static str {
 pub fn project_idle_card(
     doc: &TakeoutPhotosDocument,
     strings: &TakeoutPhotosStrings,
+    setup: Option<JournalSetup>,
 ) -> Option<TakeoutCardProjection> {
     if doc.is_active_run() {
         return None;
+    }
+    if setup.is_some() || doc.availability == TakeoutPhotosAvailability::Unpaired {
+        let key = if setup == Some(JournalSetup::Above) {
+            "linux.window.takeoutphotos.setupabove"
+        } else {
+            availability_line_key(TakeoutPhotosAvailability::Unpaired)
+        };
+        return Some(TakeoutCardProjection {
+            tone: TakeoutCardTone::Normal,
+            heading: strings.text("linux.window.takeoutphotos.heading"),
+            lines: vec![strings.text(key)],
+            input_items: Vec::new(),
+            detail_summary: None,
+            detail_rows: Vec::new(),
+            progress_fraction: None,
+            progress_indeterminate: false,
+            empty_selection: None,
+            buttons: Vec::new(),
+        });
     }
     let blocked = !doc.service_available || doc.availability != TakeoutPhotosAvailability::Ready;
     let effective = doc.effective_availability();
@@ -1778,6 +1798,12 @@ fn make_gtk_button(label: &str, a11y_label: Option<&str>) -> gtk::Button {
     }
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum JournalSetup {
+    Above,
+    Here,
+}
+
 /// Live GTK4 widget pairing an active-run box (above discovery) and idle card box (below discovery).
 #[derive(Clone)]
 pub struct TakeoutPhotosWidget {
@@ -1788,6 +1814,7 @@ pub struct TakeoutPhotosWidget {
     on_open_import: TakeoutOpenImportCallback,
     on_open_updates: TakeoutOpenUpdatesCallback,
     doc: Rc<RefCell<TakeoutPhotosDocument>>,
+    setup: Rc<std::cell::Cell<Option<JournalSetup>>>,
     confirming_cancel: Rc<RefCell<bool>>,
     chooser: Rc<RefCell<Option<gtk::FileChooserNative>>>,
 }
@@ -1827,6 +1854,7 @@ impl TakeoutPhotosWidget {
             on_open_import,
             on_open_updates,
             doc: Rc::new(RefCell::new(TakeoutPhotosDocument::fail_closed())),
+            setup: Rc::default(),
             confirming_cancel: Rc::new(RefCell::new(false)),
             chooser: Rc::new(RefCell::new(None)),
         };
@@ -1842,10 +1870,11 @@ impl TakeoutPhotosWidget {
         &self.idle_box
     }
 
-    pub fn update(&self, raw: Option<&str>, _paired_confirmed: bool) {
+    pub fn update(&self, raw: Option<&str>, setup: Option<JournalSetup>) {
         let (next_doc, next_confirming, should_render) =
             transition_state(&self.doc.borrow(), *self.confirming_cancel.borrow(), raw);
-        if !should_render {
+        // Pairing can change while the service keeps reporting the same idle failure.
+        if self.setup.replace(setup) == setup && !should_render {
             return;
         }
         *self.doc.borrow_mut() = next_doc;
@@ -1872,9 +1901,12 @@ impl TakeoutPhotosWidget {
         }
 
         Self::clear_box(&self.idle_box);
-        if let Some(proj) = project_idle_card(&doc, &self.strings) {
+        if let Some(proj) = project_idle_card(&doc, &self.strings, self.setup.get()) {
             self.idle_box.append(&self.build_card(&proj));
-            if doc.availability == TakeoutPhotosAvailability::Unpaired {
+            if self.setup.get() == Some(JournalSetup::Here)
+                || (self.setup.get().is_none()
+                    && doc.availability == TakeoutPhotosAvailability::Unpaired)
+            {
                 self.idle_box
                     .append(&crate::welcome::journal_gate_buttons());
             }
@@ -2150,7 +2182,7 @@ mod tests {
         let unsupported = parse_state(
             r#"{"service_available":false,"availability":"journal_unsupported","phase":{"kind":"idle"}}"#,
         );
-        let idle = project_idle_card(&unsupported, &strings).expect("idle card");
+        let idle = project_idle_card(&unsupported, &strings, None).expect("idle card");
         assert!(
             idle.buttons
                 .iter()
@@ -2445,7 +2477,7 @@ mod tests {
         for raw in samples {
             let doc = parse_state(&raw);
             for card in [
-                project_idle_card(&doc, &strings),
+                project_idle_card(&doc, &strings, None),
                 project_active_card(&doc, &strings, false),
                 project_active_card(&doc, &strings, true),
             ]
@@ -2519,6 +2551,38 @@ mod tests {
                 "failed + {reason} must render Normal tone instead of Attention"
             );
         }
+    }
+
+    #[test]
+    fn pairing_disambiguates_the_same_idle_service_failure() {
+        let strings = echo_strings();
+        let doc = parse_state(
+            r#"{"service_available":false,"availability":"service_unavailable","destination_mark":null,"phase":{"kind":"idle"}}"#,
+        );
+        for setup in [JournalSetup::Above, JournalSetup::Here] {
+            let card = project_idle_card(&doc, &strings, Some(setup)).unwrap();
+            assert!(card.buttons.is_empty());
+            assert!(card.detail_summary.is_none());
+        }
+        let failed = project_idle_card(&doc, &strings, None).unwrap();
+        assert!(failed.buttons.iter().any(|b| b.enabled
+            && matches!(
+                b.action,
+                TakeoutUiAction::Backend {
+                    action: "retry_run",
+                    ..
+                }
+            )));
+        let ready = parse_state(
+            r#"{"service_available":true,"availability":"ready","phase":{"kind":"idle"}}"#,
+        );
+        let available = project_idle_card(&ready, &strings, None).unwrap();
+        assert!(
+            available
+                .buttons
+                .iter()
+                .any(|b| b.enabled && matches!(b.action, TakeoutUiAction::PickFolder))
+        );
     }
 
     #[test]

@@ -1,0 +1,16 @@
+{
+  "description": "The journal setup actions are in the Find exports card immediately above this one.",
+  "context": "linux desktop Import, Google Takeout photos.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 214,
+  "source_revision": "116ca05ddbf07c90af1da6d72e60593365a9a32f8a80dd3aff38922df514cdb6",
+  "risk": "routine",
+  "auto_merge": true
+}

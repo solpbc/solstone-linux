@@ -37243,7 +37243,7 @@
     },
     {
       "id": "linux.copy.screenandaudiostillpausedesktopactivitykeeps",
-      "source": "5e0825c85759e6860b7620817f57a956661f37e0637901967ed9f1dd3bc060d1",
+      "source": "983ffc6b849b8f078ed277b4f5e07f7200c9598e3cfa1aea085203ccdd227e7a",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [
@@ -40869,7 +40869,7 @@
     },
     {
       "id": "linux.copy.thesetakeeffectthenexttimethesolstoneappsta",
-      "source": "31ccf5505b1a575f4ca28109cba0c55d9cf72743372d01f1af25ffc4d00954b0",
+      "source": "733b2205ce693cd852007dfde305cd7094d5077a311ae5fce7ec6e983f96651e",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [
@@ -170228,6 +170228,13 @@
       ]
     },
     {
+      "id": "linux.window.takeoutphotos.setupabove",
+      "source": "116ca05ddbf07c90af1da6d72e60593365a9a32f8a80dd3aff38922df514cdb6",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "linux.window.takeoutphotos.tile.attention",
       "source": "3a11052d65db8bd4ef2caad35ee577a4f65499d96519536e673f1ac8cce97d39",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -172091,7 +172098,7 @@
     },
     {
       "id": "linux.window.terminalbreath",
-      "source": "64f497cb089d6be024476ec3a91dae665364217623d52dac4fd93c79a32952c4",
+      "source": "c02e097325df6015188460a916a89adc93a37f4a6a4176d006a3260918c743e5",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "3f8790140ade46394b1e037be1f2dfc6a502aed68a27925ad98047536351f651",
       "locales": [

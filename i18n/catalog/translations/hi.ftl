@@ -1284,7 +1284,6 @@ linux.window.technicaldetails = तकनीकी विवरण
 
 linux.window.terminal = टर्मिनल
 
-linux.window.terminalbreath = solstone ऐप आपके { $literal1 } सत्र लेता है और वे सारे आपके जर्नल में जाते हैं। इस कंप्यूटर पर { $literal1 } चाहिए। यह किसी भी टर्मिनल सत्र में काम करता है, तब भी जब आप { $literal2 } से इस कंप्यूटर से जुड़ते हैं।
 
 linux.window.thecopyisalreadygonesothis = कॉपी पहले ही हट चुकी है, इसलिए इससे सिर्फ़ यहाँ की प्रविष्टि हटेगी।
 

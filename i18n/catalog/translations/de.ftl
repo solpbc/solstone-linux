@@ -2189,7 +2189,6 @@ linux.window.technicaldetails = technische Details
 
 linux.window.terminal = Terminal
 
-linux.window.terminalbreath = die solstone-App nimmt deine { $literal1 }-Sitzungen entgegen, und das alles geht in dein Journal. sie braucht { $literal1 } auf diesem Computer und funktioniert in jeder Terminal-Sitzung, auch bei einer Verbindung zu diesem Computer per { $literal2 }.
 
 linux.window.thecopyisalreadygonesothis = die Kopie ist schon weg, also wird sie nur von hier entfernt.
 

@@ -1284,7 +1284,6 @@ linux.window.technicaldetails = detalles técnicos
 
 linux.window.terminal = terminal
 
-linux.window.terminalbreath = la app de solstone recibe tus sesiones de { $literal1 }, y todo pasa a tu diario. necesita { $literal1 } en esta computadora, y funciona en cualquier sesión de terminal, incluso cuando te conectas por { $literal2 } a esta computadora.
 
 linux.window.thecopyisalreadygonesothis = la copia ya no está, así que esto solo la quita de aquí.
 

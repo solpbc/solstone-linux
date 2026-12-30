@@ -7,6 +7,11 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ### Fixed
 
+- if your pairing link is missing or invalid, the error now stays visible until you edit the link.
+- after pairing, the app could still say "the solstone app can now connect to your journal" while offline. now the old message clears.
+- before pairing, the Google Takeout photos card offered a retry that couldn't work. it now shows where to connect your journal.
+- on GNOME, buttons in help could cover the instructions for reading recent logs. they now have room to wrap.
+- the screen settings now explain when desktop activity continues during a pause. the terminal page makes clear that only tmux sessions go into your journal.
 - clicking a source in the status list did nothing. now it opens that source's page. thanks @dvanduzer.
 
 ## [2.0.86] - 2026-12-30

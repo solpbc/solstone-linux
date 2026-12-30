@@ -972,6 +972,24 @@ fn unknown_journal_row(
     (expander, pair_again)
 }
 
+// The controller retains the outcome for link cleanup. The success notice
+// belongs only to the visit where the owner paired this computer.
+#[derive(Default)]
+struct PairingSuccess {
+    armed: Cell<bool>,
+}
+
+impl PairingSuccess {
+    fn show(&self, pairing: bool, connected: bool, title: Option<CopyKey>) -> bool {
+        if pairing {
+            self.armed.set(true);
+        } else if !connected || title != Some(CopyKey::PairingSuccess) {
+            self.armed.set(false);
+        }
+        !pairing && self.armed.get()
+    }
+}
+
 fn create_journal_page(
     controller: Rc<RefCell<Controller>>,
     changed: Changed,
@@ -1129,6 +1147,7 @@ fn create_journal_page(
         });
     }
 
+    let success = Rc::new(PairingSuccess::default());
     let pairing_box = gtk::Box::new(gtk::Orientation::Vertical, 12);
     pairing_box.set_hexpand(true);
     let link_entry = gtk::Entry::new();
@@ -1151,6 +1170,29 @@ fn create_journal_page(
     pairing_notice.set_xalign(0.0);
     crate::format::wrap_label(&pairing_notice);
     pairing_notice.set_visible(false);
+    // Validation belongs to the text in the entry. A status refresh can
+    // change the journal notice independently, including a prior failure.
+    let link_error = gtk::Label::builder()
+        .accessible_role(gtk::AccessibleRole::Alert)
+        .xalign(0.)
+        .visible(false)
+        .build();
+    crate::format::wrap_label(&link_error);
+    {
+        let error = link_error.clone();
+        link_entry.connect_changed(move |_| error.set_visible(false));
+    }
+    {
+        let success = success.clone();
+        let notice = pairing_notice.downgrade();
+        scrolled.connect_unmap(move |_| {
+            if success.armed.replace(false)
+                && let Some(notice) = notice.upgrade()
+            {
+                notice.set_visible(false);
+            }
+        });
+    }
     let pairing_detail = gtk::Label::new(None);
     pairing_detail.set_halign(gtk::Align::Start);
     pairing_detail.set_xalign(0.0);
@@ -1262,6 +1304,7 @@ fn create_journal_page(
     pairing_box.append(&link_label);
     pairing_box.append(&link_entry);
     pairing_box.append(&pair_button);
+    pairing_box.append(&link_error);
     pairing_box.append(&pairing_notice);
     pairing_box.append(&pairing_detail);
     #[cfg(feature = "spl2")]
@@ -1507,6 +1550,7 @@ fn create_journal_page(
         let submitted_link = Rc::clone(&submitted_link);
         let pairing_notice = pairing_notice.clone();
         let changed = Rc::clone(&changed);
+        let link_error = link_error.clone();
         pair_button.connect_clicked(move |_| {
             if ctrl.borrow().pairing.is_some() {
                 return;
@@ -1543,8 +1587,8 @@ fn create_journal_page(
                     }
                 }
                 Err(err_key) => {
-                    pairing_notice.set_text(err_key.as_str());
-                    pairing_notice.set_visible(true);
+                    link_error.set_text(err_key.as_str());
+                    link_error.set_visible(true);
                 }
             }
         });
@@ -1696,6 +1740,8 @@ fn create_journal_page(
             let welcome_origin = crate::deck::is_welcome_connect();
             let start_snap = crate::deck::start_snapshot();
             let wide = crate::deck::window_width() >= 760;
+            // A wrapping validation message must not resize the two columns.
+            connect_columns.set_homogeneous(wide);
             connect_columns.set_orientation(if wide {
                 gtk::Orientation::Horizontal
             } else {
@@ -1913,8 +1959,21 @@ fn create_journal_page(
             }
 
             let pairing_keys = map_pairing(&c.document, c.pairing_attempt_outcome.as_deref());
-            pairing_notice.set_text(pairing_keys.title.map_or("", |key| key.as_str()));
-            pairing_notice.set_visible(pairing_keys.title.is_some());
+            let pairing = c.pairing.is_some() || asking;
+            if pairing {
+                link_error.set_visible(false);
+            }
+            let mapped = journal_page.upgrade().is_some_and(|page| page.is_mapped());
+            let show_success = success.show(
+                mapped && pairing,
+                mapped && journal_keys.status == Some(CopyKey::JournalConnected),
+                pairing_keys.title,
+            );
+            let title = pairing_keys
+                .title
+                .filter(|key| *key != CopyKey::PairingSuccess || show_success);
+            pairing_notice.set_text(title.map_or("", |key| key.as_str()));
+            pairing_notice.set_visible(title.is_some());
             question.set_visible(pairing_keys.secondary_title.is_some());
             question_detail.set_visible(pairing_keys.secondary_detail.is_some());
             pairing_detail.set_text(pairing_keys.detail.map_or("", |key| key.as_str()));
@@ -2807,6 +2866,10 @@ fn create_help_page(
     }
 
     let help_buttons = ButtonRow::new();
+    // Measure at the width the row will actually receive. Older GTK versions
+    // otherwise allocate one line of height but stack the buttons at the start.
+    help_buttons.set_halign(gtk::Align::Fill);
+    help_buttons.set_max_children_per_line(3);
     for key in solstone_linux::copy::help_action_keys() {
         let button = match key {
             CopyKey::HelpOpen => &open_button,
@@ -2996,6 +3059,23 @@ mod tests {
     use std::cell::RefCell;
     use std::rc::Rc;
     use std::time::{Duration, Instant};
+
+    #[test]
+    fn pairing_success_expires_on_disconnect_or_leaving_the_page() {
+        let notice = super::PairingSuccess::default();
+        let success = Some(CopyKey::PairingSuccess);
+        assert!(!notice.show(false, true, success));
+        for leave in [false, true] {
+            assert!(!notice.show(true, false, None));
+            assert!(notice.show(false, true, success));
+            if leave {
+                notice.armed.set(false);
+            } else {
+                assert!(!notice.show(false, false, success));
+            }
+            assert!(!notice.show(false, true, success));
+        }
+    }
 
     #[test]
     fn recheck_only_when_the_journal_action_is_mapped_again() {

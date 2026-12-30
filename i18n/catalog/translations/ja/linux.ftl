@@ -3344,7 +3344,6 @@ linux.window.technicaldetails = 技術的な詳細
 
 linux.window.terminal = ターミナル
 
-linux.window.terminalbreath = solstoneアプリが{ $literal1 }のセッションを受け取り、そのすべてがジャーナルに入ります。このコンピューターに{ $literal1 }が必要です。このコンピューターに{ $literal2 }で接続したときも含めて、どのターミナルのセッションでも使えます。
 
 linux.window.terminalrestarting = ターミナルの受け取りを続けられませんでした。「再試行」を選んでください。
 

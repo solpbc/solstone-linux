@@ -1266,7 +1266,6 @@ linux.window.technicaldetails = సాంకేతిక వివరాలు
 
 linux.window.terminal = టర్మినల్
 
-linux.window.terminalbreath = మీ { $literal1 } సెషన్‌లను solstone యాప్ స్వీకరిస్తుంది, అదంతా మీ జర్నల్‌లోకి వెళ్తుంది. ఈ కంప్యూటర్‌లో { $literal1 } కావాలి. { $literal2 } ద్వారా ఈ కంప్యూటర్‌కు కనెక్ట్ అయినప్పుడు కూడా, ఏ టర్మినల్ సెషన్‌లోనైనా ఇది పని చేస్తుంది.
 
 linux.window.thecopyisalreadygonesothis = కాపీ ఇప్పటికే పోయింది, కాబట్టి ఇది దాన్ని ఇక్కడి నుండి మాత్రమే తీసివేస్తుంది.
 

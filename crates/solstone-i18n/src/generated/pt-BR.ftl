@@ -798,7 +798,7 @@ m6c696e75782e636f70792e73637265656e = tela
 
 m6c696e75782e636f70792e73637265656e616e64617564696f617265706175736564756e74696c796f75726573756d656465736b746f70 = a tela e o áudio ficam em pausa até você retomar. a atividade da área de trabalho continua.
 
-m6c696e75782e636f70792e73637265656e616e64617564696f7374696c6c70617573656465736b746f7061637469766974796b65657073 = a tela e o áudio ainda entram em pausa. a atividade da área de trabalho continua.
+m6c696e75782e636f70792e73637265656e616e64617564696f7374696c6c70617573656465736b746f7061637469766974796b65657073 = if you turn this on, pause stops screen and audio but keeps desktop activity on.
 
 m6c696e75782e636f70792e73637265656e617564696f6465736b746f706163746976697479 = tela, áudio e atividade da área de trabalho
 
@@ -876,7 +876,7 @@ m6c696e75782e636f70792e74686570616972696e676368616e6765647768696c65796f757765726
 
 m6c696e75782e636f70792e74686570616972696e6777696e646f77636c6f736564676574616e657770616972696e676c696e6b66726f = o tempo para parear acabou. pegue um link de pareamento novo no seu diário e tente novamente.
 
-m6c696e75782e636f70792e746865736574616b656566666563747468656e65787474696d65746865736f6c73746f6e65617070737461 = estas passam a valer na próxima vez que o app solstone iniciar.
+m6c696e75782e636f70792e746865736574616b656566666563747468656e65787474696d65746865736f6c73746f6e65617070737461 = changes to "activity only" take effect the next time the solstone app starts.
 
 m6c696e75782e636f70792e746865736f6c73746f6e6561707063616e6e6f77636f6e6e656374746f796f75726a6f75726e616c = o app solstone agora pode se conectar ao seu diário.
 
@@ -3992,6 +3992,8 @@ m6c696e75782e77696e646f772e74616b656f757470686f746f732e7363616e2e756e737570706f7
    *[other] { $display } fotos em formatos não aceitos ignoradas
 }
 
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e736574757061626f7665 = connect your journal under "find exports" above to scan Google Takeout photos.
+
 m6c696e75782e77696e646f772e74616b656f757470686f746f732e74696c652e617474656e74696f6e = fotos do Google Takeout · abra a importação para ver o motivo
 
 m6c696e75782e77696e646f772e74616b656f757470686f746f732e74696c652e706175736564 = fotos do Google Takeout
@@ -4058,7 +4060,7 @@ m6c696e75782e77696e646f772e746563686e6963616c64657461696c73 = detalhes técnicos
 
 m6c696e75782e77696e646f772e7465726d696e616c = terminal
 
-m6c696e75782e77696e646f772e7465726d696e616c627265617468 = o app solstone recebe as suas sessões de { "tmux" }, e tudo vai para o seu diário. precisa de { "tmux" } neste computador, e funciona em qualquer sessão de terminal, inclusive quando você entra neste computador via { "SSH" }.
+m6c696e75782e77696e646f772e7465726d696e616c627265617468 = the solstone app takes in only your { "tmux" } sessions on this computer, including those you use over { "SSH" }. everything the app takes in from those sessions goes into your journal.
 
 m6c696e75782e77696e646f772e7465726d696e616c72657374617274696e67 = a recepção do terminal não conseguiu continuar em execução. escolha tentar novamente.
 

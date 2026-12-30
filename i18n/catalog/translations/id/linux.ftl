@@ -3328,7 +3328,6 @@ linux.window.technicaldetails = detail teknis
 
 linux.window.terminal = terminal
 
-linux.window.terminalbreath = aplikasi solstone menerima sesi { $literal1 } Anda, dan semuanya masuk ke jurnal Anda. perlu { $literal1 } di komputer ini, dan berfungsi di sesi terminal mana pun, termasuk saat Anda { $literal2 } ke komputer ini.
 
 linux.window.terminalrestarting = penerimaan terminal tidak dapat terus berjalan. pilih coba lagi.
 

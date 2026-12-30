@@ -151,7 +151,8 @@ struct DeckFixture {
     screen_lock_details_expanded: Option<bool>,
 }
 
-type TakeoutPhotosObserver = Rc<dyn Fn(Option<&str>)>;
+use crate::takeout_photos::JournalSetup;
+type TakeoutPhotosObserver = Rc<dyn Fn(Option<&str>, Option<JournalSetup>)>;
 #[allow(dead_code)]
 type TakeoutPhotosDispatcher = Rc<dyn Fn(&str, &str)>;
 
@@ -1336,12 +1337,8 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         let dispatcher = attach_takeout_photos_slot(
             &state,
             tp_widget.active_widget(),
-            Rc::new(move |raw| {
-                let snap =
-                    effective_snap(state_for_observer.runtime.borrow().deck_fixture.as_ref());
-                let paired =
-                    snap.reading == ServiceReading::Answering && snap.durable == "confirmed";
-                widget_for_observer.update(raw, paired);
+            Rc::new(move |raw, setup| {
+                widget_for_observer.update(raw, setup);
                 // Effective visibility includes the very slots we need to reveal.
                 let active_vis = widget_for_observer.active_widget().get_visible();
                 let idle_vis = widget_for_observer.idle_widget().get_visible();
@@ -5874,18 +5871,22 @@ fn apply_view(state: &DeckState, view: &View) {
         ui.page
             .imports
             .refresh(imports, &extra_staged, view.offline, &view.intake);
+    }
+    {
         let rt = state.runtime.borrow();
-        ui.page
-            .imports
-            .refresh_discovery(discovery_input_from_snap(&snap, Some(&rt)));
+        let discovery = discovery_input_from_snap(&snap, Some(&rt));
+        let unpaired = snap.reading == ServiceReading::Answering
+            && discovery.pairing_status
+                == Some(shell_model::discovery_model::DiscoveryPairingStatus::Unpaired);
+        let setup = unpaired.then_some(if discovery.state.is_some() {
+            JournalSetup::Above
+        } else {
+            JournalSetup::Here
+        });
+        ui.page.imports.refresh_discovery(discovery);
         if let Some(observer) = rt.takeout_photos_observer.as_ref() {
-            observer(snap.takeout_photos_raw.as_deref());
+            observer(snap.takeout_photos_raw.as_deref(), setup);
         }
-    } else {
-        let rt = state.runtime.borrow();
-        ui.page
-            .imports
-            .refresh_discovery(discovery_input_from_snap(&snap, Some(&rt)));
     }
     maybe_record_discovery_seen(state, &snap);
     let import_doc = (view.service == ServiceReading::Answering)

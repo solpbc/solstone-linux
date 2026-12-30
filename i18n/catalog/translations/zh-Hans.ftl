@@ -1284,7 +1284,6 @@ linux.window.technicaldetails = 技术详细信息
 
 linux.window.terminal = 终端
 
-linux.window.terminalbreath = solstone 应用收下你的 { $literal1 } 会话，全部送到你的 journal。这台电脑上需要安装 { $literal1 }。任何终端会话都能用，包括通过 { $literal2 } 连入这台电脑时。
 
 linux.window.thecopyisalreadygonesothis = 副本已不在此设备上，因此只会从列表中清除这一项。
 

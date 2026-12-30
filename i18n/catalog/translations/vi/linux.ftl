@@ -3386,7 +3386,6 @@ linux.window.technicaldetails = chi tiết kỹ thuật
 
 linux.window.terminal = terminal
 
-linux.window.terminalbreath = ứng dụng solstone nhận các phiên { $literal1 } của bạn, và tất cả đi vào nhật ký của bạn. cần có { $literal1 } trên máy tính này, dùng được trong mọi phiên terminal, kể cả khi bạn { $literal2 } vào máy tính này.
 
 linux.window.terminalrestarting = việc tiếp nhận terminal không duy trì được. chọn thử lại.
 

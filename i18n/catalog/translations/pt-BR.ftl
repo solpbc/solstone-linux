@@ -3674,7 +3674,6 @@ linux.window.technicaldetails = detalhes técnicos
 
 linux.window.terminal = terminal
 
-linux.window.terminalbreath = o app solstone recebe as suas sessões de { $literal1 }, e tudo vai para o seu diário. precisa de { $literal1 } neste computador, e funciona em qualquer sessão de terminal, inclusive quando você entra neste computador via { $literal2 }.
 
 linux.window.terminalrestarting = a recepção do terminal não conseguiu continuar em execução. escolha tentar novamente.
 

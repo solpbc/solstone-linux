@@ -3356,7 +3356,6 @@ linux.window.technicaldetails = 기술 세부 정보
 
 linux.window.terminal = 터미널
 
-linux.window.terminalbreath = solstone 앱은 내 { $literal1 } 세션을 받으며, 그 모두가 내 저널에 들어갑니다. 이 컴퓨터에 { $literal1 }가 있어야 하며, { $literal2 }로 이 컴퓨터에 접속했을 때를 포함해 모든 터미널 세션에서 작동합니다.
 
 linux.window.terminalrestarting = 터미널 수신을 계속 실행하지 못했습니다. 다시 시도를 선택하세요.
 

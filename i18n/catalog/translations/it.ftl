@@ -1834,7 +1834,6 @@ linux.window.technicaldetails = dettagli tecnici
 
 linux.window.terminal = terminale
 
-linux.window.terminalbreath = l'app di solstone prende le tue sessioni di { $literal1 }, e tutto va nel tuo diario. richiede { $literal1 } su questo computer, e funziona in qualsiasi sessione del terminale, anche quando entri in questo computer con { $literal2 }.
 
 linux.window.thecopyisalreadygonesothis = la copia non c'è più. questa azione la rimuove solo da qui.
 

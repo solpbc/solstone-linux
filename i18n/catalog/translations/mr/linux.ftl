@@ -3517,7 +3517,6 @@ linux.window.technicaldetails = तांत्रिक तपशील
 
 linux.window.terminal = टर्मिनल
 
-linux.window.terminalbreath = solstone ॲप तुमचे { $literal1 } सेशन घेते आणि ते सर्व तुमच्या जर्नलमध्ये जाते. यासाठी या कॉम्प्युटरवर { $literal1 } आवश्यक आहे आणि हे कोणत्याही टर्मिनल सेशनमध्ये चालते, तुम्ही या कॉम्प्युटरवर { $literal2 } केल्यावरही.
 
 linux.window.terminalrestarting = टर्मिनल घेणे सुरू राहू शकले नाही. "पुन्हा प्रयत्न करा" निवडा.
 

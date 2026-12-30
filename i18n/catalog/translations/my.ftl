@@ -1284,7 +1284,6 @@ linux.window.technicaldetails = နည်းပညာ အသေးစိတ်
 
 linux.window.terminal = တာမီနယ်
 
-linux.window.terminalbreath = solstone အက်ပ်က { $literal1 } ဆက်ရှင်များကို လက်ခံပြီး အားလုံး ဂျာနယ်ထဲ ရောက်သည်။ ဤကွန်ပျူတာတွင် { $literal1 } လိုသည်။ ဤကွန်ပျူတာသို့ { $literal2 } နှင့် ဝင်ချိန်အပါအဝင် မည်သည့် တာမီနယ် ဆက်ရှင်တွင်မဆို အလုပ်လုပ်သည်။
 
 linux.window.thecopyisalreadygonesothis = မိတ္တူ မရှိတော့သဖြင့် ဤနေရာမှသာ ရှင်းမည်။
 

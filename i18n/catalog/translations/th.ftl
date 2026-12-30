@@ -2146,7 +2146,6 @@ linux.window.technicaldetails = รายละเอียดทางเทค
 
 linux.window.terminal = เทอร์มินัล
 
-linux.window.terminalbreath = แอป solstone รับข้อมูลจากเซสชัน { $literal1 } ของคุณ และทั้งหมดจะไปยัง journal ของคุณ ต้องมี { $literal1 } บนคอมพิวเตอร์นี้ และใช้ได้ในทุกเซสชันเทอร์มินัล รวมถึงเมื่อคุณเชื่อมต่อมายังคอมพิวเตอร์นี้ผ่าน { $literal2 }
 
 linux.window.thecopyisalreadygonesothis = สำเนาไม่มีอยู่แล้ว การดำเนินการนี้เพียงนำรายการออกจากที่นี่
 
