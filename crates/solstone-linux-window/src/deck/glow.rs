@@ -5,7 +5,7 @@ use super::{Chrome, DeckState, ServiceReading, ServiceSnap, ShelfRow, ShelfWidge
 use gtk::{glib, prelude::*};
 use serde_json::Value;
 use solstone_i18n::{message, text};
-use solstone_linux::glow::Settings;
+use solstone_linux::{glow::Settings, shell_model};
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
@@ -485,7 +485,7 @@ fn format_sensitivity(value: f64) -> String {
     if tenths % 10 == 0 {
         format!("{}×", tenths / 10)
     } else {
-        format!("{}.{}×", tenths / 10, tenths % 10)
+        format!("{}×", shell_model::decimal(f64::from(tenths) / 10.0, 1))
     }
 }
 
