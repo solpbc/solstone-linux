@@ -162,6 +162,8 @@ no release target sets it.
 
 ## Testing
 
+Do not write tests that enforce design choices such as copy, casing, punctuation or color.
+
 Run `make test` for the locked Rust suite or `make ci` for host evidence across
 Rust formatting, lint, tests, shell scripts, and offline dependency policy.
 
