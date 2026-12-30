@@ -90,7 +90,7 @@ linux.addmore.openfailed = lúc này không mở được nhật ký của bạn
 
 linux.addmore.openimports = mở bản nhập trong nhật ký của bạn
 
-linux.addmore.opensources = mở nguồn trong nhật ký của bạn
+linux.addmore.opensources = mở phần nguồn trong nhật ký của bạn
 
 linux.addmore.refusednote = nhật ký của bạn ngừng chấp nhận máy tính này. ghép nối lại để xem nguồn kết nối tới nhật ký, trình nhập ứng dụng và nguồn cho thiết bị khác của bạn.
 
@@ -218,13 +218,13 @@ linux.control.terminalhistorycontinued = { $ws1 }lịch sử terminal: tiếp t�
 
 linux.control.terminalhistorycontinuedundertheoldpairing = { $ws1 }lịch sử terminal: tiếp tục dùng theo ghép nối cũ
 
-linux.control.thesolstoneappdidnotanswerin = ứng dụng solstone không phản hồi kịp. thử lại sau giây lát.
+linux.control.thesolstoneappdidnotanswerin = ứng dụng solstone không phản hồi kịp. thử lại sau một lát.
 
 linux.control.thesolstoneappisntrunning = { $ws1 }ứng dụng solstone chưa chạy
 
 linux.control.thesolstoneappisntrunningstart = ứng dụng solstone chưa chạy. khởi động ứng dụng rồi thử lại.
 
-linux.control.thesolstoneappisstartingtryagain = ứng dụng solstone đang khởi động. thử lại sau giây lát
+linux.control.thesolstoneappisstartingtryagain = ứng dụng solstone đang khởi động. thử lại sau một lát
 
 linux.control.thisneedsattentionpleasecontactsupport = { $ws1 }cần bạn xem: liên hệ hỗ trợ
 
@@ -338,7 +338,7 @@ linux.copy.d1 = khi mục này đang bật, ứng dụng solstone nhận ảnh c
 
 linux.copy.d10 = một số công cụ chụp ảnh màn hình chỉ lưu khi bạn yêu cầu, và ảnh chưa được lưu sẽ không vào nhật ký.
 
-linux.copy.d15 = thêm về mục này
+linux.copy.d15 = tìm hiểu thêm về mục này
 
 linux.copy.d8 = không tìm thấy thư mục Chụp màn hình trên máy tính này. chọn thư mục lưu ảnh chụp màn hình của bạn.
 
@@ -380,7 +380,7 @@ linux.copy.heldinvitestillneedsupdate = vừa kiểm tra xong. nhật ký của 
 
 linux.copy.heldinvitestillnotready = vừa kiểm tra xong. nhật ký của bạn vẫn đang được thiết lập hoặc khôi phục.
 
-linux.copy.heldinviteunreachable = lúc này không kiểm tra được nhật ký của bạn. lời mời vẫn được lưu trên thiết bị này. thử lại sau giây lát.
+linux.copy.heldinviteunreachable = lúc này không kiểm tra được nhật ký của bạn. lời mời vẫn được lưu trên thiết bị này. thử lại sau một lát.
 
 linux.copy.help = trợ giúp
 
@@ -492,7 +492,7 @@ linux.copy.noticeunsupported = nhật ký của bạn chưa có lịch sử thô
 
 linux.copy.notpaired = chưa ghép nối
 
-linux.copy.notpresented = chưa · hiển thị
+linux.copy.notpresented = không · hiển thị
 
 linux.copy.notreachingyourjournalrightnow = hiện không kết nối được tới nhật ký của bạn
 
@@ -696,7 +696,7 @@ linux.copy.thelogpreviewwaslimitedmorelogtextmaybeava = { $ws1 }[bản xem trư�
 
 linux.copy.thepairingchangedwhileyouwerecheckingitsmark = ghép nối đã thay đổi trong lúc bạn kiểm tra dấu nhận biết. kiểm tra dấu nhận biết hiện tại trước khi xác nhận.
 
-linux.copy.thepairingwindowclosedgetanewpairinglinkfro = đã hết thời gian ghép nối. lấy liên kết ghép nối mới từ nhật ký của bạn rồi thử lại.
+linux.copy.thepairingwindowclosedgetanewpairinglinkfro = hiện không có mã ghép nối nào còn hiệu lực. lấy liên kết ghép nối mới từ nhật ký của bạn rồi thử lại.
 
 linux.copy.thesetakeeffectthenexttimethesolstoneappsta = các thay đổi này có hiệu lực ở lần khởi động tiếp theo của ứng dụng solstone.
 
@@ -886,7 +886,7 @@ linux.doctor.pulseaudiocompatibleserverunreachablexstartpip = không kết nối
 
 linux.doctor.screenaudioanddesktopactivityareoff = màn hình, âm thanh và hoạt động trên máy tính đang tắt
 
-linux.doctor.sessionbusprobefailedxstartagraphicalsession = kiểm tra thử session bus thất bại: { $error }; mở phiên đồ họa và đảm bảo đã cài { $literal1 }
+linux.doctor.sessionbusprobefailedxstartagraphicalsession = không kiểm tra thử được session bus: { $error }; mở phiên đồ họa và đảm bảo đã cài { $literal1 }
 
 linux.doctor.sessionbusunreachablexstartagraphicalsession = không kết nối được tới session bus: { $error }; mở phiên đồ họa và đảm bảo đã cài { $literal1 }
 
@@ -1314,7 +1314,7 @@ linux.glow.guide.motion.pause.a11y = tạm dừng hiệu ứng chuyển động
 
 linux.glow.guide.motion.play.a11y = phát hiệu ứng chuyển động
 
-linux.glow.guide.tile.finish.caption.winlinux = esc, Ctrl+W hoặc di chuột lên góc trên bên phải ×
+linux.glow.guide.tile.finish.caption.winlinux = esc, Ctrl+W hoặc di chuột lên × ở góc trên bên phải
 
 linux.glow.guide.tile.finish.title = hoàn tất
 
@@ -1354,7 +1354,7 @@ linux.glow.settings.mic.none = không tìm thấy micrô
 
 linux.glow.settings.mic.selectedmissing = { $name } chưa kết nối
 
-linux.glow.settings.savefailed = không lưu được cài đặt glow. thử lại sau giây lát.
+linux.glow.settings.savefailed = không lưu được cài đặt glow. thử lại sau một lát.
 
 linux.glow.settings.scene.garden = khu vườn
 
@@ -1390,9 +1390,9 @@ linux.glow.state.notready = glow chưa sẵn sàng trên thiết bị này. glow
 
 linux.glow.state.notready.retry = thử lại
 
-linux.glow.state.openfailed = lúc này không mở được glow. thử lại sau giây lát.
+linux.glow.state.openfailed = lúc này không mở được glow. thử lại sau một lát.
 
-linux.glow.state.savefailed.generic = không lưu được một glow trên thiết bị này. thử lại sau giây lát.
+linux.glow.state.savefailed.generic = không lưu được một glow trên thiết bị này. thử lại sau một lát.
 
 linux.glow.state.savefailed.storagefull = không lưu được một glow vì dung lượng lưu trữ đã đầy. giải phóng dung lượng trên thiết bị này rồi thử lại.
 
@@ -1728,9 +1728,9 @@ linux.import.discovery.repeatoptinmatches = ứng dụng solstone có thể ki�
 
 linux.import.discovery.repeatoptinnotnow = để sau
 
-linux.import.discovery.scopedefault = kiểm tra { $folder } để tìm bản xuất mà nhật ký của bạn có thể nhập. việc kiểm tra đọc tên tệp và danh sách tệp bên trong các tệp ZIP trên máy tại đó, kể cả các tệp ZIP không liên quan; nội dung bên trong vẫn đóng, và không có gì gửi tới nhật ký của bạn cho đến khi bạn chọn một mục.
+linux.import.discovery.scopedefault = kiểm tra { $folder } để tìm bản xuất mà nhật ký của bạn có thể nhập. việc kiểm tra đọc tên tệp và danh sách tệp bên trong các tệp ZIP trên máy tại đó, kể cả các tệp ZIP không liên quan; nội dung bên trong vẫn đóng, và không có gì đi vào nhật ký của bạn cho đến khi bạn chọn một mục.
 
-linux.import.discovery.scopemanual = chọn một thư mục trên máy để tìm bản xuất mà nhật ký của bạn có thể nhập. việc kiểm tra đọc tên tệp và danh sách tệp bên trong các tệp ZIP trên máy tại đó, kể cả các tệp ZIP không liên quan; nội dung bên trong vẫn đóng, và không có gì gửi tới nhật ký của bạn cho đến khi bạn chọn một mục.
+linux.import.discovery.scopemanual = chọn một thư mục trên máy để tìm bản xuất mà nhật ký của bạn có thể nhập. việc kiểm tra đọc tên tệp và danh sách tệp bên trong các tệp ZIP trên máy tại đó, kể cả các tệp ZIP không liên quan; nội dung bên trong vẫn đóng, và không có gì đi vào nhật ký của bạn cho đến khi bạn chọn một mục.
 
 linux.import.discovery.skippedbody = ứng dụng solstone bỏ qua tệp giữ chỗ trên đám mây để không tự tải xuống, cùng các tệp đang tải xuống, liên kết, mục ẩn, tệp ZIP bị mã hóa hoặc không đọc được, tệp nén vượt giới hạn danh sách và các mục còn lại nếu thư mục rất lớn chạm giới hạn kiểm tra.
 
@@ -1840,13 +1840,13 @@ linux.import.recent.complete.plain.a11y = { $name }, đã nhập xong, { $when }
 
 linux.import.recent.complete.rel = đã nhập xong · { $when }
 
-linux.import.recent.failed = nhập thất bại
+linux.import.recent.failed = không nhập được
 
-linux.import.recent.failed.a11y = { $name }, nhập thất bại, { $when }. mở trong nhật ký của bạn.
+linux.import.recent.failed.a11y = { $name }, không nhập được, { $when }. mở trong nhật ký của bạn.
 
-linux.import.recent.failed.plain.a11y = { $name }, nhập thất bại, { $when }.
+linux.import.recent.failed.plain.a11y = { $name }, không nhập được, { $when }.
 
-linux.import.recent.failed.rel = nhập thất bại · { $when }
+linux.import.recent.failed.rel = không nhập được · { $when }
 
 linux.import.recentrow.a11y = { $name }, đã đến nhật ký của bạn, { $when }. mở trong nhật ký của bạn.
 
@@ -1903,11 +1903,11 @@ linux.import.stagedfallback = sẵn sàng để xem lại trong nhật ký của
 linux.import.stagedfile = { $file } sẵn sàng để xem lại trong nhật ký của bạn.
 
 linux.import.stagedthoughts = { $count ->
-   *[other] { $display } suy nghĩ sẵn sàng để xem lại trong nhật ký của bạn.
+   *[other] { $display } lượt suy nghĩ sẵn sàng để xem lại trong nhật ký của bạn.
 }
 
 linux.import.stagedthoughtsdays = { $thoughts ->
-   *[other] { $thoughtsDisplay } suy nghĩ qua { $days ->
+   *[other] { $thoughtsDisplay } lượt suy nghĩ qua { $days ->
        *[other] { $daysDisplay } ngày
     } sẵn sàng để xem lại trong nhật ký của bạn.
 }
@@ -1986,7 +1986,7 @@ linux.journalmark.pairingcancelledgetfreshpairing = đã dừng ghép nối. l�
 
 linux.journalmark.pastepairinglinkfromjournal = dán liên kết ghép nối từ nhật ký của bạn, rồi nhấn enter:{ $ws1 }
 
-linux.journalmark.setupfailedpairinglinkwas = thiết lập thất bại: liên kết ghép nối không hợp lệ.
+linux.journalmark.setupfailedpairinglinkwas = không thiết lập được: liên kết ghép nối không hợp lệ.
 
 linux.journalmark.yousaidthismarkdoesn = bạn đã cho biết dấu nhận biết này không khớp với dấu nhận biết nhật ký đang hiện nên máy tính này chưa ghép nối. có thể bạn đã dán nhầm liên kết, hoặc có sự cố. lấy liên kết ghép nối mới từ nhật ký của bạn rồi ghép nối lại, hoặc gửi email tới { $literal1 } để sol pbc hỗ trợ.
 
@@ -2266,7 +2266,7 @@ linux.service.removed = đã gỡ { $value1 }
 
 linux.service.servicepidunavailable = PID dịch vụ không có sẵn
 
-linux.service.servicerestartfailedx = khởi động lại dịch vụ thất bại: { $error }
+linux.service.servicerestartfailedx = không khởi động lại được dịch vụ: { $error }
 
 linux.service.stopsafterlogout = ứng dụng solstone dừng khi bạn đăng xuất khỏi máy tính này, và sau khi khởi động lại sẽ vẫn tắt cho đến khi bạn đăng nhập máy tính. để giữ ứng dụng chạy: { $literal1 }
 
@@ -2274,7 +2274,7 @@ linux.service.systemctlcouldnotrestartsolstonelinuxservicex = systemctl không k
 
 linux.service.systemctlnotfound = không tìm thấy systemctl
 
-linux.service.systemctlstopfailed = systemctl stop thất bại
+linux.service.systemctlstopfailed = lệnh systemctl stop không thành công
 
 linux.service.warningcouldnotremoveerror = cảnh báo: không gỡ được { $value1 }: { $error }
 
@@ -2282,17 +2282,17 @@ linux.service.warningcouldnotremoveeverybrowserregistration = cảnh báo: khôn
 
 linux.service.warningcouldnotwriteeverybrowserregistrationx = cảnh báo: không ghi được hết đăng ký trình duyệt: { $error }
 
-linux.service.warningsystemctlenablenowfailedrunsystemctlus = cảnh báo: systemctl enable --now thất bại; chạy "{ $literal1 }" để xem lỗi
+linux.service.warningsystemctlenablenowfailedrunsystemctlus = cảnh báo: lệnh systemctl enable --now không thành công; chạy "{ $literal1 }" để xem lỗi
 
-linux.service.warningsystemctlenablenowfailedxrunsystemctl = cảnh báo: systemctl enable --now thất bại: { $error }; chạy "{ $literal1 }" sau khi systemd sẵn sàng
+linux.service.warningsystemctlenablenowfailedxrunsystemctl = cảnh báo: lệnh systemctl enable --now không thành công: { $error }; chạy "{ $literal1 }" sau khi systemd sẵn sàng
 
-linux.service.warningsystemctlstartfailedrunsystemctluserst = cảnh báo: systemctl start thất bại; chạy "{ $literal1 }" để xem lỗi
+linux.service.warningsystemctlstartfailedrunsystemctluserst = cảnh báo: lệnh systemctl start không thành công; chạy "{ $literal1 }" để xem lỗi
 
-linux.service.warningsystemctlstartfailedxrunsystemctluser = cảnh báo: systemctl start thất bại: { $error }; chạy "{ $literal1 }" sau khi systemd sẵn sàng
+linux.service.warningsystemctlstartfailedxrunsystemctluser = cảnh báo: lệnh systemctl start không thành công: { $error }; chạy "{ $literal1 }" sau khi systemd sẵn sàng
 
-linux.service.warningsystemctlxfailedrunsystemctluserxtoi = cảnh báo: systemctl { $operation } thất bại; chạy "{ $literal1 } { $operation }" để xem lỗi
+linux.service.warningsystemctlxfailedrunsystemctluserxtoi = cảnh báo: lệnh systemctl { $operation } không thành công; chạy "{ $literal1 } { $operation }" để xem lỗi
 
-linux.service.warningsystemctlxfailedxrunsystemctluserxaf = cảnh báo: systemctl { $operation } thất bại: { $error }; chạy "{ $literal1 } { $operation }" sau khi systemd sẵn sàng
+linux.service.warningsystemctlxfailedxrunsystemctluserxaf = cảnh báo: lệnh systemctl { $operation } không thành công: { $error }; chạy "{ $literal1 } { $operation }" sau khi systemd sẵn sàng
 
 linux.service.wrotex = đã ghi { $value1 }
 
@@ -2491,7 +2491,7 @@ linux.sync.checkingjournal = đang kiểm tra nhật ký...
 linux.sync.checkingx = đang kiểm tra { $day }...
 
 linux.sync.probefailednextinxs = { $count ->
-   *[other] kiểm tra thử thất bại, thử lại sau { $count } giây
+   *[other] không kiểm tra thử được, thử lại sau { $count } giây
 }
 
 linux.sync.probingjournal = đang kiểm tra thử nhật ký...
@@ -2514,7 +2514,7 @@ linux.technical.heldnote = các mục đang giữ trên máy tính này không g
 
 linux.technical.removeconfirm = xóa mục đang giữ này khỏi máy tính này? thao tác này không hoàn tác được.
 
-linux.technical.removefailed = lúc này không xóa được mục đó. thử lại sau giây lát.
+linux.technical.removefailed = lúc này không xóa được mục đó. thử lại sau một lát.
 
 linux.technical.removing = đang xóa…
 
@@ -2584,11 +2584,11 @@ linux.terminal.control.segmentswaitingcount = { $count ->
    *[other] { $ws1 }{ $count } đoạn đang chờ tải lên
 }
 
-linux.terminal.control.solstoneappdidnotanswer = ứng dụng solstone không phản hồi kịp. thử lại sau giây lát
+linux.terminal.control.solstoneappdidnotanswer = ứng dụng solstone không phản hồi kịp. thử lại sau một lát
 
-linux.terminal.control.solstoneappdidnotanswer2 = ứng dụng solstone không phản hồi nên không có gì thay đổi. thử lại sau giây lát.
+linux.terminal.control.solstoneappdidnotanswer2 = ứng dụng solstone không phản hồi nên không có gì thay đổi. thử lại sau một lát.
 
-linux.terminal.control.solstoneappisstartingtry = ứng dụng solstone đang khởi động. thử lại sau giây lát.
+linux.terminal.control.solstoneappisstartingtry = ứng dụng solstone đang khởi động. thử lại sau một lát.
 
 linux.terminal.control.solstoneappisstillmoving = ứng dụng solstone vẫn đang chuyển solstone cho { $literal1 } vào; việc này sẽ tự hoàn tất.
 
@@ -2878,7 +2878,7 @@ linux.window.screenmissingelements = không bắt đầu tiếp nhận màn hìn
 
 linux.window.screenmissingelementsx11 = không bắt đầu tiếp nhận màn hình được: { $literal1 } thiếu { $elements }. cài các gói plugin { $literal1 } good và base bằng trình quản lý gói, rồi chọn thử lại.
 
-linux.window.screenretrying = việc tiếp nhận màn hình không bắt đầu ở lần thử đầu. sẽ thử lại sau giây lát.
+linux.window.screenretrying = việc tiếp nhận màn hình không bắt đầu ở lần thử đầu. sẽ thử lại sau một lát.
 
 linux.window.screensharingnotallowed = chưa được phép chia sẻ màn hình. chọn thử lại để chia sẻ màn hình, hoặc tắt màn hình để dừng hoạt động trên máy tính.
 
@@ -3106,9 +3106,9 @@ linux.window.takeoutphotos.discovery.reasonphotosgroup = { $count ->
    *[other] danh sách ZIP khớp với Google Photos qua { $display } phần.
 }
 
-linux.window.takeoutphotos.empty.noeligible.body = ứng dụng solstone không tìm thấy ảnh JPEG hoặc PNG hợp lệ nào để kiểm tra trong bản xuất này. bản xuất của bạn vẫn nguyên vẹn.
+linux.window.takeoutphotos.empty.noeligible.body = ứng dụng solstone không tìm thấy ảnh JPEG hoặc PNG phù hợp nào để kiểm tra trong bản xuất này. bản xuất của bạn vẫn nguyên vẹn.
 
-linux.window.takeoutphotos.empty.noeligible.heading = không có ảnh hợp lệ để kiểm tra
+linux.window.takeoutphotos.empty.noeligible.heading = không có ảnh phù hợp để kiểm tra
 
 linux.window.takeoutphotos.empty.nomemorable.body = { $count ->
    *[other] không có ảnh đáng nhớ nào trong { $display } ảnh đã kiểm tra. bản xuất của bạn vẫn nguyên vẹn.
@@ -3174,7 +3174,7 @@ linux.window.takeoutphotos.how.b3 = chưa có hình ảnh nào đi vào nhật k
 
 linux.window.takeoutphotos.how.b4 = ảnh được chia sẻ vẫn giữ ở ngoài trừ khi bạn đã đánh dấu yêu thích.
 
-linux.window.takeoutphotos.how.b5 = phiên bản này đọc ảnh JPEG và PNG; video được bỏ qua, các định dạng ảnh khác như HEIC được bỏ qua và có đếm lại.
+linux.window.takeoutphotos.how.b5 = phiên bản này đọc ảnh JPEG và PNG; video được bỏ qua, các định dạng ảnh khác như HEIC được bỏ qua và được đếm.
 
 linux.window.takeoutphotos.how.b6 = tệp nén TGZ cần đọc qua lần thứ hai trên máy cho các ảnh đã chọn sau khi bạn xác nhận.
 
@@ -3244,7 +3244,7 @@ linux.window.takeoutphotos.issue.gap.headingplural = thiếu phần { $missing }
 
 linux.window.takeoutphotos.issue.gap.headingsingular = thiếu phần { $missing }
 
-linux.window.takeoutphotos.issue.location.body = chọn tệp hoặc thư mục trên ổ đĩa trên máy, không chọn lối tắt, bí danh hay thư mục mạng. chưa có gì bị sao chép.
+linux.window.takeoutphotos.issue.location.body = chọn tệp hoặc thư mục trên ổ đĩa của máy, không chọn lối tắt, bí danh hay thư mục mạng. chưa có gì bị sao chép.
 
 linux.window.takeoutphotos.issue.location.heading = vị trí bản xuất không được hỗ trợ
 
@@ -3262,7 +3262,7 @@ linux.window.takeoutphotos.issue.pickerlimit.body = bạn có thể chọn tối
 
 linux.window.takeoutphotos.issue.pickerlimit.heading = chọn quá nhiều phần tệp nén cùng lúc
 
-linux.window.takeoutphotos.issue.unreadable.body = ứng dụng solstone không mở được bản xuất trên máy này. kiểm tra xem các tệp có đọc được trên ổ đĩa trên máy không rồi thử lại. chưa có gì bị sao chép.
+linux.window.takeoutphotos.issue.unreadable.body = ứng dụng solstone không mở được bản xuất trên máy này. kiểm tra xem các tệp có đọc được trên ổ đĩa của máy không rồi thử lại. chưa có gì bị sao chép.
 
 linux.window.takeoutphotos.issue.unreadable.heading = không đọc được mục bạn chọn
 
@@ -3371,7 +3371,7 @@ linux.window.takeoutphotos.transfer.progressfinished = { $count ->
 linux.window.takeoutphotos.transfer.tgznote = đang đọc ảnh đã chọn từ tệp nén TGZ trên máy.
 
 linux.window.takeoutphotos.transfer.unreadableskipped = { $count ->
-   *[other] { $display } mục không đọc được đã được bỏ qua trong lúc quét.
+   *[other] đã bỏ qua { $display } mục không đọc được trong lúc quét.
 }
 
 linux.window.takeoutphotos.transfer.unsupportedskipped = { $count ->

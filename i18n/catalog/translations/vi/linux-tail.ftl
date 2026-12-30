@@ -116,13 +116,13 @@ linux.cli.settingssavedtox = { $ws1 }đã lưu cài đặt vào { $value1 }
 
 linux.cli.setupappalreadyrunning = không bắt đầu thiết lập được vì ứng dụng solstone đang chạy. dừng ứng dụng solstone trước rồi thử lại. chưa dùng đến dữ liệu nhập nào; trạng thái, cấu hình và trạng thái nội bộ của ứng dụng vẫn giữ nguyên.
 
-linux.cli.setupconfigfailed = thiết lập không thành công trước khi ghép nối vì ứng dụng solstone không cập nhật an toàn được cấu hình.
+linux.cli.setupconfigfailed = không thiết lập được trước khi ghép nối vì ứng dụng solstone không cập nhật được cấu hình một cách an toàn.
 
-linux.cli.setupconnectionfailed = thiết lập không thành công: ứng dụng solstone không kết nối được tới nhật ký của bạn.
+linux.cli.setupconnectionfailed = không thiết lập được: ứng dụng solstone không kết nối được tới nhật ký của bạn.
 
-linux.cli.setupfailedx = thiết lập không thành công: { $error }
+linux.cli.setupfailedx = không thiết lập được: { $error }
 
-linux.cli.setupthegnomepaneliconwherepauseandresumel = thiết lập biểu tượng thanh trên { $command1 }, nơi có nút tạm dừng và tiếp tục
+linux.cli.setupthegnomepaneliconwherepauseandresumel = thiết lập biểu tượng trên thanh hệ thống của { $command1 }, nơi có nút tạm dừng và tiếp tục
 
 linux.cli.showstatus = xem trạng thái
 
@@ -232,7 +232,7 @@ linux.health.onupdaterequired = đang bật, cần cập nhật
 
 linux.health.pendingunconfirmed = đang chờ, chưa xác nhận
 
-linux.health.sighting = { $header }:{ $ws1 }bên đã phản hồi:{ $ws2 }{ $answer }{ $ws3 }{ $paired }{ $footer }
+linux.health.sighting = { $header }:{ $ws1 }nơi đã phản hồi:{ $ws2 }{ $answer }{ $ws3 }{ $paired }{ $footer }
 
 linux.health.syncconfirmingwithyourjournal = đồng bộ: đang xác nhận với nhật ký của bạn
 
