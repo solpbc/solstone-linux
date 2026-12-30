@@ -3468,7 +3468,7 @@ dependencies = [
 
 [[package]]
 name = "rust-release-manifest"
-version = "2.0.85"
+version = "2.0.86"
 dependencies = [
  "ar",
  "base64 0.22.1",
@@ -3950,7 +3950,7 @@ dependencies = [
 
 [[package]]
 name = "solstone-i18n"
-version = "2.0.85"
+version = "2.0.86"
 dependencies = [
  "fluent-bundle",
  "fluent-langneg",
@@ -3985,7 +3985,7 @@ version = "0.1.0"
 
 [[package]]
 name = "solstone-linux"
-version = "2.0.85"
+version = "2.0.86"
 dependencies = [
  "ashpd",
  "clap",
@@ -4047,7 +4047,7 @@ dependencies = [
 
 [[package]]
 name = "solstone-linux-window"
-version = "2.0.85"
+version = "2.0.86"
 dependencies = [
  "gtk4",
  "num-format",
@@ -4070,7 +4070,7 @@ dependencies = [
 
 [[package]]
 name = "solstone-terminal"
-version = "2.0.85"
+version = "2.0.86"
 dependencies = [
  "clap",
  "jiff",
