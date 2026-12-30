@@ -7,6 +7,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ### Added
 
+- if your system language is Vietnamese, the solstone app and its terminal commands now show in Vietnamese.
 - if your system language is Marathi, the solstone app and its terminal commands now show in Marathi.
 
 ### Fixed

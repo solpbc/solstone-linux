@@ -555,9 +555,9 @@ mod tests {
             (None, "ja.UTF-8", "ja"),
             (None, "ko_KR.UTF-8", "ko"),
             (None, "ko.UTF-8", "ko"),
-            (Some("vi_VN:ja_JP:en"), "vi_VN.UTF-8", "ja"),
-            (Some("vi_VN:ko_KR:en"), "vi_VN.UTF-8", "ko"),
-            (None, "vi_VN.UTF-8", "en-US"),
+            (Some("tr_TR:ja_JP:en"), "tr_TR.UTF-8", "ja"),
+            (Some("tr_TR:ko_KR:en"), "tr_TR.UTF-8", "ko"),
+            (None, "tr_TR.UTF-8", "en-US"),
         ] {
             let preferences = preferred_languages(language_list, None, None, Some(lang));
             assert_eq!(
@@ -573,8 +573,25 @@ mod tests {
         for (language_list, lang, expected) in [
             (None, "mr_IN.UTF-8", "mr"),
             (None, "mr.UTF-8", "mr"),
-            (Some("vi_VN:mr_IN:en"), "vi_VN.UTF-8", "mr"),
+            (Some("tr_TR:mr_IN:en"), "tr_TR.UTF-8", "mr"),
             (Some("hi_IN:mr_IN"), "hi_IN.UTF-8", "hi"),
+        ] {
+            let preferences = preferred_languages(language_list, None, None, Some(lang));
+            assert_eq!(
+                negotiate(&preferences, SUPPORTED_LOCALES),
+                expected,
+                "{language_list:?} {lang}"
+            );
+        }
+    }
+
+    #[test]
+    fn vietnamese_negotiates_to_its_packaged_locale() {
+        for (language_list, lang, expected) in [
+            (None, "vi_VN.UTF-8", "vi"),
+            (None, "vi.UTF-8", "vi"),
+            (Some("tr_TR:vi_VN:en"), "tr_TR.UTF-8", "vi"),
+            (Some("fr_FR:vi_VN"), "fr_FR.UTF-8", "fr"),
         ] {
             let preferences = preferred_languages(language_list, None, None, Some(lang));
             assert_eq!(
@@ -589,7 +606,7 @@ mod tests {
     fn omits_bidi_isolation_marks_for_ltr_locales_and_keeps_them_for_rtl() {
         for ltr in [
             "en-US", "es-419", "de", "it", "te", "th", "hi", "my", "zh-Hans", "fr", "pt-BR", "id",
-            "ja", "ko", "mr",
+            "ja", "ko", "mr", "vi",
         ] {
             assert!(!is_rtl_locale(ltr), "expected LTR for {ltr}");
         }

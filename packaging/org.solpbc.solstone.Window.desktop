@@ -15,6 +15,7 @@ Name[my]=solstone
 Name[pt_BR]=solstone
 Name[te]=solstone
 Name[th]=solstone
+Name[vi]=solstone
 Name[zh_Hans]=solstone
 Exec=solstone-linux window %u
 Icon=solstone-observer
