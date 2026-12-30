@@ -14,6 +14,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ### Fixed
 
+- another program running under your account could send the solstone app one message that made it use up gigabytes of your computer's memory.
 - for folders that are on or paused, the solstone app no longer rewrites its own saved folder file every few seconds when nothing in them has changed.
 - after a disk error while saving browser pages, the solstone app could still treat the room for browser pages on this computer as full and hold back new pages until a later check. it now recounts how much room is used as soon as the partial save is cleaned up.
 
