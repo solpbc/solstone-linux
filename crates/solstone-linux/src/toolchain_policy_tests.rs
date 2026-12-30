@@ -785,7 +785,7 @@ fn dependency_policy_denies_wildcards_and_unknown_sources() {
             }
             "RUSTSEC-2026-0370" | "RUSTSEC-2026-0371" | "RUSTSEC-2026-0372" => {
                 let package = match id {
-                    "RUSTSEC-2026-0370" => "zvariant 5.15.1",
+                    "RUSTSEC-2026-0370" => "zvariant 5.15.2",
                     "RUSTSEC-2026-0371" => "zbus_names 4.3.5",
                     _ => "zvariant_derive 5.15.1",
                 };
