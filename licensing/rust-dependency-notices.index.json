@@ -1,6 +1,6 @@
 {
   "schema": "solstone-linux.rust-dependency-notices.v1",
-  "cargo_lock_sha256": "91febe45db1ebf9eb9653e899fdc7a353631be615473be33a0c711ada8466fd0",
+  "cargo_lock_sha256": "e66448f4614bbb0cf8b7476596a512bec40c875e9c24601ffc36af7843108298",
   "notices_sha256": "cedb0473bea6d64a8bfaa9f66c30f3e6d93b163a6fdc5691aa0f1a5a6eb6fdf9",
   "population_query": "cargo metadata --locked --offline --format-version 1 --filter-platform x86_64-unknown-linux-gnu",
   "root_package": "solstone-linux-window",
@@ -9309,7 +9309,7 @@
     },
     {
       "name": "zbus",
-      "version": "5.19.1",
+      "version": "5.19.2",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "license": "MIT",
       "license_election": null,
@@ -9325,7 +9325,7 @@
     },
     {
       "name": "zbus_macros",
-      "version": "5.19.1",
+      "version": "5.19.2",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "license": "MIT",
       "license_election": null,
@@ -9651,7 +9651,7 @@
     },
     {
       "name": "zvariant",
-      "version": "5.15.1",
+      "version": "5.15.2",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "license": "MIT",
       "license_election": null,
@@ -9683,7 +9683,7 @@
     },
     {
       "name": "zvariant_utils",
-      "version": "4.2.0",
+      "version": "4.2.1",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "license": "MIT",
       "license_election": null,
