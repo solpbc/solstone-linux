@@ -7,7 +7,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ### Fixed
 
-- clicking a source in the status list did nothing. now it opens that source's page.
+- clicking a source in the status list did nothing. now it opens that source's page. thanks @dvanduzer.
 
 ## [2.0.86] - 2026-12-30
 
