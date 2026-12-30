@@ -4123,7 +4123,7 @@ dependencies = [
 [[package]]
 name = "spl-core"
 version = "0.1.0"
-source = "git+https://github.com/solpbc/spl-rust?rev=91c4949688358a8564a33a46ae23bb6196aa5789#91c4949688358a8564a33a46ae23bb6196aa5789"
+source = "git+https://github.com/solpbc/spl-rust?rev=b90c9aad3e4b7a82aba953733fb1c4e7d5297c2b#b90c9aad3e4b7a82aba953733fb1c4e7d5297c2b"
 dependencies = [
  "argon2",
  "base64 0.22.1",
@@ -4144,7 +4144,7 @@ dependencies = [
 [[package]]
 name = "spl-home"
 version = "0.1.0"
-source = "git+https://github.com/solpbc/spl-rust?rev=91c4949688358a8564a33a46ae23bb6196aa5789#91c4949688358a8564a33a46ae23bb6196aa5789"
+source = "git+https://github.com/solpbc/spl-rust?rev=b90c9aad3e4b7a82aba953733fb1c4e7d5297c2b#b90c9aad3e4b7a82aba953733fb1c4e7d5297c2b"
 dependencies = [
  "getrandom 0.2.17",
  "rcgen",
@@ -4158,7 +4158,7 @@ dependencies = [
 [[package]]
 name = "spl-transport"
 version = "0.1.0"
-source = "git+https://github.com/solpbc/spl-rust?rev=91c4949688358a8564a33a46ae23bb6196aa5789#91c4949688358a8564a33a46ae23bb6196aa5789"
+source = "git+https://github.com/solpbc/spl-rust?rev=b90c9aad3e4b7a82aba953733fb1c4e7d5297c2b#b90c9aad3e4b7a82aba953733fb1c4e7d5297c2b"
 dependencies = [
  "base64 0.22.1",
  "futures-util",
