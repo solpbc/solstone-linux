@@ -809,7 +809,9 @@ struct TileWidgets {
 
 struct FactWidgets {
     id: TileId,
-    row: gtk::Box,
+    row: gtk::Button,
+    /// The row's spoken name: the source, then its facts.
+    a11y: gtk::Label,
     so_far: gtk::Label,
     last: gtk::Label,
 }
@@ -3124,15 +3126,10 @@ fn make_pane() -> BuiltPane {
     status.append(&head);
 
     let facts = STATUS_SOURCES.map(|id| {
-        let (row, so_far, last) = source_row(home_tile_name(id), tile_glyph(id));
-        last_column.add_widget(&last);
-        status.append(&row);
-        FactWidgets {
-            id,
-            row,
-            so_far,
-            last,
-        }
+        let fact = source_row(id);
+        last_column.add_widget(&fact.last);
+        status.append(&fact.row);
+        fact
     });
 
     let (import_attention, import_attention_a11y) = labelled_button_dynamic();
@@ -3980,11 +3977,17 @@ pub(crate) fn section_label(text: &str) -> gtk::Label {
     label
 }
 
-fn source_row(name: &str, glyph: &str) -> (gtk::Box, gtk::Label, gtk::Label) {
-    let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    row.add_css_class("sol-row");
-    row.append(&glyph_widget(glyph));
-    let title = gtk::Label::new(Some(name));
+/// One source in the status pane. It opens the source's page, as its tile does.
+fn source_row(id: TileId) -> FactWidgets {
+    let (row, a11y) = labelled_button_dynamic();
+    row.add_css_class("sol-status-import");
+    row.set_has_frame(false);
+    row.set_halign(gtk::Align::Fill);
+    row.connect_clicked(move |_| open_waiting_tile(id));
+    let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    line.append(&a11y);
+    line.append(&glyph_widget(tile_glyph(id)));
+    let title = gtk::Label::new(Some(home_tile_name(id)));
     title.add_css_class("sol-ink");
     title.set_halign(gtk::Align::Start);
     title.set_hexpand(true);
@@ -4003,10 +4006,17 @@ fn source_row(name: &str, glyph: &str) -> (gtk::Box, gtk::Label, gtk::Label) {
     last.add_css_class("sol-faint");
     last.set_halign(gtk::Align::End);
     last.set_xalign(1.0);
-    row.append(&title);
-    row.append(&so_far);
-    row.append(&last);
-    (row, so_far, last)
+    line.append(&title);
+    line.append(&so_far);
+    line.append(&last);
+    row.set_child(Some(&line));
+    FactWidgets {
+        id,
+        row,
+        a11y,
+        so_far,
+        last,
+    }
 }
 
 fn fill_shelf(shelf: &gtk::Box) -> Vec<ShelfWidgets> {
@@ -6015,14 +6025,17 @@ fn apply_view(state: &DeckState, view: &View) {
             continue;
         }
         any_fact_visible = true;
-        match &so_far {
-            Some(text) => fact.so_far.set_text(text),
-            None => fact.so_far.set_text(""),
-        }
-        match &last {
-            Some(text) => fact.last.set_text(text),
-            None => fact.last.set_text(""),
-        }
+        let so_far = so_far.as_deref().unwrap_or_default();
+        let last = last.as_deref().unwrap_or_default();
+        fact.so_far.set_text(so_far);
+        fact.last.set_text(last);
+        fact.a11y.set_text(
+            &[home_tile_name(id), so_far, last]
+                .into_iter()
+                .filter(|part| !part.is_empty())
+                .collect::<Vec<_>>()
+                .join(" "),
+        );
     }
     ui.sources_head.set_visible(any_fact_visible);
     // A switch waiting on its save keeps the owner's flip until the app answers.

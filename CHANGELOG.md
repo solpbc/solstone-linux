@@ -5,6 +5,10 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+
+- clicking a source in the status list did nothing. now it opens that source's page.
+
 ## [2.0.86] - 2026-12-30
 
 ### Added
