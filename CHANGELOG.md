@@ -5,6 +5,8 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [2.0.86] - 2026-12-30
+
 ### Added
 
 - if your system language is Vietnamese, the solstone app and its terminal commands now show in Vietnamese.
@@ -14,7 +16,6 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 - for folders that are on or paused, the solstone app no longer rewrites its own saved folder file every few seconds when nothing in them has changed.
 - after a disk error while saving browser pages, the solstone app could still treat the room for browser pages on this computer as full and hold back new pages until a later check. it now recounts how much room is used as soon as the partial save is cleaned up.
-- in tile names and page titles, some letters in Vietnamese names and words, like the "Đ" in "Đặng", could show in a different typeface from the rest of the word. now the whole word matches.
 
 ## [2.0.85] - 2026-12-29
 
