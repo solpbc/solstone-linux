@@ -762,7 +762,7 @@ linux.copy.screen = tela
 
 linux.copy.screenandaudioarepauseduntilyouresumedesktop = a tela e o áudio ficam em pausa até você retomar. a atividade da área de trabalho continua.
 
-linux.copy.screenandaudiostillpausedesktopactivitykeeps = a tela e o áudio ainda entram em pausa. a atividade da área de trabalho continua.
+linux.copy.screenandaudiostillpausedesktopactivitykeeps = se você ativar isto, pausar interrompe a tela e o áudio, mas mantém a atividade da área de trabalho ativada.
 
 linux.copy.screenaudiodesktopactivity = tela, áudio e atividade da área de trabalho
 
@@ -834,7 +834,7 @@ linux.copy.thepairingchangedwhileyouwerecheckingitsmark = o pareamento mudou enq
 
 linux.copy.thepairingwindowclosedgetanewpairinglinkfro = o tempo para parear acabou. pegue um link de pareamento novo no seu diário e tente novamente.
 
-linux.copy.thesetakeeffectthenexttimethesolstoneappsta = estas passam a valer na próxima vez que o app solstone iniciar.
+linux.copy.thesetakeeffectthenexttimethesolstoneappsta = alterações em "só atividade" passam a valer na próxima vez que o app solstone iniciar.
 
 linux.copy.thesolstoneappcannowconnecttoyourjournal = o app solstone agora pode se conectar ao seu diário.
 
@@ -4140,3 +4140,29 @@ linux.folders.software.staysnote = o que já está no seu diário permanece.
 linux.folders.software.toggle = importar pacotes de software
 
 linux.home.screenlockunseen = o app não consegue saber quando sua tela está bloqueada, então bloqueá-la não interrompe a recepção da tela, da atividade da área de trabalho nem do navegador.
+
+linux.local.home = dê um lar para as suas lembranças
+
+linux.local.homeconnected = seu diário está conectado
+
+linux.local.homefilling = suas lembranças estão entrando
+
+linux.local.homeinvite = ative uma fonte quando quiser. o que entrar fica aguardando neste dispositivo até você conectar seu diário.
+
+linux.local.homeleft = { $count ->
+    [one] ainda falta { $formatted } para entrar
+    [many] ainda faltam { $formatted } para entrar
+   *[other] ainda faltam { $formatted } para entrar
+}
+
+linux.local.homewaiting = { $count ->
+    [one] { $formatted } lembrança está aguardando o seu diário
+    [many] { $formatted } de lembranças estão aguardando o seu diário
+   *[other] { $formatted } lembranças estão aguardando o seu diário
+}
+
+linux.local.homewaitingline = assim que seu diário estiver conectado, o que está aguardando entra.
+
+linux.window.takeoutphotos.setupabove = conecte seu diário em "encontrar exportações" acima para analisar fotos do Google Takeout.
+
+linux.window.terminalbreath = o app solstone recebe apenas as suas sessões do { $literal1 } neste computador, incluindo as que você usa por { $literal2 }. tudo o que o app recebe dessas sessões entra no seu diário.

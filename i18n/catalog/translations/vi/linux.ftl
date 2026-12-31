@@ -622,7 +622,7 @@ linux.copy.screen = màn hình
 
 linux.copy.screenandaudioarepauseduntilyouresumedesktop = màn hình và âm thanh đang tạm dừng cho đến khi bạn tiếp tục. hoạt động trên máy tính vẫn tiếp tục.
 
-linux.copy.screenandaudiostillpausedesktopactivitykeeps = màn hình và âm thanh vẫn tạm dừng. hoạt động trên máy tính vẫn tiếp tục.
+linux.copy.screenandaudiostillpausedesktopactivitykeeps = nếu bật mục này, tạm dừng sẽ dừng màn hình và âm thanh nhưng giữ hoạt động trên máy tính.
 
 linux.copy.screenaudiodesktopactivity = màn hình, âm thanh và hoạt động trên máy tính
 
@@ -698,7 +698,7 @@ linux.copy.thepairingchangedwhileyouwerecheckingitsmark = ghép nối đã thay 
 
 linux.copy.thepairingwindowclosedgetanewpairinglinkfro = hiện không có mã ghép nối nào còn hiệu lực. lấy liên kết ghép nối mới từ nhật ký của bạn rồi thử lại.
 
-linux.copy.thesetakeeffectthenexttimethesolstoneappsta = các thay đổi này có hiệu lực ở lần khởi động tiếp theo của ứng dụng solstone.
+linux.copy.thesetakeeffectthenexttimethesolstoneappsta = thay đổi ở mục "chỉ hoạt động trên máy tính" có hiệu lực ở lần khởi động tiếp theo của ứng dụng solstone.
 
 linux.copy.thesolstoneappcannowconnecttoyourjournal = ứng dụng solstone giờ đã kết nối được tới nhật ký của bạn.
 
@@ -3466,3 +3466,25 @@ linux.windows.unknownpackage = để sửa, dùng trình quản lý gói để c
 linux.windows.updates = ứng dụng vẫn ở trong thư mục chính của bạn. các bản cập nhật thông thường sẽ không hỏi lại.
 
 linux.windows.waiting = đang kiểm tra xem các cửa sổ này cần gì…
+
+linux.local.home = cho ký ức của bạn một mái nhà
+
+linux.local.homeconnected = nhật ký của bạn đã kết nối
+
+linux.local.homefilling = ký ức của bạn đang vào nhật ký
+
+linux.local.homeinvite = bật nguồn lúc nào cũng được. những gì đi vào sẽ chờ trên thiết bị này cho đến khi bạn kết nối nhật ký.
+
+linux.local.homeleft = { $count ->
+   *[other] còn { $formatted } mục chưa vào nhật ký
+}
+
+linux.local.homewaiting = { $count ->
+   *[other] { $formatted } ký ức đang chờ nhật ký của bạn
+}
+
+linux.local.homewaitingline = khi nhật ký của bạn đã kết nối, những gì đang chờ sẽ đi vào.
+
+linux.window.takeoutphotos.setupabove = kết nối nhật ký của bạn trong mục "tìm bản xuất" ở trên để quét ảnh Google Takeout.
+
+linux.window.terminalbreath = ứng dụng solstone chỉ nhận các phiên { $literal1 } của bạn trên máy tính này, gồm cả những phiên bạn dùng qua { $literal2 }. mọi thứ ứng dụng nhận từ các phiên đó đều đi vào nhật ký của bạn.

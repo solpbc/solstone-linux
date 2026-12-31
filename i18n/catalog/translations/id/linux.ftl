@@ -622,7 +622,7 @@ linux.copy.screen = layar
 
 linux.copy.screenandaudioarepauseduntilyouresumedesktop = layar dan audio dijeda sampai Anda melanjutkannya. aktivitas desktop tetap berjalan.
 
-linux.copy.screenandaudiostillpausedesktopactivitykeeps = layar dan audio tetap dijeda. aktivitas desktop tetap berjalan.
+linux.copy.screenandaudiostillpausedesktopactivitykeeps = jika ini diaktifkan, jeda akan menghentikan layar dan audio tetapi membiarkan aktivitas desktop tetap aktif.
 
 linux.copy.screenaudiodesktopactivity = layar, audio, dan aktivitas desktop
 
@@ -698,7 +698,7 @@ linux.copy.thepairingchangedwhileyouwerecheckingitsmark = pemasangan berubah saa
 
 linux.copy.thepairingwindowclosedgetanewpairinglinkfro = waktu pemasangan sudah habis. dapatkan tautan pemasangan baru dari jurnal Anda, lalu coba lagi.
 
-linux.copy.thesetakeeffectthenexttimethesolstoneappsta = perubahan ini berlaku saat berikutnya aplikasi solstone dimulai.
+linux.copy.thesetakeeffectthenexttimethesolstoneappsta = perubahan pada "aktivitas saja" berlaku saat berikutnya aplikasi solstone dimulai.
 
 linux.copy.thesolstoneappcannowconnecttoyourjournal = aplikasi solstone sekarang dapat terhubung ke jurnal Anda.
 
@@ -3462,3 +3462,25 @@ linux.folders.software.staysnote = yang sudah ada di jurnal Anda tetap ada.
 linux.folders.software.toggle = masukkan paket perangkat lunak
 
 linux.home.screenlockunseen = aplikasi tidak dapat mengetahui kapan layar Anda terkunci, jadi mengunci layar tidak akan menghentikan penerimaan dari layar, dari aktivitas desktop, atau dari browser.
+
+linux.local.home = beri tempat bagi kenangan Anda
+
+linux.local.homeconnected = jurnal Anda sudah terhubung
+
+linux.local.homefilling = kenangan Anda sedang masuk ke jurnal
+
+linux.local.homeinvite = aktifkan sumber kapan saja. apa yang masuk akan menunggu di perangkat ini sampai Anda menghubungkan jurnal Anda.
+
+linux.local.homeleft = { $count ->
+       *[other] { $formatted } lagi yang belum masuk ke jurnal
+    }
+
+linux.local.homewaiting = { $count ->
+       *[other] { $formatted } kenangan menunggu jurnal Anda
+    }
+
+linux.local.homewaitingline = setelah jurnal Anda terhubung, apa yang menunggu akan masuk ke jurnal.
+
+linux.window.takeoutphotos.setupabove = hubungkan jurnal Anda di bagian "temukan ekspor" di atas untuk memindai foto Google Takeout.
+
+linux.window.terminalbreath = aplikasi solstone menerima hanya sesi { $literal1 } Anda di komputer ini, termasuk yang Anda gunakan melalui { $literal2 }. semua yang diterima aplikasi dari sesi tersebut masuk ke jurnal Anda.

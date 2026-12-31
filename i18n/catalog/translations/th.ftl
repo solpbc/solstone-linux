@@ -650,7 +650,7 @@ linux.copy.screen = หน้าจอ
 
 linux.copy.screenandaudioarepauseduntilyouresumedesktop = การรับหน้าจอและเสียงพักอยู่จนกว่าคุณจะให้ทำต่อ กิจกรรมบนเดสก์ท็อปยังดำเนินต่อ
 
-linux.copy.screenandaudiostillpausedesktopactivitykeeps = การรับหน้าจอและเสียงยังคงพักอยู่ กิจกรรมบนเดสก์ท็อปยังดำเนินต่อ
+linux.copy.screenandaudiostillpausedesktopactivitykeeps = หากเปิดตัวเลือกนี้ การพักจะหยุดหน้าจอและเสียง แต่กิจกรรมบนเดสก์ท็อปยังเปิดอยู่
 
 linux.copy.screenaudiodesktopactivity = หน้าจอ เสียง และกิจกรรมบนเดสก์ท็อป
 
@@ -722,7 +722,7 @@ linux.copy.thepairingchangedwhileyouwerecheckingitsmark = การจับค�
 
 linux.copy.thepairingwindowclosedgetanewpairinglinkfro = ช่วงเวลาจับคู่สิ้นสุดแล้ว รับลิงก์จับคู่ใหม่จาก journal ของคุณแล้วลองอีกครั้ง
 
-linux.copy.thesetakeeffectthenexttimethesolstoneappsta = การตั้งค่าเหล่านี้จะมีผลเมื่อแอป solstone เริ่มทำงานครั้งถัดไป
+linux.copy.thesetakeeffectthenexttimethesolstoneappsta = การเปลี่ยน "เฉพาะกิจกรรม" จะมีผลเมื่อแอป solstone เริ่มทำงานครั้งถัดไป
 
 linux.copy.thesolstoneappcannowconnecttoyourjournal = แอป solstone เชื่อมต่อกับ journal ของคุณได้แล้ว
 
@@ -3471,3 +3471,25 @@ linux.folders.software.staysnote = สิ่งที่อยู่ใน journ
 linux.folders.software.toggle = นำเข้าแพ็กเกจซอฟต์แวร์
 
 linux.home.screenlockunseen = แอปไม่ทราบว่าหน้าจอล็อกอยู่เมื่อใด ดังนั้นการล็อกหน้าจอจึงไม่หยุดการรับข้อมูลจากหน้าจอ จากกิจกรรมบนเดสก์ท็อป หรือจากเบราว์เซอร์
+
+linux.local.home = มอบบ้านให้ความทรงจำของคุณ
+
+linux.local.homeconnected = เชื่อมต่อ journal ของคุณแล้ว
+
+linux.local.homefilling = ความทรงจำของคุณกำลังเข้าสู่ journal
+
+linux.local.homeinvite = เปิดแหล่งข้อมูลได้ทุกเมื่อ ข้อมูลที่เข้ามาจะรออยู่บนอุปกรณ์นี้จนกว่าคุณจะเชื่อมต่อกับ journal ของคุณ
+
+linux.local.homeleft = { $count ->
+       *[other] ยังรอเข้า journal อีก { $formatted } รายการ
+    }
+
+linux.local.homewaiting = { $count ->
+       *[other] ความทรงจำ { $formatted } รายการกำลังรอ journal ของคุณ
+    }
+
+linux.local.homewaitingline = เมื่อเชื่อมต่อกับ journal ของคุณแล้ว ข้อมูลที่รออยู่จะเข้าสู่ journal
+
+linux.window.takeoutphotos.setupabove = เชื่อมต่อกับ journal ของคุณใต้ "ค้นหาไฟล์ส่งออก" ด้านบนเพื่อสแกนรูปภาพจาก Google Takeout
+
+linux.window.terminalbreath = แอป solstone รับเฉพาะเซสชัน { $literal1 } ของคุณบนคอมพิวเตอร์เครื่องนี้ รวมถึงเซสชันที่ใช้ผ่าน { $literal2 } ทุกอย่างที่แอปได้รับจากเซสชันเหล่านั้นจะเข้าสู่ journal ของคุณ

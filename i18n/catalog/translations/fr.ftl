@@ -436,7 +436,7 @@ linux.copy.screen = écran
 
 linux.copy.screenandaudioarepauseduntilyouresumedesktop = l’écran et l’audio restent en pause jusqu’à ce que tu reprennes. l’activité du bureau continue.
 
-linux.copy.screenandaudiostillpausedesktopactivitykeeps = l’écran et l’audio se mettent quand même en pause. l’activité du bureau continue.
+linux.copy.screenandaudiostillpausedesktopactivitykeeps = si tu actives cette option, la pause arrête l’écran et l’audio, mais laisse l’activité du bureau activée.
 
 linux.copy.screenaudiodesktopactivity = écran, audio et activité du bureau
 
@@ -508,7 +508,7 @@ linux.copy.thepairingchangedwhileyouwerecheckingitsmark = l’association a chan
 
 linux.copy.thepairingwindowclosedgetanewpairinglinkfro = la fenêtre d’association s’est fermée. obtiens un nouveau lien d’association dans ton journal, puis réessaie.
 
-linux.copy.thesetakeeffectthenexttimethesolstoneappsta = ces changements prennent effet au prochain démarrage de l’app solstone.
+linux.copy.thesetakeeffectthenexttimethesolstoneappsta = les changements apportés à "activité seulement" prennent effet au prochain démarrage de l’app solstone.
 
 linux.copy.thesolstoneappcannowconnecttoyourjournal = l’app solstone peut maintenant se connecter à ton journal.
 
@@ -3759,3 +3759,29 @@ linux.folders.software.staysnote = ce qui est déjà dans ton journal y reste.
 linux.folders.software.toggle = importer les paquets logiciels
 
 linux.home.screenlockunseen = l’app ne peut pas savoir quand ton écran est verrouillé ; le verrouiller n’arrêtera donc pas la réception de l’écran, de l’activité du bureau ou du navigateur.
+
+linux.local.home = donne un foyer à tes souvenirs
+
+linux.local.homeconnected = ton journal est connecté
+
+linux.local.homefilling = tes souvenirs entrent dans ton journal
+
+linux.local.homeinvite = active une source à tout moment. ce qui arrive attend sur cet appareil jusqu’à ce que tu connectes ton journal.
+
+linux.local.homeleft = { $count ->
+    [one] { $formatted } encore à intégrer
+    [many] { $formatted } encore à intégrer
+   *[other] { $formatted } encore à intégrer
+}
+
+linux.local.homewaiting = { $count ->
+    [one] { $formatted } souvenir attend ton journal
+    [many] { $formatted } de souvenirs attendent ton journal
+   *[other] { $formatted } souvenirs attendent ton journal
+}
+
+linux.local.homewaitingline = une fois ton journal connecté, ce qui attend y entre.
+
+linux.window.takeoutphotos.setupabove = connecte ton journal sous "trouver des exports" ci-dessus pour analyser les photos Google Takeout.
+
+linux.window.terminalbreath = l’app solstone reçoit seulement tes sessions { $literal1 } sur cet ordinateur, y compris celles que tu utilises via { $literal2 }. tout ce que l’app reçoit de ces sessions va dans ton journal.

@@ -418,7 +418,7 @@ linux.copy.screen = స్క్రీన్
 
 linux.copy.screenandaudioarepauseduntilyouresumedesktop = మీరు కొనసాగించే వరకు స్క్రీన్ మరియు ఆడియో పాజ్ అయి ఉంటాయి. డెస్క్‌టాప్ కార్యకలాపం కొనసాగుతుంది.
 
-linux.copy.screenandaudiostillpausedesktopactivitykeeps = స్క్రీన్ మరియు ఆడియో ఇంకా పాజ్ అవుతాయి. డెస్క్‌టాప్ కార్యకలాపం కొనసాగుతుంది.
+linux.copy.screenandaudiostillpausedesktopactivitykeeps = దీన్ని ఆన్ చేస్తే, పాజ్ చేసినప్పుడు స్క్రీన్, ఆడియో ఆగుతాయి, కానీ డెస్క్‌టాప్ కార్యకలాపం ఆన్‌లోనే ఉంటుంది.
 
 linux.copy.screenaudiodesktopactivity = స్క్రీన్, ఆడియో మరియు డెస్క్‌టాప్ కార్యకలాపం
 
@@ -490,7 +490,7 @@ linux.copy.thepairingchangedwhileyouwerecheckingitsmark = మీరు దాన
 
 linux.copy.thepairingwindowclosedgetanewpairinglinkfro = పెయిరింగ్ విండో మూసుకుంది. మీ జర్నల్ నుండి కొత్త పెయిరింగ్ లింక్ తెచ్చుకుని, మళ్ళీ ప్రయత్నించండి.
 
-linux.copy.thesetakeeffectthenexttimethesolstoneappsta = ఇవి solstone యాప్ తర్వాతి సారి స్టార్ట్ అయినప్పుడు అమలు అవుతాయి.
+linux.copy.thesetakeeffectthenexttimethesolstoneappsta = "కార్యకలాపం మాత్రమే" మార్పులు solstone యాప్ తర్వాతి సారి స్టార్ట్ అయినప్పుడు అమలు అవుతాయి.
 
 linux.copy.thesolstoneappcannowconnecttoyourjournal = solstone యాప్ ఇప్పుడు మీ జర్నల్‌కు కనెక్ట్ కాగలదు.
 
@@ -3629,3 +3629,27 @@ linux.folders.software.staysnote = ఇప్పటికే మీ జర్న�
 linux.folders.software.toggle = సాఫ్ట్‌వేర్ ప్యాకేజీలను తీసుకురండి
 
 linux.home.screenlockunseen = మీ స్క్రీన్ ఎప్పుడు లాక్ అయిందో యాప్ తెలుసుకోలేదు, కాబట్టి స్క్రీన్ లాక్ చేసినంత మాత్రాన స్క్రీన్, డెస్క్‌టాప్ కార్యకలాపం, లేదా బ్రౌజర్ స్వీకరణ ఆగవు.
+
+linux.local.home = మీ జ్ఞాపకాలకు ఒక ఇల్లు ఇవ్వండి
+
+linux.local.homeconnected = మీ జర్నల్ కనెక్ట్ అయి ఉంది
+
+linux.local.homefilling = మీ జ్ఞాపకాలు జర్నల్‌లోకి వెళ్తున్నాయి
+
+linux.local.homeinvite = ఎప్పుడైనా ఏ మూలాన్నైనా ఆన్ చేయండి. మీరు మీ జర్నల్‌ను కనెక్ట్ చేసే వరకు లోపలికి వచ్చేది ఈ పరికరంలోనే వేచి ఉంటుంది.
+
+linux.local.homeleft = { $count ->
+    [one] ఇంకా { $formatted } వెళ్ళాల్సి ఉంది
+   *[other] ఇంకా { $formatted } వెళ్ళాల్సి ఉన్నాయి
+}
+
+linux.local.homewaiting = { $count ->
+    [one] { $formatted } జ్ఞాపకం మీ జర్నల్ కోసం వేచి ఉంది
+   *[other] { $formatted } జ్ఞాపకాలు మీ జర్నల్ కోసం వేచి ఉన్నాయి
+}
+
+linux.local.homewaitingline = మీ జర్నల్ కనెక్ట్ అయ్యాక, వేచి ఉన్నవి లోపలికి వెళ్తాయి.
+
+linux.window.takeoutphotos.setupabove = Google Takeout ఫోటోలను స్కాన్ చేయడానికి పైన ఉన్న "ఎగుమతులను కనుగొనండి" కింద మీ జర్నల్‌ను కనెక్ట్ చేయండి.
+
+linux.window.terminalbreath = ఈ కంప్యూటర్‌లోని మీ { $literal1 } సెషన్‌లను మాత్రమే solstone యాప్ స్వీకరిస్తుంది, { $literal2 } ద్వారా వాడేవి కూడా ఇందులో ఉంటాయి. ఆ సెషన్‌ల నుండి యాప్ స్వీకరించేదంతా మీ జర్నల్‌లోకి వెళ్తుంది.

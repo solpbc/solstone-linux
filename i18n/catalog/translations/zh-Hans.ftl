@@ -436,7 +436,7 @@ linux.copy.screen = 屏幕
 
 linux.copy.screenandaudioarepauseduntilyouresumedesktop = 屏幕和音频已暂停，直到你继续。桌面活动仍在继续。
 
-linux.copy.screenandaudiostillpausedesktopactivitykeeps = 屏幕和音频仍处于暂停状态。桌面活动仍在继续。
+linux.copy.screenandaudiostillpausedesktopactivitykeeps = 开启此项后，暂停会停止屏幕和音频，但桌面活动保持开启。
 
 linux.copy.screenaudiodesktopactivity = 屏幕、音频和桌面活动
 
@@ -508,7 +508,7 @@ linux.copy.thepairingchangedwhileyouwerecheckingitsmark = 你核对标记时，�
 
 linux.copy.thepairingwindowclosedgetanewpairinglinkfro = 可配对的时间已结束。从你的 journal 获取新的配对链接，然后重试。
 
-linux.copy.thesetakeeffectthenexttimethesolstoneappsta = 这些会在 solstone 应用下次启动时生效。
+linux.copy.thesetakeeffectthenexttimethesolstoneappsta = 对“仅桌面活动”的更改会在 solstone 应用下次启动时生效。
 
 linux.copy.thesolstoneappcannowconnecttoyourjournal = solstone 应用现在可以连接到你的 journal。
 
@@ -3502,3 +3502,25 @@ linux.folders.software.staysnote = 已经在你的 journal 里的内容会留着
 linux.folders.software.toggle = 导入软件包
 
 linux.home.screenlockunseen = 应用无法判断屏幕何时锁定，因此锁屏不会停止屏幕、桌面活动或浏览器的接收。
+
+linux.local.home = 为你的记忆安个家
+
+linux.local.homeconnected = 你的 journal 已连接
+
+linux.local.homefilling = 你的记忆正在进入 journal
+
+linux.local.homeinvite = 你可以随时打开来源。收下的内容会先留在这台设备上等待，直到你连接 journal。
+
+linux.local.homeleft = { $count ->
+    *[other] 还有 { $formatted } 条待进入
+}
+
+linux.local.homewaiting = { $count ->
+    *[other] { $formatted } 条记忆正等待你的 journal
+}
+
+linux.local.homewaitingline = 连接 journal 后，等待中的内容就会进入。
+
+linux.window.takeoutphotos.setupabove = 在上方的“查找导出”中连接你的 journal，即可扫描 Google Takeout 照片。
+
+linux.window.terminalbreath = solstone 应用只收下这台电脑上你的 { $literal1 } 会话，包括你通过 { $literal2 } 使用的会话。应用从这些会话中收下的所有内容都会进入你的 journal。

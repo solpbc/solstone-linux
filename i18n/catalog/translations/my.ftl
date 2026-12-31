@@ -436,7 +436,7 @@ linux.copy.screen = မျက်နှာပြင်
 
 linux.copy.screenandaudioarepauseduntilyouresumedesktop = ပြန်မစမချင်း မျက်နှာပြင်နှင့် အသံ ခဏရပ်ထားသည်။ မျက်နှာပြင်အသုံးပြုမှု ဆက်လုပ်နေသည်။
 
-linux.copy.screenandaudiostillpausedesktopactivitykeeps = မျက်နှာပြင်နှင့် အသံကို ခဏရပ်ထားဆဲ ဖြစ်သည်။ မျက်နှာပြင်အသုံးပြုမှု ဆက်လုပ်နေသည်။
+linux.copy.screenandaudiostillpausedesktopactivitykeeps = ယင်းကို ဖွင့်ထားလျှင် ခဏရပ်လိုက်သည့်အခါ မျက်နှာပြင်နှင့် အသံ ရပ်သွားသော်လည်း မျက်နှာပြင်အသုံးပြုမှု ဆက်ဖွင့်ထားမည်။
 
 linux.copy.screenaudiodesktopactivity = မျက်နှာပြင်၊ အသံနှင့် မျက်နှာပြင်အသုံးပြုမှု
 
@@ -508,7 +508,7 @@ linux.copy.thepairingchangedwhileyouwerecheckingitsmark = အမှတ်အသ�
 
 linux.copy.thepairingwindowclosedgetanewpairinglinkfro = တွဲချိတ်နိုင်သည့်ကာလ ပြီးသွားသည်။ ဂျာနယ်မှ တွဲချိတ်လင့်ခ်အသစ် ရယူပြီး ထပ်စမ်းပါ။
 
-linux.copy.thesetakeeffectthenexttimethesolstoneappsta = နောက်တစ်ကြိမ် solstone အက်ပ် စတင်ချိန်တွင် ယင်းတို့ သက်ရောက်မည်။
+linux.copy.thesetakeeffectthenexttimethesolstoneappsta = "မျက်နှာပြင်အသုံးပြုမှုသာ" ပြောင်းလဲချက်များသည် နောက်တစ်ကြိမ် solstone အက်ပ် စတင်ချိန်တွင် သက်ရောက်မည်။
 
 linux.copy.thesolstoneappcannowconnecttoyourjournal = solstone အက်ပ်က ယခု ဂျာနယ်သို့ ချိတ်ဆက်နိုင်ပါပြီ။
 
@@ -3512,3 +3512,25 @@ linux.folders.software.staysnote = သင့်ဂျာနယ်ထဲ ရေ�
 linux.folders.software.toggle = ဆော့ဖ်ဝဲ ပက်ကေ့ချ်များ ထည့်သွင်း
 
 linux.home.screenlockunseen = သင့်မျက်နှာပြင်ကို မည်သည့်အချိန်တွင် သော့ခတ်ထားသည်ကို အက်ပ်က မသိနိုင်သဖြင့် သော့ခတ်လိုက်ခြင်းက မျက်နှာပြင်၊ ဒက်စတော့ အသုံးပြုမှု သို့မဟုတ် ဘရောက်ဇာ လက်ခံရရှိမှုကို ရပ်တန့်မည်မဟုတ်ပါ။
+
+linux.local.home = သင့်အမှတ်တရများအတွက် နေရာတစ်ခု ပေးပါ
+
+linux.local.homeconnected = သင့်ဂျာနယ်ကို ချိတ်ဆက်ပြီးပါပြီ
+
+linux.local.homefilling = သင့်အမှတ်တရများ ဝင်ရောက်နေသည်
+
+linux.local.homeinvite = ရင်းမြစ်တစ်ခုကို အချိန်မရွေး ဖွင့်နိုင်သည်။ သင့်ဂျာနယ်ကို ချိတ်ဆက်သည်အထိ ဝင်လာသမျှသည် ဤစက်တွင် စောင့်နေမည်။
+
+linux.local.homeleft = { $count ->
+   *[other] ဝင်ရောက်ရန် { $formatted } ခု ကျန်သေးသည်
+}
+
+linux.local.homewaiting = { $count ->
+   *[other] အမှတ်တရ { $formatted } ခု သင့်ဂျာနယ်ကို စောင့်နေသည်
+}
+
+linux.local.homewaitingline = သင့်ဂျာနယ် ချိတ်ဆက်ပြီးသည်နှင့် စောင့်နေသမျှ ဝင်ရောက်မည်။
+
+linux.window.takeoutphotos.setupabove = Google Takeout ဓာတ်ပုံများကို စကင်ဖတ်ရန် အပေါ်ရှိ "ထုတ်ယူဖိုင်များ ရှာမည်" အောက်တွင် သင့်ဂျာနယ်ကို ချိတ်ဆက်ပါ။
+
+linux.window.terminalbreath = solstone အက်ပ်က { $literal2 } မှတစ်ဆင့် သုံးသည့် ဆက်ရှင်များအပါအဝင် ဤကွန်ပျူတာပေါ်ရှိ { $literal1 } ဆက်ရှင်များကိုသာ လက်ခံသည်။ ထိုဆက်ရှင်များမှ အက်ပ် လက်ခံသမျှသည် သင့်ဂျာနယ်ထဲ ရောက်သည်။

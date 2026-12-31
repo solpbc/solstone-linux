@@ -629,7 +629,7 @@ linux.copy.screen = स्क्रीन
 
 linux.copy.screenandaudioarepauseduntilyouresumedesktop = तुम्ही पुन्हा सुरू करेपर्यंत स्क्रीन आणि ऑडिओ पॉज केले आहेत. डेस्कटॉपवरील ॲक्टिव्हिटी सुरू राहते.
 
-linux.copy.screenandaudiostillpausedesktopactivitykeeps = स्क्रीन आणि ऑडिओ अजूनही पॉज होतात. डेस्कटॉपवरील ॲक्टिव्हिटी सुरू राहते.
+linux.copy.screenandaudiostillpausedesktopactivitykeeps = तुम्ही हे चालू केल्यास, पॉज केल्यावर स्क्रीन आणि ऑडिओ थांबतात, पण डेस्कटॉपवरील ॲक्टिव्हिटी चालू राहते.
 
 linux.copy.screenaudiodesktopactivity = स्क्रीन, ऑडिओ आणि डेस्कटॉपवरील ॲक्टिव्हिटी
 
@@ -706,7 +706,7 @@ linux.copy.thepairingchangedwhileyouwerecheckingitsmark = तुम्ही ख
 
 linux.copy.thepairingwindowclosedgetanewpairinglinkfro = पेअरिंगची वेळ संपली. तुमच्या जर्नलमधून नवीन पेअरिंग लिंक घ्या, मग पुन्हा प्रयत्न करा.
 
-linux.copy.thesetakeeffectthenexttimethesolstoneappsta = solstone ॲप पुढच्या वेळी सुरू झाल्यावर हे लागू होईल.
+linux.copy.thesetakeeffectthenexttimethesolstoneappsta = "फक्त ॲक्टिव्हिटी" मधील बदल solstone ॲप पुढच्या वेळी सुरू झाल्यावर लागू होतील.
 
 linux.copy.thesolstoneappcannowconnecttoyourjournal = solstone ॲप आता तुमच्या जर्नलशी कनेक्ट होऊ शकते.
 
@@ -3597,3 +3597,27 @@ linux.windows.unknownpackage = हे दुरुस्त करण्या�
 linux.windows.updates = तुमचे ॲप तुमच्या होम फोल्डरमध्ये राहते. नेहमीच्या अपडेटसाठी पुन्हा विचारले जाणार नाही.
 
 linux.windows.waiting = या विंडोना काय आवश्यक आहे ते तपासत आहे…
+
+linux.local.home = तुमच्या आठवणींना घर द्या
+
+linux.local.homeconnected = तुमचे जर्नल कनेक्ट झाले आहे
+
+linux.local.homefilling = तुमच्या आठवणी जर्नलमध्ये जात आहेत
+
+linux.local.homeinvite = कोणताही स्रोत कधीही चालू करा. तुमचे जर्नल कनेक्ट होईपर्यंत जे येईल ते या डिव्हाइसवर प्रतीक्षेत राहते.
+
+linux.local.homeleft = { $count ->
+    [one] अजून जर्नलमध्ये जायचे बाकी: { $formatted }
+   *[other] अजून जर्नलमध्ये जायचे बाकी: { $formatted }
+}
+
+linux.local.homewaiting = { $count ->
+    [one] { $formatted } आठवण तुमच्या जर्नलच्या प्रतीक्षेत आहे
+   *[other] { $formatted } आठवणी तुमच्या जर्नलच्या प्रतीक्षेत आहेत
+}
+
+linux.local.homewaitingline = तुमचे जर्नल कनेक्ट होताच, प्रतीक्षेत असलेले सर्व जर्नलमध्ये जाईल.
+
+linux.window.takeoutphotos.setupabove = Google Takeout मधील फोटो स्कॅन करण्यासाठी वरील "एक्सपोर्ट शोधा" मध्ये तुमचे जर्नल कनेक्ट करा.
+
+linux.window.terminalbreath = solstone ॲप या कॉम्प्युटरवरील फक्त तुमची { $literal1 } सेशन घेते, ज्यात तुम्ही { $literal2 } वरून वापरता तीही समाविष्ट आहेत. त्या सेशनमधून ॲप जे काही घेते ते सर्व तुमच्या जर्नलमध्ये जाते.
