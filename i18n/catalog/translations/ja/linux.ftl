@@ -622,7 +622,7 @@ linux.copy.screen = 画面
 
 linux.copy.screenandaudioarepauseduntilyouresumedesktop = 再開するまで、画面と音声は一時停止中です。デスクトップのアクティビティは続きます。
 
-linux.copy.screenandaudiostillpausedesktopactivitykeeps = 画面と音声は変わらず一時停止します。デスクトップのアクティビティは続きます。
+linux.copy.screenandaudiostillpausedesktopactivitykeeps = これをオンにすると、一時停止で画面と音声は止まりますが、デスクトップのアクティビティはオンのままです。
 
 linux.copy.screenaudiodesktopactivity = 画面、音声、デスクトップのアクティビティ
 
@@ -698,7 +698,7 @@ linux.copy.thepairingchangedwhileyouwerecheckingitsmark = しるしを確認し�
 
 linux.copy.thepairingwindowclosedgetanewpairinglinkfro = ペアリングの受付時間が終わりました。ジャーナルから新しいペアリングリンクを取得して、もう一度お試しください。
 
-linux.copy.thesetakeeffectthenexttimethesolstoneappsta = これらは、次にsolstoneアプリを起動したときに有効になります。
+linux.copy.thesetakeeffectthenexttimethesolstoneappsta = 「アクティビティのみ」の変更は、次にsolstoneアプリを起動したときに有効になります。
 
 linux.copy.thesolstoneappcannowconnecttoyourjournal = solstoneアプリがジャーナルに接続できるようになりました。
 
@@ -1957,6 +1957,24 @@ linux.journalmark.pastepairinglinkfromjournal = ジャーナルのペアリン�
 linux.journalmark.setupfailedpairinglinkwas = セットアップに失敗しました: ペアリングリンクが無効でした。
 
 linux.journalmark.yousaidthismarkdoesn = このしるしはジャーナルに表示されているものと一致しないと答えたため、このコンピューターはペアリングされていません。間違ったリンクを貼り付けたか、何か問題がある可能性があります。ジャーナルから新しいペアリングリンクを取得してもう一度ペアリングするか、{ $literal1 }にメールで連絡してください。お手伝いします。
+
+linux.local.home = 記憶の居場所を作る
+
+linux.local.homeconnected = ジャーナルは接続済みです
+
+linux.local.homefilling = 記憶をジャーナルに入れています
+
+linux.local.homeinvite = ソースはいつでもオンにできます。入ってきたものは、ジャーナルを接続するまで、このデバイスで待機します。
+
+linux.local.homeleft = { $count ->
+   *[other] あと{ $formatted }件がジャーナルに入ります
+}
+
+linux.local.homewaiting = { $count ->
+   *[other] { $formatted }件の記憶がジャーナルを待っています
+}
+
+linux.local.homewaitingline = ジャーナルを接続すると、待機中のものがジャーナルに入ります。
 
 linux.metadata.autostartcomment = 共有したものをsolstoneアプリが受け取り、そのすべてがジャーナルに入ります
 
@@ -3286,6 +3304,8 @@ linux.window.takeoutphotos.scan.unsupportedskipped = { $count ->
    *[other] 対応していない形式の写真{ $display }枚をスキップ
 }
 
+linux.window.takeoutphotos.setupabove = Google Takeoutの写真をスキャンするには、上の「エクスポートの検索」でジャーナルを接続してください。
+
 linux.window.takeoutphotos.tile.attention = Google Takeoutの写真 · インポートを開いて理由を確認
 
 linux.window.takeoutphotos.tile.paused = Google Takeoutの写真
@@ -3338,6 +3358,8 @@ linux.window.technicaldetails = 技術的な詳細
 
 linux.window.terminal = ターミナル
 
+
+linux.window.terminalbreath = solstoneアプリが受け取るのは、このコンピューターの{ $literal1 }のセッションだけです。{ $literal2 }経由で使うセッションも含みます。それらのセッションからアプリが受け取ったものは、すべてジャーナルに入ります。
 
 linux.window.terminalrestarting = ターミナルの受け取りを続けられませんでした。「再試行」を選んでください。
 
