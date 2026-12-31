@@ -2442,7 +2442,7 @@ m6c696e75782e6a6f75726e616c6d61726b2e73657475706661696c656470616972696e676c696e6
 
 m6c696e75782e6a6f75726e616c6d61726b2e796f7573616964746869736d61726b646f65736e = dijiste que esta marca no coincide con la que muestra tu diario, así que esta computadora no está vinculada. puede que hayas pegado el enlace equivocado, o que algo no esté bien. obtén un nuevo enlace de vinculación de tu diario y vincula de nuevo, o escribe a { "support@solstone.app" } y te ayudamos.
 
-m6c696e75782e6c6f63616c2e686f6d65 = dale un hogar a tus recuerdos
+m6c696e75782e6c6f63616c2e686f6d65 = dales un hogar a tus recuerdos
 
 m6c696e75782e6c6f63616c2e686f6d65636f6e6e6563746564 = tu diario está conectado
 

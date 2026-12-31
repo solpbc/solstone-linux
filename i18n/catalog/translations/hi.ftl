@@ -3620,8 +3620,8 @@ linux.local.homefilling = आपकी यादें जर्नल में
 linux.local.homeinvite = किसी भी समय कोई डेटा स्रोत चालू करें। जो कुछ आता है, वह आपके जर्नल से कनेक्ट होने तक इस डिवाइस पर प्रतीक्षा करता है।
 
 linux.local.homeleft = { $count ->
-    [one] { $formatted } अभी जाना बाकी है
-   *[other] { $formatted } अभी जाना बाकी है
+    [one] { $formatted } अभी जानी बाकी है
+   *[other] { $formatted } अभी जानी बाकी हैं
 }
 
 linux.local.homewaiting = { $count ->

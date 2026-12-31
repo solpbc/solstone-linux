@@ -622,7 +622,7 @@ linux.copy.screen = màn hình
 
 linux.copy.screenandaudioarepauseduntilyouresumedesktop = màn hình và âm thanh đang tạm dừng cho đến khi bạn tiếp tục. hoạt động trên máy tính vẫn tiếp tục.
 
-linux.copy.screenandaudiostillpausedesktopactivitykeeps = nếu bật mục này, tạm dừng sẽ dừng nguồn màn hình và âm thanh nhưng giữ hoạt động trên máy tính.
+linux.copy.screenandaudiostillpausedesktopactivitykeeps = nếu bật mục này, tạm dừng sẽ dừng nguồn màn hình và âm thanh nhưng vẫn giữ hoạt động trên máy tính bật.
 
 linux.copy.screenaudiodesktopactivity = màn hình, âm thanh và hoạt động trên máy tính
 
@@ -3473,7 +3473,7 @@ linux.local.homeconnected = nhật ký của bạn đã kết nối
 
 linux.local.homefilling = ký ức của bạn đang vào nhật ký
 
-linux.local.homeinvite = bật nguồn lúc nào cũng được. những gì đi vào sẽ chờ trên thiết bị này cho đến khi bạn kết nối nhật ký.
+linux.local.homeinvite = bật một nguồn lúc nào cũng được. những gì đi vào sẽ chờ trên thiết bị này cho đến khi bạn kết nối nhật ký.
 
 linux.local.homeleft = { $count ->
    *[other] còn { $formatted } mục chưa vào nhật ký

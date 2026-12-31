@@ -3750,7 +3750,7 @@ linux.folders.software.toggle = agregar paquetes de software
 
 linux.home.screenlockunseen = la app no puede saber cuándo está bloqueada la pantalla, así que bloquearla no detendrá la recepción de pantalla, de actividad de escritorio ni del navegador.
 
-linux.local.home = dale un hogar a tus recuerdos
+linux.local.home = dales un hogar a tus recuerdos
 
 linux.local.homeconnected = tu diario está conectado
 

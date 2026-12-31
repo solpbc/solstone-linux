@@ -778,7 +778,7 @@ m6c696e75782e636f70792e73637265656e = màn hình
 
 m6c696e75782e636f70792e73637265656e616e64617564696f617265706175736564756e74696c796f75726573756d656465736b746f70 = màn hình và âm thanh đang tạm dừng cho đến khi bạn tiếp tục. hoạt động trên máy tính vẫn tiếp tục.
 
-m6c696e75782e636f70792e73637265656e616e64617564696f7374696c6c70617573656465736b746f7061637469766974796b65657073 = nếu bật mục này, tạm dừng sẽ dừng nguồn màn hình và âm thanh nhưng giữ hoạt động trên máy tính.
+m6c696e75782e636f70792e73637265656e616e64617564696f7374696c6c70617573656465736b746f7061637469766974796b65657073 = nếu bật mục này, tạm dừng sẽ dừng nguồn màn hình và âm thanh nhưng vẫn giữ hoạt động trên máy tính bật.
 
 m6c696e75782e636f70792e73637265656e617564696f6465736b746f706163746976697479 = màn hình, âm thanh và hoạt động trên máy tính
 
@@ -2320,7 +2320,7 @@ m6c696e75782e6c6f63616c2e686f6d65636f6e6e6563746564 = nhật ký của bạn đ�
 
 m6c696e75782e6c6f63616c2e686f6d6566696c6c696e67 = ký ức của bạn đang vào nhật ký
 
-m6c696e75782e6c6f63616c2e686f6d65696e76697465 = bật nguồn lúc nào cũng được. những gì đi vào sẽ chờ trên thiết bị này cho đến khi bạn kết nối nhật ký.
+m6c696e75782e6c6f63616c2e686f6d65696e76697465 = bật một nguồn lúc nào cũng được. những gì đi vào sẽ chờ trên thiết bị này cho đến khi bạn kết nối nhật ký.
 
 m6c696e75782e6c6f63616c2e686f6d656c656674 = { $i18nCategory ->
    *[other] còn { $formatted } mục chưa vào nhật ký
