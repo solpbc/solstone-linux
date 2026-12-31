@@ -2377,11 +2377,25 @@ m6c696e75782e6a6f75726e616c6d61726b2e73657475706661696c656470616972696e676c696e6
 
 m6c696e75782e6a6f75726e616c6d61726b2e796f7573616964746869736d61726b646f65736e = ఈ మార్క్ మీ జర్నల్ చూపించేదానితో సరిపోలేదని మీరు చెప్పారు, కాబట్టి ఈ కంప్యూటర్ పెయిర్ కాలేదు. మీరు తప్పు లింక్ పేస్ట్ చేసి ఉండవచ్చు, లేదా ఏదో సరిగా లేదు. మీ జర్నల్ నుండి కొత్త పెయిరింగ్ లింక్ తీసుకుని మళ్ళీ పెయిర్ చేయండి, లేదా ఇమెయిల్ పంపండి: { "support@solstone.app" }. మేము సహాయం చేస్తాము.
 
-m6c696e75782e6c6f63616c2e646f6f72637265617465 = జర్నల్‌ను సెటప్ చేయండి
+m6c696e75782e6c6f63616c2e686f6d65 = give your memories a home
 
-m6c696e75782e6c6f63616c2e646f6f72686176656f6e65 = నా వద్ద ఇప్పటికే ఒకటి ఉంది
+m6c696e75782e6c6f63616c2e686f6d65636f6e6e6563746564 = your journal is connected
 
-m6c696e75782e6c6f63616c2e646f6f72686176656f6e65737562 = మీ జర్నల్ నుండి పెయిరింగ్ లింక్‌ను పేస్ట్ చేయండి
+m6c696e75782e6c6f63616c2e686f6d6566696c6c696e67 = your memories are going in
+
+m6c696e75782e6c6f63616c2e686f6d65696e76697465 = turn on a source any time. what comes in waits on this device until you connect your journal.
+
+m6c696e75782e6c6f63616c2e686f6d656c656674 = { $i18nCategory ->
+    [one] { $formatted } still to go in
+   *[other] { $formatted } still to go in
+}
+
+m6c696e75782e6c6f63616c2e686f6d6577616974696e67 = { $i18nCategory ->
+    [one] { $formatted } memory is waiting for your journal
+   *[other] { $formatted } memories are waiting for your journal
+}
+
+m6c696e75782e6c6f63616c2e686f6d6577616974696e676c696e65 = once your journal is connected, what's waiting goes in.
 
 m6c696e75782e6d657461646174612e6175746f7374617274636f6d6d656e74 = solstone యాప్ మీరు దానితో పంచుకున్నదాన్ని స్వీకరిస్తుంది, అదంతా మీ జర్నల్‌లోకి వెళ్తుంది
 

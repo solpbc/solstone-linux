@@ -3284,9 +3284,6 @@ linux.window.terminalwaitinglegacy = solstone para { $literal1 } todavía está 
 linux.window.whatiswaiting = qué está en espera
 
 linux.addmore.needsjournal = necesita un diario
-linux.local.doorcreate = configurar un diario
-linux.local.doorhaveone = ya tengo uno
-linux.local.doorhaveonesub = pega un enlace de vinculación de tu diario
 linux.screenshots.missinggeneric = la carpeta de capturas de pantalla ya no está en esta computadora.
 linux.screenshots.unreadablegeneric = no se puede leer la carpeta de capturas de pantalla.
 linux.welcome.back = ‹ atrás

@@ -1,0 +1,17 @@
+{
+  "description": "Heading after the first journal connects, while nothing is being sent.",
+  "context": "Linux app home, the pane about the journal. Heading after the first journal connects, while nothing is being sent.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "1826ed4ddc7c909a77d17d22773b27339045684902630c159fdd68deb66a9587",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

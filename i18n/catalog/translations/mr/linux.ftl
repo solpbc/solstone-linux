@@ -2050,12 +2050,6 @@ linux.journalmark.setupfailedpairinglinkwas = सेटअप अयशस्व
 
 linux.journalmark.yousaidthismarkdoesn = तुमच्या जर्नलवर दिसणाऱ्या खुणेशी ही खूण जुळत नाही असे तुम्ही सांगितले आहे, त्यामुळे हा कॉम्प्युटर पेअर झालेला नाही. तुम्ही चुकीची लिंक पेस्ट केली असेल किंवा काहीतरी बरोबर नाही. तुमच्या जर्नलमधून नवीन पेअरिंग लिंक घ्या आणि पुन्हा पेअर करा, किंवा { $literal1 } वर ईमेल पाठवा, आम्ही मदत करू.
 
-linux.local.doorcreate = जर्नल सेट अप करा
-
-linux.local.doorhaveone = माझ्याकडे आधीच एक आहे
-
-linux.local.doorhaveonesub = तुमच्या जर्नलमधील पेअरिंग लिंक पेस्ट करा
-
 linux.metadata.autostartcomment = तुम्ही ॲपसोबत जे शेअर करता ते solstone ॲप घेते आणि ते सर्व तुमच्या जर्नलमध्ये जाते
 
 linux.metadata.autostartname = solstone ॲप

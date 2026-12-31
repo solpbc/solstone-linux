@@ -3294,9 +3294,6 @@ linux.window.terminalwaitinglegacy = solstone pour { $literal1 } est encore inst
 linux.window.whatiswaiting = ce qui attend
 
 linux.addmore.needsjournal = nécessite un journal
-linux.local.doorcreate = configurer un journal
-linux.local.doorhaveone = j’en ai déjà un
-linux.local.doorhaveonesub = coller un lien d’association depuis ton journal
 linux.screenshots.missinggeneric = le dossier de captures d’écran n’est plus sur cet ordinateur.
 linux.screenshots.unreadablegeneric = impossible de lire le dossier de captures d’écran.
 linux.welcome.back = ‹ retour

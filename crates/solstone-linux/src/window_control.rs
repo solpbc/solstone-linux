@@ -1736,6 +1736,7 @@ impl WindowControlSupervisor {
     /// A pairing the owner just made is saved and confirmed. Not a relaunch or
     /// a reconnect, which find the pairing already on disk.
     fn paired_anew(&self) {
+        self.sync_reset.pairing_confirmed();
         if let Some(hook) = &self.new_pairing {
             hook();
         }

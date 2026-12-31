@@ -3129,9 +3129,6 @@ linux.window.terminalwaitinglegacy = { $literal1 } အတွက် solstone က�
 linux.window.whatiswaiting = စောင့်နေသည့်အရာများ
 
 linux.addmore.needsjournal = ဂျာနယ် လိုအပ်သည်
-linux.local.doorcreate = ဂျာနယ် စီစဉ်သတ်မှတ်
-linux.local.doorhaveone = ဂျာနယ် ရှိပြီးသားဖြစ်သည်
-linux.local.doorhaveonesub = သင့်ဂျာနယ်မှ တွဲချိတ်လင့်ခ် ကူးထည့်
 linux.screenshots.missinggeneric = မျက်နှာပြင်ပုံများ ဖိုင်တွဲသည် ဤကွန်ပျူတာတွင် မရှိတော့ပါ။
 linux.screenshots.unreadablegeneric = မျက်နှာပြင်ပုံများ ဖိုင်တွဲကို ဖတ်မရပါ။
 linux.welcome.back = ‹ နောက်သို့

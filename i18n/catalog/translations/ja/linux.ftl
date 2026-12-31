@@ -1958,12 +1958,6 @@ linux.journalmark.setupfailedpairinglinkwas = セットアップに失敗しま�
 
 linux.journalmark.yousaidthismarkdoesn = このしるしはジャーナルに表示されているものと一致しないと答えたため、このコンピューターはペアリングされていません。間違ったリンクを貼り付けたか、何か問題がある可能性があります。ジャーナルから新しいペアリングリンクを取得してもう一度ペアリングするか、{ $literal1 }にメールで連絡してください。お手伝いします。
 
-linux.local.doorcreate = ジャーナルをセットアップ
-
-linux.local.doorhaveone = すでに持っています
-
-linux.local.doorhaveonesub = ジャーナルのペアリングリンクを貼り付け
-
 linux.metadata.autostartcomment = 共有したものをsolstoneアプリが受け取り、そのすべてがジャーナルに入ります
 
 linux.metadata.autostartname = solstoneアプリ

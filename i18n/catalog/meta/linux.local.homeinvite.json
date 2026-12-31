@@ -1,0 +1,17 @@
+{
+  "description": "Under the heading \"give your memories a home\".",
+  "context": "Linux app home, the pane about the journal. Under the heading \"give your memories a home\".",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "1f840f2a93d0c23a0beb67b6712676130174ef5144cb4284352fae01a1ed3faf",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

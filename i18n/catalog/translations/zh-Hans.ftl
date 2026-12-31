@@ -3119,9 +3119,6 @@ linux.window.terminalwaitinglegacy = 仍安装着适用于 { $literal1 } 的 sol
 linux.window.whatiswaiting = 等待同步的内容
 
 linux.addmore.needsjournal = 需要 journal
-linux.local.doorcreate = 设置 journal
-linux.local.doorhaveone = 我已有一个
-linux.local.doorhaveonesub = 粘贴来自 journal 的配对链接
 linux.screenshots.missinggeneric = 截图文件夹已不在这台电脑上。
 linux.screenshots.unreadablegeneric = 无法读取截图文件夹。
 linux.welcome.back = ‹ 返回

@@ -3088,9 +3088,6 @@ linux.window.terminalwaitinglegacy = ยังติดตั้ง solstone ส
 linux.window.whatiswaiting = รายการที่รออยู่
 
 linux.addmore.needsjournal = ต้องมี journal
-linux.local.doorcreate = ตั้งค่า journal
-linux.local.doorhaveone = มีอยู่แล้ว
-linux.local.doorhaveonesub = วางลิงก์จับคู่จาก journal ของคุณ
 linux.screenshots.missinggeneric = ไม่มีโฟลเดอร์ภาพหน้าจอบนคอมพิวเตอร์เครื่องนี้แล้ว
 linux.screenshots.unreadablegeneric = อ่านโฟลเดอร์ภาพหน้าจอไม่ได้
 linux.welcome.back = ‹ ย้อนกลับ

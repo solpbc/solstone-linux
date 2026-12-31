@@ -3190,9 +3190,6 @@ linux.window.terminalwaitinglegacy = solstone für { $literal1 } ist noch instal
 linux.window.whatiswaiting = was wartet
 
 linux.addmore.needsjournal = braucht ein Journal
-linux.local.doorcreate = Journal einrichten
-linux.local.doorhaveone = ich habe schon eins
-linux.local.doorhaveonesub = Kopplungslink aus deinem Journal einfügen
 linux.screenshots.missinggeneric = der Bildschirmfotos-Ordner ist nicht mehr auf diesem Computer.
 linux.screenshots.unreadablegeneric = der Bildschirmfotos-Ordner kann nicht gelesen werden.
 linux.welcome.back = ‹ zurück

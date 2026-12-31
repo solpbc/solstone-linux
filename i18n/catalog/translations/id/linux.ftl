@@ -1952,12 +1952,6 @@ linux.journalmark.setupfailedpairinglinkwas = penyiapan gagal: tautan pemasangan
 
 linux.journalmark.yousaidthismarkdoesn = Anda menyatakan tanda ini tidak cocok dengan yang ditampilkan jurnal Anda, jadi komputer ini tidak dipasangkan. Anda mungkin menempel tautan yang salah, atau ada yang tidak beres. dapatkan tautan pemasangan baru dari jurnal Anda dan pasangkan lagi, atau kirim email ke { $literal1 } dan kami akan membantu.
 
-linux.local.doorcreate = siapkan jurnal
-
-linux.local.doorhaveone = saya sudah punya
-
-linux.local.doorhaveonesub = tempel tautan pemasangan dari jurnal Anda
-
 linux.metadata.autostartcomment = aplikasi solstone menerima apa yang Anda bagikan dengannya, dan semuanya masuk ke jurnal Anda
 
 linux.metadata.autostartname = aplikasi solstone

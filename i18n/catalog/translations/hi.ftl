@@ -3186,9 +3186,6 @@ linux.window.terminalwaitinglegacy = { $literal1 } के लिए solstone अ
 linux.window.whatiswaiting = क्या प्रतीक्षा में है
 
 linux.addmore.needsjournal = जर्नल चाहिए
-linux.local.doorcreate = जर्नल सेट अप करें
-linux.local.doorhaveone = मेरे पास पहले से एक है
-linux.local.doorhaveonesub = अपने जर्नल से जोड़ी बनाने का लिंक पेस्ट करें
 linux.screenshots.missinggeneric = स्क्रीनशॉट फ़ोल्डर अब इस कंप्यूटर पर नहीं है।
 linux.screenshots.unreadablegeneric = स्क्रीनशॉट फ़ोल्डर पढ़ा नहीं जा सका।
 linux.welcome.back = ‹ वापस

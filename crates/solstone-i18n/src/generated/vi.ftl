@@ -2314,11 +2314,25 @@ m6c696e75782e6a6f75726e616c6d61726b2e73657475706661696c656470616972696e676c696e6
 
 m6c696e75782e6a6f75726e616c6d61726b2e796f7573616964746869736d61726b646f65736e = bạn đã cho biết dấu nhận biết này không khớp với dấu nhận biết nhật ký đang hiện nên máy tính này chưa ghép nối. có thể bạn đã dán nhầm liên kết, hoặc có sự cố. lấy liên kết ghép nối mới từ nhật ký của bạn rồi ghép nối lại, hoặc gửi email tới { "support@solstone.app" } để sol pbc hỗ trợ.
 
-m6c696e75782e6c6f63616c2e646f6f72637265617465 = thiết lập nhật ký
+m6c696e75782e6c6f63616c2e686f6d65 = give your memories a home
 
-m6c696e75782e6c6f63616c2e646f6f72686176656f6e65 = tôi đã có nhật ký
+m6c696e75782e6c6f63616c2e686f6d65636f6e6e6563746564 = your journal is connected
 
-m6c696e75782e6c6f63616c2e646f6f72686176656f6e65737562 = dán liên kết ghép nối từ nhật ký của bạn
+m6c696e75782e6c6f63616c2e686f6d6566696c6c696e67 = your memories are going in
+
+m6c696e75782e6c6f63616c2e686f6d65696e76697465 = turn on a source any time. what comes in waits on this device until you connect your journal.
+
+m6c696e75782e6c6f63616c2e686f6d656c656674 = { $i18nCategory ->
+    [one] { $formatted } still to go in
+   *[other] { $formatted } still to go in
+}
+
+m6c696e75782e6c6f63616c2e686f6d6577616974696e67 = { $i18nCategory ->
+    [one] { $formatted } memory is waiting for your journal
+   *[other] { $formatted } memories are waiting for your journal
+}
+
+m6c696e75782e6c6f63616c2e686f6d6577616974696e676c696e65 = once your journal is connected, what's waiting goes in.
 
 m6c696e75782e6d657461646174612e6175746f7374617274636f6d6d656e74 = ứng dụng solstone nhận những gì bạn chia sẻ với ứng dụng, và tất cả đi vào nhật ký của bạn
 

@@ -1,0 +1,17 @@
+{
+  "description": "Under the list of sources with memories waiting.",
+  "context": "Linux app home, the pane about the journal. Under the list of sources with memories waiting.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "d6f28bdd02ad61ebcc2a9ee5cf7f9c0f8bbf187dddfd50302c73777c4d389f23",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -1,0 +1,17 @@
+{
+  "description": "Heading while waiting memories are being sent to the journal that was just connected.",
+  "context": "Linux app home, the pane about the journal. Heading while waiting memories are being sent to the journal that was just connected.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "61ef6cd2e77f88af4b1a149603c55f1bcaa1776bc9b6f39bb4ac86a67edad9d9",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -2343,9 +2343,26 @@ linux.welcome.waiting = { $count ->
 linux.welcome.back = ‹ back
 linux.welcome.connectsubmit = connect
 linux.welcome.startingdetail = starting the solstone app so you can paste a pairing link.
-linux.local.doorcreate = set up a journal
-linux.local.doorhaveone = i already have one
-linux.local.doorhaveonesub = paste a pairing link from your journal
+linux.local.home = give your memories a home
+
+linux.local.homeinvite = turn on a source any time. what comes in waits on this device until you connect your journal.
+
+linux.local.homewaiting = { $count ->
+        [one] { $formatted } memory is waiting for your journal
+       *[other] { $formatted } memories are waiting for your journal
+    }
+
+linux.local.homewaitingline = once your journal is connected, what's waiting goes in.
+
+linux.local.homefilling = your memories are going in
+
+linux.local.homeconnected = your journal is connected
+
+linux.local.homeleft = { $count ->
+        [one] { $formatted } still to go in
+       *[other] { $formatted } still to go in
+    }
+
 linux.addmore.needsjournal = needs a journal
 
 linux.copy.markunavailablesecond = unavailable

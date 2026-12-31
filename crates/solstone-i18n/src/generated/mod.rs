@@ -1126,9 +1126,13 @@ pub enum MessageId {
     m6c696e75782e6a6f75726e616c6d61726b2e706173746570616972696e676c696e6b66726f6d6a6f75726e616c,
     m6c696e75782e6a6f75726e616c6d61726b2e73657475706661696c656470616972696e676c696e6b776173,
     m6c696e75782e6a6f75726e616c6d61726b2e796f7573616964746869736d61726b646f65736e,
-    m6c696e75782e6c6f63616c2e646f6f72637265617465,
-    m6c696e75782e6c6f63616c2e646f6f72686176656f6e65,
-    m6c696e75782e6c6f63616c2e646f6f72686176656f6e65737562,
+    m6c696e75782e6c6f63616c2e686f6d65,
+    m6c696e75782e6c6f63616c2e686f6d65636f6e6e6563746564,
+    m6c696e75782e6c6f63616c2e686f6d6566696c6c696e67,
+    m6c696e75782e6c6f63616c2e686f6d65696e76697465,
+    m6c696e75782e6c6f63616c2e686f6d656c656674,
+    m6c696e75782e6c6f63616c2e686f6d6577616974696e67,
+    m6c696e75782e6c6f63616c2e686f6d6577616974696e676c696e65,
     m6c696e75782e6d657461646174612e6175746f7374617274636f6d6d656e74,
     m6c696e75782e6d657461646174612e6175746f73746172746e616d65,
     m6c696e75782e6d657461646174612e676e6f6d656465736372697074696f6e,
@@ -2947,9 +2951,13 @@ pub fn render_dotted_with_options(locale: &str, dotted_id: &str, args: &[(&str, 
         ("linux.journalmark.pastepairinglinkfromjournal", MessageId::m6c696e75782e6a6f75726e616c6d61726b2e706173746570616972696e676c696e6b66726f6d6a6f75726e616c),
         ("linux.journalmark.setupfailedpairinglinkwas", MessageId::m6c696e75782e6a6f75726e616c6d61726b2e73657475706661696c656470616972696e676c696e6b776173),
         ("linux.journalmark.yousaidthismarkdoesn", MessageId::m6c696e75782e6a6f75726e616c6d61726b2e796f7573616964746869736d61726b646f65736e),
-        ("linux.local.doorcreate", MessageId::m6c696e75782e6c6f63616c2e646f6f72637265617465),
-        ("linux.local.doorhaveone", MessageId::m6c696e75782e6c6f63616c2e646f6f72686176656f6e65),
-        ("linux.local.doorhaveonesub", MessageId::m6c696e75782e6c6f63616c2e646f6f72686176656f6e65737562),
+        ("linux.local.home", MessageId::m6c696e75782e6c6f63616c2e686f6d65),
+        ("linux.local.homeconnected", MessageId::m6c696e75782e6c6f63616c2e686f6d65636f6e6e6563746564),
+        ("linux.local.homefilling", MessageId::m6c696e75782e6c6f63616c2e686f6d6566696c6c696e67),
+        ("linux.local.homeinvite", MessageId::m6c696e75782e6c6f63616c2e686f6d65696e76697465),
+        ("linux.local.homeleft", MessageId::m6c696e75782e6c6f63616c2e686f6d656c656674),
+        ("linux.local.homewaiting", MessageId::m6c696e75782e6c6f63616c2e686f6d6577616974696e67),
+        ("linux.local.homewaitingline", MessageId::m6c696e75782e6c6f63616c2e686f6d6577616974696e676c696e65),
         ("linux.metadata.autostartcomment", MessageId::m6c696e75782e6d657461646174612e6175746f7374617274636f6d6d656e74),
         ("linux.metadata.autostartname", MessageId::m6c696e75782e6d657461646174612e6175746f73746172746e616d65),
         ("linux.metadata.gnomedescription", MessageId::m6c696e75782e6d657461646174612e676e6f6d656465736372697074696f6e),
@@ -4912,9 +4920,13 @@ static MESSAGES: &[(&str, Prepare)] = &[
     ("m6c696e75782e6a6f75726e616c6d61726b2e706173746570616972696e676c696e6b66726f6d6a6f75726e616c", no_arguments),
     ("m6c696e75782e6a6f75726e616c6d61726b2e73657475706661696c656470616972696e676c696e6b776173", no_arguments),
     ("m6c696e75782e6a6f75726e616c6d61726b2e796f7573616964746869736d61726b646f65736e", no_arguments),
-    ("m6c696e75782e6c6f63616c2e646f6f72637265617465", no_arguments),
-    ("m6c696e75782e6c6f63616c2e646f6f72686176656f6e65", no_arguments),
-    ("m6c696e75782e6c6f63616c2e646f6f72686176656f6e65737562", no_arguments),
+    ("m6c696e75782e6c6f63616c2e686f6d65", no_arguments),
+    ("m6c696e75782e6c6f63616c2e686f6d65636f6e6e6563746564", no_arguments),
+    ("m6c696e75782e6c6f63616c2e686f6d6566696c6c696e67", no_arguments),
+    ("m6c696e75782e6c6f63616c2e686f6d65696e76697465", no_arguments),
+    ("m6c696e75782e6c6f63616c2e686f6d656c656674", prepare_m6c696e75782e6c6f63616c2e686f6d656c656674),
+    ("m6c696e75782e6c6f63616c2e686f6d6577616974696e67", prepare_m6c696e75782e6c6f63616c2e686f6d6577616974696e67),
+    ("m6c696e75782e6c6f63616c2e686f6d6577616974696e676c696e65", no_arguments),
     ("m6c696e75782e6d657461646174612e6175746f7374617274636f6d6d656e74", no_arguments),
     ("m6c696e75782e6d657461646174612e6175746f73746172746e616d65", no_arguments),
     ("m6c696e75782e6d657461646174612e676e6f6d656465736372697074696f6e", no_arguments),
@@ -11523,6 +11535,58 @@ fn prepare_m6c696e75782e6a6f75726e616c6d61726b2e6a6f75726e616c(_resource_key: &'
         _ => return Err(RenderError::InvalidArgumentType("value2".to_string())),
     };
     f_args.set("value2", FluentValue::from(v1.clone()));
+    Ok((_resource_key, f_args))
+}
+
+fn prepare_m6c696e75782e6c6f63616c2e686f6d656c656674(_resource_key: &'static str, args: &[(&str, Value)], _cardinal_rule: Option<&str>) -> Prepared {
+    const DECLARED: &[&str] = &["count", "formatted"];
+    for (name, _) in args {
+        if !DECLARED.contains(name) {
+            return Err(RenderError::UnknownArgument((*name).to_string()));
+        }
+    }
+    #[allow(unused_mut)]
+    let mut f_args = FluentArgs::new();
+    let val_v0 = args.iter().find(|(n, _)| *n == "count").ok_or_else(|| RenderError::MissingArgument("count".to_string()))?.1.clone();
+    let v0 = match val_v0 {
+        Value::Cardinal(c) => c,
+        _ => return Err(RenderError::InvalidArgumentType("count".to_string())),
+    };
+    if v0 < -2147483648_i64 || v0 > 2147483647_i64 { return Err(RenderError::OutOfRange("count".to_string())); }
+    f_args.set("count", FluentValue::from(v0));
+    let val_v1 = args.iter().find(|(n, _)| *n == "formatted").ok_or_else(|| RenderError::MissingArgument("formatted".to_string()))?.1.clone();
+    let v1 = match val_v1 {
+        Value::String(s) => s.to_string(),
+        _ => return Err(RenderError::InvalidArgumentType("formatted".to_string())),
+    };
+    f_args.set("formatted", FluentValue::from(v1.clone()));
+    f_args.set("i18nCategory", plural_category(_cardinal_rule, v0));
+    Ok((_resource_key, f_args))
+}
+
+fn prepare_m6c696e75782e6c6f63616c2e686f6d6577616974696e67(_resource_key: &'static str, args: &[(&str, Value)], _cardinal_rule: Option<&str>) -> Prepared {
+    const DECLARED: &[&str] = &["count", "formatted"];
+    for (name, _) in args {
+        if !DECLARED.contains(name) {
+            return Err(RenderError::UnknownArgument((*name).to_string()));
+        }
+    }
+    #[allow(unused_mut)]
+    let mut f_args = FluentArgs::new();
+    let val_v0 = args.iter().find(|(n, _)| *n == "count").ok_or_else(|| RenderError::MissingArgument("count".to_string()))?.1.clone();
+    let v0 = match val_v0 {
+        Value::Cardinal(c) => c,
+        _ => return Err(RenderError::InvalidArgumentType("count".to_string())),
+    };
+    if v0 < -2147483648_i64 || v0 > 2147483647_i64 { return Err(RenderError::OutOfRange("count".to_string())); }
+    f_args.set("count", FluentValue::from(v0));
+    let val_v1 = args.iter().find(|(n, _)| *n == "formatted").ok_or_else(|| RenderError::MissingArgument("formatted".to_string()))?.1.clone();
+    let v1 = match val_v1 {
+        Value::String(s) => s.to_string(),
+        _ => return Err(RenderError::InvalidArgumentType("formatted".to_string())),
+    };
+    f_args.set("formatted", FluentValue::from(v1.clone()));
+    f_args.set("i18nCategory", plural_category(_cardinal_rule, v0));
     Ok((_resource_key, f_args))
 }
 

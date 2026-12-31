@@ -928,7 +928,8 @@ impl PassStatus {
                     self.bounded_code = worker.last_error_code;
                 }
             }
-            UploadOutcome::Acked | UploadOutcome::Stale => {}
+            UploadOutcome::Acked => worker.one_fewer_waiting(),
+            UploadOutcome::Stale => {}
         }
         outcome
     }
@@ -1682,6 +1683,15 @@ impl SyncResetHandle {
         // There was no previous owner. Only the local segment sample carries
         // through to the question. All association facts are still cleared.
         self.reset(true);
+    }
+
+    /// The owner said yes. The time spent on the question isn't time spent failing
+    /// to reach the journal.
+    pub(crate) fn pairing_confirmed(&self) {
+        self.facts
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .episode_started = Some(self.clock.wall_seconds());
     }
 
     fn reset(&self, keep_local_segments: bool) {
@@ -2551,16 +2561,17 @@ impl SyncWorker {
                                     let Ok(_reservation) = self.reserve_browser_segment(dir) else {
                                         continue;
                                     };
-                                    if self
-                                        .client
-                                        .with_association_current(&self.association, || {
+                                    match self.client.with_association_current(
+                                        &self.association,
+                                        || {
                                             self.finish_listed_segment(
                                                 day, dir, entry, identity, pairing,
                                             )
-                                        })
-                                        .is_none()
-                                    {
-                                        return;
+                                        },
+                                    ) {
+                                        None => return,
+                                        Some(Ok(())) => self.one_fewer_waiting(),
+                                        Some(Err(_)) => {}
                                     }
                                     continue;
                                 }
@@ -3198,6 +3209,17 @@ impl SyncWorker {
         if force || mono - self.last_contact_flush >= CONTACT_FLUSH_INTERVAL {
             self.last_contact_flush = mono;
             self.save_health();
+        }
+    }
+
+    /// Walks the count down as each segment goes in. Only the recount at the end of the
+    /// pass can say none are left, since new ones may have sealed since the last.
+    fn one_fewer_waiting(&self) {
+        let mut facts = self.facts.lock().unwrap();
+        if self.association_is_current() {
+            facts.pending_confirmed = facts
+                .pending_confirmed
+                .map(|n| if n > 1 { n - 1 } else { n });
         }
     }
 
@@ -8520,6 +8542,35 @@ mod tests {
         );
         assert_eq!(facts.last_error_class, None);
         assert_eq!(facts.pending_confirmed, Some(0));
+    }
+
+    #[tokio::test]
+    async fn the_waiting_count_falls_with_each_segment_and_only_a_recount_empties_it() {
+        let temp = tempfile::tempdir().unwrap();
+        let mut segments = Vec::new();
+        let mut replies = Vec::new();
+        for key in ["120000_300", "120500_300", "121000_300"] {
+            segments.push(create_segment(&temp, key, b"video data"));
+            replies.push((200, json!({"status":"ok","segment":key})));
+        }
+        let (_server, mut worker) = test_worker(&temp, replies).await;
+        let waiting = |worker: &SyncWorker| worker.facts.lock().unwrap().pending_confirmed;
+        worker.facts.lock().unwrap().pending_confirmed = Some(2);
+
+        let mut pass = PassStatus::default();
+        for (segment, left) in segments.iter().zip([1, 1]) {
+            assert_eq!(
+                pass.upload(&mut worker, "20260101", segment).await,
+                UploadOutcome::Acked
+            );
+            assert_eq!(waiting(&worker), Some(left));
+        }
+        worker.sync_pass().await;
+        assert_eq!(waiting(&worker), Some(0));
+
+        worker.facts.lock().unwrap().pending_confirmed = None;
+        worker.one_fewer_waiting();
+        assert_eq!(waiting(&worker), None);
     }
 
     // Removal cleans bookkeeping and stray temporary files

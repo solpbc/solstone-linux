@@ -1990,12 +1990,6 @@ linux.journalmark.setupfailedpairinglinkwas = không thiết lập được: li�
 
 linux.journalmark.yousaidthismarkdoesn = bạn đã cho biết dấu nhận biết này không khớp với dấu nhận biết nhật ký đang hiện nên máy tính này chưa ghép nối. có thể bạn đã dán nhầm liên kết, hoặc có sự cố. lấy liên kết ghép nối mới từ nhật ký của bạn rồi ghép nối lại, hoặc gửi email tới { $literal1 } để sol pbc hỗ trợ.
 
-linux.local.doorcreate = thiết lập nhật ký
-
-linux.local.doorhaveone = tôi đã có nhật ký
-
-linux.local.doorhaveonesub = dán liên kết ghép nối từ nhật ký của bạn
-
 linux.metadata.autostartcomment = ứng dụng solstone nhận những gì bạn chia sẻ với ứng dụng, và tất cả đi vào nhật ký của bạn
 
 linux.metadata.autostartname = ứng dụng solstone

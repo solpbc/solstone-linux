@@ -365,6 +365,8 @@ pub(crate) fn window_launch_notice(
 
 /// Open the journal page, including a waiting pairing confirmation.
 pub const WINDOW_JOURNAL_ARG: &str = "--journal";
+/// Asks the separate window for the steps that create a journal.
+pub const WINDOW_CREATE_JOURNAL_ARG: &str = "--create-journal";
 /// The window's own argument for opening on its settings tab.
 pub const WINDOW_SETTINGS_ARG: &str = "--settings";
 /// The window's own argument for opening directly on the screen page.
@@ -522,6 +524,13 @@ pub(crate) fn spawn_journal_window_from_tray() {
     thread::spawn(|| {
         let display = crate::desktop_session::display_environment_for_children();
         let _ = launch_window(false, &[WINDOW_JOURNAL_ARG], &display);
+    });
+}
+
+pub(crate) fn spawn_create_journal_window_from_tray() {
+    thread::spawn(|| {
+        let display = crate::desktop_session::display_environment_for_children();
+        let _ = launch_window(false, &[WINDOW_CREATE_JOURNAL_ARG], &display);
     });
 }
 

@@ -80,6 +80,7 @@ enum RenderedJournalRow {
     Hidden,
     ConfirmMark,
     Open { enabled: bool },
+    Create,
 }
 
 /// Projection of `TrayModel` containing every field `KsniTray` actually renders.
@@ -106,6 +107,8 @@ pub(crate) fn rendered_projection(model: &TrayModel) -> RenderedTray {
         RenderedJournalRow::Open {
             enabled: model.open_journal_enabled,
         }
+    } else if model.health_state == HealthState::PairingRequired {
+        RenderedJournalRow::Create
     } else {
         RenderedJournalRow::Hidden
     };
@@ -318,6 +321,17 @@ impl Tray for KsniTray {
                     enabled: self.model.open_journal_enabled,
                     activate: Box::new(|tray: &mut KsniTray| {
                         let _ = tray.commands.send(TrayCommand::OpenJournal);
+                    }),
+                    ..Default::default()
+                }
+                .into(),
+            );
+        } else if self.model.health_state == HealthState::PairingRequired {
+            rows.push(
+                StandardItem {
+                    label: text!("linux.welcome.create").into(),
+                    activate: Box::new(|_: &mut KsniTray| {
+                        crate::cli::spawn_create_journal_window_from_tray();
                     }),
                     ..Default::default()
                 }
@@ -541,7 +555,7 @@ mod tests {
     }
 
     #[test]
-    fn unpaired_menu_names_attention_and_hides_the_journal() {
+    fn unpaired_menu_names_attention_and_offers_a_journal() {
         let mut tray = tray();
         tray.model.status = TrayStatus::Waiting(SessionPresence::Unreachable);
         tray.model.attention_sources = vec![shell_model::TileId::Screen];
@@ -554,10 +568,13 @@ mod tests {
                 "not paired",
                 "pause",
                 "open settings",
+                "create your journal",
                 "about solstone",
                 "quit solstone",
             ]
         );
+        tray.model.health_state = crate::sync_health::HealthState::NotReported;
+        assert!(!labels(&tray.menu()).contains(&"create your journal"));
     }
 
     #[test]

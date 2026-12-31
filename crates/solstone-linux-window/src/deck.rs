@@ -38,6 +38,7 @@ use crate::sun_bg::{self, Chrome};
 
 mod card;
 mod home_tiles;
+mod journal_pane;
 
 pub(crate) use card::Card;
 
@@ -432,6 +433,10 @@ struct DeckState {
     shelf_open: Rc<Cell<bool>>,
     page_open: Rc<Cell<bool>>,
     unpaired_status_requested: Rc<Cell<bool>>,
+    /// Set when the first journal connects with memories waiting, until they've had their turn.
+    first_fill: Cell<Option<journal_pane::FirstFill>>,
+    /// How many were waiting when there was last no journal here.
+    waited_for_journal: Cell<i64>,
     welcome_connect: Rc<Cell<bool>>,
     persisted_pairing_present: Rc<Cell<bool>>,
     service_wake: Rc<tokio::sync::Notify>,
@@ -1022,6 +1027,8 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
     deck_content.set_hexpand(true);
     deck_content.set_valign(gtk::Align::Start);
     deck_content.append(&screen_lock_notice.card);
+    let journal_waiting = journal_pane::JournalWaitingRow::new();
+    deck_content.append(&journal_waiting.root);
     deck_content.append(&grid);
     deck_content.append(&discovery_card);
     deck_content.append(&quiet_box);
@@ -1169,7 +1176,8 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         shelf_button: shelf_button.clone(),
         tiles,
         add_more,
-        unpaired_setup_pane: built.unpaired_setup_pane,
+        journal_pane: built.journal_pane,
+        journal_waiting,
         sources_head: built.sources_head,
         facts: built.facts,
         journal_head: built.journal_head,
@@ -1222,6 +1230,8 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         shelf_open: Rc::clone(&shelf_open),
         page_open: Rc::clone(&page_open),
         unpaired_status_requested: Rc::new(Cell::new(false)),
+        first_fill: Cell::new(None),
+        waited_for_journal: Cell::new(0),
         welcome_connect: Rc::new(Cell::new(false)),
         persisted_pairing_present: Rc::new(Cell::new(initial_persisted_pairing)),
         service_wake: Rc::new(tokio::sync::Notify::new()),
@@ -1511,12 +1521,12 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
             if narrow && !state_pill.page_open.get() {
                 state_pill.unpaired_status_requested.set(true);
                 state_pill.page_open.set(true);
-                state_pill.ui.unpaired_setup_pane.set_visible(false);
+                state_pill.ui.journal_pane.root.set_visible(false);
                 state_pill.ui.page.show_status();
                 apply_layout(&state_pill);
             } else if !narrow && !state_pill.page_open.get() {
                 state_pill.unpaired_status_requested.set(true);
-                state_pill.ui.unpaired_setup_pane.set_visible(false);
+                state_pill.ui.journal_pane.root.set_visible(false);
                 state_pill.ui.page.show_status();
                 apply_layout(&state_pill);
             } else {
@@ -1626,6 +1636,27 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
         shelf_button.connect_clicked(move |_| {
             state_shelf.shelf_open.set(!state_shelf.shelf_open.get());
             apply_layout(&state_shelf);
+        });
+    }
+
+    {
+        let weak = Rc::downgrade(&state);
+        ui.journal_pane.open.connect_clicked(move |_| {
+            let weak = weak.clone();
+            let page = shown_page();
+            crate::ui::open_journal(move |opened| {
+                if !opened {
+                    // It can take seconds. Someone who went on is not pulled back.
+                    if shown_page() == page {
+                        show_journal();
+                    }
+                } else if let Some(state) = weak.upgrade()
+                    && state.first_fill.get().is_some_and(|fill| fill.emptied)
+                {
+                    state.first_fill.set(None);
+                    apply_layout(&state);
+                }
+            });
         });
     }
 
@@ -2422,7 +2453,8 @@ struct Ui {
     shelf_button: gtk::Button,
     tiles: [TileWidgets; HOME_TILES.len()],
     add_more: Card,
-    unpaired_setup_pane: gtk::ScrolledWindow,
+    journal_pane: Rc<journal_pane::JournalPane>,
+    journal_waiting: journal_pane::JournalWaitingRow,
     sources_head: gtk::Box,
     facts: [FactWidgets; STATUS_SOURCES.len()],
     journal_head: gtk::Label,
@@ -3005,7 +3037,7 @@ fn make_tile(name: &str, glyph: &str, switch_on: Option<bool>, dashed: bool) -> 
 
 struct BuiltPane {
     root: gtk::Box,
-    unpaired_setup_pane: gtk::ScrolledWindow,
+    journal_pane: Rc<journal_pane::JournalPane>,
     sources_head: gtk::Box,
     facts: [FactWidgets; STATUS_SOURCES.len()],
     journal_head: gtk::Label,
@@ -3193,8 +3225,8 @@ fn make_pane() -> BuiltPane {
     status_container.append(&status_scroll);
     pane.append(&status_container);
 
-    let unpaired_setup_pane = make_unpaired_setup_pane();
-    pane.append(&unpaired_setup_pane);
+    let journal_pane = journal_pane::JournalPane::new();
+    pane.append(&journal_pane.root);
 
     let page = make_source_page(status_container);
     pane.append(&page.box_);
@@ -3202,7 +3234,7 @@ fn make_pane() -> BuiltPane {
 
     BuiltPane {
         root: pane,
-        unpaired_setup_pane,
+        journal_pane,
         sources_head: head,
         facts,
         journal_head,
@@ -4107,91 +4139,6 @@ fn status_pill() -> (gtk::Button, gtk::DrawingArea, gtk::Label) {
     row.append(&label);
     pill.set_child(Some(&row));
     (pill, mark, label)
-}
-
-fn make_unpaired_setup_pane() -> gtk::ScrolledWindow {
-    let scroll = gtk::ScrolledWindow::new();
-    scroll.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
-    scroll.set_propagate_natural_width(false);
-    scroll.set_vexpand(true);
-    scroll.set_hexpand(true);
-    scroll.set_visible(false);
-
-    let body = gtk::Box::new(gtk::Orientation::Vertical, 12);
-    body.set_hexpand(true);
-
-    let heading = gtk::Label::new(Some(text!("linux.window.yourjournal")));
-    heading.add_css_class("sol-display");
-    heading.add_css_class("sol-pane-title");
-    heading.add_css_class("sol-ink");
-    heading.set_halign(gtk::Align::Start);
-    body.append(&heading);
-
-    // Paper-backed `your · journal` placeholder mark badge.
-    let badge = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    badge.add_css_class("sol-journal-badge");
-    badge.set_halign(gtk::Align::Start);
-    let left_chip = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    left_chip.add_css_class("sol-chip");
-    left_chip.set_size_request(11, 11);
-    let right_chip = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    right_chip.add_css_class("sol-chip");
-    right_chip.set_size_request(11, 11);
-    let badge_label = gtk::Label::new(Some(text!("linux.window.yourjournal.vc43fd4d5")));
-    badge_label.add_css_class("sol-display");
-    badge_label.add_css_class("sol-ink");
-    badge.append(&left_chip);
-    badge.append(&right_chip);
-    badge.append(&badge_label);
-    body.append(&badge);
-
-    let lead = note_label(Some(text!("linux.welcome.local")));
-    lead.set_max_width_chars(32);
-    body.append(&lead);
-
-    // Door 1: create a new journal.
-    let create_card = gtk::Box::new(gtk::Orientation::Vertical, 8);
-    create_card.add_css_class("sol-door-card");
-    let create_title = gtk::Label::new(Some(text!("linux.local.doorcreate")));
-    create_title.add_css_class("sol-ink");
-    create_title.add_css_class("sol-import-name");
-    create_title.set_halign(gtk::Align::Start);
-    create_title.set_xalign(0.0);
-    crate::format::wrap_label(&create_title);
-    let create_btn = welcome::action_styled(
-        text!("linux.welcome.create"),
-        welcome::Destination::Create,
-        true,
-    );
-    create_btn.set_halign(gtk::Align::Start);
-    create_card.append(&create_title);
-    create_card.append(&create_btn);
-    body.append(&create_card);
-
-    // Door 2: connect an existing journal.
-    let connect_card = gtk::Box::new(gtk::Orientation::Vertical, 8);
-    connect_card.add_css_class("sol-door-card");
-    let connect_title = gtk::Label::new(Some(text!("linux.local.doorhaveone")));
-    connect_title.add_css_class("sol-ink");
-    connect_title.add_css_class("sol-import-name");
-    connect_title.set_halign(gtk::Align::Start);
-    connect_title.set_xalign(0.0);
-    crate::format::wrap_label(&connect_title);
-    let connect_sub = note_label(Some(text!("linux.local.doorhaveonesub")));
-    connect_sub.add_css_class("sol-quiet");
-    let connect_btn = welcome::action_styled(
-        text!("linux.welcome.connectsubmit"),
-        welcome::Destination::Connect,
-        false,
-    );
-    connect_btn.set_halign(gtk::Align::Start);
-    connect_card.append(&connect_title);
-    connect_card.append(&connect_sub);
-    connect_card.append(&connect_btn);
-    body.append(&connect_card);
-
-    scroll.set_child(Some(&body));
-    scroll
 }
 
 fn journal_pill() -> (gtk::Button, gtk::Box, gtk::Label, gtk::DrawingArea) {
@@ -5304,7 +5251,7 @@ fn open_tile(state: &Rc<DeckState>, id: TileId) {
     if let Some(first) = &state.ui.welcome {
         first.leave();
     }
-    state.ui.unpaired_setup_pane.set_visible(false);
+    state.ui.journal_pane.root.set_visible(false);
     let snap = effective_snap(state.runtime.borrow().deck_fixture.as_ref());
     if id != TileId::Browsers || state.selected.get() != Some(SelectedPane::Tile(TileId::Browsers))
     {
@@ -5343,7 +5290,7 @@ fn open_add_more(state: &Rc<DeckState>) {
     state.row.set(ShelfRow::Home);
     state.selected.set(Some(SelectedPane::AddMore));
     state.page_open.set(true);
-    state.ui.unpaired_setup_pane.set_visible(false);
+    state.ui.journal_pane.root.set_visible(false);
     state.ui.page.add_more.clear_open_error();
     let config = load_cached_config();
     *state.cached_config.borrow_mut() = config.clone();
@@ -5721,6 +5668,7 @@ fn refresh(state: &Rc<DeckState>) {
     home_tiles::reconcile(state, &next, &snap);
     #[cfg(feature = "glow")]
     glow::refresh(state, &next, &snap);
+    track_first_fill(state, &next, &snap);
     apply_view(state, &next);
     if next.service == ServiceReading::Answering
         && let Some(SelectedPane::Tile(id)) = state.selected.get()
@@ -5818,12 +5766,68 @@ fn is_authoritatively_unpaired(
     }
 }
 
-fn should_show_unpaired_setup_pane(
+fn waiting_for_journal(view: &View, snap: &ServiceSnap) -> welcome::Waiting {
+    welcome::Waiting::from_snapshot(snap.queue, &view.waiting_sources)
+        .with_imports(import_subtotal(snap, &view.waiting_sources))
+}
+
+fn journal_stage(
+    view: &View,
+    snap: &ServiceSnap,
     authoritatively_unpaired: bool,
-    has_waiting_or_intake: bool,
-    unpaired_status_requested: bool,
-) -> bool {
-    authoritatively_unpaired && !has_waiting_or_intake && !unpaired_status_requested
+    first_fill: bool,
+    extra_staged: &[CatalogStagedReview],
+) -> Option<journal_pane::Stage> {
+    if authoritatively_unpaired {
+        return journal_pane::before_a_journal(
+            &waiting_for_journal(view, snap),
+            has_waiting_or_intake(view, snap),
+        );
+    }
+    if !first_fill || !view.paired || snap.durable != "confirmed" || snap.pending {
+        return None;
+    }
+    let imports =
+        shell_model::import_status_surface_with_staged(snap.imports.as_ref(), extra_staged);
+    journal_pane::with_first_journal(&view.connected_health, snap.queue, imports.pill_mark)
+}
+
+/// Follows the first journal from the memories that waited for it to the first ordinary one.
+fn track_first_fill(state: &DeckState, view: &View, snap: &ServiceSnap) {
+    if snap.reading != ServiceReading::Answering || snap.pending {
+        return;
+    }
+    match snap.durable.as_str() {
+        "unpaired" => {
+            state.first_fill.set(None);
+            match waiting_for_journal(view, snap) {
+                welcome::Waiting::Count(count) | welcome::Waiting::ImportsOnly(count) => {
+                    state.waited_for_journal.set(count);
+                }
+                welcome::Waiting::Uncounted => {
+                    let known = state.waited_for_journal.get();
+                    state.waited_for_journal.set(known.max(1));
+                }
+                welcome::Waiting::Unknown => {}
+            }
+        }
+        "confirmed" => {
+            let waited = state.waited_for_journal.take();
+            if waited > 0 {
+                state.first_fill.set(Some(journal_pane::FirstFill {
+                    most: waited,
+                    emptied: false,
+                }));
+                state.unpaired_status_requested.set(false);
+            }
+            if let Some(fill) = state.first_fill.get() {
+                state
+                    .first_fill
+                    .set(fill.advanced(&view.connected_health, snap.queue));
+            }
+        }
+        _ => {}
+    }
 }
 
 fn has_waiting_or_intake(view: &View, snap: &ServiceSnap) -> bool {
@@ -6845,22 +6849,42 @@ fn apply_layout_with_config(state: &Rc<DeckState>, config: &config::Config) {
     let start_snap = ui.start.borrow().snapshot(snap.reading);
     let authoritatively_unpaired = !view_ref.paired
         && is_authoritatively_unpaired(&snap, &start_snap, state.persisted_pairing_present.get());
-    let unpaired_doors = home
-        && !page_open
-        && should_show_unpaired_setup_pane(
-            authoritatively_unpaired,
-            has_waiting_or_intake(&view_ref, &snap),
-            state.unpaired_status_requested.get(),
+    let first_fill = state.first_fill.get();
+    let extra_staged = current_extra_staged(state, &view_ref, &snap);
+    let stage = journal_stage(
+        &view_ref,
+        &snap,
+        authoritatively_unpaired,
+        first_fill.is_some(),
+        &extra_staged,
+    );
+    if let Some(stage) = stage {
+        ui.journal_pane.paint(
+            stage,
+            first_fill.map_or(0, |fill| fill.most),
+            &view_ref.waiting_sources,
+            view_ref.mark.as_ref(),
         );
+    }
+    let journal_behind = stage.is_some() && !state.unpaired_status_requested.get();
+    let journal_open = home && !page_open && journal_behind;
     let show_compact_setup = phone && !pane_open && authoritatively_unpaired;
+    let compact_waiting =
+        show_compact_setup && matches!(stage, Some(journal_pane::Stage::Waiting(_)));
+    ui.journal_waiting.paint(stage);
+    ui.journal_waiting.root.set_visible(compact_waiting);
+    // The row above the tiles has the create button while memories wait.
+    if let Some(create) = ui.home_setup.first_child() {
+        create.set_visible(!compact_waiting);
+    }
     drop(view_ref);
     if home && !page_open {
-        ui.unpaired_setup_pane.set_visible(unpaired_doors);
-        ui.page.status.set_visible(!unpaired_doors);
+        ui.journal_pane.root.set_visible(journal_open);
+        ui.page.status.set_visible(!journal_open);
         ui.page.box_.set_visible(false);
         ui.page.add_more.root.set_visible(false);
     } else {
-        ui.unpaired_setup_pane.set_visible(false);
+        ui.journal_pane.root.set_visible(false);
     }
     ui.status_home.set_visible(phone);
     ui.home_setup.set_visible(show_compact_setup);
@@ -6899,7 +6923,7 @@ fn apply_layout_with_config(state: &Rc<DeckState>, config: &config::Config) {
     let phone_page = phone && page_open;
     // The desktop close sits on this corner. The page's way back is a link.
     ui.page.close.set_visible(false);
-    let back_label = if phone_page {
+    let back_label = if phone_page || journal_behind {
         text!("linux.window.home")
     } else {
         text!("linux.window.status.vaff1290e")
@@ -8675,27 +8699,16 @@ window.sol-dark .sol-connect-card {\
   background-color: #2A221C;\
   border-color: rgba(255, 244, 230, 0.16);\
 }\
-.sol-door-card {\
-  background-color: rgba(58, 46, 36, 0.035);\
-  border: 1px solid rgba(58, 46, 36, 0.12);\
-  border-radius: 14px;\
+.sol-journal-waiting {\
+  background-color: #FEFCF8;\
+  border: 1px solid rgba(58, 46, 36, 0.14);\
+  border-radius: 18px;\
   padding: 14px;\
 }\
-window.sol-dark .sol-door-card {\
-  background-color: rgba(255, 244, 230, 0.045);\
-  border-color: rgba(255, 244, 230, 0.14);\
+window.sol-dark .sol-journal-waiting {\
+  background-color: #2A221C;\
+  border-color: rgba(255, 244, 230, 0.16);\
 }\
-.sol-journal-badge {\
-  background-color: #FCF3E4;\
-  border: 1px solid rgba(58, 46, 36, 0.14);\
-  border-radius: 999px;\
-  padding: 6px 14px;\
-}\
-window.sol-dark .sol-journal-badge {\
-  background-color: #221C19;\
-  border-color: rgba(255, 244, 230, 0.18);\
-}\
-.sol-journal-badge .sol-display { font-size: 13.5px; }\
 .sol-pane-title.sol-display { font-size: 19px; }\
 .sol-lead.sol-display { font-size: 22px; }\
 .sol-lead-count.sol-display { font-size: 32px; line-height: 1.05; }\
@@ -9135,6 +9148,7 @@ window.sol-dark progressbar.sol-import-progress trough {\
 }\
 progressbar.sol-import-progress progress {\
   min-height: 6px;\
+  border: none;\
   border-radius: 3px;\
   background-color: #E8913A;\
   background-image: none;\
@@ -10031,8 +10045,7 @@ fn paint_pairing(
     }
     if !view.paired {
         let local = snap.durable == "unpaired" && !snap.pending;
-        let waiting = welcome::Waiting::from_snapshot(snap.queue, &view.waiting_sources)
-            .with_imports(import_subtotal(snap, &view.waiting_sources));
+        let waiting = waiting_for_journal(view, snap);
         let label = match (&waiting, local) {
             (_, false) if snap.pending => text!("linux.copy.confirmyourjournalsmark").to_owned(),
             (_, false) => text!("linux.window.notpaired").to_owned(),
@@ -10109,6 +10122,33 @@ fn waiting_target_label_and_glyph(target: WaitingSourceTarget) -> (&'static str,
     }
 }
 
+/// A source with memories waiting. It opens that source's page.
+fn waiting_row(target: WaitingSourceTarget) -> gtk::Button {
+    let (label, glyph) = waiting_target_label_and_glyph(target);
+    let btn = gtk::Button::new();
+    btn.add_css_class("sol-status-import");
+    btn.set_has_frame(false);
+    btn.set_halign(gtk::Align::Fill);
+    let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    row.append(&glyph_widget(glyph));
+    let title = gtk::Label::new(Some(label));
+    title.add_css_class("sol-ink");
+    title.set_halign(gtk::Align::Start);
+    title.set_hexpand(true);
+    let chevron = gtk::Label::new(Some("›"));
+    chevron.add_css_class("sol-faint");
+    row.append(&title);
+    row.append(&chevron);
+    btn.set_child(Some(&row));
+    // Look up the current DeckState through the active window state closure.
+    btn.connect_clicked(move |_| match target {
+        WaitingSourceTarget::Tile(tile) => open_waiting_tile(tile),
+        #[cfg(feature = "glow")]
+        WaitingSourceTarget::Glow => open_waiting_glow(),
+    });
+    btn
+}
+
 fn paint_waiting_section(state: &DeckState, view: &View) {
     let rows = if view.service == ServiceReading::Answering {
         visible_waiting_rows(&view.waiting_sources)
@@ -10127,30 +10167,7 @@ fn paint_waiting_section(state: &DeckState, view: &View) {
         state.ui.waiting_list.remove(&child);
     }
     for target in rows {
-        let (label, glyph) = waiting_target_label_and_glyph(target);
-        let btn = gtk::Button::new();
-        btn.add_css_class("sol-status-import");
-        btn.set_has_frame(false);
-        btn.set_halign(gtk::Align::Fill);
-        let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        row.append(&glyph_widget(glyph));
-        let title = gtk::Label::new(Some(label));
-        title.add_css_class("sol-ink");
-        title.set_halign(gtk::Align::Start);
-        title.set_hexpand(true);
-        let chevron = gtk::Label::new(Some("›"));
-        chevron.add_css_class("sol-faint");
-        row.append(&title);
-        row.append(&chevron);
-        btn.set_child(Some(&row));
-        let click_target = target;
-        // Look up the current DeckState through the active window state closure.
-        btn.connect_clicked(move |_| match click_target {
-            WaitingSourceTarget::Tile(tile) => open_waiting_tile(tile),
-            #[cfg(feature = "glow")]
-            WaitingSourceTarget::Glow => open_waiting_glow(),
-        });
-        state.ui.waiting_list.append(&btn);
+        state.ui.waiting_list.append(&waiting_row(target));
     }
 }
 
@@ -13778,12 +13795,6 @@ mod tests {
 
     #[test]
     fn unpaired_pane_lead_and_pause_and_tile_subs_follow_normalization_rules() {
-        // Two-door setup pane shows only when authoritatively unpaired, 0 waiting, and pill not clicked.
-        assert!(should_show_unpaired_setup_pane(true, false, false));
-        assert!(!should_show_unpaired_setup_pane(true, true, false));
-        assert!(!should_show_unpaired_setup_pane(true, false, true));
-        assert!(!should_show_unpaired_setup_pane(false, false, false));
-
         // 0 memories waiting falls back to "on this device", never "0 memories waiting".
         assert_eq!(
             unpaired_lead_label(true, false, &welcome::Waiting::Count(0)),

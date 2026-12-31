@@ -131,6 +131,7 @@ thread_local! {
     static SETUP_GOAL: Cell<Option<crate::welcome::Destination>> = const { Cell::new(None) };
     static SHOW_CLICKED_LINK: RefCell<Option<ShowClickedLink>> = const { RefCell::new(None) };
     static JOURNAL_DIDNT_OPEN: RefCell<Option<Rc<dyn Fn()>>> = const { RefCell::new(None) };
+    static OPEN_JOURNAL: RefCell<Option<OpenJournal>> = const { RefCell::new(None) };
     static UI_POLL_BRIDGE: RefCell<UiPollBridge> = RefCell::new(UiPollBridge::default());
 }
 
@@ -156,6 +157,17 @@ pub(crate) fn open_setup(goal: crate::welcome::Destination) {
 }
 
 /// Say beside the open button that the journal couldn't open.
+type OpenedJournal = Box<dyn FnOnce(bool)>;
+type OpenJournal = Rc<dyn Fn(OpenedJournal)>;
+
+/// Opens the journal the way its own page does, then says whether it opened.
+/// One press at a time: another while the first is still going does nothing.
+pub(crate) fn open_journal(then: impl FnOnce(bool) + 'static) {
+    if let Some(open) = OPEN_JOURNAL.with_borrow(Clone::clone) {
+        open(Box::new(then));
+    }
+}
+
 pub(crate) fn journal_didnt_open() {
     if let Some(say) = JOURNAL_DIDNT_OPEN.with_borrow(Clone::clone) {
         say();
@@ -300,6 +312,11 @@ fn build_deferred_pages(window: &gtk::ApplicationWindow) {
         failed_controller.borrow_mut().browser_error = Some(CopyKey::BrowserOpenFailed);
         notify(&failed_changed);
     })));
+    let open_controller = Rc::clone(&controller);
+    let open_changed = Rc::clone(&changed);
+    OPEN_JOURNAL.set(Some(Rc::new(move |then| {
+        begin_open_journal(Rc::clone(&open_controller), Rc::clone(&open_changed), then);
+    })));
 
     let (obsidian_section, update_obsidian) =
         create_obsidian_section(Rc::clone(&controller), Rc::clone(&changed));
@@ -323,7 +340,7 @@ fn build_deferred_pages(window: &gtk::ApplicationWindow) {
                     "connected" | "syncing" | "waiting"
                 )
             {
-                begin_open_journal(Rc::clone(&ctrl), Rc::clone(&changed));
+                begin_open_journal(Rc::clone(&ctrl), Rc::clone(&changed), |_| {});
             }
             if ctrl.borrow().pending_social_join.current().is_some()
                 && ctrl.borrow().held_invite_request.is_none()
@@ -757,11 +774,15 @@ fn connect_open_journal(
     changed: Changed,
 ) {
     button.connect_clicked(move |_| {
-        begin_open_journal(Rc::clone(&controller), Rc::clone(&changed));
+        begin_open_journal(Rc::clone(&controller), Rc::clone(&changed), |_| {});
     });
 }
 
-fn begin_open_journal(controller: Rc<RefCell<Controller>>, changed: Changed) {
+fn begin_open_journal(
+    controller: Rc<RefCell<Controller>>,
+    changed: Changed,
+    then: impl FnOnce(bool) + 'static,
+) {
     if controller.borrow().browser_request.is_some()
         || controller.borrow().held_invite_request.is_some()
     {
@@ -799,6 +820,9 @@ fn begin_open_journal(controller: Rc<RefCell<Controller>>, changed: Changed) {
             }
         })
         .await;
+        let opened = result
+            .as_ref()
+            .is_ok_and(|reply| crate::copy_map::map_open_journal_outcome(reply).is_none());
         ctrl.borrow_mut().apply_open_journal_reply(
             id,
             &owner,
@@ -810,6 +834,7 @@ fn begin_open_journal(controller: Rc<RefCell<Controller>>, changed: Changed) {
         if let_go {
             crate::deck::show_journal();
         }
+        then(opened);
     });
 }
 

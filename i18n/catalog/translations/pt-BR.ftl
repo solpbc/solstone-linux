@@ -2214,12 +2214,6 @@ linux.journalmark.setupfailedpairinglinkwas = a configuração inicial falhou: o
 
 linux.journalmark.yousaidthismarkdoesn = você disse que esta marca não corresponde à que o seu diário mostra, então este computador não está pareado. você pode ter colado o link errado, ou algo não está certo. pegue um link de pareamento novo no seu diário e pareie de novo, ou envie um e-mail para { $literal1 } e vamos ajudar.
 
-linux.local.doorcreate = configurar um diário
-
-linux.local.doorhaveone = eu já tenho um
-
-linux.local.doorhaveonesub = cole um link de pareamento do seu diário
-
 linux.metadata.autostartcomment = o app solstone recebe o que você compartilha com ele, e tudo vai para o seu diário
 
 linux.metadata.autostartname = app solstone

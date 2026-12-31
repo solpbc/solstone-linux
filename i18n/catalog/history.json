@@ -18386,7 +18386,7 @@
       "resource": "m6c696e75782e6c6f63616c2e646f6f72637265617465",
       "namespace": "linux.local",
       "owner": "linux",
-      "tombstone": false,
+      "tombstone": true,
       "replacement": null,
       "format_intent": "text",
       "arguments": [],
@@ -18398,7 +18398,7 @@
       "resource": "m6c696e75782e6c6f63616c2e646f6f72686176656f6e65",
       "namespace": "linux.local",
       "owner": "linux",
-      "tombstone": false,
+      "tombstone": true,
       "replacement": null,
       "format_intent": "text",
       "arguments": [],
@@ -18408,6 +18408,130 @@
     {
       "id": "linux.local.doorhaveonesub",
       "resource": "m6c696e75782e6c6f63616c2e646f6f72686176656f6e65737562",
+      "namespace": "linux.local",
+      "owner": "linux",
+      "tombstone": true,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.local.home",
+      "resource": "m6c696e75782e6c6f63616c2e686f6d65",
+      "namespace": "linux.local",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.local.homeconnected",
+      "resource": "m6c696e75782e6c6f63616c2e686f6d65636f6e6e6563746564",
+      "namespace": "linux.local",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.local.homefilling",
+      "resource": "m6c696e75782e6c6f63616c2e686f6d6566696c6c696e67",
+      "namespace": "linux.local",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.local.homeinvite",
+      "resource": "m6c696e75782e6c6f63616c2e686f6d65696e76697465",
+      "namespace": "linux.local",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "linux.local.homeleft",
+      "resource": "m6c696e75782e6c6f63616c2e686f6d656c656674",
+      "namespace": "linux.local",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "formatted",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.local.homewaiting",
+      "resource": "m6c696e75782e6c6f63616c2e686f6d6577616974696e67",
+      "namespace": "linux.local",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "formatted",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "linux.local.homewaitingline",
+      "resource": "m6c696e75782e6c6f63616c2e686f6d6577616974696e676c696e65",
       "namespace": "linux.local",
       "owner": "linux",
       "tombstone": false,

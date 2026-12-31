@@ -1964,12 +1964,6 @@ linux.journalmark.setupfailedpairinglinkwas = 초기 설정 실패: 페어링 �
 
 linux.journalmark.yousaidthismarkdoesn = 이 표식이 내 저널에 표시된 표식과 일치하지 않는다고 답했으므로 이 컴퓨터는 페어링되지 않았습니다. 잘못된 링크를 붙여넣었거나 무언가 잘못되었을 수 있습니다. 내 저널에서 새 페어링 링크를 받아 다시 페어링하세요. 또는 { $literal1 } 주소로 이메일을 보내 주시면 도와드리겠습니다.
 
-linux.local.doorcreate = 저널 설정
-
-linux.local.doorhaveone = 이미 있습니다
-
-linux.local.doorhaveonesub = 내 저널에서 받은 페어링 링크를 붙여넣으세요
-
 linux.metadata.autostartcomment = solstone 앱은 이 앱에 공유한 것을 받으며, 그 모두가 내 저널에 들어갑니다
 
 linux.metadata.autostartname = solstone 앱

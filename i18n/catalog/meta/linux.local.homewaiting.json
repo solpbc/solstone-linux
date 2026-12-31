@@ -1,0 +1,31 @@
+{
+  "description": "Heading while memories wait on this device and there is no journal yet. Also one row above the sources in a narrow window.",
+  "context": "Linux app home, the pane about the journal. Heading while memories wait on this device and there is no journal yet. Also one row above the sources in a narrow window.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "formatted",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 202,
+  "source_revision": "2c15b6ce8bfc622a26fbd532d327ed0e7483eaf2bc778dad882271d28b1ee311",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": [],
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

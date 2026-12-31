@@ -3205,9 +3205,6 @@ linux.window.terminalwaitinglegacy = { $literal1 } కోసం solstone ఇం�
 linux.window.whatiswaiting = ఏది వేచి ఉంది
 
 linux.addmore.needsjournal = జర్నల్ అవసరం
-linux.local.doorcreate = జర్నల్‌ను సెటప్ చేయండి
-linux.local.doorhaveone = నా వద్ద ఇప్పటికే ఒకటి ఉంది
-linux.local.doorhaveonesub = మీ జర్నల్ నుండి పెయిరింగ్ లింక్‌ను పేస్ట్ చేయండి
 linux.screenshots.missinggeneric = స్క్రీన్‌షాట్‌ల ఫోల్డర్ ఇక ఈ కంప్యూటర్‌లో లేదు.
 linux.screenshots.unreadablegeneric = స్క్రీన్‌షాట్‌ల ఫోల్డర్‌ను చదవడం సాధ్యం కాదు.
 linux.welcome.back = ‹ వెనుకకు

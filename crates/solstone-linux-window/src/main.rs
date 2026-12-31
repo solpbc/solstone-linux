@@ -122,6 +122,12 @@ fn main() {
             .any(|arg| arg.to_str() == Some(solstone_linux::cli::WINDOW_JOURNAL_ARG))
         {
             deck::show_journal();
+        } else if args
+            .iter()
+            .skip(1)
+            .any(|arg| arg.to_str() == Some(solstone_linux::cli::WINDOW_CREATE_JOURNAL_ARG))
+        {
+            ui::open_setup(welcome::Destination::Create);
         } else if let Some(tile) = source_tile {
             ui::show_source(app, tile);
         } else if args

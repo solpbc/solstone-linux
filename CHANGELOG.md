@@ -5,6 +5,10 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed
+
+- while you set up your first journal, home now keeps it in view: what's waiting for it, then how many memories are still to go in. you can also create a journal from the solstone tray menu.
+
 ### Fixed
 
 - if your pairing link is missing or invalid, the error now stays visible until you edit the link.
