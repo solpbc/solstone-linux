@@ -18,7 +18,7 @@ exclude = ["vendor/updater", "vendor/crates/native-browser-frame", "vendor/solst
 resolver = "3"
 
 [workspace.package]
-version = "2.0.86"
+version = "2.0.87"
 edition = "2024"
 license = "AGPL-3.0-only"
 rust-version = "1.97.1"
