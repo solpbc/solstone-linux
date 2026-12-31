@@ -622,7 +622,7 @@ linux.copy.screen = 화면
 
 linux.copy.screenandaudioarepauseduntilyouresumedesktop = 재개할 때까지 화면과 오디오가 일시 중지된 상태입니다. 데스크톱 활동은 계속됩니다.
 
-linux.copy.screenandaudiostillpausedesktopactivitykeeps = 화면과 오디오는 여전히 일시 중지됩니다. 데스크톱 활동은 계속됩니다.
+linux.copy.screenandaudiostillpausedesktopactivitykeeps = 이 설정을 켜면 일시 중지할 때 화면과 오디오는 중지되지만 데스크톱 활동은 계속 켜져 있습니다.
 
 linux.copy.screenaudiodesktopactivity = 화면, 오디오 및 데스크톱 활동
 
@@ -698,7 +698,7 @@ linux.copy.thepairingchangedwhileyouwerecheckingitsmark = 표식을 확인하는
 
 linux.copy.thepairingwindowclosedgetanewpairinglinkfro = 페어링 시간이 끝났습니다. 내 저널에서 새 페어링 링크를 받은 다음 다시 시도하세요.
 
-linux.copy.thesetakeeffectthenexttimethesolstoneappsta = 이 설정은 다음에 solstone 앱이 시작될 때 적용됩니다.
+linux.copy.thesetakeeffectthenexttimethesolstoneappsta = "활동만" 설정의 변경 사항은 다음에 solstone 앱이 시작될 때 적용됩니다.
 
 linux.copy.thesolstoneappcannowconnecttoyourjournal = 이제 solstone 앱이 내 저널에 연결할 수 있습니다.
 
@@ -2708,6 +2708,24 @@ linux.welcome.some = 일부 기억이 이 기기에서 대기 중입니다.
 
 linux.welcome.startingdetail = 페어링 링크를 붙여넣을 수 있도록 solstone 앱을 시작하는 중입니다.
 
+linux.local.home = 기억이 머물 곳을 마련하세요
+
+linux.local.homeinvite = 언제든 소스를 켜세요. 들어오는 것은 내 저널을 연결할 때까지 이 기기에서 대기합니다.
+
+linux.local.homewaiting = { $count ->
+    *[other] 기억 { $formatted }개가 내 저널을 기다리고 있습니다
+}
+
+linux.local.homewaitingline = 내 저널이 연결되면 대기 중인 것이 들어갑니다.
+
+linux.local.homefilling = 기억이 내 저널에 들어가고 있습니다
+
+linux.local.homeconnected = 내 저널이 연결되었습니다
+
+linux.local.homeleft = { $count ->
+    *[other] 들어갈 기억 { $formatted }개 남음
+}
+
 linux.welcome.title = solstone에 오신 것을 환영합니다.
 
 linux.welcome.unknown = 이 기기는 아직 전체 개수를 표시할 수 없습니다.
@@ -3351,6 +3369,9 @@ linux.window.technicaldetails = 기술 세부 정보
 linux.window.terminal = 터미널
 
 
+linux.window.terminalbreath = solstone 앱은 이 컴퓨터에 있는 내 { $literal1 } 세션만 받으며, { $literal2 } 연결로 사용하는 세션도 포함됩니다. 앱이 그 세션에서 받는 모든 것은 내 저널에 들어갑니다.
+
+
 linux.window.terminalrestarting = 터미널 수신을 계속 실행하지 못했습니다. 다시 시도를 선택하세요.
 
 linux.window.terminaltmuxmissing = 이 컴퓨터에서 { $literal1 }를 찾지 못했습니다. { $literal1 }를 설치한 다음 다시 시도를 선택하세요.
@@ -3436,6 +3457,8 @@ linux.windows.damaged = 앱이 설정에 사용하는 파일을 검증하지 못
 linux.windows.unavailable = 지금은 이 컴퓨터에서 앱이 이 창들을 설정할 수 없습니다. 내 저널은 계속 브라우저에서 사용할 수 있습니다. 도움을 받으려면 support.solstone.app 사이트를 방문하세요.
 
 linux.windows.missingtools = 앱이 설정을 마치는 데 필요한 항목이 이 컴퓨터에 없습니다. 관리자에게 도움을 요청하세요. 자세한 내용은 support.solstone.app 사이트에서 확인하세요.
+
+linux.window.takeoutphotos.setupabove = Google 테이크아웃 사진을 스캔하려면 위의 "내보내기 파일 찾기"에서 내 저널을 연결하세요.
 
 linux.technical.delete = 삭제
 

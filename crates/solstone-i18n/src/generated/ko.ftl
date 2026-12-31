@@ -778,7 +778,7 @@ m6c696e75782e636f70792e73637265656e = 화면
 
 m6c696e75782e636f70792e73637265656e616e64617564696f617265706175736564756e74696c796f75726573756d656465736b746f70 = 재개할 때까지 화면과 오디오가 일시 중지된 상태입니다. 데스크톱 활동은 계속됩니다.
 
-m6c696e75782e636f70792e73637265656e616e64617564696f7374696c6c70617573656465736b746f7061637469766974796b65657073 = if you turn this on, pause stops screen and audio but keeps desktop activity on.
+m6c696e75782e636f70792e73637265656e616e64617564696f7374696c6c70617573656465736b746f7061637469766974796b65657073 = 이 설정을 켜면 일시 중지할 때 화면과 오디오는 중지되지만 데스크톱 활동은 계속 켜져 있습니다.
 
 m6c696e75782e636f70792e73637265656e617564696f6465736b746f706163746976697479 = 화면, 오디오 및 데스크톱 활동
 
@@ -854,7 +854,7 @@ m6c696e75782e636f70792e74686570616972696e676368616e6765647768696c65796f757765726
 
 m6c696e75782e636f70792e74686570616972696e6777696e646f77636c6f736564676574616e657770616972696e676c696e6b66726f = 페어링 시간이 끝났습니다. 내 저널에서 새 페어링 링크를 받은 다음 다시 시도하세요.
 
-m6c696e75782e636f70792e746865736574616b656566666563747468656e65787474696d65746865736f6c73746f6e65617070737461 = changes to "activity only" take effect the next time the solstone app starts.
+m6c696e75782e636f70792e746865736574616b656566666563747468656e65787474696d65746865736f6c73746f6e65617070737461 = "활동만" 설정의 변경 사항은 다음에 solstone 앱이 시작될 때 적용됩니다.
 
 m6c696e75782e636f70792e746865736f6c73746f6e6561707063616e6e6f77636f6e6e656374746f796f75726a6f75726e616c = 이제 solstone 앱이 내 저널에 연결할 수 있습니다.
 
@@ -2314,25 +2314,23 @@ m6c696e75782e6a6f75726e616c6d61726b2e73657475706661696c656470616972696e676c696e6
 
 m6c696e75782e6a6f75726e616c6d61726b2e796f7573616964746869736d61726b646f65736e = 이 표식이 내 저널에 표시된 표식과 일치하지 않는다고 답했으므로 이 컴퓨터는 페어링되지 않았습니다. 잘못된 링크를 붙여넣었거나 무언가 잘못되었을 수 있습니다. 내 저널에서 새 페어링 링크를 받아 다시 페어링하세요. 또는 { "support@solstone.app" } 주소로 이메일을 보내 주시면 도와드리겠습니다.
 
-m6c696e75782e6c6f63616c2e686f6d65 = give your memories a home
+m6c696e75782e6c6f63616c2e686f6d65 = 기억이 머물 곳을 마련하세요
 
-m6c696e75782e6c6f63616c2e686f6d65636f6e6e6563746564 = your journal is connected
+m6c696e75782e6c6f63616c2e686f6d65636f6e6e6563746564 = 내 저널이 연결되었습니다
 
-m6c696e75782e6c6f63616c2e686f6d6566696c6c696e67 = your memories are going in
+m6c696e75782e6c6f63616c2e686f6d6566696c6c696e67 = 기억이 내 저널에 들어가고 있습니다
 
-m6c696e75782e6c6f63616c2e686f6d65696e76697465 = turn on a source any time. what comes in waits on this device until you connect your journal.
+m6c696e75782e6c6f63616c2e686f6d65696e76697465 = 언제든 소스를 켜세요. 들어오는 것은 내 저널을 연결할 때까지 이 기기에서 대기합니다.
 
 m6c696e75782e6c6f63616c2e686f6d656c656674 = { $i18nCategory ->
-    [one] { $formatted } still to go in
-   *[other] { $formatted } still to go in
+   *[other] 들어갈 기억 { $formatted }개 남음
 }
 
 m6c696e75782e6c6f63616c2e686f6d6577616974696e67 = { $i18nCategory ->
-    [one] { $formatted } memory is waiting for your journal
-   *[other] { $formatted } memories are waiting for your journal
+   *[other] 기억 { $formatted }개가 내 저널을 기다리고 있습니다
 }
 
-m6c696e75782e6c6f63616c2e686f6d6577616974696e676c696e65 = once your journal is connected, what's waiting goes in.
+m6c696e75782e6c6f63616c2e686f6d6577616974696e676c696e65 = 내 저널이 연결되면 대기 중인 것이 들어갑니다.
 
 m6c696e75782e6d657461646174612e6175746f7374617274636f6d6d656e74 = solstone 앱은 이 앱에 공유한 것을 받으며, 그 모두가 내 저널에 들어갑니다
 
@@ -3742,7 +3740,7 @@ m6c696e75782e77696e646f772e74616b656f757470686f746f732e7363616e2e756e737570706f7
    *[other] 지원되지 않는 형식의 사진 { $display }장 건너뜀
 }
 
-m6c696e75782e77696e646f772e74616b656f757470686f746f732e736574757061626f7665 = connect your journal under "find exports" above to scan Google Takeout photos.
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e736574757061626f7665 = Google 테이크아웃 사진을 스캔하려면 위의 "내보내기 파일 찾기"에서 내 저널을 연결하세요.
 
 m6c696e75782e77696e646f772e74616b656f757470686f746f732e74696c652e617474656e74696f6e = Google 테이크아웃 사진 · 이유를 보려면 가져오기 열기
 
@@ -3796,7 +3794,7 @@ m6c696e75782e77696e646f772e746563686e6963616c64657461696c73 = 기술 세부 정�
 
 m6c696e75782e77696e646f772e7465726d696e616c = 터미널
 
-m6c696e75782e77696e646f772e7465726d696e616c627265617468 = the solstone app takes in only your { "tmux" } sessions on this computer, including those you use over { "SSH" }. everything the app takes in from those sessions goes into your journal.
+m6c696e75782e77696e646f772e7465726d696e616c627265617468 = solstone 앱은 이 컴퓨터에 있는 내 { "tmux" } 세션만 받으며, { "SSH" } 연결로 사용하는 세션도 포함됩니다. 앱이 그 세션에서 받는 모든 것은 내 저널에 들어갑니다.
 
 m6c696e75782e77696e646f772e7465726d696e616c72657374617274696e67 = 터미널 수신을 계속 실행하지 못했습니다. 다시 시도를 선택하세요.
 
