@@ -778,7 +778,7 @@ m6c696e75782e636f70792e73637265656e = màn hình
 
 m6c696e75782e636f70792e73637265656e616e64617564696f617265706175736564756e74696c796f75726573756d656465736b746f70 = màn hình và âm thanh đang tạm dừng cho đến khi bạn tiếp tục. hoạt động trên máy tính vẫn tiếp tục.
 
-m6c696e75782e636f70792e73637265656e616e64617564696f7374696c6c70617573656465736b746f7061637469766974796b65657073 = if you turn this on, pause stops screen and audio but keeps desktop activity on.
+m6c696e75782e636f70792e73637265656e616e64617564696f7374696c6c70617573656465736b746f7061637469766974796b65657073 = nếu bật mục này, tạm dừng sẽ dừng nguồn màn hình và âm thanh nhưng giữ hoạt động trên máy tính.
 
 m6c696e75782e636f70792e73637265656e617564696f6465736b746f706163746976697479 = màn hình, âm thanh và hoạt động trên máy tính
 
@@ -854,7 +854,7 @@ m6c696e75782e636f70792e74686570616972696e676368616e6765647768696c65796f757765726
 
 m6c696e75782e636f70792e74686570616972696e6777696e646f77636c6f736564676574616e657770616972696e676c696e6b66726f = hiện không có mã ghép nối nào còn hiệu lực. lấy liên kết ghép nối mới từ nhật ký của bạn rồi thử lại.
 
-m6c696e75782e636f70792e746865736574616b656566666563747468656e65787474696d65746865736f6c73746f6e65617070737461 = changes to "activity only" take effect the next time the solstone app starts.
+m6c696e75782e636f70792e746865736574616b656566666563747468656e65787474696d65746865736f6c73746f6e65617070737461 = thay đổi ở mục "chỉ hoạt động trên máy tính" có hiệu lực ở lần khởi động tiếp theo của ứng dụng solstone.
 
 m6c696e75782e636f70792e746865736f6c73746f6e6561707063616e6e6f77636f6e6e656374746f796f75726a6f75726e616c = ứng dụng solstone giờ đã kết nối được tới nhật ký của bạn.
 
@@ -2314,25 +2314,23 @@ m6c696e75782e6a6f75726e616c6d61726b2e73657475706661696c656470616972696e676c696e6
 
 m6c696e75782e6a6f75726e616c6d61726b2e796f7573616964746869736d61726b646f65736e = bạn đã cho biết dấu nhận biết này không khớp với dấu nhận biết nhật ký đang hiện nên máy tính này chưa ghép nối. có thể bạn đã dán nhầm liên kết, hoặc có sự cố. lấy liên kết ghép nối mới từ nhật ký của bạn rồi ghép nối lại, hoặc gửi email tới { "support@solstone.app" } để sol pbc hỗ trợ.
 
-m6c696e75782e6c6f63616c2e686f6d65 = give your memories a home
+m6c696e75782e6c6f63616c2e686f6d65 = cho ký ức của bạn một mái nhà
 
-m6c696e75782e6c6f63616c2e686f6d65636f6e6e6563746564 = your journal is connected
+m6c696e75782e6c6f63616c2e686f6d65636f6e6e6563746564 = nhật ký của bạn đã kết nối
 
-m6c696e75782e6c6f63616c2e686f6d6566696c6c696e67 = your memories are going in
+m6c696e75782e6c6f63616c2e686f6d6566696c6c696e67 = ký ức của bạn đang vào nhật ký
 
-m6c696e75782e6c6f63616c2e686f6d65696e76697465 = turn on a source any time. what comes in waits on this device until you connect your journal.
+m6c696e75782e6c6f63616c2e686f6d65696e76697465 = bật nguồn lúc nào cũng được. những gì đi vào sẽ chờ trên thiết bị này cho đến khi bạn kết nối nhật ký.
 
 m6c696e75782e6c6f63616c2e686f6d656c656674 = { $i18nCategory ->
-    [one] { $formatted } still to go in
-   *[other] { $formatted } still to go in
+   *[other] còn { $formatted } mục chưa vào nhật ký
 }
 
 m6c696e75782e6c6f63616c2e686f6d6577616974696e67 = { $i18nCategory ->
-    [one] { $formatted } memory is waiting for your journal
-   *[other] { $formatted } memories are waiting for your journal
+   *[other] { $formatted } ký ức đang chờ nhật ký của bạn
 }
 
-m6c696e75782e6c6f63616c2e686f6d6577616974696e676c696e65 = once your journal is connected, what's waiting goes in.
+m6c696e75782e6c6f63616c2e686f6d6577616974696e676c696e65 = khi nhật ký của bạn đã kết nối, những gì đang chờ sẽ đi vào.
 
 m6c696e75782e6d657461646174612e6175746f7374617274636f6d6d656e74 = ứng dụng solstone nhận những gì bạn chia sẻ với ứng dụng, và tất cả đi vào nhật ký của bạn
 
@@ -3742,7 +3740,7 @@ m6c696e75782e77696e646f772e74616b656f757470686f746f732e7363616e2e756e737570706f7
    *[other] đã bỏ qua { $display } ảnh có định dạng không được hỗ trợ
 }
 
-m6c696e75782e77696e646f772e74616b656f757470686f746f732e736574757061626f7665 = connect your journal under "find exports" above to scan Google Takeout photos.
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e736574757061626f7665 = kết nối nhật ký của bạn trong mục "tìm bản xuất" ở trên để quét ảnh Google Takeout.
 
 m6c696e75782e77696e646f772e74616b656f757470686f746f732e74696c652e617474656e74696f6e = ảnh Google Takeout · mở mục nhập để xem lý do
 
@@ -3796,7 +3794,7 @@ m6c696e75782e77696e646f772e746563686e6963616c64657461696c73 = chi tiết kỹ th
 
 m6c696e75782e77696e646f772e7465726d696e616c = terminal
 
-m6c696e75782e77696e646f772e7465726d696e616c627265617468 = the solstone app takes in only your { "tmux" } sessions on this computer, including those you use over { "SSH" }. everything the app takes in from those sessions goes into your journal.
+m6c696e75782e77696e646f772e7465726d696e616c627265617468 = ứng dụng solstone chỉ nhận các phiên { "tmux" } của bạn trên máy tính này, gồm cả những phiên bạn dùng qua { "SSH" }. mọi thứ ứng dụng nhận từ các phiên đó đều đi vào nhật ký của bạn.
 
 m6c696e75782e77696e646f772e7465726d696e616c72657374617274696e67 = việc tiếp nhận terminal không duy trì được. chọn thử lại.
 

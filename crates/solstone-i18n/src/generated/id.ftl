@@ -778,7 +778,7 @@ m6c696e75782e636f70792e73637265656e = layar
 
 m6c696e75782e636f70792e73637265656e616e64617564696f617265706175736564756e74696c796f75726573756d656465736b746f70 = layar dan audio dijeda sampai Anda melanjutkannya. aktivitas desktop tetap berjalan.
 
-m6c696e75782e636f70792e73637265656e616e64617564696f7374696c6c70617573656465736b746f7061637469766974796b65657073 = if you turn this on, pause stops screen and audio but keeps desktop activity on.
+m6c696e75782e636f70792e73637265656e616e64617564696f7374696c6c70617573656465736b746f7061637469766974796b65657073 = jika ini diaktifkan, jeda akan menghentikan layar dan audio tetapi membiarkan aktivitas desktop tetap aktif.
 
 m6c696e75782e636f70792e73637265656e617564696f6465736b746f706163746976697479 = layar, audio, dan aktivitas desktop
 
@@ -854,7 +854,7 @@ m6c696e75782e636f70792e74686570616972696e676368616e6765647768696c65796f757765726
 
 m6c696e75782e636f70792e74686570616972696e6777696e646f77636c6f736564676574616e657770616972696e676c696e6b66726f = waktu pemasangan sudah habis. dapatkan tautan pemasangan baru dari jurnal Anda, lalu coba lagi.
 
-m6c696e75782e636f70792e746865736574616b656566666563747468656e65787474696d65746865736f6c73746f6e65617070737461 = changes to "activity only" take effect the next time the solstone app starts.
+m6c696e75782e636f70792e746865736574616b656566666563747468656e65787474696d65746865736f6c73746f6e65617070737461 = perubahan pada "aktivitas saja" berlaku saat berikutnya aplikasi solstone dimulai.
 
 m6c696e75782e636f70792e746865736f6c73746f6e6561707063616e6e6f77636f6e6e656374746f796f75726a6f75726e616c = aplikasi solstone sekarang dapat terhubung ke jurnal Anda.
 
@@ -2314,25 +2314,23 @@ m6c696e75782e6a6f75726e616c6d61726b2e73657475706661696c656470616972696e676c696e6
 
 m6c696e75782e6a6f75726e616c6d61726b2e796f7573616964746869736d61726b646f65736e = Anda menyatakan tanda ini tidak cocok dengan yang ditampilkan jurnal Anda, jadi komputer ini tidak dipasangkan. Anda mungkin menempel tautan yang salah, atau ada yang tidak beres. dapatkan tautan pemasangan baru dari jurnal Anda dan pasangkan lagi, atau kirim email ke { "support@solstone.app" } dan kami akan membantu.
 
-m6c696e75782e6c6f63616c2e686f6d65 = give your memories a home
+m6c696e75782e6c6f63616c2e686f6d65 = beri tempat bagi kenangan Anda
 
-m6c696e75782e6c6f63616c2e686f6d65636f6e6e6563746564 = your journal is connected
+m6c696e75782e6c6f63616c2e686f6d65636f6e6e6563746564 = jurnal Anda sudah terhubung
 
-m6c696e75782e6c6f63616c2e686f6d6566696c6c696e67 = your memories are going in
+m6c696e75782e6c6f63616c2e686f6d6566696c6c696e67 = kenangan Anda sedang masuk ke jurnal
 
-m6c696e75782e6c6f63616c2e686f6d65696e76697465 = turn on a source any time. what comes in waits on this device until you connect your journal.
+m6c696e75782e6c6f63616c2e686f6d65696e76697465 = aktifkan sumber kapan saja. apa yang masuk akan menunggu di perangkat ini sampai Anda menghubungkan jurnal Anda.
 
 m6c696e75782e6c6f63616c2e686f6d656c656674 = { $i18nCategory ->
-    [one] { $formatted } still to go in
-   *[other] { $formatted } still to go in
+   *[other] { $formatted } lagi yang belum masuk ke jurnal
 }
 
 m6c696e75782e6c6f63616c2e686f6d6577616974696e67 = { $i18nCategory ->
-    [one] { $formatted } memory is waiting for your journal
-   *[other] { $formatted } memories are waiting for your journal
+   *[other] { $formatted } kenangan menunggu jurnal Anda
 }
 
-m6c696e75782e6c6f63616c2e686f6d6577616974696e676c696e65 = once your journal is connected, what's waiting goes in.
+m6c696e75782e6c6f63616c2e686f6d6577616974696e676c696e65 = setelah jurnal Anda terhubung, apa yang menunggu akan masuk ke jurnal.
 
 m6c696e75782e6d657461646174612e6175746f7374617274636f6d6d656e74 = aplikasi solstone menerima apa yang Anda bagikan dengannya, dan semuanya masuk ke jurnal Anda
 
@@ -3742,7 +3740,7 @@ m6c696e75782e77696e646f772e74616b656f757470686f746f732e7363616e2e756e737570706f7
    *[other] { $display } foto dalam format yang tidak didukung dilewati
 }
 
-m6c696e75782e77696e646f772e74616b656f757470686f746f732e736574757061626f7665 = connect your journal under "find exports" above to scan Google Takeout photos.
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e736574757061626f7665 = hubungkan jurnal Anda di bagian "temukan ekspor" di atas untuk memindai foto Google Takeout.
 
 m6c696e75782e77696e646f772e74616b656f757470686f746f732e74696c652e617474656e74696f6e = foto Google Takeout · buka impor untuk melihat alasannya
 
@@ -3796,7 +3794,7 @@ m6c696e75782e77696e646f772e746563686e6963616c64657461696c73 = detail teknis
 
 m6c696e75782e77696e646f772e7465726d696e616c = terminal
 
-m6c696e75782e77696e646f772e7465726d696e616c627265617468 = the solstone app takes in only your { "tmux" } sessions on this computer, including those you use over { "SSH" }. everything the app takes in from those sessions goes into your journal.
+m6c696e75782e77696e646f772e7465726d696e616c627265617468 = aplikasi solstone menerima hanya sesi { "tmux" } Anda di komputer ini, termasuk yang Anda gunakan melalui { "SSH" }. semua yang diterima aplikasi dari sesi tersebut masuk ke jurnal Anda.
 
 m6c696e75782e77696e646f772e7465726d696e616c72657374617274696e67 = penerimaan terminal tidak dapat terus berjalan. pilih coba lagi.
 

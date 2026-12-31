@@ -798,7 +798,7 @@ m6c696e75782e636f70792e73637265656e = schermo
 
 m6c696e75782e636f70792e73637265656e616e64617564696f617265706175736564756e74696c796f75726573756d656465736b746f70 = lo schermo e l'audio sono in pausa finché non riprendi. l'attività sul desktop continua.
 
-m6c696e75782e636f70792e73637265656e616e64617564696f7374696c6c70617573656465736b746f7061637469766974796b65657073 = if you turn this on, pause stops screen and audio but keeps desktop activity on.
+m6c696e75782e636f70792e73637265656e616e64617564696f7374696c6c70617573656465736b746f7061637469766974796b65657073 = se attivi questo, la pausa ferma schermo e audio ma non l'attività sul desktop.
 
 m6c696e75782e636f70792e73637265656e617564696f6465736b746f706163746976697479 = lo schermo, l'audio e l'attività sul desktop
 
@@ -876,7 +876,7 @@ m6c696e75782e636f70792e74686570616972696e676368616e6765647768696c65796f757765726
 
 m6c696e75782e636f70792e74686570616972696e6777696e646f77636c6f736564676574616e657770616972696e676c696e6b66726f = la finestra di abbinamento si è chiusa. ottieni un nuovo link di abbinamento dal tuo diario, poi riprova.
 
-m6c696e75782e636f70792e746865736574616b656566666563747468656e65787474696d65746865736f6c73746f6e65617070737461 = changes to "activity only" take effect the next time the solstone app starts.
+m6c696e75782e636f70792e746865736574616b656566666563747468656e65787474696d65746865736f6c73746f6e65617070737461 = le modifiche a "solo attività" hanno effetto al prossimo avvio dell'app di solstone.
 
 m6c696e75782e636f70792e746865736f6c73746f6e6561707063616e6e6f77636f6e6e656374746f796f75726a6f75726e616c = l'app di solstone ora può connettersi al tuo diario.
 
@@ -2442,25 +2442,27 @@ m6c696e75782e6a6f75726e616c6d61726b2e73657475706661696c656470616972696e676c696e6
 
 m6c696e75782e6a6f75726e616c6d61726b2e796f7573616964746869736d61726b646f65736e = hai detto che questa marca non corrisponde a quella che mostra il tuo diario, quindi questo computer non è abbinato. potresti aver incollato il link sbagliato, o qualcosa non va. prendi un nuovo link di abbinamento dal tuo diario e abbina di nuovo, oppure scrivi a { "support@solstone.app" } e ti aiuteremo.
 
-m6c696e75782e6c6f63616c2e686f6d65 = give your memories a home
+m6c696e75782e6c6f63616c2e686f6d65 = dai una casa ai tuoi ricordi
 
-m6c696e75782e6c6f63616c2e686f6d65636f6e6e6563746564 = your journal is connected
+m6c696e75782e6c6f63616c2e686f6d65636f6e6e6563746564 = il tuo diario è connesso
 
-m6c696e75782e6c6f63616c2e686f6d6566696c6c696e67 = your memories are going in
+m6c696e75782e6c6f63616c2e686f6d6566696c6c696e67 = i tuoi ricordi stanno entrando
 
-m6c696e75782e6c6f63616c2e686f6d65696e76697465 = turn on a source any time. what comes in waits on this device until you connect your journal.
+m6c696e75782e6c6f63616c2e686f6d65696e76697465 = attiva una fonte quando vuoi. ciò che arriva resta in attesa su questo dispositivo finché non connetti il tuo diario.
 
 m6c696e75782e6c6f63616c2e686f6d656c656674 = { $i18nCategory ->
-    [one] { $formatted } still to go in
-   *[other] { $formatted } still to go in
+    [one] { $formatted } deve ancora entrare
+    [many] { $formatted } devono ancora entrare
+   *[other] { $formatted } devono ancora entrare
 }
 
 m6c696e75782e6c6f63616c2e686f6d6577616974696e67 = { $i18nCategory ->
-    [one] { $formatted } memory is waiting for your journal
-   *[other] { $formatted } memories are waiting for your journal
+    [one] { $formatted } ricordo è in attesa del tuo diario
+    [many] { $formatted } di ricordi sono in attesa del tuo diario
+   *[other] { $formatted } ricordi sono in attesa del tuo diario
 }
 
-m6c696e75782e6c6f63616c2e686f6d6577616974696e676c696e65 = once your journal is connected, what's waiting goes in.
+m6c696e75782e6c6f63616c2e686f6d6577616974696e676c696e65 = una volta connesso il tuo diario, ciò che è in attesa entra.
 
 m6c696e75782e6d657461646174612e6175746f7374617274636f6d6d656e74 = l'app di solstone prende ciò che condividi con lei, e tutto va nel tuo diario
 
@@ -4006,7 +4008,7 @@ m6c696e75782e77696e646f772e74616b656f757470686f746f732e7363616e2e756e737570706f7
    *[other] { $display } foto in formati non supportati saltate
 }
 
-m6c696e75782e77696e646f772e74616b656f757470686f746f732e736574757061626f7665 = connect your journal under "find exports" above to scan Google Takeout photos.
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e736574757061626f7665 = connetti il tuo diario in "trova esportazioni" qui sopra per scansionare le foto di Google Takeout.
 
 m6c696e75782e77696e646f772e74616b656f757470686f746f732e74696c652e617474656e74696f6e = foto di Google Takeout · apri "importazione" per vedere perché
 
@@ -4074,7 +4076,7 @@ m6c696e75782e77696e646f772e746563686e6963616c64657461696c73 = dettagli tecnici
 
 m6c696e75782e77696e646f772e7465726d696e616c = terminale
 
-m6c696e75782e77696e646f772e7465726d696e616c627265617468 = the solstone app takes in only your { "tmux" } sessions on this computer, including those you use over { "SSH" }. everything the app takes in from those sessions goes into your journal.
+m6c696e75782e77696e646f772e7465726d696e616c627265617468 = l'app di solstone prende solo le tue sessioni { "tmux" } su questo computer, incluse quelle che usi tramite { "SSH" }. tutto ciò che prende da queste sessioni va nel tuo diario.
 
 m6c696e75782e77696e646f772e7465726d696e616c72657374617274696e67 = la ricezione dal terminale non ha potuto restare in esecuzione. scegli riprova.
 

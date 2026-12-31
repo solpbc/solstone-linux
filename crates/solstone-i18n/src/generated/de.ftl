@@ -788,7 +788,7 @@ m6c696e75782e636f70792e73637265656e = Bildschirm
 
 m6c696e75782e636f70792e73637265656e616e64617564696f617265706175736564756e74696c796f75726573756d656465736b746f70 = Bildschirm und Audio sind pausiert, bis du sie fortsetzt. Desktop-Aktivität läuft weiter.
 
-m6c696e75782e636f70792e73637265656e616e64617564696f7374696c6c70617573656465736b746f7061637469766974796b65657073 = if you turn this on, pause stops screen and audio but keeps desktop activity on.
+m6c696e75782e636f70792e73637265656e616e64617564696f7374696c6c70617573656465736b746f7061637469766974796b65657073 = wenn du das einschaltest, stoppt Pausieren Bildschirm und Audio, aber Desktop-Aktivität bleibt an.
 
 m6c696e75782e636f70792e73637265656e617564696f6465736b746f706163746976697479 = Bildschirm, Audio und Desktop-Aktivität
 
@@ -865,7 +865,7 @@ m6c696e75782e636f70792e74686570616972696e676368616e6765647768696c65796f757765726
 
 m6c696e75782e636f70792e74686570616972696e6777696e646f77636c6f736564676574616e657770616972696e676c696e6b66726f = das Kopplungsfenster ist zu. hol einen neuen Kopplungslink aus deinem Journal und versuch es noch einmal.
 
-m6c696e75782e636f70792e746865736574616b656566666563747468656e65787474696d65746865736f6c73746f6e65617070737461 = changes to "activity only" take effect the next time the solstone app starts.
+m6c696e75782e636f70792e746865736574616b656566666563747468656e65787474696d65746865736f6c73746f6e65617070737461 = Änderungen an "nur Aktivität" gelten ab dem nächsten Start der solstone-App.
 
 m6c696e75782e636f70792e746865736f6c73746f6e6561707063616e6e6f77636f6e6e656374746f796f75726a6f75726e616c = die solstone-App kann sich jetzt mit deinem Journal verbinden.
 
@@ -2377,25 +2377,25 @@ m6c696e75782e6a6f75726e616c6d61726b2e73657475706661696c656470616972696e676c696e6
 
 m6c696e75782e6a6f75726e616c6d61726b2e796f7573616964746869736d61726b646f65736e = du hast gesagt, diese mark stimmt nicht mit der überein, die dein Journal zeigt, deshalb ist dieser Computer nicht gekoppelt. du hast vielleicht den falschen Link eingefügt, oder etwas stimmt nicht. hol einen neuen Kopplungslink aus deinem Journal und kopple erneut, oder schreib an { "support@solstone.app" }, und wir helfen.
 
-m6c696e75782e6c6f63616c2e686f6d65 = give your memories a home
+m6c696e75782e6c6f63616c2e686f6d65 = gib deinen Erinnerungen ein Zuhause
 
-m6c696e75782e6c6f63616c2e686f6d65636f6e6e6563746564 = your journal is connected
+m6c696e75782e6c6f63616c2e686f6d65636f6e6e6563746564 = dein Journal ist verbunden
 
-m6c696e75782e6c6f63616c2e686f6d6566696c6c696e67 = your memories are going in
+m6c696e75782e6c6f63616c2e686f6d6566696c6c696e67 = deine Erinnerungen gehen ins Journal
 
-m6c696e75782e6c6f63616c2e686f6d65696e76697465 = turn on a source any time. what comes in waits on this device until you connect your journal.
+m6c696e75782e6c6f63616c2e686f6d65696e76697465 = schalte jederzeit eine Quelle ein. was hereinkommt, wartet auf diesem Gerät, bis du dein Journal verbindest.
 
 m6c696e75782e6c6f63616c2e686f6d656c656674 = { $i18nCategory ->
-    [one] { $formatted } still to go in
-   *[other] { $formatted } still to go in
+    [one] { $formatted } geht noch ins Journal
+   *[other] { $formatted } gehen noch ins Journal
 }
 
 m6c696e75782e6c6f63616c2e686f6d6577616974696e67 = { $i18nCategory ->
-    [one] { $formatted } memory is waiting for your journal
-   *[other] { $formatted } memories are waiting for your journal
+    [one] { $formatted } Erinnerung wartet auf dein Journal
+   *[other] { $formatted } Erinnerungen warten auf dein Journal
 }
 
-m6c696e75782e6c6f63616c2e686f6d6577616974696e676c696e65 = once your journal is connected, what's waiting goes in.
+m6c696e75782e6c6f63616c2e686f6d6577616974696e676c696e65 = sobald dein Journal verbunden ist, geht alles, was wartet, hinein.
 
 m6c696e75782e6d657461646174612e6175746f7374617274636f6d6d656e74 = die solstone-App nimmt entgegen, was du mit ihr teilst, und das alles geht in dein Journal
 
@@ -3873,7 +3873,7 @@ m6c696e75782e77696e646f772e74616b656f757470686f746f732e7363616e2e756e737570706f7
    *[other] { $display } Fotos in nicht unterstützten Formaten übersprungen
 }
 
-m6c696e75782e77696e646f772e74616b656f757470686f746f732e736574757061626f7665 = connect your journal under "find exports" above to scan Google Takeout photos.
+m6c696e75782e77696e646f772e74616b656f757470686f746f732e736574757061626f7665 = verbinde dein Journal oben unter "Exporte finden", um Google Takeout-Fotos zu scannen.
 
 m6c696e75782e77696e646f772e74616b656f757470686f746f732e74696c652e617474656e74696f6e = Google Takeout-Fotos · öffne den Import, um zu sehen, warum
 
@@ -3934,7 +3934,7 @@ m6c696e75782e77696e646f772e746563686e6963616c64657461696c73 = technische Details
 
 m6c696e75782e77696e646f772e7465726d696e616c = Terminal
 
-m6c696e75782e77696e646f772e7465726d696e616c627265617468 = the solstone app takes in only your { "tmux" } sessions on this computer, including those you use over { "SSH" }. everything the app takes in from those sessions goes into your journal.
+m6c696e75782e77696e646f772e7465726d696e616c627265617468 = die solstone-App nimmt nur deine { "tmux" }-Sitzungen auf diesem Computer entgegen, auch die per { "SSH" }. alles, was die App aus diesen Sitzungen entgegennimmt, geht in dein Journal.
 
 m6c696e75782e77696e646f772e7465726d696e616c72657374617274696e67 = die Terminal-Annahme konnte nicht weiterlaufen. wähle "erneut versuchen".
 

@@ -622,7 +622,7 @@ linux.copy.screen = màn hình
 
 linux.copy.screenandaudioarepauseduntilyouresumedesktop = màn hình và âm thanh đang tạm dừng cho đến khi bạn tiếp tục. hoạt động trên máy tính vẫn tiếp tục.
 
-linux.copy.screenandaudiostillpausedesktopactivitykeeps = nếu bật mục này, tạm dừng sẽ dừng màn hình và âm thanh nhưng giữ hoạt động trên máy tính.
+linux.copy.screenandaudiostillpausedesktopactivitykeeps = nếu bật mục này, tạm dừng sẽ dừng nguồn màn hình và âm thanh nhưng giữ hoạt động trên máy tính.
 
 linux.copy.screenaudiodesktopactivity = màn hình, âm thanh và hoạt động trên máy tính
 

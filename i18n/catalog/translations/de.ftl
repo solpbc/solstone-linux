@@ -655,7 +655,7 @@ linux.copy.screen = Bildschirm
 
 linux.copy.screenandaudioarepauseduntilyouresumedesktop = Bildschirm und Audio sind pausiert, bis du sie fortsetzt. Desktop-Aktivität läuft weiter.
 
-linux.copy.screenandaudiostillpausedesktopactivitykeeps = wenn du das einschaltest, stoppt Pausieren Bildschirm und Audio, Desktop-Aktivität bleibt an.
+linux.copy.screenandaudiostillpausedesktopactivitykeeps = wenn du das einschaltest, stoppt Pausieren Bildschirm und Audio, aber Desktop-Aktivität bleibt an.
 
 linux.copy.screenaudiodesktopactivity = Bildschirm, Audio und Desktop-Aktivität
 
