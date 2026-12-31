@@ -1967,7 +1967,7 @@ linux.local.homefilling = 記憶をジャーナルに入れています
 linux.local.homeinvite = ソースはいつでもオンにできます。入ってきたものは、ジャーナルを接続するまで、このデバイスで待機します。
 
 linux.local.homeleft = { $count ->
-   *[other] あと{ $formatted }件がジャーナルに入ります
+   *[other] まだジャーナルに届いていない記憶が{ $formatted }件あります
 }
 
 linux.local.homewaiting = { $count ->
@@ -3359,7 +3359,7 @@ linux.window.technicaldetails = 技術的な詳細
 linux.window.terminal = ターミナル
 
 
-linux.window.terminalbreath = solstoneアプリが受け取るのは、このコンピューターの{ $literal1 }のセッションだけです。{ $literal2 }経由で使うセッションも含みます。それらのセッションからアプリが受け取ったものは、すべてジャーナルに入ります。
+linux.window.terminalbreath = solstoneアプリが受け取るのは、このコンピューターで自分が使う{ $literal1 }セッション（{ $literal2 }経由のものを含みます）だけで、受け取ったものはすべてジャーナルに入ります。
 
 linux.window.terminalrestarting = ターミナルの受け取りを続けられませんでした。「再試行」を選んでください。
 
