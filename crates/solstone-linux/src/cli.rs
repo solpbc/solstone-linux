@@ -692,6 +692,22 @@ fn open_journal_in_scope(
     }
 }
 
+/// The page a `window --in-scope <flag>` launch asks for. The tray opens each page
+/// this way, so every flag it passes has to be listed here.
+fn in_scope_page_arg(arguments: &[std::ffi::OsString]) -> Option<&'static str> {
+    match arguments {
+        [window, scope, page] if window == "window" && scope == "--in-scope" => [
+            WINDOW_JOURNAL_ARG,
+            WINDOW_CREATE_JOURNAL_ARG,
+            WINDOW_SETTINGS_ARG,
+            WINDOW_SCREEN_ARG,
+        ]
+        .into_iter()
+        .find(|known| page == known),
+        _ => None,
+    }
+}
+
 pub fn run() -> i32 {
     let arguments: Vec<_> = env::args_os().skip(1).collect();
     if arguments.len() == 2 && arguments[0] == "open-journal-in-scope" {
@@ -711,26 +727,8 @@ pub fn run() -> i32 {
     if arguments.len() == 2 && arguments[0] == "window" && arguments[1] == "--in-scope" {
         return launch_window(true, &[], &[]);
     }
-    if arguments.len() == 3
-        && arguments[0] == "window"
-        && arguments[1] == "--in-scope"
-        && arguments[2] == WINDOW_JOURNAL_ARG
-    {
-        return launch_window(true, &[WINDOW_JOURNAL_ARG], &[]);
-    }
-    if arguments.len() == 3
-        && arguments[0] == "window"
-        && arguments[1] == "--in-scope"
-        && arguments[2] == WINDOW_SETTINGS_ARG
-    {
-        return launch_window(true, &[WINDOW_SETTINGS_ARG], &[]);
-    }
-    if arguments.len() == 3
-        && arguments[0] == "window"
-        && arguments[1] == "--in-scope"
-        && arguments[2] == WINDOW_SCREEN_ARG
-    {
-        return launch_window(true, &[WINDOW_SCREEN_ARG], &[]);
+    if let Some(page) = in_scope_page_arg(&arguments) {
+        return launch_window(true, &[page], &[]);
     }
     if arguments.len() == 4
         && arguments[0] == "window"
@@ -2233,6 +2231,21 @@ mod tests {
             atomic::{AtomicUsize, Ordering},
         },
     };
+
+    #[test]
+    fn every_page_flag_the_tray_passes_is_dispatched() {
+        let launch =
+            |page: &str| in_scope_page_arg(&["window".into(), "--in-scope".into(), page.into()]);
+        for page in [
+            WINDOW_JOURNAL_ARG,
+            WINDOW_CREATE_JOURNAL_ARG,
+            WINDOW_SETTINGS_ARG,
+            WINDOW_SCREEN_ARG,
+        ] {
+            assert_eq!(launch(page), Some(page), "{page}");
+        }
+        assert_eq!(launch("--unknown"), None);
+    }
 
     struct FakeRunner {
         output: io::Result<Output>,
