@@ -788,16 +788,17 @@ impl<T: Transport> Worker<T> {
         #[cfg(test)]
         self.publish_count.fetch_add(1, Ordering::AcqRel);
         let mut status = engine.status(self.paused(), self.capability.listed());
+        // Nothing is queued until the vault check is done and answered.
+        let before_first_send = matches!(status.state, State::Checking | State::Confirm);
         // The vault check waits for a journal that takes notes.
-        let unchecked = status.state == State::Checking && self.capability.listed() == Some(false);
-        if unchecked {
+        if status.state == State::Checking && self.capability.listed() == Some(false) {
             status.state = State::WaitingForJournalUpdate;
         }
-        // Files kept here that `sealed_waiting` leaves out can't go in yet. Before
-        // the vault check nothing is queued, so the whole vault is still kept here.
+        // Files kept here that `sealed_waiting` leaves out can't go in yet. Until
+        // the vault check is answered, the whole vault is still kept here.
         let held = status.state != State::Off
             && status.sealed_waiting == 0
-            && (unchecked || engine.sealed_files() > 0);
+            && (before_first_send || engine.sealed_files() > 0);
         self.holds_back.store(held, Ordering::Release);
         *self.status.lock().unwrap_or_else(|p| p.into_inner()) = status;
         *self
@@ -1340,6 +1341,7 @@ mod tests {
         f.worker.capability.clear();
         f.worker.step().await;
         assert_eq!(state(&f).status.state, State::Confirm);
+        assert!(f.handle.holds_back(), "the vault is still kept here");
         assert!(f.journal.delivered.lock().unwrap().is_empty());
     }
 
