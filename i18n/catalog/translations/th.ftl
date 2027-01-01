@@ -138,8 +138,6 @@ linux.cli.agreewithoutbeingasked = ยืนยันโดยไม่ต้อ
 
 linux.cli.anothercopyofthesolstoneappisalreadyrunning = แอป solstone อีกชุดกำลังทำงานอยู่ในเซสชันที่ลงชื่อเข้าใช้นี้ แอปชุดนี้จึงไม่ได้เริ่ม หยุดอีกชุดหนึ่งแล้วลองอีกครั้ง
 
-linux.cli.browserendpointisnottrusted = ปลายทางเบราว์เซอร์ไม่น่าเชื่อถือ
-
 linux.cli.cachex = แคช:{ $ws1 }{ $value1 }
 
 linux.cli.cachexnotcreatedyet = แคช:{ $ws1 }{ $value1 } (ยังไม่ได้สร้าง)
@@ -154,19 +152,11 @@ linux.cli.configx = การกำหนดค่า: { $value1 }
 
 linux.cli.confirmyourjournalsmarkexitcodes0pairedand = ยืนยันเครื่องหมายของ journal ของคุณ{ $ws1 }รหัสจบการทำงาน:{ $ws2 }0{ $ws3 }จับคู่และยืนยันแล้ว หรือเคยยืนยันแล้ว{ $ws4 }1{ $ws5 }ไม่ได้จับคู่ ไม่มีการเปลี่ยนแปลง หรือไม่มีเทอร์มินัล{ $ws6 }2{ $ws7 }ใช้คำสั่งไม่ถูกต้อง{ $ws8 }5{ $ws9 }พักไว้
 
-linux.cli.couldnotdiscardthebrowserpagesx = ทิ้งหน้าเว็บจากเบราว์เซอร์ไม่ได้: { $error }
-
 linux.cli.couldnotstartx = เริ่มไม่ได้: { $error }
 
 linux.cli.couldntkeepthatlinkforthe = เก็บลิงก์นั้นไว้สำหรับหน้าต่างไม่ได้: { $error }
 
 linux.cli.credentialabsent = ไม่มีข้อมูลยืนยันตัวตน
-
-linux.cli.discardfailed = ทิ้งข้อมูลไม่สำเร็จ
-
-linux.cli.discardreplytoolarge = คำตอบการทิ้งข้อมูลใหญ่เกินไป
-
-linux.cli.discardwaitingbrowserpages = ละทิ้งหน้าเว็บที่รอส่ง
 
 linux.cli.drawcursor = แสดงเคอร์เซอร์
 
@@ -185,8 +175,6 @@ linux.cli.howmanyminutestopausefordefaultuntilyouresu = ระยะเวลา
 linux.cli.installgnomeandkwinactivityhelperassets = ติดตั้งไฟล์ของตัวช่วยกิจกรรมสำหรับ { $command1 } และ { $command2 }
 
 linux.cli.installsystemduserservice = ติดตั้งบริการ systemd สำหรับผู้ใช้
-
-linux.cli.invaliddiscardreply = คำตอบการทิ้งข้อมูลไม่ถูกต้อง
 
 linux.cli.journalversionx = เวอร์ชันของ journal: { $version-str }
 
@@ -3073,11 +3061,6 @@ linux.window.audioactivityonly = ในส่วนหน้าจอ ให้�
 linux.window.audiobreath = แอป solstone รับเสียงสำหรับ journal ของคุณ แม้ขณะปิดหน้าจออยู่
 linux.window.audioinputs = ไมโครโฟนและเสียงจากคอมพิวเตอร์
 linux.window.audiounavailable = ตรวจสอบการตั้งค่าเสียง แล้วปิดและเปิดเสียงอีกครั้ง
-linux.window.browserdiscard = ละทิ้งหน้าเบราว์เซอร์ที่รออยู่
-linux.window.browserdiscardcommit = ละทิ้งหน้า
-linux.window.browserdiscardconfirm = ระบบจะลบหน้าจากเบราว์เซอร์ที่ยังรอเข้า journal ของคุณออกจากคอมพิวเตอร์เครื่องนี้
-linux.window.browserdiscarded = ละทิ้งแล้ว
-linux.window.browserdiscardfailed = ละทิ้งไม่เสร็จ สิ่งที่เหลือยังอยู่บนคอมพิวเตอร์เครื่องนี้
 linux.window.browserroomfull = พื้นที่สำหรับหน้าเบราว์เซอร์บนคอมพิวเตอร์เครื่องนี้เต็มแล้ว จะไม่มีหน้าใหม่เข้ามาจนกว่าหน้าที่รอจะเข้า journal ของคุณหรือคุณจะละทิ้ง
 linux.window.screenactivityfailed = บันทึกกิจกรรมบนเดสก์ท็อปบนคอมพิวเตอร์เครื่องนี้ไม่ได้ ตรวจสอบพื้นที่ว่าง แล้วเลือก "ลองอีกครั้ง"
 linux.window.screenloginunavailabledetail = ตรวจสอบไม่ได้ว่าเซสชันใดอยู่หน้าจอ ตรวจว่า { $literal1 } ทำงานอยู่ แล้วเลือก "ลองอีกครั้ง"

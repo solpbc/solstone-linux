@@ -16,8 +16,6 @@ linux.cli.autopaused = दोन अयशस्वी प्रयत्ना�
 
 linux.cli.autounavailable = जेव्हा solstone इंस्टॉलरने तुमच्या होम फोल्डरमध्ये फक्त ॲप सेट अप केले असेल तेव्हाच ही कमांड काम करते. जर त्याने तुमचे जर्नलही सेट अप केले असेल, तर solstone update --automatic status चालवा.
 
-linux.cli.browserendpointisnottrusted = ब्राउझर एंडपॉइंट विश्वासार्ह नाही
-
 linux.cli.cachedays = { $count ->
     [one] { $count } दिवसात
    *[other] { $count } दिवसांत
@@ -44,19 +42,11 @@ linux.cli.configx = कॉन्फिगरेशन: { $value1 }
 
 linux.cli.confirmyourjournalsmarkexitcodes0pairedand = तुमच्या जर्नलच्या खुणेची पुष्टी करा.{ $ws1 }एक्झिट कोड:{ $ws2 }0{ $ws3 }पेअर होऊन पुष्टी झाली, किंवा आधीच पुष्टी झाली आहे{ $ws4 }1{ $ws5 }पेअर केलेले नाही, काहीही बदलले नाही, किंवा टर्मिनल नाही{ $ws6 }2{ $ws7 }वापरातील त्रुटी{ $ws8 }5{ $ws9 }रोखून ठेवले
 
-linux.cli.couldnotdiscardthebrowserpagesx = ब्राउझरची पेज टाकून देता आली नाहीत: { $error }
-
 linux.cli.couldnotstartx = सुरू करता आले नाही: { $error }
 
 linux.cli.couldntkeepthatlinkforthe = विंडोसाठी ती लिंक ठेवता आली नाही: { $error }
 
 linux.cli.credentialabsent = क्रेडेंशियल उपलब्ध नाही
-
-linux.cli.discardfailed = टाकून देणे अयशस्वी
-
-linux.cli.discardreplytoolarge = टाकून देण्याचा प्रतिसाद खूप मोठा आहे
-
-linux.cli.discardwaitingbrowserpages = प्रतीक्षेतील ब्राउझर पेज टाकून द्या
 
 linux.cli.drawcursor = कर्सर दाखवा
 
@@ -80,8 +70,6 @@ linux.cli.incompletesegments = { $count ->
 linux.cli.installgnomeandkwinactivityhelperassets = { $command1 } आणि { $command2 } ॲक्टिव्हिटी हेल्पर फाइल इंस्टॉल करा
 
 linux.cli.installsystemduserservice = systemd युजर सर्व्हिस इंस्टॉल करा
-
-linux.cli.invaliddiscardreply = टाकून देण्याचा प्रतिसाद अवैध आहे
 
 linux.cli.journalversionx = जर्नलची आवृत्ती: { $version-str }
 

@@ -16,8 +16,6 @@ linux.cli.autopaused = cập nhật tự động đã tạm dừng sau hai lần
 
 linux.cli.autounavailable = lệnh này dùng khi trình cài đặt solstone chỉ cài ứng dụng trong thư mục chính của bạn. nếu trình cài đặt cũng đã thiết lập nhật ký, chạy solstone update --automatic status.
 
-linux.cli.browserendpointisnottrusted = điểm cuối của trình duyệt không được tin cậy
-
 linux.cli.cachedays = { $count ->
    *[other] trong { $count } ngày
 }
@@ -42,19 +40,11 @@ linux.cli.configx = cấu hình: { $value1 }
 
 linux.cli.confirmyourjournalsmarkexitcodes0pairedand = xác nhận dấu nhận biết của nhật ký.{ $ws1 }Mã thoát:{ $ws2 }0{ $ws3 }đã ghép nối và xác nhận, hoặc đã xác nhận rồi{ $ws4 }1{ $ws5 }chưa ghép nối, không thay đổi gì, hoặc không có terminal{ $ws6 }2{ $ws7 }lỗi cách dùng{ $ws8 }5{ $ws9 }đang giữ lại
 
-linux.cli.couldnotdiscardthebrowserpagesx = không bỏ được các trang trình duyệt: { $error }
-
 linux.cli.couldnotstartx = không khởi chạy được: { $error }
 
 linux.cli.couldntkeepthatlinkforthe = không giữ được liên kết đó cho cửa sổ: { $error }
 
 linux.cli.credentialabsent = thiếu thông tin xác thực
-
-linux.cli.discardfailed = không bỏ được
-
-linux.cli.discardreplytoolarge = phản hồi bỏ dữ liệu quá lớn
-
-linux.cli.discardwaitingbrowserpages = bỏ các trang trình duyệt đang chờ
 
 linux.cli.drawcursor = hiện con trỏ chuột
 
@@ -77,8 +67,6 @@ linux.cli.incompletesegments = { $count ->
 linux.cli.installgnomeandkwinactivityhelperassets = cài tệp trình trợ giúp hoạt động cho { $command1 } và { $command2 }
 
 linux.cli.installsystemduserservice = cài dịch vụ systemd của người dùng
-
-linux.cli.invaliddiscardreply = phản hồi bỏ dữ liệu không hợp lệ
 
 linux.cli.journalversionx = phiên bản nhật ký: { $version-str }
 

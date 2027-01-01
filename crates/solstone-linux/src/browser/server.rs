@@ -70,7 +70,6 @@ struct Shared {
     dev_enabled: bool,
     uid: u32,
     on_period_finished: Arc<dyn Fn() + Send + Sync>,
-    on_discard: Arc<dyn Fn() + Send + Sync>,
     about: Arc<dyn Fn(&Facts) -> crate::about::NativeAbout + Send + Sync>,
     state_dir: PathBuf,
 }
@@ -277,7 +276,6 @@ pub struct ServerConfig {
     pub dev_enabled: bool,
     pub paused: watch::Receiver<StateSnapshot>,
     pub on_period_finished: Arc<dyn Fn() + Send + Sync>,
-    pub on_discard: Arc<dyn Fn() + Send + Sync>,
     pub about: Arc<dyn Fn(&Facts) -> crate::about::NativeAbout + Send + Sync>,
 }
 
@@ -309,7 +307,6 @@ pub fn start(config: ServerConfig) -> io::Result<ServerHandle> {
         dev_enabled: config.dev_enabled,
         uid,
         on_period_finished: config.on_period_finished,
-        on_discard: config.on_discard,
         about: config.about,
         state_dir: config.base_dir.join("state"),
     });
@@ -466,19 +463,6 @@ impl Session {
         .await
         .map_err(|_| io::Error::from(io::ErrorKind::TimedOut))?
     }
-
-    async fn send_local(&mut self, message: &Value) -> io::Result<()> {
-        let body = serde_json::to_vec(message).map_err(io::Error::other)?;
-        let mut frame = Vec::with_capacity(4 + body.len());
-        frame.extend_from_slice(&(body.len() as u32).to_ne_bytes());
-        frame.extend_from_slice(&body);
-        timeout(
-            Duration::from_millis(HANDSHAKE_MS_BUDGET),
-            self.stream.write_all(&frame),
-        )
-        .await
-        .map_err(|_| io::Error::from(io::ErrorKind::TimedOut))?
-    }
 }
 
 pub fn state_message(kind: &str, facts: &Facts) -> Value {
@@ -585,31 +569,6 @@ async fn session(shared: Arc<Shared>, stream: UnixStream) {
     else {
         return;
     };
-    if serde_json::from_slice::<Value>(&first)
-        .ok()
-        .is_some_and(|message| message.get("type").and_then(Value::as_str) == Some("local_discard"))
-    {
-        let discard = Arc::clone(&shared.on_discard);
-        let result = shared
-            .with_custody(move |custody| {
-                let result = custody.discard_pending();
-                // Even a failed discard may have deleted some directories.
-                // Invalidate before a newer seal can publish.
-                discard();
-                result
-            })
-            .await
-            .and_then(|result| result);
-        shared.write_status();
-        let response = match result {
-            Ok(()) => json!({"type": "local_discard_result", "ok": true}),
-            Err(error) => {
-                json!({"type": "local_discard_result", "ok": false, "error": error.to_string()})
-            }
-        };
-        let _ = session.send_local(&response).await;
-        return;
-    }
     let Some(hello) = handshake(&shared, &mut session, first).await else {
         return;
     };
@@ -811,7 +770,6 @@ mod tests {
         endpoint: PathBuf,
         pause: watch::Sender<StateSnapshot>,
         fingerprint: Arc<Mutex<Option<String>>>,
-        discards: Arc<AtomicUsize>,
         handle: ServerHandle,
     }
 
@@ -826,8 +784,6 @@ mod tests {
         ));
         let fingerprint = Arc::new(Mutex::new(journal.map(str::to_owned)));
         let fingerprint_source = Arc::clone(&fingerprint);
-        let discards = Arc::new(AtomicUsize::new(0));
-        let observed = Arc::clone(&discards);
         let handle = start(ServerConfig {
             base_dir,
             endpoint: endpoint.clone(),
@@ -841,9 +797,6 @@ mod tests {
             dev_enabled,
             paused,
             on_period_finished: Arc::new(|| {}),
-            on_discard: Arc::new(move || {
-                observed.fetch_add(1, Ordering::Relaxed);
-            }),
             about: Arc::new(|_| {
                 crate::about::AboutBlock::unknown(crate::about::HostFacts::default()).native()
             }),
@@ -854,7 +807,6 @@ mod tests {
             endpoint,
             pause,
             fingerprint,
-            discards,
             handle,
         }
     }
@@ -1029,88 +981,6 @@ mod tests {
         rig.handle.shutdown().await;
     }
 
-    #[tokio::test(flavor = "multi_thread")]
-    async fn local_discard_uses_the_existing_socket_without_extension_handshake() {
-        let rig = rig(None, false);
-        let pending_pages = {
-            let mut custody = rig
-                .handle
-                .shared
-                .custody
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner());
-            let now = jiff::Timestamp::now();
-            let batch = json!({
-                "type": "batch", "destination_generation": "g1", "inst": "inst-a",
-                "batch_id": "0123456789abcdef0123456789abcdef",
-                "queued_at_ms": now.as_millisecond(),
-                "records": [{"t": "segment_start", "ts": 1, "ctx": "c1", "inst": "inst-a",
-                             "blocks": [{"id": "b", "text": "waiting"}]}],
-            });
-            let period_id = match custody.accept(&batch, now).0 {
-                Outcome::Accepted { period_id } => period_id,
-                outcome => panic!("expected accepted batch, got {outcome:?}"),
-            };
-            rig.handle
-                .shared
-                .layout
-                .root
-                .join("open")
-                .join(period_id)
-                .join(crate::browser::PAGES_FILENAME)
-        };
-        let mut stream = UnixStream::connect(&rig.endpoint).await.unwrap();
-        frame(&mut stream, br#"{"type":"local_discard"}"#).await;
-        let reply = read(&mut stream).await;
-        assert_eq!(reply["type"], "local_discard_result");
-        assert_eq!(reply["ok"], true);
-        let facts = rig.handle.shared.facts();
-        assert_eq!(facts.held_bytes, 0);
-        assert_eq!(facts.delivery, "unknown");
-        assert!(!pending_pages.exists());
-        assert_eq!(rig.discards.load(Ordering::Relaxed), 1);
-        rig.handle.shutdown().await;
-    }
-
-    #[tokio::test(flavor = "multi_thread")]
-    async fn local_discard_reports_partial_failure_without_a_journal_generation() {
-        let rig = rig(None, false);
-        let browser = rig.handle.shared.layout.captures.join("20261214/_browser");
-        let first = browser.join("120000_300");
-        let second = browser.join("130000_300");
-        for dir in [&first, &second] {
-            fs::create_dir_all(dir).unwrap();
-            fs::write(dir.join(crate::browser::PAGES_FILENAME), b"{} \n").unwrap();
-            fs::write(
-                dir.join(crate::browser::custody::PERIOD_FILE),
-                json!({"period_id":dir.file_name().unwrap().to_str().unwrap(),"created_at_ms":1})
-                    .to_string(),
-            )
-            .unwrap();
-            let line = json!({"inst":"one","batch_id":dir.file_name().unwrap().to_str().unwrap(),"at_ms":1,"end":4});
-            fs::write(
-                dir.join(crate::browser::custody::RECEIPTS_FILE),
-                format!("{line}\n"),
-            )
-            .unwrap();
-        }
-        let mut reopened = crate::browser::custody::Custody::open(
-            rig.handle.shared.layout.clone(),
-            jiff::Timestamp::now(),
-        )
-        .unwrap();
-        reopened.discard_remove_fault = Some(second.clone());
-        *rig.handle.shared.custody.lock().unwrap() = reopened;
-        let mut stream = UnixStream::connect(&rig.endpoint).await.unwrap();
-        frame(&mut stream, br#"{"type":"local_discard"}"#).await;
-        let reply = read(&mut stream).await;
-        assert_eq!(reply["ok"], false);
-        assert!(!first.exists());
-        assert!(second.exists());
-        assert_eq!(rig.discards.load(Ordering::Relaxed), 1);
-        rig.handle.shutdown().await;
-    }
-
     #[test]
     fn built_receipts_decode_and_legacy_reasons_are_never_buildable() {
         use native_browser_frame::{DecodeOutcome, Direction, decode};
@@ -1244,7 +1114,6 @@ mod tests {
             next_id: Mutex::new(0),
             dev_enabled: false,
             uid: rustix::process::geteuid().as_raw(),
-            on_discard: Arc::new(|| {}),
             on_period_finished: Arc::new(move || {
                 finished_counter.fetch_add(1, Ordering::Relaxed);
             }),
@@ -1423,7 +1292,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn with_custody_skips_redundant_refresh_held_on_accept_and_discard() {
+    async fn with_custody_skips_redundant_refresh_held_on_accept() {
         let rig = rig(Some("journal-a"), false);
         let shared = &rig.handle.shared;
         let now = jiff::Timestamp::now();
@@ -1498,14 +1367,6 @@ mod tests {
             "with_custody must not run redundant refresh_held on accept/duplicate/reject"
         );
 
-        // discard_pending increments refresh_held_calls by 1 (not 2).
-        shared
-            .with_custody(|c| c.discard_pending())
-            .await
-            .unwrap()
-            .unwrap();
-        assert_eq!(shared.custody.lock().unwrap().refresh_held_calls, 2);
-
         rig.handle.shutdown().await;
     }
 
@@ -1548,7 +1409,6 @@ mod tests {
             next_id: Mutex::new(0),
             dev_enabled: false,
             uid: rustix::process::geteuid().as_raw(),
-            on_discard: Arc::new(|| {}),
             on_period_finished: Arc::new(|| {}),
             about: Arc::new(|_| {
                 crate::about::AboutBlock::unknown(crate::about::HostFacts::default()).native()

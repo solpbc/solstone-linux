@@ -10,8 +10,6 @@ linux.bin.solstoneterminal.stillrunning = { $value1 }: ఇంకా నడుస
 
 linux.cli.anothercopyofthesolstoneappisalreadyrunning = ఈ లాగిన్‌లో solstone యాప్ కాపీ ఒకటి ఇప్పటికే నడుస్తోంది. అందుకే ఇది మొదలవలేదు. ఆ కాపీని ఆపి మళ్ళీ ప్రయత్నించండి.
 
-linux.cli.browserendpointisnottrusted = బ్రౌజర్ endpoint నమ్మదగినది కాదు
-
 linux.cli.cachex = కాష్:{ $ws1 }{ $value1 }
 
 linux.cli.cachexnotcreatedyet = కాష్:{ $ws1 }{ $value1 } (ఇంకా ఏర్పడలేదు)
@@ -24,15 +22,11 @@ linux.cli.configupdateerrorx = కాన్ఫిగ్ అప్‌డేట్
 
 linux.cli.configx = కాన్ఫిగ్: { $value1 }
 
-linux.cli.couldnotdiscardthebrowserpagesx = బ్రౌజర్ పేజీలను వదలలేకపోయింది: { $error }
-
 linux.cli.couldnotstartx = స్టార్ట్ చేయలేకపోయింది: { $error }
 
 linux.cli.couldntkeepthatlinkforthe = ఆ విండో లింక్‌ను ఉంచలేకపోయింది: { $error }
 
 linux.cli.credentialabsent = క్రెడెన్షియల్ లేదు
-
-linux.cli.discardreplytoolarge = వదిలే అభ్యర్థనకు వచ్చిన సమాధానం చాలా పెద్దది
 
 linux.cli.drawcursor = కర్సర్ గీయండి
 
@@ -43,8 +37,6 @@ linux.cli.enteryorn = { $literal1 } లేదా { $literal2 } ఇవ్వం�
 linux.cli.erroreditingsettingsx = సెట్టింగ్‌లు మార్చడంలో లోపం: { $error }
 
 linux.cli.errorx = లోపం: { $error }
-
-linux.cli.invaliddiscardreply = వదిలే అభ్యర్థనకు చెల్లని సమాధానం
 
 linux.cli.journalversionx = జర్నల్ వెర్షన్: { $version-str }
 
@@ -1484,8 +1476,6 @@ linux.cli.terminaloffstatus = టర్మినల్: { $command3 } లేద�
 
 linux.cli.screenaudiodesktopactivityoff = స్క్రీన్, ఆడియో మరియు డెస్క్‌టాప్ కార్యకలాపం: on లేదా off
 
-linux.cli.discardwaitingbrowserpages = వేచి ఉన్న బ్రౌజర్ పేజీలను వదలండి
-
 linux.cli.showwhetherterminaliswhat = టర్మినల్ ఆన్‌లో ఉందా, ఏమి చేస్తోందో చూపండి
 
 linux.cli.turnterminal = టర్మినల్ ఆన్ చేయండి
@@ -1741,8 +1731,6 @@ linux.status.browserthesolstoneappisnotrunning = బ్రౌజర్: solstone
 linux.status.pausedsononewpagesaretaken = { $ws1 }పాజ్ అయి ఉంది కాబట్టి కొత్త పేజీలను స్వీకరించదు
 
 linux.status.theroomforbrowserpagesonthis = { $ws1 }ఈ కంప్యూటర్‌లో బ్రౌజర్ పేజీలకు చోటు లేదు. వాటిలో కొన్ని మీ జర్నల్‌కు చేరే వరకు కొత్త పేజీలను స్వీకరించదు
-
-linux.cli.discardfailed = వదలలేకపోయింది
 
 linux.browser.status.chromeedge = Chrome లేదా Edge
 
@@ -3190,11 +3178,6 @@ linux.window.audioactivityonly = స్క్రీన్ కింద "కా�
 linux.window.audiobreath = స్క్రీన్ ఆఫ్‌లో ఉన్నా, మీ జర్నల్ కోసం solstone యాప్ ధ్వనిని స్వీకరిస్తుంది.
 linux.window.audioinputs = మైక్రోఫోన్, కంప్యూటర్ ధ్వని
 linux.window.audiounavailable = మీ ధ్వని సెట్టింగ్‌లను సరిచూసి, ఆడియోను ఆఫ్ చేసి మళ్ళీ ఆన్ చేయండి.
-linux.window.browserdiscard = వేచి ఉన్న బ్రౌజర్ పేజీలను వదలండి
-linux.window.browserdiscardcommit = పేజీలను వదలండి
-linux.window.browserdiscardconfirm = మీ జర్నల్‌లోకి వెళ్ళడానికి ఇంకా వేచి ఉన్న బ్రౌజర్ పేజీలు ఈ కంప్యూటర్ నుండి తొలగించబడతాయి.
-linux.window.browserdiscarded = వదలడం పూర్తయింది
-linux.window.browserdiscardfailed = వదలడం పూర్తి చేయడం సాధ్యం కాలేదు. మిగిలినవి ఇంకా ఈ కంప్యూటర్‌లోనే ఉన్నాయి.
 linux.window.browserroomfull = ఈ కంప్యూటర్‌లో బ్రౌజర్ పేజీల కోసం ఉన్న చోటు నిండింది. వేచి ఉన్న పేజీలు మీ జర్నల్‌లోకి వెళ్ళే వరకు లేదా మీరు వాటిని వదిలే వరకు కొత్త పేజీలు రావు.
 linux.window.screenactivityfailed = ఈ కంప్యూటర్‌లో డెస్క్‌టాప్ కార్యకలాపాన్ని సేవ్ చేయడం సాధ్యం కాలేదు. ఖాళీ చోటు సరిచూసి, మళ్ళీ ప్రయత్నించండి ఎంచుకోండి.
 linux.window.screenloginunavailabledetail = ఏ సెషన్ ముందు ఉందో తనిఖీ చేయడం సాధ్యం కాలేదు. { $literal1 } నడుస్తోందో సరిచూసి, మళ్ళీ ప్రయత్నించండి ఎంచుకోండి.

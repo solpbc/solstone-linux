@@ -2,8 +2,6 @@ linux.cli.agreewithoutbeingasked = 確認を求められずに同意する
 
 linux.cli.anothercopyofthesolstoneappisalreadyrunning = このアカウントでsolstoneアプリの別のコピーがすでに実行中のため、このコピーは起動しませんでした。もう一方のコピーを停止して、もう一度お試しください。
 
-linux.cli.browserendpointisnottrusted = ブラウザのエンドポイントは信頼されていません
-
 linux.cli.cachedays = { $count ->
    *[other] { $count }日分
 }
@@ -28,19 +26,11 @@ linux.cli.configx = 構成: { $value1 }
 
 linux.cli.confirmyourjournalsmarkexitcodes0pairedand = ジャーナルのしるしを確認します。{ $ws1 }終了コード:{ $ws2 }0{ $ws3 }ペアリングと確認が完了、または確認済み{ $ws4 }1{ $ws5 }未ペアリング、変更なし、またはターミナルなし{ $ws6 }2{ $ws7 }使い方のエラー{ $ws8 }5{ $ws9 }保留中
 
-linux.cli.couldnotdiscardthebrowserpagesx = ブラウザのページを破棄できませんでした: { $error }
-
 linux.cli.couldnotstartx = 起動できませんでした: { $error }
 
 linux.cli.couldntkeepthatlinkforthe = ウィンドウで使うためのリンクを保存できませんでした: { $error }
 
 linux.cli.credentialabsent = 認証情報がありません
-
-linux.cli.discardfailed = 破棄できませんでした
-
-linux.cli.discardreplytoolarge = 破棄の応答が大きすぎます
-
-linux.cli.discardwaitingbrowserpages = 待機中のブラウザのページを破棄する
 
 linux.cli.drawcursor = カーソルを描画
 
@@ -63,8 +53,6 @@ linux.cli.incompletesegments = { $count ->
 linux.cli.installgnomeandkwinactivityhelperassets = { $command1 }と{ $command2 }のアクティビティヘルパーのファイルをインストールする
 
 linux.cli.installsystemduserservice = アカウントのsystemdサービスをインストールする
-
-linux.cli.invaliddiscardreply = 破棄の応答が無効です
 
 linux.cli.journalversionx = ジャーナルのバージョン: { $version-str }
 

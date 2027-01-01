@@ -758,7 +758,6 @@ fn run_capture(
                 &config,
                 tray_receiver.clone(),
                 sync_trigger.clone(),
-                local_seals.clone(),
                 custody,
             )
         })
@@ -1341,7 +1340,6 @@ fn start_browser(
     config: &Config,
     paused: tokio::sync::watch::Receiver<StateSnapshot>,
     sync: SyncTrigger,
-    seals: crate::sync::LocalSeals,
     custody_handle: Arc<Mutex<crate::browser::custody::Custody>>,
 ) -> Option<crate::browser::server::ServerHandle> {
     use crate::browser::{custody, registration, server};
@@ -1392,7 +1390,6 @@ fn start_browser(
         dev_enabled: crate::browser::DEV_ENABLED,
         paused,
         on_period_finished: Arc::new(move || sync.trigger()),
-        on_discard: Arc::new(move || seals.discard_browsers()),
         about,
     }) {
         Ok(handle) => Some(handle),

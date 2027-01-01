@@ -10,8 +10,6 @@ linux.bin.solstoneterminal.stillrunning = { $value1 }: လုပ်ဆောင�
 
 linux.cli.anothercopyofthesolstoneappisalreadyrunning = ဤဝင်ရောက်မှုတွင် solstone အက်ပ်၏ နောက်ထပ်မိတ္တူ အလုပ်လုပ်နေပြီးသားဖြစ်သဖြင့် ဤတစ်ခု မစတင်ခဲ့ပါ။ အခြားမိတ္တူကို ရပ်ပြီး ထပ်စမ်းပါ။
 
-linux.cli.browserendpointisnottrusted = ဘရောက်ဇာ ဆက်သွယ်ရာလိပ်စာကို ယုံကြည်မထားပါ
-
 linux.cli.cachex = ကက်ရှ်:{ $ws1 }{ $value1 }
 
 linux.cli.cachexnotcreatedyet = ကက်ရှ်:{ $ws1 }{ $value1 } (မဖန်တီးရသေးပါ)
@@ -24,15 +22,11 @@ linux.cli.configupdateerrorx = ဖွဲ့စည်းပုံ အပ်ဒိ
 
 linux.cli.configx = ဖွဲ့စည်းပုံ: { $value1 }
 
-linux.cli.couldnotdiscardthebrowserpagesx = ဘရောက်ဇာ စာမျက်နှာများကို ဖယ်မပစ်နိုင်ခဲ့ပါ: { $error }
-
 linux.cli.couldnotstartx = စတင်မရပါ: { $error }
 
 linux.cli.couldntkeepthatlinkforthe = ဝင်းဒိုးအတွက် ထိုလင့်ခ်ကို သိမ်းမထားနိုင်ခဲ့ပါ: { $error }
 
 linux.cli.credentialabsent = ဝင်သုံးခွင့် အထောက်အထား မရှိပါ
-
-linux.cli.discardreplytoolarge = စွန့်ပစ်မှု အကြောင်းပြန်ချက် ကြီးလွန်းသည်
 
 linux.cli.drawcursor = ညွှန်တံ ရေးဆွဲ
 
@@ -43,8 +37,6 @@ linux.cli.enteryorn = { $literal1 } သို့မဟုတ် { $literal2 } �
 linux.cli.erroreditingsettingsx = ဆက်တင်များ တည်းဖြတ်ရာတွင် အမှား: { $error }
 
 linux.cli.errorx = အမှား: { $error }
-
-linux.cli.invaliddiscardreply = စွန့်ပစ်မှု အကြောင်းပြန်ချက် မမှန်ပါ
 
 linux.cli.journalversionx = ဂျာနယ် ဗားရှင်း: { $version-str }
 
@@ -1502,8 +1494,6 @@ linux.cli.terminaloffstatus = တာမီနယ်: { $command3 } သို့�
 
 linux.cli.screenaudiodesktopactivityoff = မျက်နှာပြင်၊ အသံနှင့် မျက်နှာပြင်အသုံးပြုမှု: on သို့မဟုတ် off
 
-linux.cli.discardwaitingbrowserpages = ပို့ရန် စောင့်နေသည့် ဘရောက်ဇာစာမျက်နှာများ ဖယ်ပစ်
-
 linux.cli.showwhetherterminaliswhat = တာမီနယ် ဖွင့်ထားသလား၊ မည်သည် လုပ်ဆောင်နေသနည်း ပြ
 
 linux.cli.turnterminal = တာမီနယ် ဖွင့်
@@ -1759,8 +1749,6 @@ linux.status.browserthesolstoneappisnotrunning = ဘရောက်ဇာ: solst
 linux.status.pausedsononewpagesaretaken = { $ws1 }ခဏရပ်ထားသဖြင့် စာမျက်နှာအသစ်များကို လက်မခံပါ
 
 linux.status.theroomforbrowserpagesonthis = { $ws1 }ဤကွန်ပျူတာတွင် ဘရောက်ဇာစာမျက်နှာများအတွက် နေရာပြည့်နေသည်။ အချို့ ဂျာနယ်ထဲ မဝင်မချင်း စာမျက်နှာအသစ်များကို လက်မခံပါ။
-
-linux.cli.discardfailed = ဖယ်ပစ်၍ မရခဲ့ပါ
 
 linux.browser.status.chromeedge = Chrome သို့မဟုတ် Edge
 
@@ -3114,11 +3102,6 @@ linux.window.audioactivityonly = မျက်နှာပြင်အောက�
 linux.window.audiobreath = မျက်နှာပြင် ပိတ်ထားချိန်တွင်ပင် solstone အက်ပ်သည် သင့်ဂျာနယ်အတွက် အသံကို လက်ခံသည်။
 linux.window.audioinputs = မိုက်ခရိုဖုန်းနှင့် ကွန်ပျူတာအသံ
 linux.window.audiounavailable = သင့်အသံ ဆက်တင်များကို စစ်ဆေးပြီး အသံကို ပိတ်၍ ပြန်ဖွင့်ပါ။
-linux.window.browserdiscard = ပို့ရန် စောင့်နေသည့် ဘရောက်ဇာစာမျက်နှာများ ဖယ်ပစ်
-linux.window.browserdiscardcommit = စာမျက်နှာများ ဖယ်ပစ်
-linux.window.browserdiscardconfirm = သင့်ဂျာနယ်ထဲသို့ ဝင်ရန် စောင့်နေဆဲ ဘရောက်ဇာစာမျက်နှာများကို ဤကွန်ပျူတာမှ ဖျက်မည်။
-linux.window.browserdiscarded = ဖယ်ပစ်ပြီး
-linux.window.browserdiscardfailed = ဖယ်ပစ်ခြင်း အပြီးသတ်မရပါ။ ကျန်သမျှ ဤကွန်ပျူတာတွင် ရှိနေဆဲ ဖြစ်သည်။
 linux.window.browserroomfull = ဤကွန်ပျူတာရှိ ဘရောက်ဇာစာမျက်နှာများအတွက် နေရာလွတ် ပြည့်နေသည်။ စောင့်နေသည့် စာမျက်နှာများ သင့်ဂျာနယ်ထဲသို့ ရောက်သွားသည်အထိ သို့မဟုတ် ၎င်းတို့ကို ဖယ်ပစ်သည်အထိ စာမျက်နှာအသစ်များ ဝင်မလာပါ။
 linux.window.screenactivityfailed = ဤကွန်ပျူတာတွင် မျက်နှာပြင်အသုံးပြုမှုကို သိမ်းမရပါ။ နေရာလွတ်ကို စစ်ဆေးပြီး "ထပ်စမ်းပါ" ကို ရွေးပါ။
 linux.window.screenloginunavailabledetail = မည်သည့်ဆက်ရှင် ရှေ့ဆုံးတွင် ရှိသည်ကို မစစ်ဆေးနိုင်ပါ။ { $literal1 } လည်ပတ်နေကြောင်း စစ်ဆေးပြီး "ထပ်စမ်းပါ" ကို ရွေးပါ။

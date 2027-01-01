@@ -2852,16 +2852,6 @@ linux.window.available = उपलब्ध
 
 linux.window.brightharbor = उजळ · बंदर
 
-linux.window.browserdiscard = प्रतीक्षेतील ब्राउझर पेज टाकून द्या
-
-linux.window.browserdiscardcommit = पेज टाकून द्या
-
-linux.window.browserdiscardconfirm = तुमच्या जर्नलमध्ये जाण्याच्या प्रतीक्षेत असलेली ब्राउझर पेज या कॉम्प्युटरवरून हटवली जातील.
-
-linux.window.browserdiscarded = टाकून दिले
-
-linux.window.browserdiscardfailed = टाकून देणे पूर्ण करता आले नाही. उरलेली पेज अजूनही या कॉम्प्युटरवर आहेत.
-
 linux.window.browserroomfull = या कॉम्प्युटरवरील ब्राउझर पेजची जागा भरली आहे. प्रतीक्षेतील पेज तुमच्या जर्नलमध्ये जाईपर्यंत किंवा तुम्ही ती टाकून देईपर्यंत नवीन पेज येत नाहीत.
 
 linux.window.browsers = ब्राउझर

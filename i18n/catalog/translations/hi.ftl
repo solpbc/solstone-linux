@@ -10,8 +10,6 @@ linux.bin.solstoneterminal.stillrunning = { $value1 }: अब भी चल र�
 
 linux.cli.anothercopyofthesolstoneappisalreadyrunning = इस लॉगिन में solstone ऐप की एक और कॉपी पहले से चल रही है, इसलिए यह कॉपी शुरू नहीं हुई। दूसरी कॉपी रोकें, फिर कोशिश करें।
 
-linux.cli.browserendpointisnottrusted = ब्राउज़र एंडपॉइंट विश्वसनीय नहीं है
-
 linux.cli.cachex = कैश:{ $ws1 }{ $value1 }
 
 linux.cli.cachexnotcreatedyet = कैश:{ $ws1 }{ $value1 } (अभी बना नहीं)
@@ -24,15 +22,11 @@ linux.cli.configupdateerrorx = कॉन्फ़िगरेशन अपडे
 
 linux.cli.configx = कॉन्फ़िगरेशन: { $value1 }
 
-linux.cli.couldnotdiscardthebrowserpagesx = ब्राउज़र पेज हटाए नहीं जा सके: { $error }
-
 linux.cli.couldnotstartx = शुरू नहीं हो सका: { $error }
 
 linux.cli.couldntkeepthatlinkforthe = विंडो के लिए वह लिंक रखा नहीं जा सका: { $error }
 
 linux.cli.credentialabsent = क्रेडेंशियल मौजूद नहीं
-
-linux.cli.discardreplytoolarge = हटाने का जवाब बहुत बड़ा है
 
 linux.cli.drawcursor = कर्सर दिखाएँ
 
@@ -43,8 +37,6 @@ linux.cli.enteryorn = { $literal1 } या { $literal2 } डालें।
 linux.cli.erroreditingsettingsx = सेटिंग बदलने में त्रुटि: { $error }
 
 linux.cli.errorx = त्रुटि: { $error }
-
-linux.cli.invaliddiscardreply = हटाने का जवाब मान्य नहीं है
 
 linux.cli.journalversionx = जर्नल का वर्शन: { $version-str }
 
@@ -1502,8 +1494,6 @@ linux.cli.terminaloffstatus = टर्मिनल: { $command3 } या status
 
 linux.cli.screenaudiodesktopactivityoff = स्क्रीन, ऑडियो और डेस्कटॉप गतिविधि: on या off
 
-linux.cli.discardwaitingbrowserpages = भेजने की प्रतीक्षा वाले ब्राउज़र पेज हटाएँ
-
 linux.cli.showwhetherterminaliswhat = दिखाएँ कि टर्मिनल चालू है या नहीं और क्या कर रहा है
 
 linux.cli.turnterminal = टर्मिनल चालू करें
@@ -1759,8 +1749,6 @@ linux.status.browserthesolstoneappisnotrunning = ब्राउज़र: solst
 linux.status.pausedsononewpagesaretaken = { $ws1 }रुका है, इसलिए नए पेज नहीं लिए जाते
 
 linux.status.theroomforbrowserpagesonthis = { $ws1 }इस कंप्यूटर पर ब्राउज़र पेज की जगह भर गई है। कुछ पेज आपके जर्नल में जाने तक नए पेज नहीं लिए जाएँगे
-
-linux.cli.discardfailed = हटाया नहीं जा सका
 
 linux.browser.status.chromeedge = Chrome या Edge
 
@@ -3171,11 +3159,6 @@ linux.window.audioactivityonly = स्क्रीन के अंतर्ग
 linux.window.audiobreath = स्क्रीन बंद होने पर भी solstone ऐप आपके जर्नल के लिए आवाज़ लेता है।
 linux.window.audioinputs = माइक्रोफ़ोन और कंप्यूटर की आवाज़
 linux.window.audiounavailable = अपनी आवाज़ की सेटिंग्स जाँचें, फिर ऑडियो बंद करके दोबारा चालू करें।
-linux.window.browserdiscard = प्रतीक्षा में मौजूद ब्राउज़र पेज छोड़ें
-linux.window.browserdiscardcommit = पेज छोड़ें
-linux.window.browserdiscardconfirm = आपके जर्नल में जाने की प्रतीक्षा में मौजूद ब्राउज़र पेज इस कंप्यूटर से मिटा दिए जाएँगे।
-linux.window.browserdiscarded = छोड़ दिया गया
-linux.window.browserdiscardfailed = छोड़ने की प्रक्रिया पूरी नहीं हो सकी। जो बचा है, वह अब भी इस कंप्यूटर पर है।
 linux.window.browserroomfull = इस कंप्यूटर पर ब्राउज़र पेजों के लिए जगह भर गई है। प्रतीक्षा में मौजूद पेज आपके जर्नल में जाने या उन्हें छोड़े जाने तक नए पेज नहीं आएँगे।
 linux.window.screenactivityfailed = इस कंप्यूटर पर डेस्कटॉप गतिविधि सहेजी नहीं जा सकी। खाली जगह जाँचें, फिर "फिर कोशिश करें" चुनें।
 linux.window.screenloginunavailabledetail = यह जाँच नहीं हो सकी कि कौन-सा सत्र सामने है। जाँचें कि { $literal1 } चल रहा है, फिर "फिर कोशिश करें" चुनें।

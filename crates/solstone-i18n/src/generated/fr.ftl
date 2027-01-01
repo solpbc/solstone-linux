@@ -228,8 +228,6 @@ m6c696e75782e636c692e6175746f706175736564 = les mises à jour automatiques sont 
 
 m6c696e75782e636c692e6175746f756e617661696c61626c65 = cette commande fonctionne quand le programme d’installation solstone a configuré uniquement l’app dans ton dossier personnel. s’il a aussi configuré ton journal, exécute solstone update --automatic status.
 
-m6c696e75782e636c692e62726f77736572656e64706f696e7469736e6f7474727573746564 = point de terminaison du navigateur non approuvé
-
 m6c696e75782e636c692e636163686564617973 = { $i18nCategory ->
     [one] sur { NUMBER($count, useGrouping: 0) } jour
     [many] sur { NUMBER($count, useGrouping: 0) } de jours
@@ -258,19 +256,11 @@ m6c696e75782e636c692e636f6e66696778 = configuration : { $value1 }
 
 m6c696e75782e636c692e636f6e6669726d796f75726a6f75726e616c736d61726b65786974636f64657330706169726564616e64 = confirme la marque de ton journal.{ "\u000a\u000a" }Codes de sortie :{ "\u000a  " }0{ "  " }associé et confirmé, ou déjà confirmé{ "\u000a  " }1{ "  " }non associé, aucun changement ou pas de terminal{ "\u000a  " }2{ "  " }erreur d’utilisation{ "\u000a  " }5{ "  " }en attente
 
-m6c696e75782e636c692e636f756c646e6f746469736361726474686562726f77736572706167657378 = impossible de supprimer les pages du navigateur : { $error }
-
 m6c696e75782e636c692e636f756c646e6f74737461727478 = démarrage impossible : { $error }
 
 m6c696e75782e636c692e636f756c646e746b656570746861746c696e6b666f72746865 = impossible de garder ce lien pour la fenêtre : { $error }
 
 m6c696e75782e636c692e63726564656e7469616c616273656e74 = données d’authentification absentes
-
-m6c696e75782e636c692e646973636172646661696c6564 = échec de la suppression
-
-m6c696e75782e636c692e646973636172647265706c79746f6f6c61726765 = réponse à la suppression trop volumineuse
-
-m6c696e75782e636c692e6469736361726477616974696e6762726f777365727061676573 = supprimer les pages web en attente
 
 m6c696e75782e636c692e64726177637572736f72 = Afficher le curseur
 
@@ -295,8 +285,6 @@ m6c696e75782e636c692e696e636f6d706c6574657365676d656e7473 = { $i18nCategory ->
 m6c696e75782e636c692e696e7374616c6c676e6f6d65616e646b77696e616374697669747968656c706572617373657473 = installer les fichiers de l’utilitaire d’activité pour { "GNOME" } et { "KWin" }
 
 m6c696e75782e636c692e696e7374616c6c73797374656d647573657273657276696365 = Installer le service utilisateur systemd
-
-m6c696e75782e636c692e696e76616c6964646973636172647265706c79 = réponse à la suppression invalide
 
 m6c696e75782e636c692e6a6f75726e616c76657273696f6e78 = version du journal : { $version-str }
 
@@ -2990,7 +2978,7 @@ m6c696e75782e7374617475732e68656c6473756d6d617279 = { $held }, { $oldest }
 
 m6c696e75782e7374617475732e706175736564736f6e6f6e6577706167657361726574616b656e = { "        " }en pause. aucune nouvelle page n’est reçue
 
-m6c696e75782e7374617475732e746865726f6f6d666f7262726f7773657270616765736f6e74686973 = { "        " }la place pour les pages du navigateur sur cet ordinateur est pleine, donc aucune nouvelle page n’est reçue avant que certaines arrivent dans ton journal
+m6c696e75782e7374617475732e746865726f6f6d666f7262726f7773657270616765736f6e74686973 = { "        " }the room for browser pages on this computer is full, so no new pages are taken in until some go into your journal, or you open technical details in the solstone window and delete ones it couldn't take
 
 m6c696e75782e73796e632e636865636b696e676a6f75726e616c = vérification du journal en cours...
 
@@ -3372,17 +3360,7 @@ m6c696e75782e77696e646f772e617661696c61626c65 = disponible
 
 m6c696e75782e77696e646f772e627269676874686172626f72 = bright · harbor
 
-m6c696e75782e77696e646f772e62726f7773657264697363617264 = abandonner les pages de navigateur en attente
-
-m6c696e75782e77696e646f772e62726f7773657264697363617264636f6d6d6974 = abandonner les pages
-
-m6c696e75782e77696e646f772e62726f7773657264697363617264636f6e6669726d = les pages de navigateur encore en attente d’aller dans ton journal seront supprimées de cet ordinateur.
-
-m6c696e75782e77696e646f772e62726f77736572646973636172646564 = abandonnées
-
-m6c696e75782e77696e646f772e62726f77736572646973636172646661696c6564 = impossible de terminer l’abandon. ce qui reste est encore sur cet ordinateur.
-
-m6c696e75782e77696e646f772e62726f77736572726f6f6d66756c6c = il n’y a plus de place pour les pages de navigateur sur cet ordinateur. aucune nouvelle page n’arrive avant que les pages en attente aillent dans ton journal ou que tu les abandonnes.
+m6c696e75782e77696e646f772e62726f77736572726f6f6d66756c6c = the room for browser pages on this computer is full. new pages come in again once some go into your journal, or you open technical details in status and delete ones it couldn't take.
 
 m6c696e75782e77696e646f772e62726f7773657273 = navigateurs
 

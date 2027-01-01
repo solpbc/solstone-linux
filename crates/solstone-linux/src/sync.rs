@@ -1936,20 +1936,6 @@ impl LocalSeals {
             self.note("terminal");
         }
     }
-
-    pub(crate) fn discard_browsers(&self) {
-        let mut facts = self.facts.lock().unwrap_or_else(|p| p.into_inner());
-        if self.client.has_capability() {
-            return;
-        }
-        // A discard can remove part of the queue before failing. The old
-        // count and browser row are no longer evidence of what is left.
-        let mut sources = self.sources.lock().unwrap_or_else(|p| p.into_inner());
-        if sources.iter().any(|s| s == "browsers") {
-            sources.retain(|s| s != "browsers");
-            facts.pending_confirmed = None;
-        }
-    }
 }
 
 #[derive(Clone, Default)]
@@ -11048,18 +11034,14 @@ mod tests {
                 .await
         });
         peer.wait_for_requests(requests_before_success + 1).await;
-        custody
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .discard_pending()
-            .unwrap();
+        assert!(!custody.lock().unwrap().reserve_upload(&sending_segment));
         assert!(sending_segment.exists());
         assert_eq!(
             fs::read(sending_segment.join(crate::browser::PAGES_FILENAME)).unwrap(),
             sending_bytes
         );
-        assert!(!failed_segment.exists());
-        assert!(!cancelled_segment.exists());
+        assert!(failed_segment.exists());
+        assert!(cancelled_segment.exists());
         gate.notify_one();
         assert_eq!(upload.await.unwrap(), UploadOutcome::Acked);
         assert!(!sending_segment.exists());
@@ -11850,8 +11832,6 @@ mod tests {
         let facts = sampler.facts();
         assert_eq!(facts.total_confirmed_waiting(), Some(4));
         assert_eq!(facts.waiting_sources, ["screen", "audio", "import"]);
-        seals.discard_browsers();
-        assert_eq!(sampler.facts().total_confirmed_waiting(), Some(4));
         service.reset_handle().reset_association_blockers();
         assert_eq!(sampler.facts().waiting_sources, ["import"]);
         service.shutdown(Duration::from_secs(2)).await.unwrap();
@@ -11881,7 +11861,7 @@ mod tests {
         ));
         let service = SyncService::start_with_browser_custody(
             config,
-            client.clone(),
+            client,
             clock,
             None,
             Some(handle.clone()),
@@ -11914,16 +11894,12 @@ mod tests {
             assert!(!custody.has_unfinished());
             assert_eq!(sampler.facts().total_confirmed_waiting(), Some(1));
             assert_eq!(sampler.facts().waiting_sources, ["browsers"]);
-            custody.discard_pending().unwrap();
-            service.local_seals(client).discard_browsers();
         }
-        assert_eq!(sampler.facts().total_confirmed_waiting(), None);
-        assert!(sampler.facts().waiting_sources.is_empty());
         service.shutdown(Duration::from_secs(2)).await.unwrap();
     }
 
     #[tokio::test]
-    async fn local_queue_ignores_replayed_terminal_and_invalidates_discarded_browser_evidence() {
+    async fn local_queue_ignores_replayed_terminal() {
         let temp = tempfile::tempdir().unwrap();
         let config = Config {
             base_dir: temp.path().to_owned(),
@@ -11966,9 +11942,7 @@ mod tests {
         terminal.replayed = true;
         seals.terminal(&terminal);
         assert_eq!(sampler.facts().total_confirmed_waiting(), Some(2));
-        seals.discard_browsers();
-        assert_eq!(sampler.facts().total_confirmed_waiting(), None);
-        assert_eq!(sampler.facts().waiting_sources, ["terminal"]);
+        assert_eq!(sampler.facts().waiting_sources, ["browsers", "terminal"]);
         service.shutdown(Duration::from_secs(2)).await.unwrap();
     }
 

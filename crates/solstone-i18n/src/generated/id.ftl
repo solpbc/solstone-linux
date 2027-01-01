@@ -220,8 +220,6 @@ m6c696e75782e636c692e6175746f706175736564 = pembaruan otomatis dijeda setelah du
 
 m6c696e75782e636c692e6175746f756e617661696c61626c65 = perintah ini berfungsi jika penginstal solstone hanya menyiapkan aplikasi di folder home Anda. jika penginstal tersebut juga menyiapkan jurnal Anda, jalankan solstone update --automatic status.
 
-m6c696e75782e636c692e62726f77736572656e64706f696e7469736e6f7474727573746564 = endpoint browser tidak tepercaya
-
 m6c696e75782e636c692e636163686564617973 = { $i18nCategory ->
    *[other] mencakup { NUMBER($count, useGrouping: 0) } hari
 }
@@ -246,19 +244,11 @@ m6c696e75782e636c692e636f6e66696778 = konfigurasi: { $value1 }
 
 m6c696e75782e636c692e636f6e6669726d796f75726a6f75726e616c736d61726b65786974636f64657330706169726564616e64 = konfirmasi tanda jurnal Anda.{ "\u000a\u000a" }Kode keluar:{ "\u000a  " }0{ "  " }dipasangkan dan dikonfirmasi, atau sudah dikonfirmasi{ "\u000a  " }1{ "  " }belum dipasangkan, tidak ada yang berubah, atau tidak ada terminal{ "\u000a  " }2{ "  " }kesalahan penggunaan{ "\u000a  " }5{ "  " }ditahan
 
-m6c696e75782e636c692e636f756c646e6f746469736361726474686562726f77736572706167657378 = tidak dapat membuang halaman browser: { $error }
-
 m6c696e75782e636c692e636f756c646e6f74737461727478 = tidak dapat memulai: { $error }
 
 m6c696e75782e636c692e636f756c646e746b656570746861746c696e6b666f72746865 = tidak dapat menyimpan tautan itu untuk jendela: { $error }
 
 m6c696e75782e636c692e63726564656e7469616c616273656e74 = kredensial tidak ada
-
-m6c696e75782e636c692e646973636172646661696c6564 = pembuangan gagal
-
-m6c696e75782e636c692e646973636172647265706c79746f6f6c61726765 = balasan pembuangan terlalu besar
-
-m6c696e75782e636c692e6469736361726477616974696e6762726f777365727061676573 = buang halaman browser yang menunggu
 
 m6c696e75782e636c692e64726177637572736f72 = Tampilkan kursor
 
@@ -281,8 +271,6 @@ m6c696e75782e636c692e696e636f6d706c6574657365676d656e7473 = { $i18nCategory ->
 m6c696e75782e636c692e696e7374616c6c676e6f6d65616e646b77696e616374697669747968656c706572617373657473 = instal aset pembantu aktivitas { "GNOME" } dan { "KWin" }
 
 m6c696e75782e636c692e696e7374616c6c73797374656d647573657273657276696365 = Instal layanan tingkat pengguna systemd
-
-m6c696e75782e636c692e696e76616c6964646973636172647265706c79 = balasan pembuangan tidak valid
 
 m6c696e75782e636c692e6a6f75726e616c76657273696f6e78 = versi jurnal: { $version-str }
 
@@ -2822,7 +2810,7 @@ m6c696e75782e7374617475732e68656c6473756d6d617279 = { $held }, { $oldest }
 
 m6c696e75782e7374617475732e706175736564736f6e6f6e6577706167657361726574616b656e = { "        " }dijeda, jadi tidak ada halaman baru yang diterima
 
-m6c696e75782e7374617475732e746865726f6f6d666f7262726f7773657270616765736f6e74686973 = { "        " }ruang untuk halaman browser di komputer ini penuh, jadi tidak ada halaman baru yang diterima sampai sebagian masuk ke jurnal Anda
+m6c696e75782e7374617475732e746865726f6f6d666f7262726f7773657270616765736f6e74686973 = { "        " }the room for browser pages on this computer is full, so no new pages are taken in until some go into your journal, or you open technical details in the solstone window and delete ones it couldn't take
 
 m6c696e75782e73796e632e636865636b696e676a6f75726e616c = memeriksa jurnal...
 
@@ -3180,17 +3168,7 @@ m6c696e75782e77696e646f772e617661696c61626c65 = tersedia
 
 m6c696e75782e77696e646f772e627269676874686172626f72 = bright · harbor
 
-m6c696e75782e77696e646f772e62726f7773657264697363617264 = buang halaman browser yang menunggu
-
-m6c696e75782e77696e646f772e62726f7773657264697363617264636f6d6d6974 = buang halaman
-
-m6c696e75782e77696e646f772e62726f7773657264697363617264636f6e6669726d = halaman browser yang masih menunggu masuk ke jurnal Anda akan dihapus dari komputer ini.
-
-m6c696e75782e77696e646f772e62726f77736572646973636172646564 = dibuang
-
-m6c696e75782e77696e646f772e62726f77736572646973636172646661696c6564 = tidak dapat menyelesaikan pembuangan. yang tersisa masih ada di komputer ini.
-
-m6c696e75782e77696e646f772e62726f77736572726f6f6d66756c6c = ruang untuk halaman browser di komputer ini penuh. tidak ada halaman baru yang masuk sampai halaman yang sedang menunggu sudah masuk ke jurnal Anda atau Anda membuangnya.
+m6c696e75782e77696e646f772e62726f77736572726f6f6d66756c6c = the room for browser pages on this computer is full. new pages come in again once some go into your journal, or you open technical details in status and delete ones it couldn't take.
 
 m6c696e75782e77696e646f772e62726f7773657273 = browser
 

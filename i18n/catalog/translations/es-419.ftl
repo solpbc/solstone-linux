@@ -10,8 +10,6 @@ linux.bin.solstoneterminal.stillrunning = { $value1 }: sigue en ejecución
 
 linux.cli.anothercopyofthesolstoneappisalreadyrunning = Ya se ejecuta otra instancia de la app de solstone en esta sesión, así que esta no se inició. Detén la otra instancia y vuelve a intentarlo.
 
-linux.cli.browserendpointisnottrusted = el endpoint del navegador no es de confianza
-
 linux.cli.cachex = caché:{ $ws1 }{ $value1 }
 
 linux.cli.cachexnotcreatedyet = caché:{ $ws1 }{ $value1 } (todavía no se creó)
@@ -24,15 +22,11 @@ linux.cli.configupdateerrorx = error al actualizar la configuración: { $error }
 
 linux.cli.configx = configuración: { $value1 }
 
-linux.cli.couldnotdiscardthebrowserpagesx = no se pudieron descartar las páginas del navegador: { $error }
-
 linux.cli.couldnotstartx = no se pudo iniciar: { $error }
 
 linux.cli.couldntkeepthatlinkforthe = no se pudo guardar ese enlace para la ventana: { $error }
 
 linux.cli.credentialabsent = credencial ausente
-
-linux.cli.discardreplytoolarge = respuesta de descarte demasiado grande
 
 linux.cli.drawcursor = Dibujar el cursor
 
@@ -43,8 +37,6 @@ linux.cli.enteryorn = Ingresa { $literal1 } o { $literal2 }.
 linux.cli.erroreditingsettingsx = Error al editar la configuración: { $error }
 
 linux.cli.errorx = Error: { $error }
-
-linux.cli.invaliddiscardreply = respuesta de descarte no válida
 
 linux.cli.journalversionx = versión del diario: { $version-str }
 
@@ -1515,8 +1507,6 @@ linux.cli.terminaloffstatus = terminal: { $command3 } o status
 
 linux.cli.screenaudiodesktopactivityoff = pantalla, audio y actividad del escritorio: on u off
 
-linux.cli.discardwaitingbrowserpages = descartar las páginas del navegador en espera
-
 linux.cli.showwhetherterminaliswhat = mostrar si la terminal está activada y qué está haciendo
 
 linux.cli.turnterminal = activar la terminal
@@ -1778,8 +1768,6 @@ linux.status.browserthesolstoneappisnotrunning = navegador: la app de solstone n
 linux.status.pausedsononewpagesaretaken = { $ws1 }en pausa, así que no se reciben páginas nuevas
 
 linux.status.theroomforbrowserpagesonthis = { $ws1 }ya no hay espacio para páginas del navegador en esta computadora. no se reciben páginas nuevas hasta que algunas lleguen a tu diario
-
-linux.cli.discardfailed = no se pudo descartar
 
 linux.browser.status.chromeedge = Chrome o Edge
 
@@ -3269,11 +3257,6 @@ linux.window.audioactivityonly = en la sección "pantalla", desactiva "solo acti
 linux.window.audiobreath = la app de solstone recibe sonido para tu diario, incluso cuando la pantalla está desactivada.
 linux.window.audioinputs = micrófono y sonido de la computadora
 linux.window.audiounavailable = revisa la configuración de sonido y luego desactiva y vuelve a activar el audio.
-linux.window.browserdiscard = descartar páginas del navegador en espera
-linux.window.browserdiscardcommit = descartar páginas
-linux.window.browserdiscardconfirm = las páginas del navegador que todavía esperan pasar a tu diario se eliminarán de esta computadora.
-linux.window.browserdiscarded = descartadas
-linux.window.browserdiscardfailed = no se pudo terminar de descartar. lo que queda sigue en esta computadora.
 linux.window.browserroomfull = el espacio para páginas del navegador en esta computadora está lleno. no entran páginas nuevas hasta que las páginas en espera pasen a tu diario o las descartes.
 linux.window.screenactivityfailed = no se pudo guardar la actividad de escritorio en esta computadora. revisa el espacio libre y elige reintentar.
 linux.window.screenloginunavailabledetail = no se puede revisar qué sesión está al frente. revisa que { $literal1 } esté en ejecución y elige reintentar.

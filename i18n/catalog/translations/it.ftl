@@ -78,8 +78,6 @@ linux.cli.agreewithoutbeingasked = accetta senza che ti venga chiesto
 
 linux.cli.anothercopyofthesolstoneappisalreadyrunning = Un'altra copia dell'app di solstone è già in esecuzione per questo login, quindi questa non si è avviata. Ferma l'altra copia, poi riprova.
 
-linux.cli.browserendpointisnottrusted = l'endpoint del browser non è attendibile
-
 linux.cli.cachex = cache:{ $ws1 }{ $value1 }
 
 linux.cli.cachexnotcreatedyet = cache:{ $ws1 }{ $value1 } (non ancora creata)
@@ -94,19 +92,11 @@ linux.cli.configx = config: { $value1 }
 
 linux.cli.confirmyourjournalsmarkexitcodes0pairedand = conferma la marca del tuo diario.{ $ws1 }Codici di uscita:{ $ws2 }0{ $ws3 }abbinato e confermato, o già confermato{ $ws4 }1{ $ws5 }non abbinato, niente è cambiato, o nessun terminale{ $ws6 }2{ $ws7 }errore di utilizzo{ $ws8 }5{ $ws9 }trattenuto
 
-linux.cli.couldnotdiscardthebrowserpagesx = non è stato possibile scartare le pagine del browser: { $error }
-
 linux.cli.couldnotstartx = non è stato possibile avviare: { $error }
 
 linux.cli.couldntkeepthatlinkforthe = non è stato possibile salvare quel link per la finestra: { $error }
 
 linux.cli.credentialabsent = credenziale assente
-
-linux.cli.discardfailed = non è stato possibile scartare
-
-linux.cli.discardreplytoolarge = risposta allo scarto troppo grande
-
-linux.cli.discardwaitingbrowserpages = scarta le pagine del browser in attesa
 
 linux.cli.drawcursor = Disegna il cursore
 
@@ -125,8 +115,6 @@ linux.cli.howmanyminutestopausefordefaultuntilyouresu = Per quanti minuti metter
 linux.cli.installgnomeandkwinactivityhelperassets = installa i file dei componenti ausiliari per l'attività di { $command1 } e { $command2 }
 
 linux.cli.installsystemduserservice = Installa il servizio utente di systemd
-
-linux.cli.invaliddiscardreply = risposta di scarto non valida
 
 linux.cli.journalversionx = versione del diario: { $version-str }
 
@@ -3279,11 +3267,6 @@ linux.window.audioactivityonly = nella sezione "schermo", disattiva "solo attivi
 linux.window.audiobreath = l'app di solstone prende l'audio per il tuo diario, anche quando "schermo" è disattivato.
 linux.window.audioinputs = microfono e audio del computer
 linux.window.audiounavailable = controlla le impostazioni audio, poi disattiva e riattiva l'audio.
-linux.window.browserdiscard = scarta le pagine del browser in attesa
-linux.window.browserdiscardcommit = scarta le pagine
-linux.window.browserdiscardconfirm = le pagine del browser ancora in attesa di entrare nel tuo diario verranno eliminate da questo computer.
-linux.window.browserdiscarded = scartate
-linux.window.browserdiscardfailed = non è stato possibile finire di scartare. ciò che resta è ancora su questo computer.
 linux.window.browserroomfull = lo spazio per le pagine del browser su questo computer è pieno. non arrivano nuove pagine finché quelle in attesa non entrano nel tuo diario o non le scarti.
 linux.window.screenactivityfailed = non è stato possibile salvare l'attività sul desktop su questo computer. controlla lo spazio libero, poi scegli riprova.
 linux.window.screenloginunavailabledetail = non è possibile controllare quale sessione sia in primo piano. controlla che { $literal1 } sia in esecuzione, poi scegli riprova.

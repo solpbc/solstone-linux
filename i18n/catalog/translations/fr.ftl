@@ -10,8 +10,6 @@ linux.bin.solstoneterminal.stillrunning = { $value1 } : toujours en cours
 
 linux.cli.anothercopyofthesolstoneappisalreadyrunning = Une autre instance de l’app solstone tourne déjà dans cette session. Celle-ci n’a pas démarré. Arrête l’autre, puis réessaie.
 
-linux.cli.browserendpointisnottrusted = point de terminaison du navigateur non approuvé
-
 linux.cli.cachex = cache :{ $ws1 }{ $value1 }
 
 linux.cli.cachexnotcreatedyet = cache :{ $ws1 }{ $value1 } (pas encore créé)
@@ -24,15 +22,11 @@ linux.cli.configupdateerrorx = erreur de mise à jour de la configuration : { $
 
 linux.cli.configx = configuration : { $value1 }
 
-linux.cli.couldnotdiscardthebrowserpagesx = impossible de supprimer les pages du navigateur : { $error }
-
 linux.cli.couldnotstartx = démarrage impossible : { $error }
 
 linux.cli.couldntkeepthatlinkforthe = impossible de garder ce lien pour la fenêtre : { $error }
 
 linux.cli.credentialabsent = données d’authentification absentes
-
-linux.cli.discardreplytoolarge = réponse à la suppression trop volumineuse
 
 linux.cli.drawcursor = Afficher le curseur
 
@@ -43,8 +37,6 @@ linux.cli.enteryorn = Saisis { $literal1 } ou { $literal2 }.
 linux.cli.erroreditingsettingsx = Erreur de modification des paramètres : { $error }
 
 linux.cli.errorx = Erreur : { $error }
-
-linux.cli.invaliddiscardreply = réponse à la suppression invalide
 
 linux.cli.journalversionx = version du journal : { $version-str }
 
@@ -1515,8 +1507,6 @@ linux.cli.terminaloffstatus = terminal : { $command3 } ou status
 
 linux.cli.screenaudiodesktopactivityoff = écran, audio et activité du bureau : on ou off
 
-linux.cli.discardwaitingbrowserpages = supprimer les pages web en attente
-
 linux.cli.showwhetherterminaliswhat = afficher l’état et l’activité du terminal
 
 linux.cli.turnterminal = activer le terminal
@@ -1778,8 +1768,6 @@ linux.status.browserthesolstoneappisnotrunning = navigateur : l’app solstone 
 linux.status.pausedsononewpagesaretaken = { $ws1 }en pause. aucune nouvelle page n’est reçue
 
 linux.status.theroomforbrowserpagesonthis = { $ws1 }la place pour les pages du navigateur sur cet ordinateur est pleine, donc aucune nouvelle page n’est reçue avant que certaines arrivent dans ton journal
-
-linux.cli.discardfailed = échec de la suppression
 
 linux.browser.status.chromeedge = Chrome ou Edge
 
@@ -3279,11 +3267,6 @@ linux.window.audioactivityonly = sous "écran", désactive "activité seulement"
 linux.window.audiobreath = l’app solstone reçoit le son pour ton journal, même quand l’écran est désactivé.
 linux.window.audioinputs = microphone et son de l’ordinateur
 linux.window.audiounavailable = vérifie tes paramètres de son, puis désactive et réactive l’audio.
-linux.window.browserdiscard = abandonner les pages de navigateur en attente
-linux.window.browserdiscardcommit = abandonner les pages
-linux.window.browserdiscardconfirm = les pages de navigateur encore en attente d’aller dans ton journal seront supprimées de cet ordinateur.
-linux.window.browserdiscarded = abandonnées
-linux.window.browserdiscardfailed = impossible de terminer l’abandon. ce qui reste est encore sur cet ordinateur.
 linux.window.browserroomfull = il n’y a plus de place pour les pages de navigateur sur cet ordinateur. aucune nouvelle page n’arrive avant que les pages en attente aillent dans ton journal ou que tu les abandonnes.
 linux.window.screenactivityfailed = impossible d’enregistrer l’activité du bureau sur cet ordinateur. vérifie l’espace disponible, puis choisis "réessayer".
 linux.window.screenloginunavailabledetail = impossible de vérifier quelle session est au premier plan. vérifie que { $literal1 } est en cours d’exécution, puis choisis "réessayer".

@@ -2754,16 +2754,6 @@ linux.window.available = 사용 가능
 
 linux.window.brightharbor = bright · harbor
 
-linux.window.browserdiscard = 대기 중인 브라우저 페이지 버리기
-
-linux.window.browserdiscardcommit = 페이지 버리기
-
-linux.window.browserdiscardconfirm = 아직 내 저널로 전송 대기 중인 브라우저 페이지가 이 컴퓨터에서 삭제됩니다.
-
-linux.window.browserdiscarded = 버림
-
-linux.window.browserdiscardfailed = 버리기를 완료하지 못했습니다. 남은 것은 여전히 이 컴퓨터에 있습니다.
-
 linux.window.browserroomfull = 이 컴퓨터의 브라우저 페이지 보관 공간이 가득 찼습니다. 대기 중인 페이지가 내 저널에 들어가거나 그 페이지를 버릴 때까지 새 페이지가 들어오지 않습니다.
 
 linux.window.browsers = 브라우저

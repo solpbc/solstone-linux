@@ -571,7 +571,6 @@ struct View {
     browsers: StateWord,
     browsers_reason: Option<&'static str>,
     browsers_detail_reason: Option<&'static str>,
-    browsers_room_full: bool,
     browsers_sub: Option<String>,
     obsidian: StateWord,
     obsidian_attention: Option<solstone_linux::obsidian::Attention>,
@@ -1584,7 +1583,6 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
     }
 
     wire_screen_retry(&state);
-    wire_browsers_discard(&state);
 
     {
         let state_open = Rc::clone(&state);
@@ -1922,7 +1920,6 @@ pub(crate) fn show_journal_setup(goal: welcome::Destination) {
                     first.leave();
                 }
             }
-            clear_browsers_discard_feedback(&state.ui.page);
             state.row.set(ShelfRow::Journal);
             if shelf_button_mode(state.ui.window.width()) {
                 state.shelf_open.set(false);
@@ -2533,12 +2530,6 @@ struct Page {
     folders: Rc<crate::folders_page::FoldersSection>,
     agent_sessions: Rc<crate::agent_sessions_page::AgentSessionsSection>,
     browsers_names: gtk::Label,
-    browsers_discard_box: gtk::Box,
-    browsers_discard_button: gtk::Button,
-    browsers_discard_confirm: gtk::Box,
-    browsers_discard_commit: gtk::Button,
-    browsers_discard_cancel: gtk::Button,
-    browsers_discard_feedback: gtk::Label,
     browsers_links_box: gtk::Box,
     activity: gtk::Switch,
     titles: gtk::Switch,
@@ -2740,17 +2731,6 @@ impl Page {
         self.screen_extra
             .set_visible(screen && view.service == ServiceReading::Answering);
         self.browsers_extra.set_visible(id == TileId::Browsers);
-        let show_browsers_discard = id == TileId::Browsers
-            && view.browsers_room_full
-            && view.service == ServiceReading::Answering;
-        self.browsers_discard_box.set_visible(show_browsers_discard);
-        if !show_browsers_discard {
-            self.browsers_discard_confirm.set_visible(false);
-            if self.browsers_discard_feedback.has_css_class("sol-attn") {
-                self.browsers_discard_feedback.remove_css_class("sol-attn");
-                self.browsers_discard_feedback.set_visible(false);
-            }
-        }
         self.browsers_links_box
             .set_visible(id == TileId::Browsers && word == StateWord::ReadyToSetUp);
         self.show_remote_vaults(id, snap);
@@ -3516,17 +3496,7 @@ fn make_source_page(status: gtk::Box) -> Page {
         save,
         save_note,
     ) = screen_settings();
-    let (
-        browsers_extra,
-        browsers_names,
-        browsers_discard_box,
-        browsers_discard_button,
-        browsers_discard_confirm,
-        browsers_discard_commit,
-        browsers_discard_cancel,
-        browsers_discard_feedback,
-        browsers_links_box,
-    ) = browsers_settings();
+    let (browsers_extra, browsers_names, browsers_links_box) = browsers_settings();
     let obsidian_extra = obsidian_settings();
     page_box.append(&screen_extra);
     page_box.append(&browsers_extra);
@@ -3589,12 +3559,6 @@ fn make_source_page(status: gtk::Box) -> Page {
         folders,
         agent_sessions,
         browsers_names,
-        browsers_discard_box,
-        browsers_discard_button,
-        browsers_discard_confirm,
-        browsers_discard_commit,
-        browsers_discard_cancel,
-        browsers_discard_feedback,
         browsers_links_box,
         activity,
         titles,
@@ -3678,43 +3642,8 @@ fn screen_settings() -> (
     )
 }
 
-fn browsers_settings() -> (
-    gtk::Box,
-    gtk::Label,
-    gtk::Box,
-    gtk::Button,
-    gtk::Box,
-    gtk::Button,
-    gtk::Button,
-    gtk::Label,
-    gtk::Box,
-) {
+fn browsers_settings() -> (gtk::Box, gtk::Label, gtk::Box) {
     let box_ = gtk::Box::new(gtk::Orientation::Vertical, 6);
-    let discard_box = gtk::Box::new(gtk::Orientation::Vertical, 6);
-    let discard_button = gtk::Button::with_label(text!("linux.window.browserdiscard"));
-    discard_button.add_css_class("sol-action");
-    discard_button.set_halign(gtk::Align::Start);
-    discard_box.append(&discard_button);
-
-    let discard_confirm = gtk::Box::new(gtk::Orientation::Vertical, 6);
-    discard_confirm.append(&note_label(Some(browser_discard_confirm_label())));
-    let confirm_actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    let discard_commit = gtk::Button::with_label(text!("linux.window.browserdiscardcommit"));
-    discard_commit.add_css_class("sol-action");
-    let discard_cancel = gtk::Button::with_label(solstone_linux::copy::obsidian_cancel());
-    discard_cancel.add_css_class("sol-action");
-    confirm_actions.append(&discard_commit);
-    confirm_actions.append(&discard_cancel);
-    discard_confirm.append(&confirm_actions);
-    discard_confirm.set_visible(false);
-    discard_box.append(&discard_confirm);
-    discard_box.set_visible(false);
-    box_.append(&discard_box);
-
-    let discard_feedback = note_label(None);
-    discard_feedback.set_visible(false);
-    box_.append(&discard_feedback);
-
     let links_box = gtk::Box::new(gtk::Orientation::Vertical, 4);
     for (served, url) in solstone_linux::browser::status::store_links() {
         let link = gtk::LinkButton::with_label(url, served);
@@ -3731,17 +3660,7 @@ fn browsers_settings() -> (
     let (row, names) = fact_row(text!("linux.window.connected"));
     box_.append(&row);
     box_.set_visible(false);
-    (
-        box_,
-        names,
-        discard_box,
-        discard_button,
-        discard_confirm,
-        discard_commit,
-        discard_cancel,
-        discard_feedback,
-        links_box,
-    )
+    (box_, names, links_box)
 }
 
 /// The Obsidian page's vault section. It holds the working flow from the window's
@@ -5016,77 +4935,6 @@ fn wire_screen_retry(state: &Rc<DeckState>) {
     });
 }
 
-fn wire_browsers_discard(state: &Rc<DeckState>) {
-    {
-        let page_confirm = state.ui.page.browsers_discard_confirm.clone();
-        let feedback = state.ui.page.browsers_discard_feedback.clone();
-        state
-            .ui
-            .page
-            .browsers_discard_button
-            .connect_clicked(move |_| {
-                feedback.set_visible(false);
-                page_confirm.set_visible(true);
-            });
-    }
-    {
-        let page_confirm = state.ui.page.browsers_discard_confirm.clone();
-        state
-            .ui
-            .page
-            .browsers_discard_cancel
-            .connect_clicked(move |_| {
-                page_confirm.set_visible(false);
-            });
-    }
-    {
-        let state_commit = Rc::clone(state);
-        state
-            .ui
-            .page
-            .browsers_discard_commit
-            .connect_clicked(move |_| {
-                let commit_btn = state_commit.ui.page.browsers_discard_commit.clone();
-                let cancel_btn = state_commit.ui.page.browsers_discard_cancel.clone();
-                let confirm_box = state_commit.ui.page.browsers_discard_confirm.clone();
-                let feedback = state_commit.ui.page.browsers_discard_feedback.clone();
-                commit_btn.set_sensitive(false);
-                cancel_btn.set_sensitive(false);
-                let state = Rc::clone(&state_commit);
-                glib::MainContext::default().spawn_local(async move {
-                    let base_dir = load_cached_config().base_dir;
-                    let result = gio::spawn_blocking(move || {
-                        solstone_linux::browser::discard_waiting(&base_dir)
-                    })
-                    .await
-                    .unwrap_or_else(|_| Err(std::io::Error::other("discard task interrupted")));
-                    commit_btn.set_sensitive(true);
-                    cancel_btn.set_sensitive(true);
-                    match result {
-                        Ok(()) => {
-                            confirm_box.set_visible(false);
-                            if state.selected.get() == Some(SelectedPane::Tile(TileId::Browsers)) {
-                                feedback.set_text(text!("linux.window.browserdiscarded"));
-                                feedback.remove_css_class("sol-attn");
-                                feedback.add_css_class("sol-faint");
-                                feedback.set_visible(true);
-                            }
-                            refresh(&state);
-                        }
-                        Err(_) => {
-                            if state.selected.get() == Some(SelectedPane::Tile(TileId::Browsers)) {
-                                feedback.set_text(text!("linux.window.browserdiscardfailed"));
-                                feedback.remove_css_class("sol-faint");
-                                feedback.add_css_class("sol-attn");
-                                feedback.set_visible(true);
-                            }
-                        }
-                    }
-                });
-            });
-    }
-}
-
 fn wire_agent_tile_switch(switch: &gtk::Switch, agent: AgentSessionId, state: Rc<DeckState>) {
     switch.connect_state_set(move |switch, on| {
         if state.ui.tile_painting.get() || !switch.is_sensitive() {
@@ -5247,12 +5095,6 @@ fn probe_daemon(state: Rc<DeckState>) {
     });
 }
 
-fn clear_browsers_discard_feedback(page: &Page) {
-    page.browsers_discard_feedback.remove_css_class("sol-attn");
-    page.browsers_discard_feedback.remove_css_class("sol-faint");
-    page.browsers_discard_feedback.set_visible(false);
-}
-
 fn open_tile(state: &Rc<DeckState>, id: TileId) {
     leave_welcome_connect(state);
     if let Some(first) = &state.ui.welcome {
@@ -5260,10 +5102,6 @@ fn open_tile(state: &Rc<DeckState>, id: TileId) {
     }
     state.ui.journal_pane.root.set_visible(false);
     let snap = effective_snap(state.runtime.borrow().deck_fixture.as_ref());
-    if id != TileId::Browsers || state.selected.get() != Some(SelectedPane::Tile(TileId::Browsers))
-    {
-        clear_browsers_discard_feedback(&state.ui.page);
-    }
     if id == TileId::Obsidian && snap.obsidian == Some(solstone_linux::obsidian::State::Off) {
         request_source_refresh(true);
     }
@@ -5293,7 +5131,6 @@ fn open_tile(state: &Rc<DeckState>, id: TileId) {
 
 fn open_add_more(state: &Rc<DeckState>) {
     leave_welcome_connect(state);
-    clear_browsers_discard_feedback(&state.ui.page);
     state.row.set(ShelfRow::Home);
     state.selected.set(Some(SelectedPane::AddMore));
     state.page_open.set(true);
@@ -5318,7 +5155,6 @@ fn close_pane(state: &Rc<DeckState>, restore_focus: bool) {
         first.leave();
     }
     let prev = state.selected.get();
-    clear_browsers_discard_feedback(&state.ui.page);
     state.row.set(ShelfRow::Home);
     state.selected.set(None);
     state.page_open.set(false);
@@ -5414,7 +5250,6 @@ fn show_shelf_row(state: &Rc<DeckState>, which: ShelfRow) {
     if let Some(first) = &state.ui.welcome {
         first.leave();
     }
-    clear_browsers_discard_feedback(&state.ui.page);
     state.row.set(which);
     #[cfg(feature = "glow")]
     if which == ShelfRow::Glow {
@@ -7177,14 +7012,13 @@ fn read_view(
         IntakeFile::Rows(rows) => rows.browsers.total > 0,
         IntakeFile::Missing | IntakeFile::Refused => false,
     };
-    let (browsers, browsers_reason, browsers_detail_reason, browsers_room_full, browsers_sub) =
-        browsers_word(
-            config,
-            seen_report,
-            snap.reading == ServiceReading::Answering,
-            historical_browsers || rt.browsers_held_custody || rt.browsers_was_active,
-            rt.browsers_stale_grace,
-        );
+    let (browsers, browsers_reason, browsers_detail_reason, browsers_sub) = browsers_word(
+        config,
+        seen_report,
+        snap.reading == ServiceReading::Answering,
+        historical_browsers || rt.browsers_held_custody || rt.browsers_was_active,
+        rt.browsers_stale_grace,
+    );
     let obsidian = obsidian_word(&snap);
     let (screenshots, screenshots_sub) =
         snap.screenshots
@@ -7272,7 +7106,6 @@ fn read_view(
         browsers: hold_pause_word(browsers, app_paused),
         browsers_reason,
         browsers_detail_reason,
-        browsers_room_full,
         browsers_sub,
         obsidian: hold_pause_word(obsidian, app_paused),
         obsidian_attention: snap.obsidian_attention,
@@ -8556,7 +8389,6 @@ fn browsers_word(
     StateWord,
     Option<&'static str>,
     Option<&'static str>,
-    bool,
     Option<String>,
 ) {
     let path = solstone_linux::browser::status::running_path(
@@ -8608,7 +8440,6 @@ fn browsers_word(
         shell_model::browsers_tile(host),
         shell_model::browser_host_reason(host),
         shell_model::browser_detail_reason(host),
-        room_full,
         shell_model::browsers_subline(&names),
     )
 }
@@ -10243,10 +10074,6 @@ fn held_segment_confirm_label() -> &'static str {
 
 fn held_segment_delete_failed_label() -> &'static str {
     text!("linux.technical.removefailed")
-}
-
-fn browser_discard_confirm_label() -> &'static str {
-    text!("linux.window.browserdiscardconfirm")
 }
 
 fn paint_technical_details(state: &DeckState, view: &View) {
@@ -12631,7 +12458,6 @@ mod tests {
             browsers: StateWord::Off,
             browsers_reason: None,
             browsers_detail_reason: None,
-            browsers_room_full: false,
             browsers_sub: None,
             obsidian: StateWord::Off,
             obsidian_attention: None,
@@ -12962,7 +12788,7 @@ mod tests {
     }
 
     #[test]
-    fn held_segment_and_browser_discard_labels_distinguish_deletion_from_import_remove() {
+    fn held_segment_labels_distinguish_deletion_from_import_remove() {
         let locale = solstone_i18n::locale();
         assert_eq!(
             held_segment_button_label(false),
@@ -12983,10 +12809,6 @@ mod tests {
         assert_eq!(
             held_segment_delete_failed_label(),
             solstone_i18n::render(locale, "linux.technical.removefailed", &[])
-        );
-        assert_eq!(
-            browser_discard_confirm_label(),
-            solstone_i18n::render(locale, "linux.window.browserdiscardconfirm", &[])
         );
         assert_eq!(
             crate::import_page::import_remove_action_label(),
@@ -13761,7 +13583,6 @@ mod tests {
             browsers: StateWord::ReadyToSetUp,
             browsers_reason: None,
             browsers_detail_reason: None,
-            browsers_room_full: false,
             browsers_sub: None,
             obsidian: StateWord::Off,
             obsidian_attention: None,

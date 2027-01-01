@@ -96,7 +96,7 @@ CLI_HELP_ALLOWLIST = frozenset({
     "with", "For", "try",
     "run", "setup", "confirm", "doctor", "settings", "install-service", "start-at-login",
     "uninstall-service", "about", "panel-icon", "activity-helpers", "pause", "resume",
-    "terminal", "sessions", "desktop-capture", "discard-browser-pages", "interval",
+    "terminal", "sessions", "desktop-capture", "interval",
     "mark", "stream-name", "start-over", "minutes", "agent", "state", "import",
     "adopt-tmux", "upgrade", "check-only", "dry-run", "json", "quiet",
     "INTERVAL", "MARK", "STREAM_NAME", "MINUTES", "AGENT", "STATE", "COMMAND",
@@ -446,7 +446,6 @@ def cli_invocations() -> list[list[str]]:
         ["terminal", "--help"],
         ["sessions", "--help"],
         ["desktop-capture", "--help"],
-        ["discard-browser-pages", "--help"],
         ["doctor"],
     ]
 

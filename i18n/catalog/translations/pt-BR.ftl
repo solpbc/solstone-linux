@@ -214,8 +214,6 @@ linux.cli.agreewithoutbeingasked = concordar sem perguntar
 
 linux.cli.anothercopyofthesolstoneappisalreadyrunning = Outra cópia do app solstone já está em execução neste login, então esta não iniciou. Pare a outra cópia e tente novamente.
 
-linux.cli.browserendpointisnottrusted = o endpoint do navegador não é confiável
-
 linux.cli.cachex = cache:{ $ws1 }{ $value1 }
 
 linux.cli.cachexnotcreatedyet = cache:{ $ws1 }{ $value1 } (ainda não criado)
@@ -230,19 +228,11 @@ linux.cli.configx = configuração: { $value1 }
 
 linux.cli.confirmyourjournalsmarkexitcodes0pairedand = confirme a marca do seu diário.{ $ws1 }Códigos de saída:{ $ws2 }0{ $ws3 }pareado e confirmado, ou já confirmado{ $ws4 }1{ $ws5 }não pareado, nada mudou, ou sem terminal{ $ws6 }2{ $ws7 }erro de uso{ $ws8 }5{ $ws9 }retido
 
-linux.cli.couldnotdiscardthebrowserpagesx = não foi possível descartar as páginas do navegador: { $error }
-
 linux.cli.couldnotstartx = não foi possível iniciar: { $error }
 
 linux.cli.couldntkeepthatlinkforthe = não foi possível manter esse link para a janela: { $error }
 
 linux.cli.credentialabsent = credencial ausente
-
-linux.cli.discardfailed = falha no descarte
-
-linux.cli.discardreplytoolarge = resposta de descarte grande demais
-
-linux.cli.discardwaitingbrowserpages = descartar as páginas do navegador que aguardam
 
 linux.cli.drawcursor = Desenhar cursor
 
@@ -261,8 +251,6 @@ linux.cli.howmanyminutestopausefordefaultuntilyouresu = Por quantos minutos paus
 linux.cli.installgnomeandkwinactivityhelperassets = instalar os recursos do auxiliar de atividade de { $command1 } e { $command2 }
 
 linux.cli.installsystemduserservice = Instalar o serviço de usuário do systemd
-
-linux.cli.invaliddiscardreply = resposta de descarte inválida
 
 linux.cli.journalversionx = versão do diário: { $version-str }
 
@@ -2967,16 +2955,6 @@ linux.window.audioinputs = microfone e som do computador
 linux.window.audiounavailable = verifique as configurações de som e depois desative o áudio e ative de novo.
 
 linux.window.brightharbor = bright · harbor
-
-linux.window.browserdiscard = descartar as páginas do navegador que aguardam
-
-linux.window.browserdiscardcommit = descartar páginas
-
-linux.window.browserdiscardconfirm = as páginas do navegador que ainda aguardam ir para o seu diário serão excluídas deste computador.
-
-linux.window.browserdiscarded = descartadas
-
-linux.window.browserdiscardfailed = não foi possível terminar de descartar. o que resta ainda está neste computador.
 
 linux.window.browserroomfull = o espaço para páginas do navegador neste computador está cheio. nenhuma página nova entra até que as páginas que aguardam vão para o seu diário ou você as descarte.
 

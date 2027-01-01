@@ -141,8 +141,6 @@ linux.cli.agreewithoutbeingasked = zustimmen, ohne gefragt zu werden
 
 linux.cli.anothercopyofthesolstoneappisalreadyrunning = In dieser Anmeldesitzung läuft bereits eine andere Instanz der solstone-App, daher wurde diese hier nicht gestartet. Beende die andere Instanz und versuch es erneut.
 
-linux.cli.browserendpointisnottrusted = Browser-Endpoint ist nicht vertrauenswürdig
-
 linux.cli.cachex = Zwischenspeicher:{ $ws1 }{ $value1 }
 
 linux.cli.cachexnotcreatedyet = Zwischenspeicher:{ $ws1 }{ $value1 } (noch nicht angelegt)
@@ -157,19 +155,11 @@ linux.cli.configx = Konfiguration: { $value1 }
 
 linux.cli.confirmyourjournalsmarkexitcodes0pairedand = bestätige die mark deines Journals.{ $ws1 }Exit-Codes:{ $ws2 }0{ $ws3 }gekoppelt und bestätigt oder schon bestätigt{ $ws4 }1{ $ws5 }nicht gekoppelt, nichts geändert oder kein Terminal{ $ws6 }2{ $ws7 }Nutzungsfehler{ $ws8 }5{ $ws9 }zurückgehalten
 
-linux.cli.couldnotdiscardthebrowserpagesx = die Browserseiten konnten nicht verworfen werden: { $error }
-
 linux.cli.couldnotstartx = konnte nicht starten: { $error }
 
 linux.cli.couldntkeepthatlinkforthe = dieser Link konnte nicht für das Fenster gespeichert werden: { $error }
 
 linux.cli.credentialabsent = Zugangsdaten fehlen
-
-linux.cli.discardfailed = Verwerfen ist nicht gelungen
-
-linux.cli.discardreplytoolarge = Antwort aufs Verwerfen ist zu groß
-
-linux.cli.discardwaitingbrowserpages = wartende Browserseiten verwerfen
 
 linux.cli.drawcursor = Cursor zeichnen
 
@@ -188,8 +178,6 @@ linux.cli.howmanyminutestopausefordefaultuntilyouresu = Wie viele Minuten pausie
 linux.cli.installgnomeandkwinactivityhelperassets = { $command1 }- und { $command2 }-Helfer für Aktivität installieren
 
 linux.cli.installsystemduserservice = systemd-Benutzerdienst installieren
-
-linux.cli.invaliddiscardreply = ungültige Antwort aufs Verwerfen
 
 linux.cli.journalversionx = Journalversion: { $version-str }
 
@@ -3175,11 +3163,6 @@ linux.window.audioactivityonly = schalte unter Bildschirm "nur Aktivität" aus, 
 linux.window.audiobreath = die solstone-App nimmt Ton für dein Journal entgegen, auch wenn Bildschirm aus ist.
 linux.window.audioinputs = Mikrofon und Computerton
 linux.window.audiounavailable = prüfe deine Toneinstellungen und schalte Audio dann aus und wieder ein.
-linux.window.browserdiscard = wartende Browserseiten verwerfen
-linux.window.browserdiscardcommit = Seiten verwerfen
-linux.window.browserdiscardconfirm = Browserseiten, die noch darauf warten, in dein Journal zu gehen, werden von diesem Computer gelöscht.
-linux.window.browserdiscarded = verworfen
-linux.window.browserdiscardfailed = das Verwerfen konnte nicht abgeschlossen werden. was übrig ist, liegt weiterhin auf diesem Computer.
 linux.window.browserroomfull = der Platz für Browserseiten auf diesem Computer ist voll. es kommen keine neuen Seiten herein, bis wartende Seiten in dein Journal gehen oder du sie verwirfst.
 linux.window.screenactivityfailed = Desktop-Aktivität konnte auf diesem Computer nicht gespeichert werden. prüfe den freien Speicherplatz und wähle dann "erneut versuchen".
 linux.window.screenloginunavailabledetail = es lässt sich nicht prüfen, welche Sitzung am Bildschirm aktiv ist. prüfe, ob { $literal1 } läuft, und wähle dann "erneut versuchen".

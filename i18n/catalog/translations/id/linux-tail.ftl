@@ -2,8 +2,6 @@ linux.cli.agreewithoutbeingasked = setujui tanpa ditanya
 
 linux.cli.anothercopyofthesolstoneappisalreadyrunning = Salinan lain aplikasi solstone sudah berjalan untuk akun ini, sehingga salinan ini tidak dimulai. Hentikan salinan lainnya, lalu coba lagi.
 
-linux.cli.browserendpointisnottrusted = endpoint browser tidak tepercaya
-
 linux.cli.cachedays = { $count ->
    *[other] mencakup { $count } hari
 }
@@ -28,19 +26,11 @@ linux.cli.configx = konfigurasi: { $value1 }
 
 linux.cli.confirmyourjournalsmarkexitcodes0pairedand = konfirmasi tanda jurnal Anda.{ $ws1 }Kode keluar:{ $ws2 }0{ $ws3 }dipasangkan dan dikonfirmasi, atau sudah dikonfirmasi{ $ws4 }1{ $ws5 }belum dipasangkan, tidak ada yang berubah, atau tidak ada terminal{ $ws6 }2{ $ws7 }kesalahan penggunaan{ $ws8 }5{ $ws9 }ditahan
 
-linux.cli.couldnotdiscardthebrowserpagesx = tidak dapat membuang halaman browser: { $error }
-
 linux.cli.couldnotstartx = tidak dapat memulai: { $error }
 
 linux.cli.couldntkeepthatlinkforthe = tidak dapat menyimpan tautan itu untuk jendela: { $error }
 
 linux.cli.credentialabsent = kredensial tidak ada
-
-linux.cli.discardfailed = pembuangan gagal
-
-linux.cli.discardreplytoolarge = balasan pembuangan terlalu besar
-
-linux.cli.discardwaitingbrowserpages = buang halaman browser yang menunggu
 
 linux.cli.drawcursor = Tampilkan kursor
 
@@ -63,8 +53,6 @@ linux.cli.incompletesegments = { $count ->
 linux.cli.installgnomeandkwinactivityhelperassets = instal aset pembantu aktivitas { $command1 } dan { $command2 }
 
 linux.cli.installsystemduserservice = Instal layanan tingkat pengguna systemd
-
-linux.cli.invaliddiscardreply = balasan pembuangan tidak valid
 
 linux.cli.journalversionx = versi jurnal: { $version-str }
 

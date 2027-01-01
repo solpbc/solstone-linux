@@ -2710,16 +2710,6 @@ linux.window.available = tersedia
 
 linux.window.brightharbor = bright · harbor
 
-linux.window.browserdiscard = buang halaman browser yang menunggu
-
-linux.window.browserdiscardcommit = buang halaman
-
-linux.window.browserdiscardconfirm = halaman browser yang masih menunggu masuk ke jurnal Anda akan dihapus dari komputer ini.
-
-linux.window.browserdiscarded = dibuang
-
-linux.window.browserdiscardfailed = tidak dapat menyelesaikan pembuangan. yang tersisa masih ada di komputer ini.
-
 linux.window.browserroomfull = ruang untuk halaman browser di komputer ini penuh. tidak ada halaman baru yang masuk sampai halaman yang sedang menunggu sudah masuk ke jurnal Anda atau Anda membuangnya.
 
 linux.window.browsers = browser

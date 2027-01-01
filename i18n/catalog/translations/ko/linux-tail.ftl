@@ -2,8 +2,6 @@ linux.cli.agreewithoutbeingasked = 묻지 않고 동의
 
 linux.cli.anothercopyofthesolstoneappisalreadyrunning = 이 로그인 계정에서 solstone 앱이 이미 하나 더 실행 중이므로 이 앱은 시작하지 않았습니다. 이미 실행 중인 solstone 앱을 중지한 다음 다시 시도하세요.
 
-linux.cli.browserendpointisnottrusted = 브라우저 엔드포인트를 신뢰할 수 없습니다
-
 linux.cli.cachedays = { $count ->
    *[other] { $count }일간
 }
@@ -28,19 +26,11 @@ linux.cli.configx = 구성:   { $value1 }
 
 linux.cli.confirmyourjournalsmarkexitcodes0pairedand = 내 저널의 표식을 확인합니다.{ $ws1 }종료 코드:{ $ws2 }0{ $ws3 }페어링되고 확인됨, 또는 이미 확인됨{ $ws4 }1{ $ws5 }페어링되지 않음, 변경된 것 없음, 또는 터미널 없음{ $ws6 }2{ $ws7 }사용법 오류{ $ws8 }5{ $ws9 }보류됨
 
-linux.cli.couldnotdiscardthebrowserpagesx = 브라우저 페이지를 버리지 못했습니다: { $error }
-
 linux.cli.couldnotstartx = 시작하지 못했습니다: { $error }
 
 linux.cli.couldntkeepthatlinkforthe = 창에서 사용할 그 링크를 보관하지 못했습니다: { $error }
 
 linux.cli.credentialabsent = 자격 증명 없음
-
-linux.cli.discardfailed = 버리기 실패
-
-linux.cli.discardreplytoolarge = 버리기 응답이 너무 큽니다
-
-linux.cli.discardwaitingbrowserpages = 대기 중인 브라우저 페이지 버리기
 
 linux.cli.drawcursor = 커서 표시
 
@@ -63,8 +53,6 @@ linux.cli.incompletesegments = { $count ->
 linux.cli.installgnomeandkwinactivityhelperassets = { $command1 } 및 { $command2 } 활동 보조 프로그램 파일 설치
 
 linux.cli.installsystemduserservice = systemd 사용자 서비스 설치
-
-linux.cli.invaliddiscardreply = 버리기 응답이 올바르지 않습니다
 
 linux.cli.journalversionx = 저널 버전: { $version-str }
 

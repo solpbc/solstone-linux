@@ -228,8 +228,6 @@ m6c696e75782e636c692e6175746f706175736564 = gli aggiornamenti automatici sono in
 
 m6c696e75782e636c692e6175746f756e617661696c61626c65 = questo comando funziona quando il programma di installazione di solstone ha configurato solo l'app nella tua cartella home. se ha configurato anche il tuo diario, esegui solstone update --automatic status.
 
-m6c696e75782e636c692e62726f77736572656e64706f696e7469736e6f7474727573746564 = l'endpoint del browser non è attendibile
-
 m6c696e75782e636c692e636163686564617973 = { $i18nCategory ->
     [one] su { NUMBER($count, useGrouping: 0) } giorno
     [many] su { NUMBER($count, useGrouping: 0) } di giorni
@@ -258,19 +256,11 @@ m6c696e75782e636c692e636f6e66696778 = config: { $value1 }
 
 m6c696e75782e636c692e636f6e6669726d796f75726a6f75726e616c736d61726b65786974636f64657330706169726564616e64 = conferma la marca del tuo diario.{ "\u000a\u000a" }Codici di uscita:{ "\u000a  " }0{ "  " }abbinato e confermato, o già confermato{ "\u000a  " }1{ "  " }non abbinato, niente è cambiato, o nessun terminale{ "\u000a  " }2{ "  " }errore di utilizzo{ "\u000a  " }5{ "  " }trattenuto
 
-m6c696e75782e636c692e636f756c646e6f746469736361726474686562726f77736572706167657378 = non è stato possibile scartare le pagine del browser: { $error }
-
 m6c696e75782e636c692e636f756c646e6f74737461727478 = non è stato possibile avviare: { $error }
 
 m6c696e75782e636c692e636f756c646e746b656570746861746c696e6b666f72746865 = non è stato possibile salvare quel link per la finestra: { $error }
 
 m6c696e75782e636c692e63726564656e7469616c616273656e74 = credenziale assente
-
-m6c696e75782e636c692e646973636172646661696c6564 = non è stato possibile scartare
-
-m6c696e75782e636c692e646973636172647265706c79746f6f6c61726765 = risposta allo scarto troppo grande
-
-m6c696e75782e636c692e6469736361726477616974696e6762726f777365727061676573 = scarta le pagine del browser in attesa
 
 m6c696e75782e636c692e64726177637572736f72 = Disegna il cursore
 
@@ -295,8 +285,6 @@ m6c696e75782e636c692e696e636f6d706c6574657365676d656e7473 = { $i18nCategory ->
 m6c696e75782e636c692e696e7374616c6c676e6f6d65616e646b77696e616374697669747968656c706572617373657473 = installa i file dei componenti ausiliari per l'attività di { "GNOME" } e { "KWin" }
 
 m6c696e75782e636c692e696e7374616c6c73797374656d647573657273657276696365 = Installa il servizio utente di systemd
-
-m6c696e75782e636c692e696e76616c6964646973636172647265706c79 = risposta di scarto non valida
 
 m6c696e75782e636c692e6a6f75726e616c76657273696f6e78 = versione del diario: { $version-str }
 
@@ -2990,7 +2978,7 @@ m6c696e75782e7374617475732e68656c6473756d6d617279 = { $held }, { $oldest }
 
 m6c696e75782e7374617475732e706175736564736f6e6f6e6577706167657361726574616b656e = { "        " }in pausa, quindi non vengono prese nuove pagine
 
-m6c696e75782e7374617475732e746865726f6f6d666f7262726f7773657270616765736f6e74686973 = { "        " }lo spazio per le pagine del browser su questo computer è pieno, quindi non vengono prese nuove pagine finché alcune non arrivano nel tuo diario
+m6c696e75782e7374617475732e746865726f6f6d666f7262726f7773657270616765736f6e74686973 = { "        " }the room for browser pages on this computer is full, so no new pages are taken in until some go into your journal, or you open technical details in the solstone window and delete ones it couldn't take
 
 m6c696e75782e73796e632e636865636b696e676a6f75726e616c = controllo del diario in corso...
 
@@ -3372,17 +3360,7 @@ m6c696e75782e77696e646f772e617661696c61626c65 = disponibile
 
 m6c696e75782e77696e646f772e627269676874686172626f72 = bright · harbor
 
-m6c696e75782e77696e646f772e62726f7773657264697363617264 = scarta le pagine del browser in attesa
-
-m6c696e75782e77696e646f772e62726f7773657264697363617264636f6d6d6974 = scarta le pagine
-
-m6c696e75782e77696e646f772e62726f7773657264697363617264636f6e6669726d = le pagine del browser ancora in attesa di entrare nel tuo diario verranno eliminate da questo computer.
-
-m6c696e75782e77696e646f772e62726f77736572646973636172646564 = scartate
-
-m6c696e75782e77696e646f772e62726f77736572646973636172646661696c6564 = non è stato possibile finire di scartare. ciò che resta è ancora su questo computer.
-
-m6c696e75782e77696e646f772e62726f77736572726f6f6d66756c6c = lo spazio per le pagine del browser su questo computer è pieno. non arrivano nuove pagine finché quelle in attesa non entrano nel tuo diario o non le scarti.
+m6c696e75782e77696e646f772e62726f77736572726f6f6d66756c6c = the room for browser pages on this computer is full. new pages come in again once some go into your journal, or you open technical details in status and delete ones it couldn't take.
 
 m6c696e75782e77696e646f772e62726f7773657273 = browser
 

@@ -2742,16 +2742,6 @@ linux.window.available = 利用できます
 
 linux.window.brightharbor = bright · harbor
 
-linux.window.browserdiscard = 待機中のブラウザのページを破棄
-
-linux.window.browserdiscardcommit = ページを破棄
-
-linux.window.browserdiscardconfirm = まだジャーナルに入るのを待っているブラウザのページは、このコンピューターから削除されます。
-
-linux.window.browserdiscarded = 破棄済み
-
-linux.window.browserdiscardfailed = 破棄を完了できませんでした。残りはまだこのコンピューターにあります。
-
 linux.window.browserroomfull = このコンピューターで、ブラウザのページ用の容量がいっぱいです。待機中のページがジャーナルに入るか、待機中のページを破棄するまで、新しいページは入りません。
 
 linux.window.browsers = ブラウザ

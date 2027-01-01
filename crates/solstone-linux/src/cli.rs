@@ -130,12 +130,6 @@ enum Commands {
         #[arg(value_enum)]
         state: Option<OnOff>,
     },
-    #[cfg(feature = "browser")]
-    #[command(
-        name = "discard-browser-pages",
-        about = text!("linux.cli.discardwaitingbrowserpages")
-    )]
-    DiscardBrowserPages,
 }
 
 #[derive(Clone, Debug, PartialEq, Subcommand)]
@@ -979,10 +973,6 @@ pub fn run() -> i32 {
                 1
             }
         },
-        #[cfg(feature = "browser")]
-        Commands::DiscardBrowserPages => {
-            cmd_discard_browser_pages(ConfigPaths::default(), &mut io::stdout(), &mut io::stderr())
-        }
         Commands::UninstallService => match crate::service::ServicePaths::production() {
             Ok(paths) => crate::service::uninstall(&paths, &SystemRunner, &mut io::stdout()),
             Err(error) => {
@@ -1664,41 +1654,6 @@ fn escape_display_version(raw: &str) -> String {
     clean
 }
 
-#[cfg_attr(not(feature = "browser"), allow(dead_code))]
-fn cmd_discard_browser_pages(
-    paths: ConfigPaths,
-    _output: &mut dyn Write,
-    errors: &mut dyn Write,
-) -> i32 {
-    let config = load_config(paths).config;
-    let result = discard_browser_pages(&config);
-    match result {
-        Ok(()) => 0,
-        Err(error) => {
-            let _ = write_line(
-                errors,
-                message!("linux.cli.couldnotdiscardthebrowserpagesx", "error" => error),
-            );
-            1
-        }
-    }
-}
-
-#[cfg_attr(not(feature = "browser"), allow(dead_code))]
-fn discard_browser_pages(config: &Config) -> io::Result<()> {
-    crate::browser::discard_waiting(&config.base_dir)
-}
-
-#[cfg(test)]
-#[cfg_attr(not(feature = "browser"), allow(dead_code))]
-fn discard_browser_pages_at(
-    config: &Config,
-    endpoint: &std::path::Path,
-    uid: u32,
-) -> io::Result<()> {
-    crate::browser::discard_waiting_at(&config.base_dir, endpoint, uid)
-}
-
 fn live_folders() -> Option<crate::folders::FoldersDocument> {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -2317,7 +2272,7 @@ mod tests {
             .get_subcommands()
             .map(|subcommand| subcommand.get_name())
             .collect();
-        let mut expected = vec![
+        let expected = vec![
             "run",
             "setup",
             "confirm",
@@ -2337,9 +2292,6 @@ mod tests {
             "desktop-capture",
             "start-at-login",
         ];
-        if crate::browser::ENABLED {
-            expected.push("discard-browser-pages");
-        }
         assert_eq!(names, expected);
     }
 
@@ -4957,109 +4909,6 @@ mod tests {
         let re_read_link = re_read.link.unwrap();
         assert!(re_read_link.carrier_proven);
         assert!(re_read_link.journal_version_observed);
-    }
-
-    #[tokio::test(flavor = "multi_thread")]
-    async fn discard_browser_pages_uses_socket_when_running_and_disk_when_absent() {
-        fn store(base_dir: &Path) {
-            let now = jiff::Timestamp::now();
-            let mut custody = crate::browser::custody::Custody::open(
-                crate::browser::custody::Layout::new(base_dir),
-                now,
-            )
-            .unwrap();
-            let batch = serde_json::json!({
-                "type": "batch", "destination_generation": "g1", "inst": "i1",
-                "batch_id": "0123456789abcdef0123456789abcdef",
-                "queued_at_ms": now.as_millisecond(),
-                "records": [{"t":"segment_start", "ts":1, "ctx":"c1", "inst":"i1",
-                             "blocks":[{"id":"b1", "text":"pending"}]}]
-            });
-            assert!(matches!(
-                custody.accept(&batch, now).0,
-                crate::browser::custody::Outcome::Accepted { .. }
-            ));
-        }
-
-        let disk = tempfile::tempdir().unwrap();
-        let disk_config = Config {
-            base_dir: disk.path().join("data"),
-            ..Config::default()
-        };
-        store(&disk_config.base_dir);
-        let absent_endpoint = disk.path().join("absent/browser-host.sock");
-        discard_browser_pages_at(
-            &disk_config,
-            &absent_endpoint,
-            rustix::process::geteuid().as_raw(),
-        )
-        .unwrap();
-        assert!(
-            fs::read_dir(disk_config.base_dir.join("browser/open"))
-                .unwrap()
-                .next()
-                .is_none()
-        );
-
-        let running = tempfile::tempdir().unwrap();
-        let running_config = Config {
-            base_dir: running.path().join("data"),
-            ..Config::default()
-        };
-        store(&running_config.base_dir);
-        let layout = crate::browser::custody::Layout::new(&running_config.base_dir);
-        let custody = Arc::new(std::sync::Mutex::new(
-            crate::browser::custody::Custody::open(layout, jiff::Timestamp::now()).unwrap(),
-        ));
-        let endpoint = running
-            .path()
-            .join("runtime/solstone-linux/browser-host.sock");
-        fs::create_dir_all(endpoint.parent().unwrap().parent().unwrap()).unwrap();
-        let (_pause, paused) = tokio::sync::watch::channel(crate::observer::StateSnapshot {
-            mode: crate::observer::Mode::Idle,
-            paused: false,
-            segment_open: false,
-            captures_today: 0,
-            total_size_mb: 0,
-            pause_until: None,
-            segment_start_mono: None,
-            process_start_mono: 0.0,
-            session: Default::default(),
-            activity_through_pause: false,
-            away: false,
-            screen_starting: false,
-            screen_start_failure: None,
-            screen_retry_seq: 0,
-            audio_available: true,
-            screen_lock_unseen: None,
-        });
-        let handle = crate::browser::server::start(crate::browser::server::ServerConfig {
-            base_dir: running_config.base_dir.clone(),
-            endpoint: endpoint.clone(),
-            custody: Arc::clone(&custody),
-            generation_fingerprint: Arc::new(|| None),
-            dev_enabled: false,
-            paused,
-            on_period_finished: Arc::new(|| {}),
-            on_discard: Arc::new(|| {}),
-            about: Arc::new(|_| {
-                crate::about::AboutBlock::unknown(crate::about::HostFacts::default()).native()
-            }),
-        })
-        .unwrap();
-        discard_browser_pages_at(
-            &running_config,
-            &endpoint,
-            rustix::process::geteuid().as_raw(),
-        )
-        .unwrap();
-        assert!(
-            fs::read_dir(running_config.base_dir.join("browser/open"))
-                .unwrap()
-                .next()
-                .is_none()
-        );
-        handle.shutdown().await;
     }
 
     #[test]

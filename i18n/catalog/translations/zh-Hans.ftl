@@ -10,8 +10,6 @@ linux.bin.solstoneterminal.stillrunning = { $value1 }：仍在运行
 
 linux.cli.anothercopyofthesolstoneappisalreadyrunning = 当前登录会话中已有另一个 solstone 应用实例在运行，因此本次启动未能完成。停止另一个实例后重试。
 
-linux.cli.browserendpointisnottrusted = 浏览器端点不受信任
-
 linux.cli.cachex = 缓存：{ $ws1 }{ $value1 }
 
 linux.cli.cachexnotcreatedyet = 缓存：{ $ws1 }{ $value1 }（尚未创建）
@@ -24,15 +22,11 @@ linux.cli.configupdateerrorx = 配置更新错误：{ $error }
 
 linux.cli.configx = 配置：{ $value1 }
 
-linux.cli.couldnotdiscardthebrowserpagesx = 无法丢弃浏览器页面：{ $error }
-
 linux.cli.couldnotstartx = 无法启动：{ $error }
 
 linux.cli.couldntkeepthatlinkforthe = 无法为该窗口保留该链接：{ $error }
 
 linux.cli.credentialabsent = 凭据不存在
-
-linux.cli.discardreplytoolarge = 丢弃请求的响应过大
 
 linux.cli.drawcursor = 绘制指针
 
@@ -43,8 +37,6 @@ linux.cli.enteryorn = 输入 { $literal1 } 或 { $literal2 }。
 linux.cli.erroreditingsettingsx = 编辑设置出错：{ $error }
 
 linux.cli.errorx = 错误：{ $error }
-
-linux.cli.invaliddiscardreply = 丢弃请求的响应无效
 
 linux.cli.journalversionx = journal 版本：{ $version-str }
 
@@ -1502,8 +1494,6 @@ linux.cli.terminaloffstatus = 终端：{ $command3 } 或 status
 
 linux.cli.screenaudiodesktopactivityoff = 屏幕、音频和桌面活动：on 或 off
 
-linux.cli.discardwaitingbrowserpages = 丢弃等待中的浏览器页面
-
 linux.cli.showwhetherterminaliswhat = 显示终端是否已开启，以及它在做什么
 
 linux.cli.turnterminal = 开启终端
@@ -1759,8 +1749,6 @@ linux.status.browserthesolstoneappisnotrunning = 浏览器：solstone 应用未�
 linux.status.pausedsononewpagesaretaken = { $ws1 }已暂停，因此不再收下新页面
 
 linux.status.theroomforbrowserpagesonthis = { $ws1 }这台电脑上浏览器页面的可用空间已满，因此在一些页面进入你的 journal 之前，不再收下新页面
-
-linux.cli.discardfailed = 丢弃失败
 
 linux.browser.status.chromeedge = Chrome 或 Edge
 
@@ -3104,11 +3092,6 @@ linux.window.audioactivityonly = 在“屏幕”下关闭“仅桌面活动”�
 linux.window.audiobreath = 即使屏幕关闭，solstone 应用也会为你的 journal 收下音频。
 linux.window.audioinputs = 麦克风和电脑声音
 linux.window.audiounavailable = 检查声音设置，然后关闭音频再重新打开。
-linux.window.browserdiscard = 丢弃等待中的浏览器页面
-linux.window.browserdiscardcommit = 丢弃页面
-linux.window.browserdiscardconfirm = 仍在等待进入你的 journal 的浏览器页面会从这台电脑删除。
-linux.window.browserdiscarded = 已丢弃
-linux.window.browserdiscardfailed = 未能完成丢弃。剩余内容仍在这台电脑上。
 linux.window.browserroomfull = 这台电脑上存放浏览器页面的空间已满。在等待中的页面进入你的 journal 或被丢弃之前，不会再有新页面进来。
 linux.window.screenactivityfailed = 无法在这台电脑上保存桌面活动。检查可用空间，然后选择“重试”。
 linux.window.screenloginunavailabledetail = 无法检查哪个会话在前台。确认 { $literal1 } 正在运行，然后选择“重试”。

@@ -228,8 +228,6 @@ m6c696e75782e636c692e6175746f706175736564 = las actualizaciones automáticas se 
 
 m6c696e75782e636c692e6175746f756e617661696c61626c65 = este comando funciona cuando el instalador de solstone configuró solo la app en tu carpeta personal. si también configuró tu diario, ejecuta solstone update --automatic status.
 
-m6c696e75782e636c692e62726f77736572656e64706f696e7469736e6f7474727573746564 = el endpoint del navegador no es de confianza
-
 m6c696e75782e636c692e636163686564617973 = { $i18nCategory ->
     [one] en { NUMBER($count, useGrouping: 0) } día
     [many] en { NUMBER($count, useGrouping: 0) } de días
@@ -258,19 +256,11 @@ m6c696e75782e636c692e636f6e66696778 = configuración: { $value1 }
 
 m6c696e75782e636c692e636f6e6669726d796f75726a6f75726e616c736d61726b65786974636f64657330706169726564616e64 = confirmar la marca de tu diario.{ "\u000a\u000a" }Códigos de salida:{ "\u000a  " }0{ "  " }se vinculó y se confirmó, o ya se había confirmado{ "\u000a  " }1{ "  " }sin vincular, nada cambió, o no hay terminal{ "\u000a  " }2{ "  " }error de uso{ "\u000a  " }5{ "  " }retenido
 
-m6c696e75782e636c692e636f756c646e6f746469736361726474686562726f77736572706167657378 = no se pudieron descartar las páginas del navegador: { $error }
-
 m6c696e75782e636c692e636f756c646e6f74737461727478 = no se pudo iniciar: { $error }
 
 m6c696e75782e636c692e636f756c646e746b656570746861746c696e6b666f72746865 = no se pudo guardar ese enlace para la ventana: { $error }
 
 m6c696e75782e636c692e63726564656e7469616c616273656e74 = credencial ausente
-
-m6c696e75782e636c692e646973636172646661696c6564 = no se pudo descartar
-
-m6c696e75782e636c692e646973636172647265706c79746f6f6c61726765 = respuesta de descarte demasiado grande
-
-m6c696e75782e636c692e6469736361726477616974696e6762726f777365727061676573 = descartar las páginas del navegador en espera
 
 m6c696e75782e636c692e64726177637572736f72 = Dibujar el cursor
 
@@ -295,8 +285,6 @@ m6c696e75782e636c692e696e636f6d706c6574657365676d656e7473 = { $i18nCategory ->
 m6c696e75782e636c692e696e7374616c6c676e6f6d65616e646b77696e616374697669747968656c706572617373657473 = instalar los recursos auxiliares de actividad de { "GNOME" } y { "KWin" }
 
 m6c696e75782e636c692e696e7374616c6c73797374656d647573657273657276696365 = Instalar el servicio de usuario de systemd
-
-m6c696e75782e636c692e696e76616c6964646973636172647265706c79 = respuesta de descarte no válida
 
 m6c696e75782e636c692e6a6f75726e616c76657273696f6e78 = versión del diario: { $version-str }
 
@@ -2990,7 +2978,7 @@ m6c696e75782e7374617475732e68656c6473756d6d617279 = { $held }, { $oldest }
 
 m6c696e75782e7374617475732e706175736564736f6e6f6e6577706167657361726574616b656e = { "        " }en pausa, así que no se reciben páginas nuevas
 
-m6c696e75782e7374617475732e746865726f6f6d666f7262726f7773657270616765736f6e74686973 = { "        " }ya no hay espacio para páginas del navegador en esta computadora. no se reciben páginas nuevas hasta que algunas lleguen a tu diario
+m6c696e75782e7374617475732e746865726f6f6d666f7262726f7773657270616765736f6e74686973 = { "        " }the room for browser pages on this computer is full, so no new pages are taken in until some go into your journal, or you open technical details in the solstone window and delete ones it couldn't take
 
 m6c696e75782e73796e632e636865636b696e676a6f75726e616c = revisando el diario...
 
@@ -3372,17 +3360,7 @@ m6c696e75782e77696e646f772e617661696c61626c65 = disponible
 
 m6c696e75782e77696e646f772e627269676874686172626f72 = bright · harbor
 
-m6c696e75782e77696e646f772e62726f7773657264697363617264 = descartar páginas del navegador en espera
-
-m6c696e75782e77696e646f772e62726f7773657264697363617264636f6d6d6974 = descartar páginas
-
-m6c696e75782e77696e646f772e62726f7773657264697363617264636f6e6669726d = las páginas del navegador que todavía esperan pasar a tu diario se eliminarán de esta computadora.
-
-m6c696e75782e77696e646f772e62726f77736572646973636172646564 = descartadas
-
-m6c696e75782e77696e646f772e62726f77736572646973636172646661696c6564 = no se pudo terminar de descartar. lo que queda sigue en esta computadora.
-
-m6c696e75782e77696e646f772e62726f77736572726f6f6d66756c6c = el espacio para páginas del navegador en esta computadora está lleno. no entran páginas nuevas hasta que las páginas en espera pasen a tu diario o las descartes.
+m6c696e75782e77696e646f772e62726f77736572726f6f6d66756c6c = the room for browser pages on this computer is full. new pages come in again once some go into your journal, or you open technical details in status and delete ones it couldn't take.
 
 m6c696e75782e77696e646f772e62726f7773657273 = navegadores
 

@@ -2766,16 +2766,6 @@ linux.window.available = có sẵn
 
 linux.window.brightharbor = bright · harbor
 
-linux.window.browserdiscard = bỏ các trang trình duyệt đang chờ
-
-linux.window.browserdiscardcommit = bỏ các trang
-
-linux.window.browserdiscardconfirm = các trang trình duyệt vẫn đang chờ vào nhật ký của bạn sẽ bị xóa khỏi máy tính này.
-
-linux.window.browserdiscarded = đã bỏ
-
-linux.window.browserdiscardfailed = không bỏ xong được. phần còn lại vẫn ở trên máy tính này.
-
 linux.window.browserroomfull = chỗ chứa trang trình duyệt trên máy tính này đã đầy. không nhận thêm trang mới cho đến khi các trang đang chờ vào nhật ký của bạn hoặc bạn bỏ các trang đó.
 
 linux.window.browsers = trình duyệt

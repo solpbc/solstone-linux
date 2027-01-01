@@ -220,8 +220,6 @@ m6c696e75782e636c692e6175746f706175736564 = cập nhật tự động đã tạm
 
 m6c696e75782e636c692e6175746f756e617661696c61626c65 = lệnh này dùng khi trình cài đặt solstone chỉ cài ứng dụng trong thư mục chính của bạn. nếu trình cài đặt cũng đã thiết lập nhật ký, chạy solstone update --automatic status.
 
-m6c696e75782e636c692e62726f77736572656e64706f696e7469736e6f7474727573746564 = điểm cuối của trình duyệt không được tin cậy
-
 m6c696e75782e636c692e636163686564617973 = { $i18nCategory ->
    *[other] trong { NUMBER($count, useGrouping: 0) } ngày
 }
@@ -246,19 +244,11 @@ m6c696e75782e636c692e636f6e66696778 = cấu hình: { $value1 }
 
 m6c696e75782e636c692e636f6e6669726d796f75726a6f75726e616c736d61726b65786974636f64657330706169726564616e64 = xác nhận dấu nhận biết của nhật ký.{ "\u000a\u000a" }Mã thoát:{ "\u000a  " }0{ "  " }đã ghép nối và xác nhận, hoặc đã xác nhận rồi{ "\u000a  " }1{ "  " }chưa ghép nối, không thay đổi gì, hoặc không có terminal{ "\u000a  " }2{ "  " }lỗi cách dùng{ "\u000a  " }5{ "  " }đang giữ lại
 
-m6c696e75782e636c692e636f756c646e6f746469736361726474686562726f77736572706167657378 = không bỏ được các trang trình duyệt: { $error }
-
 m6c696e75782e636c692e636f756c646e6f74737461727478 = không khởi chạy được: { $error }
 
 m6c696e75782e636c692e636f756c646e746b656570746861746c696e6b666f72746865 = không giữ được liên kết đó cho cửa sổ: { $error }
 
 m6c696e75782e636c692e63726564656e7469616c616273656e74 = thiếu thông tin xác thực
-
-m6c696e75782e636c692e646973636172646661696c6564 = không bỏ được
-
-m6c696e75782e636c692e646973636172647265706c79746f6f6c61726765 = phản hồi bỏ dữ liệu quá lớn
-
-m6c696e75782e636c692e6469736361726477616974696e6762726f777365727061676573 = bỏ các trang trình duyệt đang chờ
 
 m6c696e75782e636c692e64726177637572736f72 = hiện con trỏ chuột
 
@@ -281,8 +271,6 @@ m6c696e75782e636c692e696e636f6d706c6574657365676d656e7473 = { $i18nCategory ->
 m6c696e75782e636c692e696e7374616c6c676e6f6d65616e646b77696e616374697669747968656c706572617373657473 = cài tệp trình trợ giúp hoạt động cho { "GNOME" } và { "KWin" }
 
 m6c696e75782e636c692e696e7374616c6c73797374656d647573657273657276696365 = cài dịch vụ systemd của người dùng
-
-m6c696e75782e636c692e696e76616c6964646973636172647265706c79 = phản hồi bỏ dữ liệu không hợp lệ
 
 m6c696e75782e636c692e6a6f75726e616c76657273696f6e78 = phiên bản nhật ký: { $version-str }
 
@@ -2822,7 +2810,7 @@ m6c696e75782e7374617475732e68656c6473756d6d617279 = { $held }, { $oldest }
 
 m6c696e75782e7374617475732e706175736564736f6e6f6e6577706167657361726574616b656e = { "        " }đã tạm dừng nên không nhận trang mới
 
-m6c696e75782e7374617475732e746865726f6f6d666f7262726f7773657270616765736f6e74686973 = { "        " }chỗ chứa trang trình duyệt trên máy tính này đã đầy nên không nhận trang mới cho đến khi một số trang vào nhật ký của bạn
+m6c696e75782e7374617475732e746865726f6f6d666f7262726f7773657270616765736f6e74686973 = { "        " }the room for browser pages on this computer is full, so no new pages are taken in until some go into your journal, or you open technical details in the solstone window and delete ones it couldn't take
 
 m6c696e75782e73796e632e636865636b696e676a6f75726e616c = đang kiểm tra nhật ký...
 
@@ -3180,17 +3168,7 @@ m6c696e75782e77696e646f772e617661696c61626c65 = có sẵn
 
 m6c696e75782e77696e646f772e627269676874686172626f72 = bright · harbor
 
-m6c696e75782e77696e646f772e62726f7773657264697363617264 = bỏ các trang trình duyệt đang chờ
-
-m6c696e75782e77696e646f772e62726f7773657264697363617264636f6d6d6974 = bỏ các trang
-
-m6c696e75782e77696e646f772e62726f7773657264697363617264636f6e6669726d = các trang trình duyệt vẫn đang chờ vào nhật ký của bạn sẽ bị xóa khỏi máy tính này.
-
-m6c696e75782e77696e646f772e62726f77736572646973636172646564 = đã bỏ
-
-m6c696e75782e77696e646f772e62726f77736572646973636172646661696c6564 = không bỏ xong được. phần còn lại vẫn ở trên máy tính này.
-
-m6c696e75782e77696e646f772e62726f77736572726f6f6d66756c6c = chỗ chứa trang trình duyệt trên máy tính này đã đầy. không nhận thêm trang mới cho đến khi các trang đang chờ vào nhật ký của bạn hoặc bạn bỏ các trang đó.
+m6c696e75782e77696e646f772e62726f77736572726f6f6d66756c6c = the room for browser pages on this computer is full. new pages come in again once some go into your journal, or you open technical details in status and delete ones it couldn't take.
 
 m6c696e75782e77696e646f772e62726f7773657273 = trình duyệt
 
