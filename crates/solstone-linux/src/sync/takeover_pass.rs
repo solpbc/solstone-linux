@@ -68,6 +68,10 @@ impl SyncWorker {
     pub(super) async fn takeover_drain(&mut self) {
         let state_dir = self.config.state_dir();
         let Stored::Present(state) = takeover_state::load(&state_dir) else {
+            self.legacy_refused
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .clear();
             return;
         };
         if state.continuity.is_some() {
@@ -136,10 +140,6 @@ impl SyncWorker {
 
     async fn drain_legacy(&mut self, state_dir: &Path) {
         let Stored::Present(state) = takeover_state::load(state_dir) else {
-            self.legacy_refused
-                .lock()
-                .unwrap_or_else(|p| p.into_inner())
-                .clear();
             return;
         };
         prune_legacy_refused(&self.legacy_refused, &state.data_roots);

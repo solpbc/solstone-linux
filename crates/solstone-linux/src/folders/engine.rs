@@ -4777,9 +4777,12 @@ impl Engine {
                 tracked.content_hash = new_hash.clone();
                 tracked.delivered_to_journal
             };
-            if self.ledger.folders[idx]
-                .refused_files
-                .remove(&file.rel_path)
+            let content_hash_failed =
+                delivery == DeliveryMode::Content && !is_held && new_hash.is_none();
+            if !content_hash_failed
+                && self.ledger.folders[idx]
+                    .refused_files
+                    .remove(&file.rel_path)
             {
                 changed = true;
             }
@@ -16175,10 +16178,11 @@ mod tests {
         engine.turn_on_folder(&id);
         engine.confirm_folder(&id, Span::All).unwrap();
         clock.advance_ms(600_000);
-        if let Some(seg) = engine.next_delivery(false) {
-            assert!(engine.record_outcome(&seg, DeliveryOutcome::InvalidPermanent));
-            assert!(engine.waiting_snapshot(Some(true)).has_refused);
-        }
+        let seg = engine
+            .next_delivery(false)
+            .expect("turned-on folder must queue a delivery before restart_setup");
+        assert!(engine.record_outcome(&seg, DeliveryOutcome::InvalidPermanent));
+        assert!(engine.waiting_snapshot(Some(true)).has_refused);
         engine.restart_setup();
         assert!(!engine.waiting_snapshot(Some(true)).has_refused);
         assert!(engine.folders()[0].refused_files.is_empty());

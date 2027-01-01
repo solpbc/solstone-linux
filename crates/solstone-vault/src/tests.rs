@@ -4473,3 +4473,20 @@ fn aside_count_tracks_refused_files_refreshes_on_scan_and_clears_on_restart_send
     assert_eq!(h.status().aside_count, 0);
     assert!(h.engine.next_delivery().is_some());
 }
+
+#[test]
+fn restart_send_succeeds_after_aside_directory_is_removed() {
+    let mut h = Harness::turned_on();
+    h.write("a.md", "alpha", T0 - 3_600_000);
+    h.scan();
+    h.clock.advance_s(1);
+    h.close_due();
+    let file = h.engine.next_delivery().unwrap();
+    h.engine.record_answer(&file, Answer::Invalid).unwrap();
+    assert_eq!(h.status().aside_count, 1);
+
+    // Removing the entire aside/ directory while running must not abort restart_send().
+    fs::remove_dir_all(h.root.join("aside")).unwrap();
+    h.engine.restart_send().unwrap();
+    assert_eq!(h.status().aside_count, 0);
+}

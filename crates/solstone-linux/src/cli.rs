@@ -5407,15 +5407,12 @@ mod tests {
             text!("linux.health.syncconnecteduptodate")
         );
 
-        let mut live_refused = derive_health(
-            &SyncFacts {
-                has_refused: false,
-                ..loaded.clone()
-            },
-            now,
-            config.sync_stale_threshold as f64,
-        );
-        apply_live_owner_held_flags(&mut live_refused, &loaded, Some((false, true)));
+        let cleared = SyncFacts {
+            has_refused: false,
+            ..loaded.clone()
+        };
+        let mut live_refused = derive_health(&cleared, now, config.sync_stale_threshold as f64);
+        apply_live_owner_held_flags(&mut live_refused, &cleared, Some((false, true)));
         assert!(live_refused.has_refused);
         assert_eq!(live_refused.cli, text!("linux.health.syncconnected"));
     }

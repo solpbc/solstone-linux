@@ -1819,6 +1819,10 @@ impl SyncResetHandle {
         self.circuit_unblock_requested
             .store(true, Ordering::Release);
         self.link_facts.clear_terminal_revocation();
+        self.legacy_refused
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clear();
         {
             let mut facts = self.facts.lock().unwrap_or_else(|p| p.into_inner());
             if !keep_local_segments {
@@ -2325,6 +2329,11 @@ impl SyncWorker {
             self.last_review_reconcile = f64::NEG_INFINITY;
             self.revoked_logged = false;
             self.retry_floors.clear();
+            self.legacy_retry.clear();
+            self.legacy_refused
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .clear();
             let (current_identity, current_pairing) = self.current_identity_and_pairing();
             let has_held = !collect_held_segments(
                 &self.config.captures_dir(),

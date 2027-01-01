@@ -231,8 +231,16 @@ impl Outbox {
     /// Give every set-aside file another try. A file that can't be moved stays
     /// aside and is still counted.
     pub fn restore_aside(&mut self) -> io::Result<()> {
+        let entries = match Self::list(&self.aside) {
+            Ok(entries) => entries,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                self.aside_count = 0;
+                return Ok(());
+            }
+            Err(error) => return Err(error),
+        };
         let mut remaining = 0;
-        for delivery in Self::list(&self.aside)? {
+        for delivery in entries {
             let relative = delivery
                 .path
                 .strip_prefix(&self.aside)
