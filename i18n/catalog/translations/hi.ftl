@@ -3634,3 +3634,5 @@ linux.local.homewaitingline = आपका जर्नल कनेक्ट �
 linux.window.takeoutphotos.setupabove = Google Takeout फ़ोटो स्कैन करने के लिए ऊपर "एक्सपोर्ट खोजें" के नीचे अपना जर्नल कनेक्ट करें।
 
 linux.window.terminalbreath = solstone ऐप इस कंप्यूटर पर सिर्फ़ आपके { $literal1 } सत्र लेता है, जिनमें { $literal2 } पर इस्तेमाल होने वाले सत्र भी शामिल हैं। उन सत्रों से ऐप जो कुछ लेता है, वह सब आपके जर्नल में जाता है।
+
+linux.window.nothingwaitingtosync = सिंक के इंतज़ार में कुछ नहीं

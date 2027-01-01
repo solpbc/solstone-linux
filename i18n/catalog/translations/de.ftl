@@ -3638,3 +3638,5 @@ linux.local.homewaitingline = sobald dein Journal verbunden ist, geht alles, was
 linux.window.takeoutphotos.setupabove = verbinde dein Journal oben unter "Exporte finden", um Google Takeout-Fotos zu scannen.
 
 linux.window.terminalbreath = die solstone-App nimmt nur deine { $literal1 }-Sitzungen auf diesem Computer entgegen, auch die per { $literal2 }. alles, was die App aus diesen Sitzungen entgegennimmt, geht in dein Journal.
+
+linux.window.nothingwaitingtosync = nichts wartet auf den Abgleich

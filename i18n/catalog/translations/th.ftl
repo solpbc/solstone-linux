@@ -3493,3 +3493,5 @@ linux.local.homewaitingline = เมื่อเชื่อมต่อกั�
 linux.window.takeoutphotos.setupabove = เชื่อมต่อกับ journal ของคุณใต้ "ค้นหาไฟล์ส่งออก" ด้านบนเพื่อสแกนรูปภาพจาก Google Takeout
 
 linux.window.terminalbreath = แอป solstone รับเฉพาะเซสชัน { $literal1 } ของคุณบนคอมพิวเตอร์เครื่องนี้ รวมถึงเซสชันเหล่านั้นที่คุณใช้ผ่าน { $literal2 } ทุกอย่างที่แอปได้รับจากเซสชันเหล่านั้นจะเข้าสู่ journal ของคุณ
+
+linux.window.nothingwaitingtosync = ไม่มีรายการรอซิงก์

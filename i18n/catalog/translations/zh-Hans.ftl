@@ -3524,3 +3524,5 @@ linux.local.homewaitingline = 连接 journal 后，等待中的内容就会进�
 linux.window.takeoutphotos.setupabove = 在上方的“查找导出”中连接你的 journal，即可扫描 Google Takeout 照片。
 
 linux.window.terminalbreath = solstone 应用只收下这台电脑上你的 { $literal1 } 会话，包括你通过 { $literal2 } 使用的会话。应用从这些会话中收下的所有内容都会进入你的 journal。
+
+linux.window.nothingwaitingtosync = 没有等待同步的内容

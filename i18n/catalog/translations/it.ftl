@@ -3785,3 +3785,5 @@ linux.local.homewaitingline = una volta connesso il tuo diario, ciò che è in a
 linux.window.takeoutphotos.setupabove = connetti il tuo diario in "trova esportazioni" qui sopra per scansionare le foto di Google Takeout.
 
 linux.window.terminalbreath = l'app di solstone prende solo le tue sessioni { $literal1 } su questo computer, incluse quelle che usi tramite { $literal2 }. tutto ciò che prende da queste sessioni va nel tuo diario.
+
+linux.window.nothingwaitingtosync = niente in attesa di sincronizzazione

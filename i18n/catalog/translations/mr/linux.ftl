@@ -3621,3 +3621,5 @@ linux.local.homewaitingline = तुमचे जर्नल कनेक्ट
 linux.window.takeoutphotos.setupabove = Google Takeout मधील फोटो स्कॅन करण्यासाठी वरील "एक्सपोर्ट शोधा" मध्ये तुमचे जर्नल कनेक्ट करा.
 
 linux.window.terminalbreath = solstone ॲप या कॉम्प्युटरवरील फक्त तुमची { $literal1 } सेशन घेते, ज्यात तुम्ही { $literal2 } वरून वापरता तीही समाविष्ट आहेत. त्या सेशनमधून ॲप जे काही घेते ते सर्व तुमच्या जर्नलमध्ये जाते.
+
+linux.window.nothingwaitingtosync = सिंक होण्याच्या प्रतीक्षेत काहीही नाही

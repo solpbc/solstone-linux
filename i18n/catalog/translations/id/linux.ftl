@@ -3484,3 +3484,5 @@ linux.local.homewaitingline = setelah jurnal Anda terhubung, apa yang menunggu a
 linux.window.takeoutphotos.setupabove = hubungkan jurnal Anda di bagian "temukan ekspor" di atas untuk memindai foto Google Takeout.
 
 linux.window.terminalbreath = aplikasi solstone menerima hanya sesi { $literal1 } Anda di komputer ini, termasuk yang Anda gunakan melalui { $literal2 }. semua yang diterima aplikasi dari sesi tersebut masuk ke jurnal Anda.
+
+linux.window.nothingwaitingtosync = tidak ada yang menunggu sinkronisasi

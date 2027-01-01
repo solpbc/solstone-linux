@@ -3653,3 +3653,5 @@ linux.local.homewaitingline = మీ జర్నల్ కనెక్ట్ �
 linux.window.takeoutphotos.setupabove = Google Takeout ఫోటోలను స్కాన్ చేయడానికి పైన ఉన్న "ఎగుమతులను కనుగొనండి" కింద మీ జర్నల్‌ను కనెక్ట్ చేయండి.
 
 linux.window.terminalbreath = ఈ కంప్యూటర్‌లోని మీ { $literal1 } సెషన్‌లను మాత్రమే solstone యాప్ స్వీకరిస్తుంది, { $literal2 } ద్వారా వాడేవి కూడా ఇందులో ఉంటాయి. ఆ సెషన్‌ల నుండి యాప్ స్వీకరించేదంతా మీ జర్నల్‌లోకి వెళ్తుంది.
+
+linux.window.nothingwaitingtosync = సింక్ కోసం వేచి ఉన్నది ఏమీ లేదు

@@ -3488,3 +3488,5 @@ linux.local.homewaitingline = khi nhật ký của bạn đã kết nối, nhữ
 linux.window.takeoutphotos.setupabove = kết nối nhật ký của bạn trong mục "tìm bản xuất" ở trên để quét ảnh Google Takeout.
 
 linux.window.terminalbreath = ứng dụng solstone chỉ nhận các phiên { $literal1 } của bạn trên máy tính này, gồm cả những phiên bạn dùng qua { $literal2 }. mọi thứ ứng dụng nhận từ các phiên đó đều đi vào nhật ký của bạn.
+
+linux.window.nothingwaitingtosync = chưa có gì chờ đồng bộ
