@@ -221,7 +221,7 @@ pub fn dump_models() -> i32 {
     ];
     for raw in tp_fixtures {
         let doc = solstone_linux::takeout_photos_model::parse_state(raw);
-        let card = takeout_photos::project_idle_card(&doc, &tp_strings)
+        let card = takeout_photos::project_idle_card(&doc, &tp_strings, None)
             .or_else(|| takeout_photos::project_active_card(&doc, &tp_strings, false));
         if let Some(card) = card {
             takeout_strings.push(card.heading);
