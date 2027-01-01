@@ -676,6 +676,8 @@ pub(crate) fn remove_held_segment(
 
     drop(browser_reservation);
     if let Some(facts_lock) = facts {
+        let has_held_segments =
+            !collect_held_segments(captures_dir, current_identity, current_pairing).is_empty();
         match collect_waiting_segments(captures_dir, current_identity, current_pairing) {
             Ok(waiting) => {
                 if let Some(sources_lock) = segment_sources {
@@ -687,6 +689,7 @@ pub(crate) fn remove_held_segment(
                     .lock()
                     .unwrap_or_else(|poisoned| poisoned.into_inner());
                 f.pending_confirmed = Some(i64::try_from(waiting.total).unwrap_or(i64::MAX));
+                f.has_held_segments = has_held_segments;
                 let _ = save_facts(state_dir, &f);
             }
             Err(_) => {
@@ -694,6 +697,7 @@ pub(crate) fn remove_held_segment(
                     .lock()
                     .unwrap_or_else(|poisoned| poisoned.into_inner());
                 f.pending_confirmed = None;
+                f.has_held_segments = has_held_segments;
                 let _ = save_facts(state_dir, &f);
             }
         }
@@ -768,6 +772,27 @@ struct WaitingSourcesInner {
     sample_calls: AtomicUsize,
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct WaitingSample {
+    pub(crate) other_waiting: u64,
+    pub(crate) other_sources: Vec<String>,
+    pub(crate) holds_uncounted: bool,
+    pub(crate) has_refused: bool,
+}
+
+pub(crate) fn agent_sessions_has_refused(
+    declarations: &[(&str, &str)],
+    waiting: &[(&str, u64)],
+) -> bool {
+    declarations.iter().any(|(name, state)| {
+        *state == "needs_attention"
+            && waiting
+                .iter()
+                .find(|(w_name, _)| w_name == name)
+                .is_none_or(|(_, count)| *count == 0)
+    })
+}
+
 impl WaitingSourcesRegistry {
     #[cfg(test)]
     pub(crate) fn test_sample_count(&self) -> usize {
@@ -807,39 +832,34 @@ impl WaitingSourcesRegistry {
         }
     }
 
-    /// A source keeps something the waiting counts leave out, because it can't
-    /// be sent yet.
-    pub(crate) fn holds_back(&self, now_ms: i64) -> bool {
-        let inner = self
-            .inner
-            .read()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        #[cfg(feature = "glow")]
-        if inner.glow_enabled && crate::glow::holds_back() {
-            return true;
-        }
-        inner
-            .obsidian
-            .as_ref()
-            .is_some_and(|obsidian| obsidian.holds_back())
-            || inner
-                .screenshots
-                .as_ref()
-                .is_some_and(|screenshots| screenshots.holds_back())
-            || inner
-                .folders
-                .as_ref()
-                .is_some_and(|folders| folders.holds_back(now_ms))
-    }
-
-    /// Samples sealed waiting counts and distinct primary origin slugs across
-    /// all registered non-segment, non-ordinary-import sources.
-    pub(crate) fn sample(
+    /// Samples sealed waiting counts, distinct origin slugs, kept-back state,
+    /// and refused state across all registered non-segment, non-ordinary-import
+    /// sources in a single pass.
+    pub(crate) fn sample_with_refused(
         &self,
         now_ms: i64,
         state_dir: Option<&Path>,
         legacy_refused: &Arc<Mutex<HashSet<PathBuf>>>,
-    ) -> (u64, Vec<String>) {
+    ) -> WaitingSample {
+        let agent_waiting = solstone_agent_sessions::waiting();
+        let agent_declarations = solstone_agent_sessions::declarations(false);
+        self.sample_with_agent_sessions(
+            now_ms,
+            state_dir,
+            legacy_refused,
+            &agent_waiting,
+            &agent_declarations,
+        )
+    }
+
+    pub(crate) fn sample_with_agent_sessions(
+        &self,
+        now_ms: i64,
+        state_dir: Option<&Path>,
+        legacy_refused: &Arc<Mutex<HashSet<PathBuf>>>,
+        agent_waiting: &[(&str, u64)],
+        agent_declarations: &[(&str, &str)],
+    ) -> WaitingSample {
         let inner = self
             .inner
             .read()
@@ -848,6 +868,8 @@ impl WaitingSourcesRegistry {
         inner.sample_calls.fetch_add(1, Ordering::AcqRel);
         let mut total = 0_u64;
         let mut sources = Vec::new();
+        let mut holds_uncounted = false;
+        let mut has_refused = false;
         let mut add = |count: u64, slug: &str| {
             if count > 0 {
                 total = total.saturating_add(count);
@@ -866,10 +888,19 @@ impl WaitingSourcesRegistry {
                 .unwrap_or_else(|poisoned| poisoned.into_inner());
             let mut legacy_waiting = 0_u64;
             for root in &state.data_roots {
+                let refused_in_root = refused.iter().filter(|p| p.starts_with(root)).count();
+                if refused_in_root > 0 {
+                    has_refused = true;
+                }
                 if let Some(record) = state.roots.get(root) {
-                    let refused_in_root = refused.iter().filter(|p| p.starts_with(root)).count();
                     legacy_waiting = legacy_waiting
                         .saturating_add(record.waiting.saturating_sub(refused_in_root) as u64);
+                    if record.held > 0
+                        || !record.problem_paths.is_empty()
+                        || record.problem.is_some()
+                    {
+                        has_refused = true;
+                    }
                 }
             }
             add(legacy_waiting, "terminal");
@@ -878,25 +909,42 @@ impl WaitingSourcesRegistry {
         if let Some(ref discovery) = inner.discovery {
             let parsed = crate::takeout_photos_model::parse_state(&discovery.photos_state());
             add(parsed.phase.sealed_waiting(), "import");
+            holds_uncounted |= parsed.phase.holds_back();
+            has_refused |= parsed.phase.has_refused();
         }
         if let Some(ref obsidian) = inner.obsidian {
             add(obsidian.sealed_waiting(), "obsidian");
+            holds_uncounted |= obsidian.holds_back();
+            has_refused |= obsidian.has_refused();
         }
-        for (name, count) in solstone_agent_sessions::waiting() {
+        for &(name, count) in agent_waiting {
             add(count, name);
         }
+        has_refused |= agent_sessions_has_refused(agent_declarations, agent_waiting);
         if let Some(ref screenshots) = inner.screenshots {
             add(screenshots.sealed_waiting(), "screenshots");
+            holds_uncounted |= screenshots.holds_back();
+            has_refused |= screenshots.has_refused();
         }
         if let Some(ref folders) = inner.folders {
-            add(folders.sealed_waiting(now_ms), "folders");
+            let (waiting, held, refused) = folders.sample_waiting(now_ms);
+            add(waiting, "folders");
+            holds_uncounted |= held;
+            has_refused |= refused;
         }
         #[cfg(feature = "glow")]
         if inner.glow_enabled {
             add(crate::glow::sealed_waiting(), "glow");
+            holds_uncounted |= crate::glow::holds_back();
+            has_refused |= crate::glow::has_refused();
         }
 
-        (total, sources)
+        WaitingSample {
+            other_waiting: total,
+            other_sources: sources,
+            holds_uncounted,
+            has_refused,
+        }
     }
 }
 
@@ -1018,6 +1066,8 @@ pub struct SyncService {
     #[allow(dead_code)]
     optional_jobs: Arc<crate::private_link_optional::OptionalJobs>,
     state_dir: PathBuf,
+    captures_dir: PathBuf,
+    config_dir: PathBuf,
     shared_circuit_open_permanent: Arc<AtomicBool>,
     circuit_unblock_requested: Arc<AtomicBool>,
     transfer_activity: Arc<crate::transfer_activity::TransferActivityTracker>,
@@ -1046,21 +1096,29 @@ pub struct SyncSampler {
 
 impl SyncSampler {
     fn sync_live_fields(&self, facts: &mut SyncFacts) {
+        facts.imports = Some(self.imports.document().into());
         let now_ms = (self.clock.wall_seconds() * 1000.0).round() as i64;
         let attached = self.waiting_sources.is_attached();
-        let (other_waiting, other_sources) =
-            self.waiting_sources
-                .sample(now_ms, self.state_dir.as_deref(), &self.legacy_refused);
+        let sampled = self.waiting_sources.sample_with_refused(
+            now_ms,
+            self.state_dir.as_deref(),
+            &self.legacy_refused,
+        );
         let seg_sources = self
             .segment_sources
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .clone();
-        let merged_sources = merge_waiting_sources(&seg_sources, &other_sources);
+        let merged_sources = merge_waiting_sources(&seg_sources, &sampled.other_sources);
+        let imports_refused = facts
+            .imports
+            .as_ref()
+            .is_some_and(|i| i.needs_attention > 0 || i.store_error);
+        let has_refused = facts.has_held_segments || sampled.has_refused || imports_refused;
         let mut changed = false;
         if attached {
-            if facts.other_waiting != other_waiting {
-                facts.other_waiting = other_waiting;
+            if facts.other_waiting != sampled.other_waiting {
+                facts.other_waiting = sampled.other_waiting;
                 changed = true;
             }
             if facts.waiting_sources != merged_sources {
@@ -1069,6 +1127,14 @@ impl SyncSampler {
             }
         } else if facts.waiting_sources.is_empty() && !merged_sources.is_empty() {
             facts.waiting_sources = merged_sources;
+            changed = true;
+        }
+        if facts.holds_uncounted != sampled.holds_uncounted {
+            facts.holds_uncounted = sampled.holds_uncounted;
+            changed = true;
+        }
+        if facts.has_refused != has_refused {
+            facts.has_refused = has_refused;
             changed = true;
         }
         if let Some(ref tracker) = self.transfer_activity {
@@ -1128,14 +1194,14 @@ impl SyncSampler {
             if woke {
                 facts.episode_started = Some(wall);
             }
-            facts.imports = Some(self.imports.document().into());
             let combined = facts.with_import_counts();
             let state =
                 presenter.present(derive_state(&combined, wall, self.stale_threshold), mono);
             let mut health = health_for_state(state, &combined, wall);
             crate::sync_health::apply_import_health(&mut health, facts);
             health.delivery_confirmed = self.delivery_confirmed();
-            health.holds_uncounted = self.holds_uncounted(wall);
+            health.holds_uncounted = facts.holds_uncounted;
+            health.has_refused = facts.has_refused;
             crate::sync_health::apply_held(&mut health);
             (health, facts.progress.clone())
         });
@@ -1148,11 +1214,6 @@ impl SyncSampler {
 
     pub fn health(&self) -> SyncHealth {
         self.sample().0
-    }
-
-    fn holds_uncounted(&self, wall: f64) -> bool {
-        self.waiting_sources
-            .holds_back((wall * 1000.0).round() as i64)
     }
 
     /// The installed journal has accepted a recorded memory or an imported item.
@@ -1181,14 +1242,14 @@ impl SyncSampler {
             if woke {
                 facts.episode_started = Some(wall);
             }
-            facts.imports = Some(self.imports.document().into());
             let mut combined = facts.with_import_counts();
             let state =
                 presenter.present(derive_state(&combined, wall, self.stale_threshold), mono);
             let mut health = health_for_state(state, &combined, wall);
             crate::sync_health::apply_import_health(&mut health, facts);
             health.delivery_confirmed = self.delivery_confirmed();
-            health.holds_uncounted = self.holds_uncounted(wall);
+            health.holds_uncounted = facts.holds_uncounted;
+            health.has_refused = facts.has_refused;
             crate::sync_health::apply_held(&mut health);
             if facts.imports.as_ref().is_some_and(|i| i.store_error) {
                 combined.pending_confirmed = None;
@@ -1210,7 +1271,6 @@ impl SyncSampler {
 
     pub fn facts(&self) -> SyncFacts {
         self.with_facts(|facts| {
-            facts.imports = Some(self.imports.document().into());
             let mut combined = facts.with_import_counts();
             if facts.imports.as_ref().is_some_and(|i| i.store_error) {
                 combined.pending_confirmed = None;
@@ -1425,6 +1485,14 @@ impl SyncService {
             seed_identity.as_deref(),
             seed_pairing.as_deref(),
         );
+        facts.has_held_segments = !collect_held_segments(
+            &config.captures_dir(),
+            seed_identity.as_deref(),
+            seed_pairing.as_deref(),
+        )
+        .is_empty();
+        facts.holds_uncounted = false;
+        facts.has_refused = facts.has_held_segments;
         if !client.has_capability() {
             // Until pairing there is no upload pass to refresh the local count.
             facts.pending_confirmed = initial_segments
@@ -1546,6 +1614,8 @@ impl SyncService {
             task,
             optional_jobs,
             state_dir: config.state_dir(),
+            captures_dir: config.captures_dir(),
+            config_dir: config.config_dir.clone(),
             shared_circuit_open_permanent,
             circuit_unblock_requested,
             transfer_activity,
@@ -1623,6 +1693,8 @@ impl SyncService {
             facts: Arc::clone(&self.facts),
             link_facts: self.link_facts.clone(),
             state_dir: self.state_dir.clone(),
+            captures_dir: Some(self.captures_dir.clone()),
+            config_dir: Some(self.config_dir.clone()),
             shared_circuit_open_permanent: Arc::clone(&self.shared_circuit_open_permanent),
             circuit_unblock_requested: Arc::clone(&self.circuit_unblock_requested),
             clock: Arc::clone(&self.clock),
@@ -1692,6 +1764,8 @@ pub(crate) struct SyncResetHandle {
     facts: Arc<Mutex<SyncFacts>>,
     link_facts: LinkFacts,
     state_dir: PathBuf,
+    captures_dir: Option<PathBuf>,
+    config_dir: Option<PathBuf>,
     shared_circuit_open_permanent: Arc<AtomicBool>,
     circuit_unblock_requested: Arc<AtomicBool>,
     transfer_activity: Option<Arc<crate::transfer_activity::TransferActivityTracker>>,
@@ -1767,6 +1841,17 @@ impl SyncResetHandle {
             facts.progress.clear();
             facts.episode_started = Some(self.clock.wall_seconds());
             facts.last_check_failed = false;
+            facts.has_held_segments = match (&self.captures_dir, &self.config_dir) {
+                (Some(captures_dir), Some(config_dir)) => {
+                    let (cur_id, cur_pair) =
+                        crate::private_link::current_identity_and_pairing_from_config(config_dir);
+                    !collect_held_segments(captures_dir, cur_id.as_deref(), cur_pair.as_deref())
+                        .is_empty()
+                }
+                _ => false,
+            };
+            facts.holds_uncounted = false;
+            facts.has_refused = facts.has_held_segments;
             if let Err(error) = crate::sync_health::save_facts(&self.state_dir, &facts) {
                 tracing::warn!(%error, "Failed to persist cleared sync facts during association reset");
             }
@@ -1789,6 +1874,8 @@ impl SyncResetHandle {
             facts,
             link_facts,
             state_dir,
+            captures_dir: None,
+            config_dir: None,
             shared_circuit_open_permanent: Arc::new(AtomicBool::new(false)),
             circuit_unblock_requested: Arc::new(AtomicBool::new(false)),
             transfer_activity: None,
@@ -2238,6 +2325,17 @@ impl SyncWorker {
             self.last_review_reconcile = f64::NEG_INFINITY;
             self.revoked_logged = false;
             self.retry_floors.clear();
+            let (current_identity, current_pairing) = self.current_identity_and_pairing();
+            let has_held = !collect_held_segments(
+                &self.config.captures_dir(),
+                current_identity.as_deref(),
+                current_pairing.as_deref(),
+            )
+            .is_empty();
+            let mut facts = self.facts.lock().unwrap_or_else(|p| p.into_inner());
+            if self.association_is_current() {
+                facts.has_held_segments = has_held;
+            }
         }
     }
 
@@ -2502,11 +2600,16 @@ impl SyncWorker {
                         .iter()
                         .all(|file| file.metadata().is_ok_and(|meta| meta.len() == 0))
                     {
-                        quarantine_segment(
+                        if quarantine_segment(
                             self.clock.wall_seconds(),
                             segment_dir,
                             "all files zero-byte",
-                        );
+                        ) {
+                            let mut facts = self.facts.lock().unwrap_or_else(|p| p.into_inner());
+                            if self.association_is_current() {
+                                facts.has_held_segments = true;
+                            }
+                        }
                         continue;
                     }
                 }
@@ -2670,6 +2773,12 @@ impl SyncWorker {
             current_identity.as_deref(),
             current_pairing.as_deref(),
         );
+        let has_held_segments = !collect_held_segments(
+            &self.config.captures_dir(),
+            current_identity.as_deref(),
+            current_pairing.as_deref(),
+        )
+        .is_empty();
         if let Ok(ref waiting) = waiting_result {
             *self
                 .segment_sources
@@ -2684,7 +2793,13 @@ impl SyncWorker {
                     None
                 }
             };
-            self.commit_pass_result(true, pass.bounded_type, pass.bounded_code, pending_count);
+            self.commit_pass_result(
+                true,
+                pass.bounded_type,
+                pass.bounded_code,
+                pending_count,
+                has_held_segments,
+            );
         } else {
             let facts = self.facts.lock().unwrap().clone();
             self.commit_pass_result(
@@ -2692,6 +2807,7 @@ impl SyncWorker {
                 pass.error_type.or(facts.last_error_class),
                 pass.error_code.or(facts.last_error_code),
                 None,
+                has_held_segments,
             );
         }
     }
@@ -3130,10 +3246,17 @@ impl SyncWorker {
             pairing_id: current_pairing,
             refused,
         };
+        let mut held_changed = false;
         if let Err(error) = write_retry(segment_dir, &retry) {
             tracing::warn!(%error, path = %segment_dir.display(), "Failed to write ingest retry marker");
             self.retry_floors
                 .insert(segment_dir.to_path_buf(), now + actual_bound);
+        } else if is_refused_retry(&retry) {
+            let mut facts = self.facts.lock().unwrap();
+            if self.association_is_current() && !facts.has_held_segments {
+                facts.has_held_segments = true;
+                held_changed = true;
+            }
         }
 
         if let Some(err) = error_type {
@@ -3146,6 +3269,8 @@ impl SyncWorker {
             facts.last_error_class = Some(err);
             facts.last_error_code = status_code.map(i64::from);
             drop(facts);
+            self.save_health();
+        } else if held_changed {
             self.save_health();
         }
     }
@@ -3339,6 +3464,7 @@ impl SyncWorker {
         error_type: Option<ErrorType>,
         status_code: Option<i64>,
         pending_count: Option<i64>,
+        has_held_segments: bool,
     ) {
         let mut facts = self.facts.lock().unwrap();
         if !self.association_is_current() {
@@ -3347,6 +3473,7 @@ impl SyncWorker {
         let tracker = self.client.transfer_activity();
         facts.in_progress = tracker.in_flight() > 0;
         facts.active_transfer_until = tracker.active_transfer_until();
+        facts.has_held_segments = has_held_segments;
         facts.progress.clear();
         if success && error_type.is_none() {
             let now = self.clock.wall_seconds();
@@ -3407,15 +3534,17 @@ impl SyncWorker {
     fn save_health(&self) {
         let state_dir = self.config.state_dir();
         let now_ms = (self.clock.wall_seconds() * 1000.0).round() as i64;
-        let (other_waiting, other_sources) =
-            self.waiting_sources
-                .sample(now_ms, Some(&state_dir), &self.legacy_refused);
+        let sampled = self.waiting_sources.sample_with_refused(
+            now_ms,
+            Some(&state_dir),
+            &self.legacy_refused,
+        );
         let seg_sources = self
             .segment_sources
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .clone();
-        let merged_sources = merge_waiting_sources(&seg_sources, &other_sources);
+        let merged_sources = merge_waiting_sources(&seg_sources, &sampled.other_sources);
         let tracker = self.client.transfer_activity();
         let in_flight = tracker.in_flight() > 0;
         let active_until = tracker.active_transfer_until();
@@ -3425,8 +3554,14 @@ impl SyncWorker {
             return;
         }
         facts.link = Some(self.link_facts.snapshot());
-        facts.other_waiting = other_waiting;
+        facts.other_waiting = sampled.other_waiting;
         facts.waiting_sources = merged_sources;
+        facts.holds_uncounted = sampled.holds_uncounted;
+        let imports_refused = facts
+            .imports
+            .as_ref()
+            .is_some_and(|i| i.needs_attention > 0 || i.store_error);
+        facts.has_refused = facts.has_held_segments || sampled.has_refused || imports_refused;
         facts.in_progress = in_flight;
         facts.active_transfer_until = active_until;
         if let Err(error) = save_facts(&state_dir, &facts) {
@@ -7703,7 +7838,7 @@ mod tests {
         for _ in 0..4 {
             worker.record_failure(Some(ErrorType::Transient), None);
         }
-        worker.commit_pass_result(true, None, None, Some(0));
+        worker.commit_pass_result(true, None, None, Some(0), false);
         assert_eq!(worker.consecutive_failures, 0);
         assert_eq!(worker.last_error_type, None);
     }
@@ -12268,6 +12403,290 @@ mod tests {
         assert_eq!(err_facts_one.pending_confirmed, None);
         assert_eq!(err_health_one.waiting_count, Some(7));
         assert_eq!(err_facts_one.waiting_sources, vec!["terminal".to_owned()]);
+    }
+
+    #[test]
+    fn sampler_and_health_and_facts_surface_refused_sources_and_persist_flags() {
+        use crate::terminal::takeover_state::{self, Continuity, Phase, RootRecord, TakeoverState};
+
+        let make_connected_sampler =
+            |state_dir: Option<PathBuf>,
+             imports: crate::import::ImportHandle,
+             has_held_segments: bool| {
+                let link_facts = crate::private_link::LinkFacts::default();
+                link_facts.publish(crate::private_link::LinkFact::CarrierProven);
+                link_facts.publish(crate::private_link::LinkFact::ObserverRegistered);
+                let facts = Arc::new(Mutex::new(SyncFacts {
+                    last_successful_contact: Some(100.0),
+                    last_successful_sync: Some(100.0),
+                    pending_confirmed: Some(0),
+                    has_held_segments,
+                    link_epoch: Some(crate::sync_health::ProcessEpoch::for_test(7)),
+                    ..SyncFacts::default()
+                }));
+                SyncSampler {
+                    imports,
+                    facts,
+                    clock: Arc::new(crate::test_support::MutableClock::new(100.0, 100.0)),
+                    stale_threshold: 600.0,
+                    poison_reports: Arc::new(AtomicUsize::new(0)),
+                    link_facts,
+                    presenter: Arc::default(),
+                    fresh_check: FreshCheck::default(),
+                    state_dir,
+                    transfer_activity: None,
+                    waiting_sources: WaitingSourcesRegistry::default(),
+                    segment_sources: Arc::new(Mutex::new(Vec::new())),
+                    legacy_refused: Arc::new(Mutex::new(HashSet::new())),
+                }
+            };
+
+        // 1. Held segments set has_refused and strip up-to-date in BOTH sample() and health_and_facts(),
+        //    and persist has_refused to sync_health.json.
+        let temp = tempfile::tempdir().unwrap();
+        let sampler = make_connected_sampler(
+            Some(temp.path().to_path_buf()),
+            crate::import::ImportHandle::default(),
+            true,
+        );
+        let (h1, _) = sampler.sample();
+        let (h2, f2) = sampler.health_and_facts();
+        assert!(h1.has_refused);
+        assert_eq!(h1, h2);
+        assert!(f2.has_refused);
+        assert_eq!(h1.sync_line, text!("linux.health.syncconnected"));
+        let persisted = crate::sync_health::load_facts(temp.path());
+        assert!(persisted.has_held_segments);
+        assert!(persisted.has_refused);
+
+        // Clearing has_held_segments clears has_refused and restores up-to-date.
+        sampler.facts.lock().unwrap().has_held_segments = false;
+        let (h_clear, f_clear) = sampler.health_and_facts();
+        assert!(!h_clear.has_refused);
+        assert!(!f_clear.has_refused);
+        assert_eq!(h_clear.sync_line, text!("linux.health.syncuptodate"));
+        assert!(!crate::sync_health::load_facts(temp.path()).has_refused);
+
+        // 2. Ordinary imports: store_error and needs_attention both set has_refused.
+        for imports in [
+            crate::import::ImportHandle::failed_for_test(),
+            crate::import::ImportHandle::with_attention_for_test(),
+        ] {
+            let s = make_connected_sampler(None, imports, false);
+            assert!(s.sample().0.has_refused);
+            assert!(s.health_and_facts().0.has_refused);
+        }
+
+        // 3. Obsidian: aside_count > 0 or too_large > 0 sets has_refused; State::Off clears it.
+        for (state, aside_count, too_large, expected) in [
+            (crate::obsidian::State::On, 1, 0, true),
+            (crate::obsidian::State::On, 0, 2, true),
+            (crate::obsidian::State::Off, 1, 2, false),
+            (crate::obsidian::State::On, 0, 0, false),
+        ] {
+            let s = make_connected_sampler(None, crate::import::ImportHandle::default(), false);
+            s.waiting_sources.attach_sources(
+                crate::obsidian::ObsidianHandle::with_status(crate::obsidian::Status {
+                    state,
+                    vault: Some("Notes".into()),
+                    warning: None,
+                    last_checked_ms: None,
+                    waiting: 0,
+                    sealed_waiting: 0,
+                    first_sync: None,
+                    not_on_device: 0,
+                    too_large,
+                    aside_count,
+                    attention: None,
+                }),
+                crate::screenshots::ScreenshotsHandle::default(),
+                crate::folders::FoldersHandle::default(),
+                None,
+            );
+            assert_eq!(s.sample().0.has_refused, expected);
+            assert_eq!(s.health_and_facts().0.has_refused, expected);
+        }
+
+        // 4. Screenshots: cant_come_in > 0 or cant_read > 0 sets has_refused; Mode::Off clears it.
+        for (mode, cant_come_in, cant_read, expected) in [
+            (crate::screenshots::Mode::On, 1, 0, true),
+            (crate::screenshots::Mode::On, 0, 1, true),
+            (crate::screenshots::Mode::Off, 1, 1, false),
+            (crate::screenshots::Mode::On, 0, 0, false),
+        ] {
+            let s = make_connected_sampler(None, crate::import::ImportHandle::default(), false);
+            s.waiting_sources.attach_sources(
+                crate::obsidian::ObsidianHandle::default(),
+                crate::screenshots::ScreenshotsHandle::with_document(
+                    crate::screenshots::ScreenshotsDocument {
+                        mode,
+                        cant_come_in,
+                        cant_read,
+                        ..Default::default()
+                    },
+                ),
+                crate::folders::FoldersHandle::default(),
+                None,
+            );
+            assert_eq!(s.sample().0.has_refused, expected);
+            assert_eq!(s.health_and_facts().0.has_refused, expected);
+        }
+
+        // 5. Folders: FolderWaitingSnapshot { has_refused: true } sets has_refused.
+        let s_folders = make_connected_sampler(None, crate::import::ImportHandle::default(), false);
+        s_folders.waiting_sources.attach_sources(
+            crate::obsidian::ObsidianHandle::default(),
+            crate::screenshots::ScreenshotsHandle::default(),
+            crate::folders::FoldersHandle::with_waiting_snapshot(
+                crate::folders::engine::FolderWaitingSnapshot {
+                    has_refused: true,
+                    ..Default::default()
+                },
+            ),
+            None,
+        );
+        assert!(s_folders.sample().0.has_refused);
+        assert!(s_folders.health_and_facts().0.has_refused);
+
+        // 6. Legacy terminal takeover: legacy_refused, record.held, problem_paths, record.problem.
+        let takeover_dir = tempfile::tempdir().unwrap();
+        let legacy_root = takeover_dir.path().join("legacy");
+        let refused_seg = legacy_root.join("20260101/_tmux/101500_300");
+        fs::create_dir_all(&refused_seg).unwrap();
+        let write_takeover = |record: RootRecord| {
+            let mut roots = std::collections::BTreeMap::new();
+            roots.insert(legacy_root.clone(), record);
+            takeover_state::save(
+                takeover_dir.path(),
+                &TakeoverState {
+                    phase: Phase::Done,
+                    data_roots: vec![legacy_root.clone()],
+                    roots,
+                    continuity: Some(Continuity::Adopted),
+                    ..TakeoverState::default()
+                },
+            )
+            .unwrap();
+        };
+        write_takeover(RootRecord {
+            recovered: true,
+            problem: None,
+            held: 0,
+            problem_paths: Vec::new(),
+            waiting: 1,
+        });
+        let s_legacy = make_connected_sampler(
+            Some(takeover_dir.path().to_path_buf()),
+            crate::import::ImportHandle::default(),
+            false,
+        );
+        s_legacy
+            .legacy_refused
+            .lock()
+            .unwrap()
+            .insert(refused_seg.clone());
+        assert!(s_legacy.sample().0.has_refused);
+        assert!(s_legacy.health_and_facts().0.has_refused);
+
+        // Pruning after removing the directory clears legacy_refused.
+        fs::remove_dir_all(&refused_seg).unwrap();
+        crate::sync::takeover_pass::prune_legacy_refused(
+            &s_legacy.legacy_refused,
+            std::slice::from_ref(&legacy_root),
+        );
+        assert!(s_legacy.legacy_refused.lock().unwrap().is_empty());
+
+        for record in [
+            RootRecord {
+                recovered: true,
+                problem: None,
+                held: 1,
+                problem_paths: Vec::new(),
+                waiting: 0,
+            },
+            RootRecord {
+                recovered: true,
+                problem: None,
+                held: 0,
+                problem_paths: vec![legacy_root.join("bad")],
+                waiting: 0,
+            },
+            RootRecord {
+                recovered: false,
+                problem: Some("unreadable".into()),
+                held: 0,
+                problem_paths: Vec::new(),
+                waiting: 0,
+            },
+        ] {
+            write_takeover(record);
+            assert!(s_legacy.sample().0.has_refused);
+            assert!(s_legacy.health_and_facts().0.has_refused);
+        }
+
+        // 7. Coding-agent sessions: enabled && pending == 0 && error -> has_refused.
+        let reg = WaitingSourcesRegistry::default();
+        let empty_refused = Arc::new(Mutex::new(HashSet::new()));
+        assert!(
+            reg.sample_with_agent_sessions(
+                0,
+                None,
+                &empty_refused,
+                &[("claude_code", 0), ("codex", 0)],
+                &[("claude_code", "needs_attention")],
+            )
+            .has_refused
+        );
+        assert!(
+            !reg.sample_with_agent_sessions(
+                0,
+                None,
+                &empty_refused,
+                &[("claude_code", 2), ("codex", 0)],
+                &[("claude_code", "needs_attention")],
+            )
+            .has_refused
+        );
+        assert!(
+            !reg.sample_with_agent_sessions(
+                0,
+                None,
+                &empty_refused,
+                &[("claude_code", 0), ("codex", 0)],
+                &[("claude_code", "on")],
+            )
+            .has_refused
+        );
+    }
+
+    #[test]
+    fn held_segment_remover_updates_has_held_segments_on_sync_facts() {
+        let temp = tempfile::tempdir().unwrap();
+        let config = Config {
+            base_dir: temp.path().to_path_buf(),
+            config_dir: temp.path().to_path_buf(),
+            ..Config::default()
+        };
+        let captures_dir = config.captures_dir();
+        let failed = captures_dir.join("20260101/archon/101500_300.failed");
+        fs::create_dir_all(&failed).unwrap();
+        fs::write(failed.join("screen.webm"), b"bad").unwrap();
+
+        let facts = Arc::new(Mutex::new(SyncFacts {
+            has_held_segments: true,
+            ..SyncFacts::default()
+        }));
+        let remover = HeldSegmentRemover::new(
+            Arc::new(tokio::sync::Mutex::new(())),
+            None,
+            Arc::clone(&facts),
+            Arc::new(Mutex::new(Vec::new())),
+        );
+        remover
+            .remove(&config, "20260101/archon/101500_300.failed")
+            .unwrap();
+        assert!(!facts.lock().unwrap().has_held_segments);
+        assert!(!crate::sync_health::load_facts(&config.state_dir()).has_held_segments);
     }
 
     #[tokio::test]

@@ -387,6 +387,55 @@ impl FoldersHandle {
         })
     }
 
+    /// A folder keeps a file whose content was refused, skipped, or permanently rejected.
+    #[must_use]
+    pub fn has_refused(&self) -> bool {
+        self.inner.as_ref().is_some_and(|inner| {
+            inner
+                .doc
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .waiting
+                .has_refused
+        })
+    }
+
+    /// Samples `(sealed_waiting, holds_back, has_refused)` under one lock acquisition.
+    #[must_use]
+    pub(crate) fn sample_waiting(&self, now_ms: i64) -> (u64, bool, bool) {
+        let Some(ref inner) = self.inner else {
+            return (0, false, false);
+        };
+        let waiting = &inner.doc.lock().unwrap_or_else(|p| p.into_inner()).waiting;
+        (
+            waiting.sealed_waiting(now_ms),
+            waiting.holds_back(now_ms),
+            waiting.has_refused,
+        )
+    }
+
+    #[cfg(test)]
+    pub(crate) fn with_waiting_snapshot(waiting: engine::FolderWaitingSnapshot) -> Self {
+        let (commands, _rx) = mpsc::channel(1);
+        let (paused_tx, _paused_rx) = watch::channel(false);
+        let (shutdown_tx, _shutdown_rx) = watch::channel(false);
+        Self {
+            inner: Some(Arc::new(HandleInner {
+                commands,
+                doc: Arc::new(Mutex::new(PublishedFolders {
+                    doc: FoldersDocument {
+                        v: 1,
+                        ..FoldersDocument::default()
+                    },
+                    waiting,
+                })),
+                wake: Arc::new(Wake::default()),
+                paused_tx,
+                shutdown_tx,
+            })),
+        }
+    }
+
     #[must_use]
     pub fn sealed_waiting(&self, now_ms: i64) -> u64 {
         let Some(ref inner) = self.inner else {

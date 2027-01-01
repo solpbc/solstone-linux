@@ -201,6 +201,18 @@ impl Outbox {
         self.aside_count
     }
 
+    /// Re-count files currently sitting in `aside` on disk so manual removals
+    /// clear the count without restarting the engine.
+    pub fn refresh_aside_count(&mut self) -> io::Result<u64> {
+        let count = match Self::list(&self.aside) {
+            Ok(items) => items.len() as u64,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => 0,
+            Err(error) => return Err(error),
+        };
+        self.aside_count = count;
+        Ok(count)
+    }
+
     /// Delivered: delete the file.
     pub fn remove(&mut self, delivery: &Delivery) -> io::Result<()> {
         match fs::remove_file(&delivery.path) {

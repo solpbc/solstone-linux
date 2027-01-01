@@ -31,6 +31,16 @@ const MIGRATION_BACKOFF_MAX: f64 = 300.0;
 const REFUSED_SEGMENT_RETRY: f64 = 3600.0;
 const DRAIN_PASS_BUDGET: Duration = Duration::from_secs(60);
 
+pub(crate) fn prune_legacy_refused(
+    legacy_refused: &std::sync::Mutex<std::collections::HashSet<PathBuf>>,
+    data_roots: &[PathBuf],
+) {
+    let mut refused = legacy_refused.lock().unwrap_or_else(|p| p.into_inner());
+    refused.retain(|path| {
+        data_roots.iter().any(|root| path.starts_with(root)) && fs::symlink_metadata(path).is_ok()
+    });
+}
+
 impl SyncWorker {
     /// Settles continuity; called at the start of a pass, so anything it settles
     /// releases this pass's uploads.
@@ -126,8 +136,13 @@ impl SyncWorker {
 
     async fn drain_legacy(&mut self, state_dir: &Path) {
         let Stored::Present(state) = takeover_state::load(state_dir) else {
+            self.legacy_refused
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .clear();
             return;
         };
+        prune_legacy_refused(&self.legacy_refused, &state.data_roots);
         let deadline = Instant::now() + DRAIN_PASS_BUDGET;
         for root in &state.data_roots {
             let usable = state

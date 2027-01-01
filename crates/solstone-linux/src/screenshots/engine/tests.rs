@@ -1044,3 +1044,107 @@ fn ledger_dirty_gate_skips_noop_ticks_and_persists_every_mutation_across_reopen(
     engine.turn_off().unwrap();
     assert_eq!(engine.test_ledger_serializations(), 0);
 }
+
+#[test]
+fn cant_come_in_survives_recents_rotation_and_clears_on_delete_replace_or_restart_setup() {
+    let desk = Desk::new();
+    let shot = desk.spectacle("kde.png", NOW - HOUR);
+    let mut engine = desk.engine();
+    engine.turn_on().unwrap();
+    engine.count(Span::Last30Days);
+    engine.confirm(Span::Last30Days).unwrap();
+
+    let delivery = engine.next_delivery().unwrap();
+    engine.record(&delivery.id, Outcome::CantComeIn).unwrap();
+    assert!(engine.has_refused());
+    assert_eq!(engine.cant_come_in(), 1);
+
+    // Simulate KDE recently-used.xbel rotation + daemon reopen: file is still on
+    // disk unchanged, so CantComeIn MUST remain instead of false-clearing.
+    fs::remove_file(desk.home.join(".local/share/recently-used.xbel")).unwrap();
+    let mut engine = desk.engine();
+    engine.tick().unwrap();
+    assert!(engine.has_refused());
+    assert_eq!(engine.cant_come_in(), 1);
+    assert_eq!(
+        engine.ledger().items[&delivery.id].state,
+        ItemState::CantComeIn
+    );
+
+    // Deleting the refused screenshot transitions CantComeIn -> Gone and clears has_refused.
+    fs::remove_file(&shot).unwrap();
+    engine.tick().unwrap();
+    assert!(!engine.has_refused());
+    assert_eq!(engine.cant_come_in(), 0);
+    assert_eq!(engine.ledger().items[&delivery.id].state, ItemState::Gone);
+
+    // Replacing a CantComeIn file's bytes on disk transitions the old entry to Gone.
+    let shot2 = desk.spectacle("kde2.png", NOW - 30 * 60_000);
+    engine.tick().unwrap();
+    let delivery2 = engine.next_delivery().unwrap();
+    engine.record(&delivery2.id, Outcome::CantComeIn).unwrap();
+    assert!(engine.has_refused());
+    fs::remove_file(desk.home.join(".local/share/recently-used.xbel")).unwrap();
+    desk.write("kde2.png", b"replaced-bytes", NOW - 20 * 60_000);
+    engine.tick().unwrap();
+    assert!(!engine.has_refused());
+    assert_eq!(engine.ledger().items[&delivery2.id].state, ItemState::Gone);
+
+    // Re-pairing via restart_setup clears prior journal's CantComeIn even while the file remains.
+    let _shot3 = desk.gnome("gnome3.png", NOW - 10 * 60_000);
+    engine.tick().unwrap();
+    let delivery3 = engine.next_delivery().unwrap();
+    engine.record(&delivery3.id, Outcome::CantComeIn).unwrap();
+    assert!(engine.has_refused());
+    engine.restart_setup().unwrap();
+    assert!(!engine.has_refused());
+    assert_eq!(engine.cant_come_in(), 0);
+    assert!(shot2.exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn unreadable_screenshot_sets_has_refused_and_clears_when_removed_or_off() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let desk = Desk::new();
+    let probe = desk.shots.join("perm-probe");
+    fs::write(&probe, b"x").unwrap();
+    fs::set_permissions(&probe, fs::Permissions::from_mode(0o000)).unwrap();
+    let enforced = fs::read(&probe).is_err();
+    fs::set_permissions(&probe, fs::Permissions::from_mode(0o600)).unwrap();
+    fs::remove_file(&probe).unwrap();
+    if !enforced {
+        return;
+    }
+
+    let shot = desk.spectacle("locked.png", NOW - HOUR);
+    let mut engine = desk.engine();
+    engine.turn_on().unwrap();
+    engine.confirm(Span::Last30Days).unwrap();
+    assert_eq!(deliver_all(&mut engine), vec!["locked.png"]);
+    assert!(!engine.has_refused());
+
+    // Make a new Spectacle screenshot unreadable on disk.
+    let unreadable = desk.spectacle("unreadable.png", NOW - 10 * 60_000);
+    fs::set_permissions(&unreadable, fs::Permissions::from_mode(0o000)).unwrap();
+    engine.tick().unwrap();
+    assert_eq!(engine.unreadable(), 1);
+    assert!(engine.has_refused());
+
+    // Turning off clears has_refused immediately.
+    engine.turn_off().unwrap();
+    assert!(!engine.has_refused());
+
+    // Turning back on and removing the unreadable file clears has_refused.
+    engine.turn_on().unwrap();
+    engine.confirm(Span::Last30Days).unwrap();
+    engine.tick().unwrap();
+    assert!(engine.has_refused());
+    fs::set_permissions(&unreadable, fs::Permissions::from_mode(0o600)).unwrap();
+    fs::remove_file(&unreadable).unwrap();
+    engine.tick().unwrap();
+    assert_eq!(engine.unreadable(), 0);
+    assert!(!engine.has_refused());
+    assert!(shot.exists());
+}

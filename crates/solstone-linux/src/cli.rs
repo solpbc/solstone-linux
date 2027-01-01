@@ -1713,31 +1713,41 @@ fn live_folders() -> Option<crate::folders::FoldersDocument> {
     })
 }
 
-/// Only the running app knows what its sources keep back. A hung app gets two seconds.
-pub(crate) fn running_app_holds_back() -> bool {
-    let Ok(runtime) = tokio::runtime::Builder::new_current_thread()
+/// Only the running app knows what its sources keep back or hold as refused.
+/// A hung app gets two seconds; if D-Bus is unreachable, returns `None` so
+/// callers fall back to the persisted flags in `sync_health.json`.
+pub(crate) fn running_app_held_flags() -> Option<(bool, bool)> {
+    let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
-    else {
-        return false;
-    };
+        .ok()?;
     let ask = async {
-        let Ok(client) = crate::dbus_client::ControlClient::session().await else {
-            return false;
-        };
-        let Ok(owner) = client.get_owner().await else {
-            return false;
-        };
-        let Ok(json) = client.expect_owner(owner).get_control_state().await else {
-            return false;
-        };
-        crate::window_control::decode_control_str(&json).is_ok_and(|doc| doc.holds_uncounted)
+        let client = crate::dbus_client::ControlClient::session().await.ok()?;
+        let owner = client.get_owner().await.ok()?;
+        let json = client.expect_owner(owner).get_control_state().await.ok()?;
+        let doc = crate::window_control::decode_control_str(&json).ok()?;
+        Some((doc.holds_uncounted, doc.has_refused))
     };
     runtime.block_on(async {
         tokio::time::timeout(std::time::Duration::from_secs(2), ask)
             .await
-            .unwrap_or(false)
+            .ok()
+            .flatten()
     })
+}
+
+/// Applies live `(holds_uncounted, has_refused)` when available, falling back
+/// to the persisted flags in `facts` when D-Bus is unavailable or times out.
+pub(crate) fn apply_live_owner_held_flags(
+    health: &mut crate::sync_health::SyncHealth,
+    facts: &SyncFacts,
+    live_flags: Option<(bool, bool)>,
+) {
+    let (holds_uncounted, has_refused) =
+        live_flags.unwrap_or((facts.holds_uncounted, facts.has_refused));
+    health.holds_uncounted = holds_uncounted;
+    health.has_refused = has_refused;
+    crate::sync_health::apply_held(health);
 }
 
 fn live_vaults(
@@ -1895,8 +1905,7 @@ fn cmd_status(paths: ConfigPaths, runner: &dyn Runner, output: &mut dyn Write) -
             .as_secs_f64();
         let mut health = derive_health(&facts, now, config.sync_stale_threshold as f64);
         if liveness == PrivateStateLockLiveness::LiveOwner {
-            health.holds_uncounted = running_app_holds_back();
-            crate::sync_health::apply_held(&mut health);
+            apply_live_owner_held_flags(&mut health, &facts, running_app_held_flags());
         }
         write_line(output, health.cli)?;
         let (current_identity, current_pairing) =
@@ -5359,5 +5368,55 @@ mod tests {
             rendered_waiting.contains("waiting"),
             "expected waiting once active_transfer_until expires:\n{rendered_waiting}"
         );
+    }
+
+    #[test]
+    fn live_owner_held_flags_prefer_dbus_and_fall_back_to_persisted_sync_health() {
+        let t = tempfile::tempdir().unwrap();
+        let config = status_config(&t);
+        let now = 1_000.0;
+        let persisted = SyncFacts {
+            last_successful_contact: Some(now),
+            pending_confirmed: Some(0),
+            has_refused: true,
+            link: Some(crate::private_link::LinkFactState {
+                carrier_proven: true,
+                observer_registered: true,
+                ..Default::default()
+            }),
+            link_epoch: Some(crate::sync_health::ProcessEpoch::for_test(3)),
+            ..Default::default()
+        };
+        save_facts(&config.state_dir(), &persisted).unwrap();
+        let loaded =
+            load_facts_with_liveness(&config.state_dir(), PrivateStateLockLiveness::LiveOwner);
+
+        // Headless fallback (D-Bus unavailable -> None): uses persisted has_refused from sync_health.json.
+        let mut headless = derive_health(&loaded, now, config.sync_stale_threshold as f64);
+        apply_live_owner_held_flags(&mut headless, &loaded, None);
+        assert!(headless.has_refused);
+        assert_eq!(headless.cli, text!("linux.health.syncconnected"));
+        assert_eq!(headless.doctor_detail, text!("linux.health.syncconnected"));
+
+        // Live D-Bus answer overrides persisted flags in both directions.
+        let mut live_cleared = derive_health(&loaded, now, config.sync_stale_threshold as f64);
+        apply_live_owner_held_flags(&mut live_cleared, &loaded, Some((false, false)));
+        assert!(!live_cleared.has_refused);
+        assert_eq!(
+            live_cleared.cli,
+            text!("linux.health.syncconnecteduptodate")
+        );
+
+        let mut live_refused = derive_health(
+            &SyncFacts {
+                has_refused: false,
+                ..loaded.clone()
+            },
+            now,
+            config.sync_stale_threshold as f64,
+        );
+        apply_live_owner_held_flags(&mut live_refused, &loaded, Some((false, true)));
+        assert!(live_refused.has_refused);
+        assert_eq!(live_refused.cli, text!("linux.health.syncconnected"));
     }
 }

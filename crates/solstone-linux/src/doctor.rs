@@ -890,8 +890,11 @@ impl DoctorChecks for RealDoctor<'_> {
             .as_secs_f64();
         let mut health = derive_health(&facts, now, config.sync_stale_threshold as f64);
         if liveness == PrivateStateLockLiveness::LiveOwner {
-            health.holds_uncounted = crate::cli::running_app_holds_back();
-            crate::sync_health::apply_held(&mut health);
+            crate::cli::apply_live_owner_held_flags(
+                &mut health,
+                &facts,
+                crate::cli::running_app_held_flags(),
+            );
         }
         sync_health_result(health)
     }
@@ -1628,5 +1631,41 @@ mod tests {
         );
         let out = String::from_utf8(out).unwrap();
         assert!(!out.contains("n/a"), "{out}");
+    }
+
+    #[test]
+    fn doctor_sync_health_respects_dbus_live_and_headless_persisted_refused_flags() {
+        use crate::{
+            private_link::LinkFactState,
+            sync_health::{ProcessEpoch, SyncFacts, save_facts},
+        };
+        let t = tempfile::tempdir().unwrap();
+        let now = 1_000.0;
+        let persisted = SyncFacts {
+            last_successful_contact: Some(now),
+            pending_confirmed: Some(0),
+            has_refused: true,
+            link: Some(LinkFactState {
+                carrier_proven: true,
+                observer_registered: true,
+                ..Default::default()
+            }),
+            link_epoch: Some(ProcessEpoch::for_test(4)),
+            ..Default::default()
+        };
+        save_facts(t.path(), &persisted).unwrap();
+        let loaded = load_facts_with_liveness(t.path(), PrivateStateLockLiveness::LiveOwner);
+
+        let mut headless = derive_health(&loaded, now, 600.0);
+        crate::cli::apply_live_owner_held_flags(&mut headless, &loaded, None);
+        let headless_check = sync_health_result(headless);
+        assert_eq!(headless_check.severity, Severity::Ok);
+        assert_eq!(headless_check.detail, text!("linux.health.syncconnected"));
+
+        let mut live_cleared = derive_health(&loaded, now, 600.0);
+        crate::cli::apply_live_owner_held_flags(&mut live_cleared, &loaded, Some((false, false)));
+        let cleared_check = sync_health_result(live_cleared);
+        assert_eq!(cleared_check.severity, Severity::Ok);
+        assert_ne!(cleared_check.detail, text!("linux.health.syncconnected"));
     }
 }

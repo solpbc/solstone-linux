@@ -359,6 +359,42 @@ pub(crate) fn holds_back() -> bool {
     !peer.active() && sealed_waiting_in(&service.root, &peer.pair, true) > 0
 }
 
+pub(crate) fn has_refused_in(root: &Path, pair: &str) -> bool {
+    let Some(conflicts) = link::conflicts_for_pair(root, pair) else {
+        return false;
+    };
+    if conflicts.1.is_empty() {
+        return false;
+    }
+    let conflict_set: std::collections::HashSet<&str> =
+        conflicts.1.iter().map(String::as_str).collect();
+    fs::read_dir(root)
+        .ok()
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|entry| entry.path().is_dir())
+        .filter_map(|entry| {
+            entry
+                .file_name()
+                .to_str()
+                .and_then(|n| n.strip_prefix("ready-"))
+                .map(str::to_owned)
+        })
+        .any(|id| conflict_set.contains(id.as_str()))
+}
+
+/// Glow items on disk were refused as conflicts by the paired journal.
+pub(crate) fn has_refused() -> bool {
+    let Some(service) = SERVICE.get() else {
+        return false;
+    };
+    let Some(peer) = service.peer() else {
+        return false;
+    };
+    has_refused_in(&service.root, &peer.pair)
+}
+
 pub(crate) fn sealed_waiting() -> u64 {
     let Some(service) = SERVICE.get() else {
         return 0;
@@ -787,4 +823,31 @@ fn glow_availability_helper_performs_a_single_cache_lookup() {
         .is_none()
     );
     assert_eq!(inactive_lookups, 1);
+}
+
+#[test]
+fn glow_has_refused_requires_conflict_for_pair_and_ready_dir_on_disk() {
+    let tmp = tempfile::tempdir().unwrap();
+    let state = tmp.path();
+    let root = state.join("glow");
+    fs::create_dir_all(root.join("ready-aaa")).unwrap();
+    assert!(!has_refused_in(&root, "pair-1"));
+
+    save(&root.join("conflicts"), &("pair-1", vec!["aaa"])).unwrap();
+    assert!(has_refused_in(&root, "pair-1"));
+    assert!(!has_refused_in(&root, "pair-2"));
+
+    // Removing the conflicted ready-<id> directory clears refused immediately.
+    fs::remove_dir_all(root.join("ready-aaa")).unwrap();
+    assert!(!has_refused_in(&root, "pair-1"));
+
+    // A stale conflict list with no matching ready-<id> dir stays false.
+    fs::create_dir_all(root.join("ready-bbb")).unwrap();
+    assert!(!has_refused_in(&root, "pair-1"));
+
+    // Adding the conflicted dir back makes it true again; forget clears it.
+    fs::create_dir_all(root.join("ready-aaa")).unwrap();
+    assert!(has_refused_in(&root, "pair-1"));
+    forget(state);
+    assert!(!has_refused_in(&root, "pair-1"));
 }

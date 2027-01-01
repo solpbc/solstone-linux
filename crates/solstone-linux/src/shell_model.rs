@@ -2644,9 +2644,9 @@ pub fn import_status_surface(
 /// What a connected journal with nothing waiting can be told.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Calm {
-    /// Something has gone in and nothing is kept back.
+    /// Something has gone in and nothing is kept back or refused.
     CaughtUp,
-    /// Nothing has gone into this journal yet.
+    /// Nothing has gone into this journal yet, or a refused item remains.
     NothingYet,
     /// A source keeps something that can't be sent yet.
     Holding,
@@ -2654,11 +2654,13 @@ pub enum Calm {
 
 impl Calm {
     #[must_use]
-    pub fn of(delivery_confirmed: bool, holds_uncounted: bool) -> Self {
-        match (delivery_confirmed, holds_uncounted) {
-            (_, true) => Self::Holding,
-            (true, false) => Self::CaughtUp,
-            (false, false) => Self::NothingYet,
+    pub fn of(delivery_confirmed: bool, holds_uncounted: bool, has_refused: bool) -> Self {
+        if holds_uncounted {
+            Self::Holding
+        } else if !delivery_confirmed || has_refused {
+            Self::NothingYet
+        } else {
+            Self::CaughtUp
         }
     }
 }
@@ -2674,8 +2676,13 @@ pub fn import_status_surface_with_staged(
     let Some(doc) = doc else {
         return calm_surface(calm);
     };
+    let effective_calm = if calm == Calm::CaughtUp && (doc.store_error || doc.needs_attention > 0) {
+        Calm::NothingYet
+    } else {
+        calm
+    };
     if doc.store_error {
-        return calm_surface(calm);
+        return calm_surface(effective_calm);
     }
     let extra_staged = merge_staged_reviews(&doc.rows, catalog_reviews);
     let local_review_count = doc
@@ -2726,7 +2733,7 @@ pub fn import_status_surface_with_staged(
             row_accessible: Some(row_accessible),
         };
     }
-    calm_surface(calm)
+    calm_surface(effective_calm)
 }
 
 /// Connected, with nothing counted as waiting and nothing to do. It says the
@@ -3282,10 +3289,14 @@ mod tests {
 
     #[test]
     fn a_new_journal_or_something_kept_back_is_not_called_caught_up() {
-        assert_eq!(Calm::of(true, false), Calm::CaughtUp);
-        assert_eq!(Calm::of(false, false), Calm::NothingYet);
-        assert_eq!(Calm::of(true, true), Calm::Holding);
-        assert_eq!(Calm::of(false, true), Calm::Holding);
+        assert_eq!(Calm::of(true, false, false), Calm::CaughtUp);
+        assert_eq!(Calm::of(false, false, false), Calm::NothingYet);
+        assert_eq!(Calm::of(true, false, true), Calm::NothingYet);
+        assert_eq!(Calm::of(false, false, true), Calm::NothingYet);
+        assert_eq!(Calm::of(true, true, false), Calm::Holding);
+        assert_eq!(Calm::of(false, true, false), Calm::Holding);
+        assert_eq!(Calm::of(true, true, true), Calm::Holding);
+        assert_eq!(Calm::of(false, true, true), Calm::Holding);
         let idle = crate::import::ImportDocument::default();
         for doc in [None, Some(&idle)] {
             let pending = import_status_surface(doc, Calm::NothingYet);
@@ -3294,6 +3305,7 @@ mod tests {
                 pending.soft.as_deref(),
                 Some(text!("linux.window.nothingwaitingtosync"))
             );
+            assert_eq!(pending.pill_mark, ImportPillMark::Good);
             let held = import_status_surface(doc, Calm::Holding);
             assert_eq!(held.lead, text!("linux.window.connected"));
             assert_eq!(held.soft, None);
@@ -3304,6 +3316,37 @@ mod tests {
                 delivered.soft.as_deref(),
                 Some(text!("linux.window.everythinginyourjournal"))
             );
+            assert_eq!(delivered.pill_mark, ImportPillMark::Good);
+        }
+
+        // Ordinary import faults (store_error or needs_attention with waiting == 0)
+        // downgrade CaughtUp to NothingYet without clobbering Holding precedence.
+        for doc in [
+            crate::import::ImportDocument {
+                store_error: true,
+                held: true,
+                ..Default::default()
+            },
+            crate::import::ImportDocument {
+                needs_attention: 1,
+                waiting: 0,
+                held: true,
+                ..Default::default()
+            },
+        ] {
+            let surface = import_status_surface_with_staged(Some(&doc), &[], Calm::CaughtUp);
+            assert_eq!(surface.pill_mark, ImportPillMark::Good);
+            assert_eq!(surface.lead, text!("linux.window.connected"));
+            assert_eq!(
+                surface.soft.as_deref(),
+                Some(text!("linux.window.nothingwaitingtosync"))
+            );
+            assert_eq!(surface.row_sub, None);
+
+            let held_surface = import_status_surface_with_staged(Some(&doc), &[], Calm::Holding);
+            assert_eq!(held_surface.pill_mark, ImportPillMark::Ring);
+            assert_eq!(held_surface.lead, text!("linux.window.connected"));
+            assert_eq!(held_surface.soft, None);
         }
     }
 

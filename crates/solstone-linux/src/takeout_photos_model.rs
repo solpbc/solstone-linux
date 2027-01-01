@@ -285,6 +285,43 @@ impl TakeoutPhotosPhase {
             _ => 0,
         }
     }
+
+    /// True when a Takeout Photos transfer was interrupted without auto-resume
+    /// while chosen photos remain undelivered (`sealed_waiting()` leaves them out).
+    #[must_use]
+    pub fn holds_back(&self) -> bool {
+        match self {
+            Self::Interrupted {
+                stage_before_interrupt: TakeoutInterruptStage::Transferring,
+                auto_resumes_when_online: false,
+                chosen_total,
+                receipts,
+                remaining_count,
+                ..
+            } => {
+                remaining_count.unwrap_or_else(|| {
+                    chosen_total
+                        .unwrap_or(0)
+                        .saturating_sub(receipts.done_total())
+                }) > 0
+            }
+            _ => false,
+        }
+    }
+
+    /// True when a Takeout Photos run failed in a way that leaves photos
+    /// undelivered (excluding empty exports and unsupported journals).
+    #[must_use]
+    pub fn has_refused(&self) -> bool {
+        matches!(
+            self,
+            Self::Failed { reason, .. }
+                if !matches!(
+                    reason,
+                    TakeoutFailureReason::NoPhotos | TakeoutFailureReason::JournalUnsupported
+                )
+        )
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -963,5 +1000,62 @@ mod tests {
             r#"{"service_available":true,"availability":"ready","phase":{"kind":"scanning","stage":"reading_local","photos_found":12}}"#,
         );
         assert_eq!(scanning.phase.sealed_waiting(), 0);
+    }
+
+    #[test]
+    fn phase_has_refused_and_holds_back_classify_failures_and_manual_interrupts() {
+        for reason in [
+            "unreadable_archive",
+            "encrypted_archive",
+            "corrupt_archive",
+            "limit",
+            "selection_failed",
+            "insufficient_space",
+            "source_changed",
+            "other",
+        ] {
+            let doc = parse_state(&format!(
+                r#"{{"service_available":true,"availability":"ready","phase":{{"kind":"failed","reason":"{reason}"}}}}"#
+            ));
+            assert!(doc.phase.has_refused(), "{reason} must report refused");
+            assert!(!doc.phase.holds_back(), "{reason} is refused, not held");
+        }
+        for reason in ["no_photos", "journal_unsupported"] {
+            let doc = parse_state(&format!(
+                r#"{{"service_available":true,"availability":"ready","phase":{{"kind":"failed","reason":"{reason}"}}}}"#
+            ));
+            assert!(!doc.phase.has_refused(), "{reason} must not report refused");
+            assert!(!doc.phase.holds_back());
+        }
+
+        // Non-resuming interrupted transfer with remaining photos holds back.
+        let manual_remaining = parse_state(
+            r#"{"service_available":true,"availability":"ready","phase":{"kind":"interrupted","stage_before_interrupt":"transferring","reason":"source_missing","remaining_count":4,"auto_resumes_when_online":false}}"#,
+        );
+        assert!(manual_remaining.phase.holds_back());
+        assert!(!manual_remaining.phase.has_refused());
+
+        // Fallback calculation from chosen_total - done_total when remaining_count is absent.
+        let manual_computed = parse_state(
+            r#"{"service_available":true,"availability":"ready","phase":{"kind":"interrupted","stage_before_interrupt":"transferring","reason":"source_changed","chosen_total":10,"received_count":7,"auto_resumes_when_online":false}}"#,
+        );
+        assert!(manual_computed.phase.holds_back());
+
+        let manual_done = parse_state(
+            r#"{"service_available":true,"availability":"ready","phase":{"kind":"interrupted","stage_before_interrupt":"transferring","reason":"source_changed","chosen_total":10,"received_count":10,"auto_resumes_when_online":false}}"#,
+        );
+        assert!(!manual_done.phase.holds_back());
+
+        // Auto-resuming transfer is already in sealed_waiting, not uncounted hold.
+        let auto_resume = parse_state(
+            r#"{"service_available":true,"availability":"ready","phase":{"kind":"interrupted","stage_before_interrupt":"transferring","reason":"journal_offline","remaining_count":5,"auto_resumes_when_online":true}}"#,
+        );
+        assert!(!auto_resume.phase.holds_back());
+
+        // Interrupted scanning has no chosen photos queued for delivery.
+        let interrupted_scan = parse_state(
+            r#"{"service_available":true,"availability":"ready","phase":{"kind":"interrupted","stage_before_interrupt":"scanning","reason":"source_missing","remaining_count":5,"auto_resumes_when_online":false}}"#,
+        );
+        assert!(!interrupted_scan.phase.holds_back());
     }
 }

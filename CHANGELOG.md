@@ -13,6 +13,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 - the tray tooltip, `solstone-linux status` and `solstone-linux doctor` could say "up to date" while screenshots, notes or folder changes couldn't go in yet. they now say "connected" instead.
 - the status panel and the tray menu could say "all caught up" while you still had a folder or screenshots to set up again, or while files in a network folder hadn't been read yet. they now say "connected" until that's done.
+- the status panel, the tray, `solstone-linux status` and `solstone-linux doctor` could say "all caught up" or "up to date" while an item your journal couldn't accept, or an unreadable screenshot, stayed on this computer, or while a paused Google Takeout photos import still had photos left to bring in. the panel now says "connected" and "nothing waiting to sync" while refused items remain (or "connected" while paused photos remain), and the tray, `solstone-linux status` and `solstone-linux doctor` say "connected" until those items go in, are removed or their source is turned off.
 
 ## [2.0.88] - 2027-01-01
 

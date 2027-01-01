@@ -165,7 +165,9 @@ pub(crate) fn menu_status_line(model: &TrayModel) -> String {
             _ => text!("linux.tray.connectedwaitingunconfirmed").to_string(),
         },
         HealthState::Connected if model.import_held => model.sync.clone(),
-        HealthState::Connected if model.delivery_confirmed && !model.holds_uncounted => {
+        HealthState::Connected
+            if model.delivery_confirmed && !model.holds_uncounted && !model.has_refused =>
+        {
             text!("linux.tray.connectedallcaughtup").to_string()
         }
         HealthState::Connected => text!("linux.shared.copy.connected").to_string(),
@@ -399,8 +401,8 @@ mod tests {
         sync_health::{ErrorType, SyncFacts, SyncHealth, derive_health},
         tray_model::{self, TrayStatus},
     };
-    fn tray() -> KsniTray {
-        let snapshot = StateSnapshot {
+    fn test_snapshot() -> StateSnapshot {
+        StateSnapshot {
             mode: Mode::Screencast,
             paused: false,
             segment_open: true,
@@ -417,7 +419,11 @@ mod tests {
             screen_retry_seq: 0,
             audio_available: true,
             screen_lock_unseen: None,
-        };
+        }
+    }
+
+    fn tray() -> KsniTray {
+        let snapshot = test_snapshot();
         let health = derive_health(
             &SyncFacts {
                 pending_confirmed: Some(0),
@@ -466,9 +472,39 @@ mod tests {
             menu_status_line(&tray.model),
             text!("linux.tray.connectedallcaughtup")
         );
+        tray.model.has_refused = true;
+        assert_eq!(
+            menu_status_line(&tray.model),
+            text!("linux.shared.copy.connected")
+        );
         tray.model.holds_uncounted = true;
         assert_eq!(
             menu_status_line(&tray.model),
+            text!("linux.shared.copy.connected")
+        );
+        tray.model.import_held = true;
+        tray.model.sync = crate::shell_model::count_line("linux.import.reviewcount", 2);
+        assert_eq!(menu_status_line(&tray.model), tray.model.sync);
+
+        // TrayModel::build_with_open_journal carries has_refused and holds_uncounted from SyncHealth.
+        let facts = SyncFacts {
+            last_successful_contact: Some(1_000.0),
+            pending_confirmed: Some(0),
+            link: Some(LinkFactState {
+                carrier_proven: true,
+                observer_registered: true,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let mut health = derive_health(&facts, 1_000.0, 600.0);
+        health.delivery_confirmed = true;
+        health.has_refused = true;
+        let built = tray_model::build_with_open_journal(&test_snapshot(), 1_000.0, &health, false);
+        assert!(built.has_refused);
+        assert!(!built.holds_uncounted);
+        assert_eq!(
+            menu_status_line(&built),
             text!("linux.shared.copy.connected")
         );
     }

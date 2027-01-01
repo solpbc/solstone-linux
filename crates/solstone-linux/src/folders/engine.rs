@@ -348,6 +348,10 @@ pub struct FolderRecord {
     /// check finishes (on success or error).
     #[serde(skip)]
     pub software_packages_rechecking: bool,
+    /// Relative paths of files whose content was refused, skipped, or permanently
+    /// rejected by the journal and have not since gone in, changed, or left.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub refused_files: BTreeSet<String>,
 }
 
 impl FolderRecord {
@@ -622,6 +626,13 @@ fn retire_software_packages(
     if folder.files.len() != before_files || retired_delivered {
         changed = true;
     }
+    let before_refused = folder.refused_files.len();
+    folder
+        .refused_files
+        .retain(|rel| !path_under_prefixes(rel, retire_prefixes));
+    if folder.refused_files.len() != before_refused {
+        changed = true;
+    }
 
     let before_mount = folder.mount_candidates.len();
     folder
@@ -742,6 +753,12 @@ fn apply_kind_choices(folder: &mut FolderRecord) {
             file.pending_revision_save_ms = None;
         }
     }
+    let files = &folder.files;
+    folder.refused_files.retain(|rel| {
+        files
+            .get(rel)
+            .is_some_and(|tracked| kinds.enabled_for(tracked.kind))
+    });
 }
 
 /// Whether a change waits to read its file when it goes, so it can only go while the
@@ -924,6 +941,8 @@ pub struct FolderWaitingSnapshot {
     pub awaiting_setup: bool,
     /// Network files not read yet, so not in the count.
     pub held_unread: bool,
+    /// At least one active folder holds a refused, skipped, or permanently rejected file.
+    pub has_refused: bool,
 }
 
 impl FolderWaitingSnapshot {
@@ -1994,6 +2013,7 @@ impl Engine {
             silent_excluded_packages: Vec::new(),
             software_span_prefixes: BTreeSet::new(),
             software_packages_rechecking: false,
+            refused_files: BTreeSet::new(),
         };
         self.ledger.folders.push(record);
         self.save_choice();
@@ -2049,6 +2069,7 @@ impl Engine {
         folder.silent_excluded_packages.clear();
         folder.software_span_prefixes.clear();
         folder.software_packages_rechecking = false;
+        folder.refused_files.clear();
         self.clear_folder_caches(folder_id);
         if let Some(ps) = self.photo_states.get_mut(folder_id) {
             ps.items.clear();
@@ -3392,6 +3413,7 @@ impl Engine {
         folder.last_mount_batch_ms = None;
         folder.software_span_prefixes.clear();
         folder.software_packages_rechecking = false;
+        folder.refused_files.clear();
         self.clear_folder_caches(folder_id);
         if had_photo_path {
             self.ledger
@@ -3490,6 +3512,7 @@ impl Engine {
             folder.left_names.clear();
             folder.software_span_prefixes.clear();
             folder.software_packages_rechecking = false;
+            folder.refused_files.clear();
             for tracked in folder.files.values_mut() {
                 tracked.delivered_to_journal = false;
                 tracked.excluded_software_package = false;
@@ -4006,6 +4029,9 @@ impl Engine {
                     // Update any still-unsent pending event in place if never delivered;
                     // if already delivered, emit a crisp `renamed` activity line.
                     let folder = &mut self.ledger.folders[idx];
+                    if folder.refused_files.remove(&old_rel) && !edited {
+                        folder.refused_files.insert(cand.rel_path.clone());
+                    }
                     // Waiting changes follow the file. A rename still waiting keeps its
                     // time, because something new may be at the old name since. A note's
                     // text is queued again, after whatever last freed the new name.
@@ -4122,6 +4148,9 @@ impl Engine {
                 let Some(old) = self.ledger.folders[idx].files.remove(&old_rel) else {
                     continue;
                 };
+                if self.ledger.folders[idx].refused_files.remove(&old_rel) {
+                    changed = true;
+                }
                 let mut known_as = old_rel.clone();
                 let mut left_ms = now_ms;
                 self.ledger.folders[idx].pending.retain(|ev| {
@@ -4507,6 +4536,12 @@ impl Engine {
                 continue;
             }
             if !file.resident {
+                if self.ledger.folders[idx]
+                    .refused_files
+                    .remove(&file.rel_path)
+                {
+                    changed = true;
+                }
                 if could_be_content_for_photo_path(
                     file.metadata.extension.as_deref(),
                     file.size_bytes,
@@ -4681,6 +4716,12 @@ impl Engine {
             if delivery == DeliveryMode::Ignore {
                 changed |= drop_unreadable(&mut self.ledger.folders[idx], &file.rel_path);
                 if read_ok {
+                    if self.ledger.folders[idx]
+                        .refused_files
+                        .remove(&file.rel_path)
+                    {
+                        changed = true;
+                    }
                     self.ignored_cache
                         .entry(folder_id.clone())
                         .or_default()
@@ -4717,26 +4758,35 @@ impl Engine {
                 .pending
                 .iter()
                 .any(|ev| ev.rel_path == file.rel_path && ev.delivery == DeliveryMode::Content);
-            let Some(tracked) = self.ledger.folders[idx].files.get_mut(&file.rel_path) else {
-                continue;
-            };
-            tracked.fill_last_note_ms();
-            tracked.inode = file.inode;
-            tracked.size_bytes = file.size_bytes;
-            tracked.mtime_ns = file.mtime_ns;
-            tracked.kind = kind;
-            tracked.delivery = delivery;
-            tracked.excluded_before_span = false;
+            let delivered_to_journal = {
+                let Some(tracked) = self.ledger.folders[idx].files.get_mut(&file.rel_path) else {
+                    continue;
+                };
+                tracked.fill_last_note_ms();
+                tracked.inode = file.inode;
+                tracked.size_bytes = file.size_bytes;
+                tracked.mtime_ns = file.mtime_ns;
+                tracked.kind = kind;
+                tracked.delivery = delivery;
+                tracked.excluded_before_span = false;
 
-            if new_hash.is_some() && new_hash == tracked.content_hash {
-                // Metadata-only touch with identical bytes: no duplicate send.
-                continue;
+                if new_hash.is_some() && new_hash == tracked.content_hash {
+                    // Metadata-only touch with identical bytes: no duplicate send.
+                    continue;
+                }
+                tracked.content_hash = new_hash.clone();
+                tracked.delivered_to_journal
+            };
+            if self.ledger.folders[idx]
+                .refused_files
+                .remove(&file.rel_path)
+            {
+                changed = true;
             }
-            tracked.content_hash = new_hash.clone();
 
             let ev_ms = match original {
                 Some((Some(false), at))
-                    if delivery == DeliveryMode::Content && !tracked.delivered_to_journal =>
+                    if delivery == DeliveryMode::Content && !delivered_to_journal =>
                 {
                     at
                 }
@@ -4746,7 +4796,7 @@ impl Engine {
             let ev_window = ev_stamp.window();
             let ev_window_end = ev_stamp.window_end_ms();
 
-            match (kind, delivery, tracked.delivered_to_journal) {
+            match (kind, delivery, delivered_to_journal) {
                 (FileKind::Note, DeliveryMode::Content, _) => {
                     queue_note_change(
                         &mut self.ledger.folders[idx],
@@ -4768,14 +4818,16 @@ impl Engine {
                 }
                 (FileKind::Document | FileKind::Transcript, DeliveryMode::Content, true) => {
                     // Already sent once: start or reset the one-hour revision cool-down.
-                    let revised = new_hash.is_some() && new_hash != tracked.last_sent_hash;
-                    tracked.pending_revision_save_ms = revised.then_some(ev_ms);
-                    tracked.pending_revision_hash = if revised { new_hash } else { None };
-                    if revised {
-                        walked_meta.insert(
-                            file.rel_path.clone(),
-                            (file.size_bytes, file.mtime_ns, file.metadata),
-                        );
+                    if let Some(tracked) = self.ledger.folders[idx].files.get_mut(&file.rel_path) {
+                        let revised = new_hash.is_some() && new_hash != tracked.last_sent_hash;
+                        tracked.pending_revision_save_ms = revised.then_some(ev_ms);
+                        tracked.pending_revision_hash = if revised { new_hash } else { None };
+                        if revised {
+                            walked_meta.insert(
+                                file.rel_path.clone(),
+                                (file.size_bytes, file.mtime_ns, file.metadata),
+                            );
+                        }
                     }
                     self.ledger.folders[idx]
                         .pending
@@ -4924,6 +4976,18 @@ impl Engine {
             Vec::new()
         };
         let clearable_set: BTreeSet<&str> = clearable_prefixes.iter().map(String::as_str).collect();
+        if walk.complete {
+            let files = &folder.files;
+            let before_refused = folder.refused_files.len();
+            folder.refused_files.retain(|rel| {
+                seen_paths.contains(rel)
+                    || files.contains_key(rel)
+                    || blocked_prefixes.iter().any(|sub| path_under_dir(rel, sub))
+            });
+            if folder.refused_files.len() != before_refused {
+                changed = true;
+            }
+        }
         let mut finish_outside = blocked_prefixes;
         if !include_sw {
             finish_outside.extend(effective_retire.iter().cloned());
@@ -5986,6 +6050,18 @@ impl Engine {
             return false;
         }
         let mut completed_backfill = 0u64;
+        if retire_batch {
+            for ev in &delivery.events {
+                if ev.verb != ActivityVerb::Removed {
+                    folder.refused_files.insert(ev.rel_path.clone());
+                }
+            }
+        }
+        for ev in &delivery.events {
+            if refused.contains(&ev.id) {
+                folder.refused_files.insert(ev.rel_path.clone());
+            }
+        }
         if accepted {
             for ev in &delivery.events {
                 if refused.contains(&ev.id) {
@@ -5993,6 +6069,11 @@ impl Engine {
                 }
                 let sent_content =
                     ev.delivery == DeliveryMode::Content && !skipped.contains(&ev.id);
+                if skipped.contains(&ev.id) && ev.delivery == DeliveryMode::Content {
+                    folder.refused_files.insert(ev.rel_path.clone());
+                } else if sent_content {
+                    folder.refused_files.remove(&ev.rel_path);
+                }
                 if ev.backfill {
                     completed_backfill += 1;
                 }
@@ -6063,6 +6144,7 @@ impl Engine {
             if f.mode == FolderMode::Off {
                 continue;
             }
+            snapshot.has_refused |= !f.refused_files.is_empty();
             if f.mode == FolderMode::SettingUp {
                 snapshot.awaiting_setup |= f.returning;
             } else {
@@ -15923,5 +16005,182 @@ mod tests {
                 .any(|e| e.rel_path == "new.pdf" && e.verb == ActivityVerb::Revised),
             "renamed cooldown-due doc must release ActivityVerb::Revised as new.pdf on the same walk"
         );
+    }
+
+    #[test]
+    fn refused_files_survive_metadata_fallback_carry_rename_and_clear_on_resolution() {
+        let tmp = tempfile::tempdir().unwrap();
+        let state = tmp.path().join("state");
+        let root = tmp.path().join("Docs");
+        fs::create_dir_all(&root).unwrap();
+        let t0: i64 = 1_798_500_000_000;
+        write_test_file(&root, "bad.pdf", b"%PDF-1.4 refused", t0 - 10_000);
+
+        let clock = TestClock::new(t0, 0);
+        let mut engine = Engine::open(state.clone(), tmp.path().to_path_buf(), clock.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.set_kinds(
+            &id,
+            FolderKinds {
+                notes: true,
+                documents: true,
+                transcripts: false,
+                photos: false,
+                screenshots: false,
+                other: false,
+            },
+        );
+        engine.confirm_folder(&id, Span::All).unwrap();
+        assert!(!engine.waiting_snapshot(Some(true)).has_refused);
+
+        // 1. DeliveryOutcome::Refused marks bad.pdf refused; automatic MetadataOnly
+        //    fallback acceptance MUST NOT clear refused_files!
+        clock.advance_ms(600_000);
+        let seg = engine.next_delivery(false).unwrap();
+        assert_eq!(seg.events[0].delivery, DeliveryMode::Content);
+        assert!(engine.record_outcome(
+            &seg,
+            DeliveryOutcome::Refused(BTreeSet::from([seg.events[0].id.clone()])),
+        ));
+        assert!(engine.waiting_snapshot(Some(true)).has_refused);
+
+        let fallback = engine.next_delivery(false).unwrap();
+        assert_eq!(fallback.events[0].delivery, DeliveryMode::MetadataOnly);
+        assert!(engine.record_outcome(&fallback, DeliveryOutcome::Delivered));
+        assert!(
+            engine.waiting_snapshot(Some(true)).has_refused,
+            "MetadataOnly fallback delivery must not erase refused_files"
+        );
+
+        // Reopening preserves refused_files from disk.
+        let mut engine = Engine::open(state.clone(), tmp.path().to_path_buf(), clock.clone());
+        assert!(engine.waiting_snapshot(Some(true)).has_refused);
+
+        // 2. Rename carries refused_files from old_rel -> new_rel; deleting new_rel clears it.
+        fs::rename(root.join("bad.pdf"), root.join("still_bad.pdf")).unwrap();
+        engine.scan_all();
+        assert!(engine.waiting_snapshot(Some(true)).has_refused);
+        assert!(engine.folders()[0].refused_files.contains("still_bad.pdf"));
+        assert!(!engine.folders()[0].refused_files.contains("bad.pdf"));
+
+        fs::remove_file(root.join("still_bad.pdf")).unwrap();
+        engine.scan_all();
+        assert!(!engine.waiting_snapshot(Some(true)).has_refused);
+        // Drain removal event before next subcase.
+        clock.advance_ms(600_000);
+        while let Some(d) = engine.next_delivery(false) {
+            engine.record_outcome(&d, DeliveryOutcome::Delivered);
+        }
+
+        // 3. DeliveredWithDetails { skipped } and { refused } both set has_refused;
+        //    editing the file clears it, and clean content delivery keeps it clear.
+        let t1 = clock.now_ms();
+        write_test_file(&root, "skip.md", b"# skipped note", t1 - 10_000);
+        write_test_file(&root, "refused2.md", b"# refused note", t1 - 10_000);
+        engine.scan_all();
+        clock.advance_ms(600_000);
+        let seg = engine.next_delivery(false).unwrap();
+        let skip_id = seg
+            .events
+            .iter()
+            .find(|e| e.rel_path == "skip.md")
+            .unwrap()
+            .id
+            .clone();
+        let ref_id = seg
+            .events
+            .iter()
+            .find(|e| e.rel_path == "refused2.md")
+            .unwrap()
+            .id
+            .clone();
+        assert!(engine.record_outcome(
+            &seg,
+            DeliveryOutcome::DeliveredWithDetails {
+                refused: BTreeSet::from([ref_id]),
+                skipped: BTreeSet::from([skip_id]),
+            },
+        ));
+        assert!(engine.folders()[0].refused_files.contains("skip.md"));
+        assert!(engine.folders()[0].refused_files.contains("refused2.md"));
+        assert!(engine.waiting_snapshot(Some(true)).has_refused);
+        // Drain MetadataOnly retry for refused2.md -> still refused!
+        let retry_seg = engine.next_delivery(false).unwrap();
+        assert_eq!(retry_seg.events[0].delivery, DeliveryMode::MetadataOnly);
+        assert!(engine.record_outcome(&retry_seg, DeliveryOutcome::Delivered));
+        assert!(engine.folders()[0].refused_files.contains("refused2.md"));
+
+        // Editing both files clears refused_files on scan.
+        let t2 = clock.now_ms();
+        write_test_file(&root, "skip.md", b"# edited ok 1", t2 - 5_000);
+        write_test_file(&root, "refused2.md", b"# edited ok 2", t2 - 5_000);
+        engine.scan_all();
+        assert!(!engine.waiting_snapshot(Some(true)).has_refused);
+        // Also test clean sent_content == true directly clearing a pre-existing refusal.
+        engine.ledger.folders[0]
+            .refused_files
+            .insert("skip.md".to_owned());
+        clock.advance_ms(600_000);
+        let clean_seg = engine.next_delivery(false).unwrap();
+        assert!(engine.record_outcome(&clean_seg, DeliveryOutcome::Delivered));
+        assert!(!engine.waiting_snapshot(Some(true)).has_refused);
+
+        // 4. InvalidPermanent marks non-Removed events refused; set_kinds disabling that
+        //    FileKind clears it.
+        let t3 = clock.now_ms();
+        write_test_file(&root, "perm.pdf", b"%PDF-1.4 invalid", t3 - 10_000);
+        engine.scan_all();
+        clock.advance_ms(600_000);
+        let seg = engine.next_delivery(false).unwrap();
+        assert!(engine.record_outcome(&seg, DeliveryOutcome::InvalidPermanent));
+        assert!(engine.folders()[0].refused_files.contains("perm.pdf"));
+        assert!(engine.waiting_snapshot(Some(true)).has_refused);
+
+        engine.set_kinds(
+            &id,
+            FolderKinds {
+                notes: true,
+                documents: false,
+                transcripts: false,
+                photos: false,
+                screenshots: false,
+                other: false,
+            },
+        );
+        assert!(!engine.waiting_snapshot(Some(true)).has_refused);
+
+        // 5. FolderMode::Off and restart_setup clear refused_files.
+        engine.set_kinds(
+            &id,
+            FolderKinds {
+                notes: true,
+                documents: true,
+                transcripts: false,
+                photos: false,
+                screenshots: false,
+                other: false,
+            },
+        );
+        let t4 = clock.now_ms();
+        write_test_file(&root, "off_clear.md", b"# will turn off", t4 - 10_000);
+        engine.scan_all();
+        clock.advance_ms(600_000);
+        let seg = engine.next_delivery(false).unwrap();
+        assert!(engine.record_outcome(&seg, DeliveryOutcome::InvalidPermanent));
+        assert!(engine.waiting_snapshot(Some(true)).has_refused);
+        engine.turn_off_folder(&id);
+        assert!(!engine.waiting_snapshot(Some(true)).has_refused);
+        assert!(engine.folders()[0].refused_files.is_empty());
+
+        engine.turn_on_folder(&id);
+        engine.confirm_folder(&id, Span::All).unwrap();
+        clock.advance_ms(600_000);
+        if let Some(seg) = engine.next_delivery(false) {
+            assert!(engine.record_outcome(&seg, DeliveryOutcome::InvalidPermanent));
+            assert!(engine.waiting_snapshot(Some(true)).has_refused);
+        }
+        engine.restart_setup();
+        assert!(!engine.waiting_snapshot(Some(true)).has_refused);
+        assert!(engine.folders()[0].refused_files.is_empty());
     }
 }

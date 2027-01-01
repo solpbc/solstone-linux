@@ -747,6 +747,7 @@ mod obsidian_copy_tests {
             first_sync: None,
             not_on_device: 0,
             too_large: 0,
+            aside_count: 0,
             attention,
         }
     }

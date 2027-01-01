@@ -94,6 +94,7 @@ fn off_status() -> Status {
         first_sync: None,
         not_on_device: 0,
         too_large: 0,
+        aside_count: 0,
         attention: None,
     }
 }
@@ -109,6 +110,7 @@ fn storage_attention_status(vault: Option<String>) -> Status {
         first_sync: None,
         not_on_device: 0,
         too_large: 0,
+        aside_count: 0,
         attention: Some(solstone_vault::Attention::Storage),
     }
 }
@@ -399,6 +401,36 @@ impl ObsidianHandle {
         self.inner
             .as_ref()
             .is_some_and(|inner| inner.holds_back.load(Ordering::Acquire))
+    }
+
+    /// A note or window file was set aside as refused or skipped as too large.
+    #[must_use]
+    pub fn has_refused(&self) -> bool {
+        let Some(inner) = &self.inner else {
+            return false;
+        };
+        let status = inner.status.lock().unwrap_or_else(|p| p.into_inner());
+        status.state != State::Off && (status.aside_count > 0 || status.too_large > 0)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn with_status(status: Status) -> Self {
+        let (commands, _rx) = mpsc::channel(1);
+        Self {
+            inner: Some(Arc::new(HandleInner {
+                commands,
+                status: Arc::new(Mutex::new(status)),
+                holds_back: Arc::new(AtomicBool::new(false)),
+                has_chosen_vault: Arc::new(Mutex::new(None)),
+                choice_unsaved: Arc::new(AtomicBool::new(false)),
+                save_retrying: Arc::new(AtomicBool::new(false)),
+                cancel: Arc::new(AtomicBool::new(false)),
+                cancel_notify: Arc::new(tokio::sync::Notify::new()),
+                stop: Arc::new(AtomicBool::new(false)),
+                stop_notify: Arc::new(tokio::sync::Notify::new()),
+                wake: Arc::new(Wake::default()),
+            })),
+        }
     }
 
     /// Files queued to go in.

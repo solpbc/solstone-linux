@@ -178,6 +178,7 @@ pub fn dump_models() -> i32 {
             first_sync: None,
             not_on_device: 0,
             too_large: 0,
+            aside_count: 0,
             attention: Some(solstone_vault::Attention::VaultUnreadable),
         });
         push_opt(&mut copy_map_strings, lines.state);

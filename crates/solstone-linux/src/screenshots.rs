@@ -271,6 +271,7 @@ struct HandleInner {
     status: Arc<Mutex<ScreenshotsDocument>>,
     sealed_waiting: Arc<std::sync::atomic::AtomicU64>,
     holds_back: Arc<std::sync::atomic::AtomicBool>,
+    has_refused: Arc<std::sync::atomic::AtomicBool>,
     wake: Arc<Wake>,
     stop: Arc<tokio::sync::Notify>,
 }
@@ -282,6 +283,14 @@ impl ScreenshotsHandle {
         self.inner
             .as_ref()
             .is_some_and(|inner| inner.holds_back.load(std::sync::atomic::Ordering::Acquire))
+    }
+
+    /// Refused or unreadable screenshots remain on this computer.
+    #[must_use]
+    pub fn has_refused(&self) -> bool {
+        self.inner
+            .as_ref()
+            .is_some_and(|inner| inner.has_refused.load(std::sync::atomic::Ordering::Acquire))
     }
 
     #[must_use]
@@ -309,12 +318,15 @@ impl ScreenshotsHandle {
             || (matches!(document.mode, Mode::On | Mode::Choosing)
                 && sealed == 0
                 && document.waiting > 0);
+        let refused =
+            document.mode != Mode::Off && (document.cant_come_in > 0 || document.cant_read > 0);
         Self {
             inner: Some(Arc::new(HandleInner {
                 commands,
                 status: Arc::new(Mutex::new(document)),
                 sealed_waiting: Arc::new(std::sync::atomic::AtomicU64::new(sealed)),
                 holds_back: Arc::new(std::sync::atomic::AtomicBool::new(held)),
+                has_refused: Arc::new(std::sync::atomic::AtomicBool::new(refused)),
                 wake: Arc::new(Wake::default()),
                 stop: Arc::new(tokio::sync::Notify::new()),
             })),
@@ -484,6 +496,7 @@ fn spawnable<T: Transport<Upload = Upload, Reply = Option<Outcome>>>(
     }));
     let sealed_waiting = Arc::new(std::sync::atomic::AtomicU64::new(0));
     let holds_back = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let has_refused = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let wake = Arc::new(Wake::default());
     let stop = Arc::new(tokio::sync::Notify::new());
     let handle = ScreenshotsHandle {
@@ -492,6 +505,7 @@ fn spawnable<T: Transport<Upload = Upload, Reply = Option<Outcome>>>(
             status: Arc::clone(&status),
             sealed_waiting: Arc::clone(&sealed_waiting),
             holds_back: Arc::clone(&holds_back),
+            has_refused: Arc::clone(&has_refused),
             wake: Arc::clone(&wake),
             stop: Arc::clone(&stop),
         })),
@@ -502,6 +516,7 @@ fn spawnable<T: Transport<Upload = Upload, Reply = Option<Outcome>>>(
         status,
         sealed_waiting,
         holds_back,
+        has_refused,
         paused,
         commands: receiver,
         wake,
@@ -524,6 +539,7 @@ struct Worker<T: Transport<Upload = Upload, Reply = Option<Outcome>>> {
     status: Arc<Mutex<ScreenshotsDocument>>,
     sealed_waiting: Arc<std::sync::atomic::AtomicU64>,
     holds_back: Arc<std::sync::atomic::AtomicBool>,
+    has_refused: Arc<std::sync::atomic::AtomicBool>,
     paused: watch::Receiver<crate::observer::StateSnapshot>,
     commands: mpsc::Receiver<(Command, oneshot::Sender<ScreenshotsDocument>)>,
     wake: Arc<Wake>,
@@ -676,6 +692,9 @@ impl<T: Transport<Upload = Upload, Reply = Option<Outcome>>> Worker<T> {
         });
         self.holds_back
             .store(held, std::sync::atomic::Ordering::Release);
+        let refused = self.engine.as_ref().is_some_and(Engine::has_refused);
+        self.has_refused
+            .store(refused, std::sync::atomic::Ordering::Release);
         let document = self.document_with_folder(folder.as_deref());
         *self.status.lock().unwrap_or_else(|p| p.into_inner()) = document.clone();
         document

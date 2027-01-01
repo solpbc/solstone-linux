@@ -4437,3 +4437,39 @@ fn close_due_windows_double_fault_keeps_needs_recovery_armed_after_rollback() {
     assert!(!h.engine.needs_recovery());
     assert!(!staging_dir.exists());
 }
+
+#[test]
+fn aside_count_tracks_refused_files_refreshes_on_scan_and_clears_on_restart_send() {
+    let mut h = Harness::turned_on();
+    h.write("a.md", "alpha", T0 - 3_600_000);
+    h.scan();
+    h.clock.advance_s(1);
+    h.close_due();
+    let file = h.engine.next_delivery().unwrap();
+    assert_eq!(h.status().aside_count, 0);
+
+    h.engine.record_answer(&file, Answer::Invalid).unwrap();
+    assert_eq!(h.status().aside_count, 1);
+
+    // Removing the file from aside/ on disk clears aside_count on the next scan without restart.
+    let mut aside_files = Vec::new();
+    collect_files(&h.root.join("aside"), &mut aside_files);
+    assert_eq!(aside_files.len(), 1);
+    fs::remove_file(&aside_files[0]).unwrap();
+    h.scan();
+    assert_eq!(h.status().aside_count, 0);
+
+    // Setting another file aside and calling restart_send restores it into outbox and clears aside_count.
+    h.write("b.md", "beta", T0);
+    h.clock.advance_s(600);
+    h.scan();
+    h.clock.advance_s(600);
+    h.close_due();
+    let second = h.engine.next_delivery().unwrap();
+    h.engine.record_answer(&second, Answer::Invalid).unwrap();
+    assert_eq!(h.status().aside_count, 1);
+
+    h.engine.restart_send().unwrap();
+    assert_eq!(h.status().aside_count, 0);
+    assert!(h.engine.next_delivery().is_some());
+}

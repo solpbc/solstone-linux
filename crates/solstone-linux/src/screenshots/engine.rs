@@ -241,6 +241,9 @@ pub(crate) struct Engine {
     ledger_dirty: bool,
     readings: HashMap<PathBuf, Reading>,
     gnome_marks: HashMap<FileStamp, bool>,
+    /// Last verified `(path, stamp)` for `ItemState::CantComeIn` files outside `here`,
+    /// avoiding repeated full-file hashing on every tick while still catching deletes/edits.
+    cant_come_in_stamps: HashMap<String, (PathBuf, FileStamp)>,
     recents_seen: Option<FileStamp>,
     recents: Recents,
     counted: Option<Counted>,
@@ -296,6 +299,7 @@ impl Engine {
             ledger_dirty,
             readings: HashMap::new(),
             gnome_marks: HashMap::new(),
+            cant_come_in_stamps: HashMap::new(),
             recents_seen: None,
             recents: Recents::default(),
             counted: None,
@@ -476,6 +480,8 @@ impl Engine {
             ledger.paused_since_ms = None;
         }
         self.counted = None;
+        self.unreadable.clear();
+        self.cant_come_in_stamps.clear();
         self.unreadable_streak = 0;
         self.folder_unreadable = false;
         self.save()
@@ -488,6 +494,9 @@ impl Engine {
         if was_on {
             ledger.returning = true;
         }
+        ledger.items.retain(|_, item| {
+            item.state != ItemState::CantComeIn || item.path.starts_with(&folder)
+        });
         ledger.chosen_folder = Some(folder);
         ledger.mode = Mode::Choosing;
         ledger.backfill.clear();
@@ -495,6 +504,8 @@ impl Engine {
         self.counted = None;
         self.readings.clear();
         self.gnome_marks.clear();
+        self.unreadable.clear();
+        self.cant_come_in_stamps.clear();
         self.unreadable_streak = 0;
         self.folder_unreadable = false;
         self.note_folder();
@@ -502,9 +513,25 @@ impl Engine {
     }
 
     /// The owner paired a journal: the source asks how far back again, and sends
-    /// nothing until the confirm. What it holds stays.
+    /// nothing until the confirm. What it holds stays; prior journal refusals are
+    /// cleared so the new journal evaluates them fresh.
     pub(crate) fn restart_setup(&mut self) -> std::io::Result<()> {
+        let has_cant_come_in = self
+            .ledger
+            .items
+            .values()
+            .any(|item| item.state == ItemState::CantComeIn);
+        if has_cant_come_in {
+            self.ledger_mut()
+                .items
+                .retain(|_, item| item.state != ItemState::CantComeIn);
+        }
+        self.unreadable.clear();
+        self.cant_come_in_stamps.clear();
         if !matches!(self.ledger.mode, Mode::On | Mode::Choosing) {
+            if has_cant_come_in {
+                return self.save();
+            }
             return Ok(());
         }
         let was_on = self.ledger.mode == Mode::On;
@@ -918,9 +945,61 @@ impl Engine {
             })
             .map(|(id, _)| id.clone())
             .collect();
-        if !gone_ids.is_empty() {
+        // A refused (`CantComeIn`) screenshot may drop out of `here` without leaving
+        // disk (for example after KDE `recently-used.xbel` rotation or visibility
+        // exclusion). Clear it to `Gone` only when the file is missing or its bytes
+        // changed on disk.
+        let cant_come_in_candidates: Vec<(String, PathBuf)> = self
+            .ledger
+            .items
+            .iter()
+            .filter(|(id, item)| {
+                item.state == ItemState::CantComeIn
+                    && !here.contains(*id)
+                    && !unreadable.contains(&item.path)
+                    && !self.deferred.contains(&item.path)
+            })
+            .map(|(id, item)| (id.clone(), item.path.clone()))
+            .collect();
+        let mut cant_come_in_gone = Vec::new();
+        for (id, path) in cant_come_in_candidates {
+            let gone = match std::fs::symlink_metadata(&path) {
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => true,
+                Err(_) => false,
+                Ok(_) => match std::fs::metadata(&path) {
+                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => true,
+                    Err(_) => false,
+                    Ok(meta) if !meta.is_file() => true,
+                    Ok(meta) => {
+                        let stamp = proof::file_stamp(&meta);
+                        if self.cant_come_in_stamps.get(&id).is_some_and(
+                            |(cached_path, cached_stamp)| {
+                                cached_path == &path && *cached_stamp == stamp
+                            },
+                        ) {
+                            false
+                        } else {
+                            match hash_local_file(&path) {
+                                Ok(hash) if hash == id => {
+                                    self.cant_come_in_stamps.insert(id.clone(), (path, stamp));
+                                    false
+                                }
+                                Ok(_) => true,
+                                Err(error) if error.kind() == std::io::ErrorKind::NotFound => true,
+                                Err(_) => false,
+                            }
+                        }
+                    }
+                },
+            };
+            if gone {
+                self.cant_come_in_stamps.remove(&id);
+                cant_come_in_gone.push(id);
+            }
+        }
+        if !gone_ids.is_empty() || !cant_come_in_gone.is_empty() {
             let ledger = self.ledger_mut();
-            for id in gone_ids {
+            for id in gone_ids.into_iter().chain(cant_come_in_gone) {
                 if let Some(item) = ledger.items.get_mut(&id) {
                     item.state = ItemState::Gone;
                 }
@@ -1031,6 +1110,11 @@ impl Engine {
         self.count_state(ItemState::CantComeIn)
     }
 
+    /// Refused or unreadable screenshots remain on this computer while the source is not off.
+    pub(crate) fn has_refused(&self) -> bool {
+        self.ledger.mode != Mode::Off && (self.cant_come_in() > 0 || self.unreadable() > 0)
+    }
+
     fn count_state(&self, state: ItemState) -> usize {
         self.ledger
             .items
@@ -1120,6 +1204,7 @@ impl Engine {
         }
         self.readings.clear();
         self.gnome_marks.clear();
+        self.cant_come_in_stamps.clear();
         self.tick_with_options(true)
     }
 }

@@ -141,6 +141,15 @@ pub struct SyncFacts {
     pub no_network: bool,
     /// The last status check went unanswered; cleared by any answer.
     pub last_check_failed: bool,
+    /// At least one quarantined (`.failed`) or pairing-matched refused segment
+    /// remains on disk. Updated only where segment scans run.
+    pub has_held_segments: bool,
+    /// Persisted live snapshot of `SyncHealth::holds_uncounted` for headless
+    /// CLI and doctor fallback when D-Bus is unavailable.
+    pub holds_uncounted: bool,
+    /// Persisted live snapshot of `SyncHealth::has_refused` for headless
+    /// CLI and doctor fallback when D-Bus is unavailable.
+    pub has_refused: bool,
     #[doc(hidden)]
     pub(crate) link: Option<LinkFactState>,
     #[doc(hidden)]
@@ -205,6 +214,9 @@ pub struct SyncHealth {
     /// A source keeps something the waiting count leaves out, because it can't be
     /// sent yet. Nothing says everything is in while this holds.
     pub holds_uncounted: bool,
+    /// A source keeps a refused or failed-for-good item on this computer.
+    /// Nothing says everything is in while this holds.
+    pub has_refused: bool,
     pub state: HealthState,
     pub header_recording: String,
     pub header_idle: String,
@@ -540,9 +552,13 @@ pub fn derive_health(facts: &SyncFacts, now: f64, stale_threshold: f64) -> SyncH
     health
 }
 
-/// Something is kept back that isn't in the count, so the lines say connected and stop there.
+/// Something is kept back or refused that isn't in the count, so the lines say
+/// connected and stop there.
 pub(crate) fn apply_held(health: &mut SyncHealth) {
-    if health.state != HealthState::Connected || !health.holds_uncounted {
+    if health.state != HealthState::Connected
+        || health.import_held
+        || !(health.holds_uncounted || health.has_refused)
+    {
         return;
     }
     let connected = text!("linux.health.syncconnected");
@@ -719,6 +735,7 @@ pub(crate) fn health_for_state(state: HealthState, facts: &SyncFacts, now: f64) 
         import_held: false,
         delivery_confirmed: false,
         holds_uncounted: false,
+        has_refused: false,
         state,
         header_recording: surface.header_recording.to_owned(),
         header_idle: surface.header_idle.to_owned(),
@@ -1119,6 +1136,18 @@ pub(crate) fn load_facts_with_liveness(
             .get("last_check_failed")
             .and_then(Value::as_bool)
             .unwrap_or(false),
+        has_held_segments: data
+            .get("has_held_segments")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+        holds_uncounted: data
+            .get("holds_uncounted")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+        has_refused: data
+            .get("has_refused")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
         link: load_link_facts(&data, liveness).unwrap_or(None),
         link_epoch: ProcessEpoch::parse(data.get("link_epoch").unwrap_or(&Value::Null)),
     }
@@ -1185,6 +1214,9 @@ pub fn save_facts(state_dir: &Path, facts: &SyncFacts) -> io::Result<()> {
         "episode_started": facts.episode_started,
         "no_network": facts.no_network,
         "last_check_failed": facts.last_check_failed,
+        "has_held_segments": facts.has_held_segments,
+        "holds_uncounted": facts.holds_uncounted,
+        "has_refused": facts.has_refused,
         "link_epoch": facts.link_epoch.as_ref().map(ProcessEpoch::as_str),
         "link": link,
     }))
@@ -1547,6 +1579,81 @@ mod tests {
         );
         assert_eq!(health.accessible_idle, text!("linux.health.idleconnected"));
         assert_eq!(health.doctor_detail, text!("linux.health.syncconnected"));
+
+        // has_refused alone also stops connected status at connected.
+        let mut refused_health = derive_health(&facts, 1000.0, DEFAULT_SYNC_STALE_THRESHOLD as f64);
+        refused_health.has_refused = true;
+        apply_held(&mut refused_health);
+        assert_eq!(
+            refused_health.sync_line,
+            text!("linux.health.syncconnected")
+        );
+        assert_eq!(refused_health.tooltip, text!("linux.health.syncconnected"));
+        assert_eq!(refused_health.cli, text!("linux.health.syncconnected"));
+        assert_eq!(
+            refused_health.accessible_recording,
+            text!("linux.health.onconnected")
+        );
+        assert_eq!(
+            refused_health.accessible_idle,
+            text!("linux.health.idleconnected")
+        );
+        assert_eq!(
+            refused_health.doctor_detail,
+            text!("linux.health.syncconnected")
+        );
+
+        // import_held takes precedence: apply_held must not clobber its sync_line or doctor_detail.
+        let held_facts = SyncFacts {
+            imports: Some(crate::import::ImportSummary {
+                waiting: 0,
+                held: true,
+                sending: false,
+                recent: String::new(),
+                ready_to_review: 2,
+                needs_attention: 0,
+                store_error: false,
+            }),
+            ..facts.clone()
+        };
+        let mut held_health =
+            derive_health(&held_facts, 1000.0, DEFAULT_SYNC_STALE_THRESHOLD as f64);
+        assert!(held_health.import_held);
+        let expected_import_line = crate::shell_model::count_line("linux.import.reviewcount", 2);
+        assert_eq!(held_health.sync_line, expected_import_line);
+        assert_eq!(held_health.doctor_detail, expected_import_line);
+        held_health.holds_uncounted = true;
+        held_health.has_refused = true;
+        apply_held(&mut held_health);
+        assert_eq!(held_health.sync_line, expected_import_line);
+        assert_eq!(held_health.doctor_detail, expected_import_line);
+    }
+
+    #[test]
+    fn persisted_held_and_refused_flags_round_trip_and_default_false() {
+        let temp = tempfile::tempdir().unwrap();
+        let facts = SyncFacts {
+            has_held_segments: true,
+            holds_uncounted: true,
+            has_refused: true,
+            ..SyncFacts::default()
+        };
+        save_facts(temp.path(), &facts).unwrap();
+        let loaded = load_facts(temp.path());
+        assert!(loaded.has_held_segments);
+        assert!(loaded.holds_uncounted);
+        assert!(loaded.has_refused);
+
+        // Legacy sync_health.json without the new fields defaults all three to false.
+        fs::write(
+            sync_health_path(temp.path()),
+            r#"{"schema_version":2,"pending_confirmed":0}"#,
+        )
+        .unwrap();
+        let legacy = load_facts(temp.path());
+        assert!(!legacy.has_held_segments);
+        assert!(!legacy.holds_uncounted);
+        assert!(!legacy.has_refused);
     }
 
     #[test]
@@ -1724,6 +1831,9 @@ mod tests {
             episode_started: Some(150.0),
             no_network: true,
             last_check_failed: true,
+            has_held_segments: true,
+            holds_uncounted: true,
+            has_refused: true,
             link: None,
             link_epoch: None,
         };

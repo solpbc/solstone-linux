@@ -133,6 +133,9 @@ pub struct Status {
     pub first_sync: Option<FirstSync>,
     pub not_on_device: u64,
     pub too_large: u64,
+    /// Refused window files set aside under `aside/`.
+    #[serde(default)]
+    pub aside_count: u64,
     pub attention: Option<Attention>,
 }
 
@@ -560,6 +563,7 @@ impl Engine {
             self.runtime.storage_fault = true;
             return Err(error);
         }
+        self.outbox.restore_aside()?;
         let current = self.table_path();
         if let Some(table) = &mut self.table {
             table.restart_send();
@@ -774,6 +778,7 @@ impl Engine {
         }
         self.runtime.storage_fault = false;
         self.runtime.not_on_device = walked.placeholders.len() as u64;
+        let _ = self.outbox.refresh_aside_count();
         self.runtime.last_checked_ms = Some(self.clock.now_ms());
         self.runtime.last_scan = walk_time;
         self.finish_first_sync_if_complete();
@@ -2596,6 +2601,7 @@ impl Engine {
             first_sync: self.table.as_ref().and_then(|table| table.first_sync),
             not_on_device: self.runtime.not_on_device,
             too_large: self.runtime.too_large,
+            aside_count: self.outbox.aside_count(),
             attention,
         }
     }

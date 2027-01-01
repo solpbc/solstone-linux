@@ -675,6 +675,7 @@ struct ServiceSnap {
     last_sync: Option<f64>,
     delivery_confirmed: bool,
     holds_uncounted: bool,
+    has_refused: bool,
     queue: Option<i64>,
     waiting_sources: Vec<String>,
     held_segments: Vec<solstone_linux::sync::HeldSegmentDocument>,
@@ -744,6 +745,7 @@ impl ServiceSnap {
             last_sync: None,
             delivery_confirmed: false,
             holds_uncounted: false,
+            has_refused: false,
             queue: None,
             waiting_sources: Vec::new(),
             held_segments: Vec::new(),
@@ -5909,7 +5911,11 @@ fn apply_view(state: &DeckState, view: &View) {
     let import_surface = shell_model::import_status_surface_with_staged(
         import_doc,
         &extra_staged,
-        shell_model::Calm::of(snap.delivery_confirmed, snap.holds_uncounted),
+        shell_model::Calm::of(
+            snap.delivery_confirmed,
+            snap.holds_uncounted,
+            snap.has_refused,
+        ),
     );
     if !should_suppress_import_status_row(import_doc)
         && let Some(sub) = &import_surface.row_sub
@@ -10109,7 +10115,11 @@ fn paint_pairing(
     let surface = shell_model::import_status_surface_with_staged(
         snap.imports.as_ref(),
         extra_staged,
-        shell_model::Calm::of(snap.delivery_confirmed, snap.holds_uncounted),
+        shell_model::Calm::of(
+            snap.delivery_confirmed,
+            snap.holds_uncounted,
+            snap.has_refused,
+        ),
     );
     let pres =
         connected_status_presentation(&view.connected_health, view.connected_waiting, &surface);
@@ -11283,6 +11293,7 @@ fn apply_document(
         last_sync: doc.last_delivery.as_ref().and_then(|item| item.at),
         delivery_confirmed: doc.delivery_confirmed,
         holds_uncounted: doc.holds_uncounted,
+        has_refused: doc.has_refused,
         queue: doc.queue_count,
         waiting_sources: doc.waiting_sources,
         held_segments: doc.held_segments,
@@ -12772,6 +12783,59 @@ mod tests {
                 "{field}"
             );
         }
+
+        // Full ControlDocument -> ControlModel -> ServiceSnap -> Calm::of ->
+        // import_status_surface_with_staged -> connected_status_presentation chain.
+        let check = |holds_uncounted: bool,
+                     has_refused: bool,
+                     expected_mark: MarkKind,
+                     expected_lead: &str,
+                     expected_soft: Option<&str>| {
+            let raw = format!(
+                r#"{{"v":1,"durable":"confirmed","owner":"running","health":"connected","capture":"idle","settings":{{"draw_cursor":true,"start_paused":false,"segment_interval":300}},"delivery_confirmed":true,"holds_uncounted":{holds_uncounted},"has_refused":{has_refused}}}"#
+            );
+            let model = solstone_linux::window_control::decode_control_str(&raw).unwrap();
+            assert_eq!(model.holds_uncounted, holds_uncounted);
+            assert_eq!(model.has_refused, has_refused);
+            let snap = apply_document(&raw, None, None, None).unwrap();
+            assert_eq!(snap.holds_uncounted, holds_uncounted);
+            assert_eq!(snap.has_refused, has_refused);
+            let surface = shell_model::import_status_surface_with_staged(
+                None,
+                &[],
+                shell_model::Calm::of(
+                    snap.delivery_confirmed,
+                    snap.holds_uncounted,
+                    snap.has_refused,
+                ),
+            );
+            let pres = connected_status_presentation(&snap.health, Some(0), &surface);
+            assert_eq!(pres.pill_mark, expected_mark);
+            assert_eq!(pres.lead_text, expected_lead);
+            assert_eq!(pres.soft.as_deref(), expected_soft);
+        };
+
+        check(
+            false,
+            false,
+            MarkKind::Good,
+            text!("linux.window.allcaughtup"),
+            Some(text!("linux.window.everythinginyourjournal")),
+        );
+        check(
+            false,
+            true,
+            MarkKind::Good,
+            text!("linux.window.connected"),
+            Some(text!("linux.window.nothingwaitingtosync")),
+        );
+        check(
+            true,
+            true,
+            MarkKind::Ring,
+            text!("linux.window.connected"),
+            None,
+        );
     }
 
     #[test]
@@ -14189,6 +14253,7 @@ mod tests {
                 first_sync: None,
                 not_on_device: 0,
                 too_large: 0,
+                aside_count: 0,
                 attention: None,
             },
             refusal: None,

@@ -702,6 +702,46 @@ impl ImportHandle {
         handle
     }
 
+    #[cfg(test)]
+    pub(crate) fn with_attention_for_test() -> Self {
+        let handle = Self {
+            root: Some(PathBuf::from("/nonexistent-import-store-test")),
+            ..Self::default()
+        };
+        handle
+            .state
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .items
+            .insert(
+                "refused-1".to_owned(),
+                Item {
+                    id: "refused-1".to_owned(),
+                    name: "refused.zip".to_owned(),
+                    mime: "application/zip".to_owned(),
+                    size: 16,
+                    phase: Phase::Refused,
+                    may_have_saved: false,
+                    saved: None,
+                    refusal: Some(Refusal {
+                        reason: "refused".to_owned(),
+                        reason_code: None,
+                        kind: None,
+                        binding: None,
+                        version: None,
+                        retryable: false,
+                    }),
+                    review: None,
+                    handoff: None,
+                    sha256: None,
+                    upload: None,
+                    expired_upload_resets: 0,
+                    whole_file_mismatch_retries: 0,
+                },
+            );
+        handle
+    }
+
     pub(crate) fn with_status_sink(
         mut self,
         sink: Arc<dyn Fn(ImportSummary) + Send + Sync>,

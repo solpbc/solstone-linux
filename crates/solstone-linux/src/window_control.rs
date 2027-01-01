@@ -215,6 +215,9 @@ pub struct ControlDocument {
     /// A source keeps something the waiting count leaves out.
     #[serde(default)]
     pub holds_uncounted: bool,
+    /// A source keeps a refused or failed-for-good item on this computer.
+    #[serde(default)]
+    pub has_refused: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub daemon_version: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -374,6 +377,7 @@ pub struct ControlModel {
     pub last_delivery: Option<SampledInstantDocument>,
     pub delivery_confirmed: bool,
     pub holds_uncounted: bool,
+    pub has_refused: bool,
     pub daemon_version: Option<String>,
     pub config_path: Option<String>,
     pub held_social_join: Option<String>,
@@ -472,6 +476,7 @@ impl ControlModel {
             last_delivery: None,
             delivery_confirmed: false,
             holds_uncounted: false,
+            has_refused: false,
             daemon_version: None,
             config_path: None,
             held_social_join: None,
@@ -572,6 +577,7 @@ pub fn decode_control<E: std::fmt::Display>(
         last_delivery: doc.last_delivery,
         delivery_confirmed: doc.delivery_confirmed,
         holds_uncounted: doc.holds_uncounted,
+        has_refused: doc.has_refused,
         daemon_version: doc.daemon_version,
         config_path: doc.config_path,
         held_social_join: doc.held_social_join,
@@ -1375,6 +1381,7 @@ fn build_control_document_with_saved(
         last_delivery,
         delivery_confirmed: health.delivery_confirmed,
         holds_uncounted: health.holds_uncounted,
+        has_refused: health.has_refused,
         daemon_version: Some(env!("CARGO_PKG_VERSION").to_string()),
         config_path: Some(resolve_config_file(config_paths).display().to_string()),
         held_social_join: held_social_join_status(config_paths),
