@@ -431,6 +431,7 @@ linux.health.onsyncuptodate = on, sync up to date
 linux.health.onupdaterequired = on, update required
 linux.health.pendingunconfirmed = pending unconfirmed
 linux.health.syncconfirmingwithyourjournal = sync: confirming with your journal
+linux.health.syncconnected = sync: connected
 linux.health.syncconnecteduptodate = sync: connected; up to date
 linux.health.syncconnecting = sync: connecting
 linux.health.syncconnectingwaitwhilethisdeviceconnectstoy = sync: connecting; wait while this device connects to your journal

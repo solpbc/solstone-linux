@@ -1,0 +1,17 @@
+{
+  "description": "Connected, and something is kept on this computer that cannot be sent yet.",
+  "context": "Status line in the command-line app, its health check and the panel tooltip, shown instead of the up to date wording. It must not claim that everything has been sent.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 27,
+  "source_revision": "7802f64f9bf5fc833e33753dc26ed2f8ad99f8005e2f92a0e94fb1edb3f8394c",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

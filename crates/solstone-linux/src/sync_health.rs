@@ -540,6 +540,40 @@ pub fn derive_health(facts: &SyncFacts, now: f64, stale_threshold: f64) -> SyncH
     health
 }
 
+/// Something is kept back that isn't in the count, so the lines say connected and stop there.
+pub(crate) fn apply_held(health: &mut SyncHealth) {
+    if health.state != HealthState::Connected || !health.holds_uncounted {
+        return;
+    }
+    let connected = text!("linux.health.syncconnected");
+    // The health check's first line gives the time it was up to date. Later lines are
+    // separate notices and stay.
+    let notices = health
+        .doctor_detail
+        .find('\n')
+        .map_or("", |at| &health.doctor_detail[at..]);
+    health.doctor_detail = format!("{connected}{notices}");
+    let swap = |line: &mut String, from: &str, to: &str| *line = line.replacen(from, to, 1);
+    let up_to_date = text!("linux.health.syncuptodate");
+    swap(&mut health.sync_line, up_to_date, connected);
+    swap(&mut health.tooltip, up_to_date, connected);
+    swap(
+        &mut health.cli,
+        text!("linux.health.syncconnecteduptodate"),
+        connected,
+    );
+    swap(
+        &mut health.accessible_recording,
+        text!("linux.health.onsyncuptodate"),
+        text!("linux.health.onconnected"),
+    );
+    swap(
+        &mut health.accessible_idle,
+        text!("linux.health.idlesyncuptodate"),
+        text!("linux.health.idleconnected"),
+    );
+}
+
 pub(crate) fn apply_import_health(health: &mut SyncHealth, facts: &SyncFacts) {
     let Some(imports) = &facts.imports else {
         return;
@@ -1483,6 +1517,36 @@ mod tests {
             derive_health(&facts, 1000.0, DEFAULT_SYNC_STALE_THRESHOLD as f64).state,
             HealthState::ListenerReady
         );
+    }
+
+    #[test]
+    fn a_connected_status_stops_at_connected_while_something_is_kept_back() {
+        let facts = SyncFacts {
+            last_successful_contact: Some(1000.0),
+            pending_confirmed: Some(0),
+            link: Some(LinkFactState {
+                listener_ready: true,
+                carrier_proven: true,
+                observer_registered: true,
+                ..LinkFactState::default()
+            }),
+            ..SyncFacts::default()
+        };
+        let mut health = derive_health(&facts, 1000.0, DEFAULT_SYNC_STALE_THRESHOLD as f64);
+        apply_held(&mut health);
+        assert_eq!(health.sync_line, text!("linux.health.syncuptodate"));
+
+        health.holds_uncounted = true;
+        apply_held(&mut health);
+        assert_eq!(health.sync_line, text!("linux.health.syncconnected"));
+        assert_eq!(health.tooltip, text!("linux.health.syncconnected"));
+        assert_eq!(health.cli, text!("linux.health.syncconnected"));
+        assert_eq!(
+            health.accessible_recording,
+            text!("linux.health.onconnected")
+        );
+        assert_eq!(health.accessible_idle, text!("linux.health.idleconnected"));
+        assert_eq!(health.doctor_detail, text!("linux.health.syncconnected"));
     }
 
     #[test]

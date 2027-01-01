@@ -305,9 +305,10 @@ impl ScreenshotsHandle {
         } else {
             0
         };
-        let held = matches!(document.mode, Mode::On | Mode::Choosing)
-            && sealed == 0
-            && document.waiting > 0;
+        let held = (document.mode == Mode::Choosing && document.returning)
+            || (matches!(document.mode, Mode::On | Mode::Choosing)
+                && sealed == 0
+                && document.waiting > 0);
         Self {
             inner: Some(Arc::new(HandleInner {
                 commands,

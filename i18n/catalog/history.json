@@ -13088,6 +13088,18 @@
       "selector": null
     },
     {
+      "id": "linux.health.syncconnected",
+      "resource": "m6c696e75782e6865616c74682e73796e63636f6e6e6563746564",
+      "namespace": "linux.health",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.health.syncconnecteduptodate",
       "resource": "m6c696e75782e6865616c74682e73796e63636f6e6e65637465647570746f64617465",
       "namespace": "linux.health",

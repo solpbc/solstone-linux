@@ -888,7 +888,11 @@ impl DoctorChecks for RealDoctor<'_> {
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
             .as_secs_f64();
-        let health = derive_health(&facts, now, config.sync_stale_threshold as f64);
+        let mut health = derive_health(&facts, now, config.sync_stale_threshold as f64);
+        if liveness == PrivateStateLockLiveness::LiveOwner {
+            health.holds_uncounted = crate::cli::running_app_holds_back();
+            crate::sync_health::apply_held(&mut health);
+        }
         sync_health_result(health)
     }
     fn desktop_capture_off(&mut self) -> bool {

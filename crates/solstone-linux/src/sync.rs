@@ -1136,6 +1136,7 @@ impl SyncSampler {
             crate::sync_health::apply_import_health(&mut health, facts);
             health.delivery_confirmed = self.delivery_confirmed();
             health.holds_uncounted = self.holds_uncounted(wall);
+            crate::sync_health::apply_held(&mut health);
             (health, facts.progress.clone())
         });
         drop(presenter);
@@ -1188,6 +1189,7 @@ impl SyncSampler {
             crate::sync_health::apply_import_health(&mut health, facts);
             health.delivery_confirmed = self.delivery_confirmed();
             health.holds_uncounted = self.holds_uncounted(wall);
+            crate::sync_health::apply_held(&mut health);
             if facts.imports.as_ref().is_some_and(|i| i.store_error) {
                 combined.pending_confirmed = None;
             }

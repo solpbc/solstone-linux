@@ -395,6 +395,36 @@ async fn screenshots_wait_for_a_journal_that_lists_them_then_go_once() {
     handle.shutdown(task).await;
 }
 
+#[test]
+fn a_returning_source_waiting_for_its_start_date_is_kept_back() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path().join("home");
+    fs::create_dir_all(home.join("Pictures/Screenshots")).unwrap();
+    let places = folder::Places {
+        config: home.join(".config"),
+        data: home.join(".local/share"),
+        home: home.clone(),
+        locale_dirs: Vec::new(),
+        languages: Vec::new(),
+    };
+    let mut engine = Engine::open(temp.path().join("state"), places, Arc::new(SystemClock));
+    let held =
+        |engine: &Engine| engine.holds_back_with_folder(Some(true), engine.folder().as_deref());
+    engine.turn_on().unwrap();
+    assert!(!held(&engine), "first setup has promised nothing");
+    engine.confirm(Span::Last30Days).unwrap();
+    assert!(!held(&engine));
+    // Paired again with nothing queued: nothing new is seen until the confirm.
+    engine.restart_setup().unwrap();
+    assert!(held(&engine));
+    engine.turn_off().unwrap();
+    assert!(!held(&engine));
+    engine.turn_on().unwrap();
+    assert!(held(&engine));
+    engine.confirm(Span::Last30Days).unwrap();
+    assert!(!held(&engine));
+}
+
 #[tokio::test]
 async fn an_off_that_cant_be_saved_counts_at_once_and_is_saved_later() {
     let temp = tempfile::tempdir().unwrap();

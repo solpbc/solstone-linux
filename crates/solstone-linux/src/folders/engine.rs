@@ -920,6 +920,10 @@ pub struct FolderWaitingSnapshot {
     /// can't send them yet.
     pub held_window_ends: Vec<i64>,
     pub held_photos: bool,
+    /// A folder that was on before waits to be set up again, so nothing new in it is seen.
+    pub awaiting_setup: bool,
+    /// Network files not read yet, so not in the count.
+    pub held_unread: bool,
 }
 
 impl FolderWaitingSnapshot {
@@ -936,7 +940,10 @@ impl FolderWaitingSnapshot {
     /// Something is kept here that [`Self::sealed_waiting`] leaves out.
     #[must_use]
     pub fn holds_back(&self, now_ms: i64) -> bool {
-        self.held_photos || self.held_window_ends.iter().any(|&end| end <= now_ms)
+        self.awaiting_setup
+            || self.held_unread
+            || self.held_photos
+            || self.held_window_ends.iter().any(|&end| end <= now_ms)
     }
 }
 
@@ -6056,6 +6063,11 @@ impl Engine {
             if f.mode == FolderMode::Off {
                 continue;
             }
+            if f.mode == FolderMode::SettingUp {
+                snapshot.awaiting_setup |= f.returning;
+            } else {
+                snapshot.held_unread |= self.has_unread_files(f);
+            }
             let sends = journal_lists != Some(false) && f.can_deliver_changes();
             let ends = f.pending.iter().map(|ev| ev.window_end_ms);
             if sends {
@@ -6080,6 +6092,24 @@ impl Engine {
             }
         }
         snapshot
+    }
+
+    /// Network files the reader has still to take in, including any it will try again.
+    fn has_unread_files(&self, folder: &FolderRecord) -> bool {
+        if !folder.reads_mount_contents() {
+            return false;
+        }
+        let leaves_photos = self.shared_photo_path_active(folder) || self.holds_photos(folder);
+        folder.mount_candidates.iter().any(|cand| {
+            could_be_content_for_photo_path(
+                cand.metadata.extension.as_deref(),
+                cand.size_bytes,
+                cand.is_screenshot_from_recents,
+                folder.kinds,
+                &self.supported,
+                leaves_photos,
+            )
+        })
     }
 
     /// Live sealed waiting count across active folders and eligible folder photos at `now_ms`.
@@ -11351,6 +11381,84 @@ mod tests {
     }
 
     #[test]
+    fn unread_network_files_are_kept_back_until_they_are_read_or_turned_off() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mount = tmp.path().join("Cloud");
+        fs::create_dir_all(&mount).unwrap();
+
+        let t0: i64 = 1_795_689_600_000;
+        let clock = TestClock::new(t0 + 10_000, 0);
+        let mut engine = Engine::open(
+            tmp.path().join("state"),
+            tmp.path().to_path_buf(),
+            clock.clone(),
+        );
+        let id = engine.begin_setup(&mount, None).unwrap();
+        engine.set_read_mount_contents(&id, true);
+        engine
+            .confirm_folder_from_walk(
+                &id,
+                Span::Today,
+                fuse_walk(
+                    vec![synthetic_walk_file("unread.pdf", 20, t0 + 1_000, false, 1)],
+                    true,
+                ),
+            )
+            .unwrap();
+        // A journal that needs an update: nothing is counted, and the file is still here.
+        let snapshot = engine.waiting_snapshot(Some(false));
+        assert_eq!(snapshot.sealed_waiting(clock.now_ms()), 0);
+        assert!(snapshot.holds_back(clock.now_ms()));
+        // A failed read is tried again, so it stays kept back.
+        engine.record_mount_read_failure(&id, "unread.pdf", false);
+        assert!(
+            engine
+                .waiting_snapshot(Some(true))
+                .holds_back(clock.now_ms())
+        );
+        assert!(engine.turn_off_folder(&id));
+        assert!(
+            !engine
+                .waiting_snapshot(Some(true))
+                .holds_back(clock.now_ms())
+        );
+    }
+
+    #[test]
+    fn a_returning_folder_waiting_for_setup_is_kept_back_and_a_new_one_is_not() {
+        let tmp = tempfile::tempdir().unwrap();
+        let folder = tmp.path().join("Notes");
+        fs::create_dir_all(&folder).unwrap();
+
+        let clock = TestClock::new(1_795_689_600_000, 0);
+        let mut engine = Engine::open(
+            tmp.path().join("state"),
+            tmp.path().to_path_buf(),
+            clock.clone(),
+        );
+        let held = |engine: &Engine| {
+            engine
+                .waiting_snapshot(Some(true))
+                .holds_back(clock.now_ms())
+        };
+        let id = engine.begin_setup(&folder, None).unwrap();
+        assert!(!held(&engine), "first setup has promised nothing");
+        engine.confirm_folder(&id, Span::Today).unwrap();
+        assert!(!held(&engine));
+        // Paired again with nothing queued: the folder isn't looked at until it is set up.
+        engine.restart_setup();
+        assert_eq!(
+            engine
+                .waiting_snapshot(Some(true))
+                .sealed_waiting(clock.now_ms()),
+            0
+        );
+        assert!(held(&engine));
+        engine.confirm_folder(&id, Span::Today).unwrap();
+        assert!(!held(&engine));
+    }
+
+    #[test]
     fn all_set_aside_mount_candidates_surface_backoff_hold() {
         let tmp = tempfile::tempdir().unwrap();
         let state = tmp.path().join("state");
@@ -13351,11 +13459,16 @@ mod tests {
         assert_eq!(snapshot.sealed_waiting(window_end_ms), 1);
         assert_eq!(engine.sealed_waiting(window_end_ms, None), 1);
         assert_eq!(engine.sealed_waiting(window_end_ms, Some(false)), 0);
-        // Left out of the count and still here: kept back.
-        let unsupported = engine.waiting_snapshot(Some(false));
+        // The folder waits to be set up again, so it is kept back whatever the journal takes.
+        assert!(engine.waiting_snapshot(None).holds_back(window_end_ms - 1));
+        // Left out of the count and still here: kept back once its window closes.
+        let unsupported = FolderWaitingSnapshot {
+            awaiting_setup: false,
+            ..engine.waiting_snapshot(Some(false))
+        };
         assert!(!unsupported.holds_back(window_end_ms - 1));
         assert!(unsupported.holds_back(window_end_ms));
-        assert!(!engine.waiting_snapshot(None).holds_back(window_end_ms));
+        assert!(engine.waiting_snapshot(None).held_window_ends.is_empty());
         engine
             .confirm_folder_from_walk(&id, Span::Today, mk_walk())
             .unwrap();

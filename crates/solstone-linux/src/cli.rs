@@ -1713,6 +1713,33 @@ fn live_folders() -> Option<crate::folders::FoldersDocument> {
     })
 }
 
+/// Only the running app knows what its sources keep back. A hung app gets two seconds.
+pub(crate) fn running_app_holds_back() -> bool {
+    let Ok(runtime) = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+    else {
+        return false;
+    };
+    let ask = async {
+        let Ok(client) = crate::dbus_client::ControlClient::session().await else {
+            return false;
+        };
+        let Ok(owner) = client.get_owner().await else {
+            return false;
+        };
+        let Ok(json) = client.expect_owner(owner).get_control_state().await else {
+            return false;
+        };
+        crate::window_control::decode_control_str(&json).is_ok_and(|doc| doc.holds_uncounted)
+    };
+    runtime.block_on(async {
+        tokio::time::timeout(std::time::Duration::from_secs(2), ask)
+            .await
+            .unwrap_or(false)
+    })
+}
+
 fn live_vaults(
     config: &crate::config::Config,
 ) -> Option<(
@@ -1866,10 +1893,12 @@ fn cmd_status(paths: ConfigPaths, runner: &dyn Runner, output: &mut dyn Write) -
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
             .as_secs_f64();
-        write_line(
-            output,
-            derive_health(&facts, now, config.sync_stale_threshold as f64).cli,
-        )?;
+        let mut health = derive_health(&facts, now, config.sync_stale_threshold as f64);
+        if liveness == PrivateStateLockLiveness::LiveOwner {
+            health.holds_uncounted = running_app_holds_back();
+            crate::sync_health::apply_held(&mut health);
+        }
+        write_line(output, health.cli)?;
         let (current_identity, current_pairing) =
             crate::private_link::current_identity_and_pairing_from_config(&config.config_dir);
         if crate::browser::ENABLED {

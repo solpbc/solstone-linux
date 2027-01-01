@@ -987,6 +987,10 @@ impl Engine {
         journal_lists: Option<bool>,
         folder: Option<&Path>,
     ) -> bool {
+        // On before and asking how far back again: nothing new is seen until the confirm.
+        if self.ledger.mode == Mode::Choosing && self.ledger.returning {
+            return true;
+        }
         matches!(self.ledger.mode, Mode::On | Mode::Choosing)
             && self.sealed_waiting_with_folder(journal_lists, folder) == 0
             && self.queued() > 0
