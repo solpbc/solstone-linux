@@ -3485,3 +3485,5 @@ linux.folders.software.staysnote = 이미 내 저널에 있는 것은 그대로 
 linux.folders.software.toggle = 소프트웨어 패키지 가져오기
 
 linux.home.screenlockunseen = 앱이 화면이 언제 잠기는지 알 수 없어서, 화면을 잠가도 화면, 데스크톱 활동, 브라우저 수신이 중지되지 않습니다.
+
+linux.window.nothingwaitingtosync = 동기화 대기 중인 항목 없음
