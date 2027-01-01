@@ -46,6 +46,8 @@ impl TrayStatus {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TrayModel {
     pub import_held: bool,
+    pub delivery_confirmed: bool,
+    pub holds_uncounted: bool,
     pub status: TrayStatus,
     pub header: String,
     pub sync: String,
@@ -283,6 +285,8 @@ pub fn build_with_open_journal(
     };
     TrayModel {
         import_held: health.import_held,
+        delivery_confirmed: health.delivery_confirmed,
+        holds_uncounted: health.holds_uncounted,
         status,
         header: header_label(status, health, pause),
         sync: health.sync_line.clone(),

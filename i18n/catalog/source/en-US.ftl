@@ -913,6 +913,7 @@ linux.notification.copied = copied
 linux.notification.screenelementsmissing = screen intake can't start: { $literal1 } is missing { $elements }. install the { $literal1 } { $literal2 }, good and base plugins with your package manager, then choose try again on the screen page.
 linux.notification.screenelementsmissingx11 = screen intake can't start: { $literal1 } is missing { $elements }. install the { $literal1 } good and base plugins with your package manager, then choose try again on the screen page.
 linux.window.everythinginyourjournal = everything is in your journal
+linux.window.nothingwaitingtosync = nothing waiting to sync
 linux.window.kilobytes = { $size } KB
 linux.window.keptpartial = { $size } (partial)
 linux.window.megabytes = { $size } MB

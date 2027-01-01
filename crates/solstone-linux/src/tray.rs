@@ -165,7 +165,10 @@ pub(crate) fn menu_status_line(model: &TrayModel) -> String {
             _ => text!("linux.tray.connectedwaitingunconfirmed").to_string(),
         },
         HealthState::Connected if model.import_held => model.sync.clone(),
-        HealthState::Connected => text!("linux.tray.connectedallcaughtup").to_string(),
+        HealthState::Connected if model.delivery_confirmed && !model.holds_uncounted => {
+            text!("linux.tray.connectedallcaughtup").to_string()
+        }
+        HealthState::Connected => text!("linux.shared.copy.connected").to_string(),
         HealthState::Offline => shell_model::offline_line(model.waiting_count),
         HealthState::Connecting | HealthState::ListenerReady => {
             text!("linux.tray.connecting").to_string()
@@ -451,9 +454,30 @@ mod tests {
     }
 
     #[test]
+    fn the_status_row_claims_caught_up_only_after_a_delivery() {
+        let mut tray = tray();
+        tray.model.health_state = crate::sync_health::HealthState::Connected;
+        assert_eq!(
+            menu_status_line(&tray.model),
+            text!("linux.shared.copy.connected")
+        );
+        tray.model.delivery_confirmed = true;
+        assert_eq!(
+            menu_status_line(&tray.model),
+            text!("linux.tray.connectedallcaughtup")
+        );
+        tray.model.holds_uncounted = true;
+        assert_eq!(
+            menu_status_line(&tray.model),
+            text!("linux.shared.copy.connected")
+        );
+    }
+
+    #[test]
     fn menu_contains_reference_top_level_structure() {
         let mut tray = tray();
         tray.model.health_state = crate::sync_health::HealthState::Connected;
+        tray.model.delivery_confirmed = true;
         tray.model.open_journal_enabled = true;
         let menu = tray.menu();
         assert_eq!(

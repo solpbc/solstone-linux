@@ -208,6 +208,13 @@ pub struct ControlDocument {
     pub held_segments: Vec<crate::sync::HeldSegmentDocument>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_delivery: Option<SampledInstantDocument>,
+    /// The current journal has accepted a recorded memory or an imported item.
+    /// An app too old to say reads as not yet.
+    #[serde(default)]
+    pub delivery_confirmed: bool,
+    /// A source keeps something the waiting count leaves out.
+    #[serde(default)]
+    pub holds_uncounted: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub daemon_version: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -365,6 +372,8 @@ pub struct ControlModel {
     pub waiting_sources: Vec<String>,
     pub held_segments: Vec<crate::sync::HeldSegmentDocument>,
     pub last_delivery: Option<SampledInstantDocument>,
+    pub delivery_confirmed: bool,
+    pub holds_uncounted: bool,
     pub daemon_version: Option<String>,
     pub config_path: Option<String>,
     pub held_social_join: Option<String>,
@@ -461,6 +470,8 @@ impl ControlModel {
             waiting_sources: Vec::new(),
             held_segments: Vec::new(),
             last_delivery: None,
+            delivery_confirmed: false,
+            holds_uncounted: false,
             daemon_version: None,
             config_path: None,
             held_social_join: None,
@@ -559,6 +570,8 @@ pub fn decode_control<E: std::fmt::Display>(
         waiting_sources: doc.waiting_sources,
         held_segments: doc.held_segments,
         last_delivery: doc.last_delivery,
+        delivery_confirmed: doc.delivery_confirmed,
+        holds_uncounted: doc.holds_uncounted,
         daemon_version: doc.daemon_version,
         config_path: doc.config_path,
         held_social_join: doc.held_social_join,
@@ -1360,6 +1373,8 @@ fn build_control_document_with_saved(
         waiting_sources,
         held_segments,
         last_delivery,
+        delivery_confirmed: health.delivery_confirmed,
+        holds_uncounted: health.holds_uncounted,
         daemon_version: Some(env!("CARGO_PKG_VERSION").to_string()),
         config_path: Some(resolve_config_file(config_paths).display().to_string()),
         held_social_join: held_social_join_status(config_paths),

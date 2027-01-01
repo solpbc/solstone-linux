@@ -129,6 +129,14 @@ impl PhotosLink {
             )
             .await;
         let outcome = self.reply(result);
+        // A copy the journal left out or held back added nothing.
+        if is_copy
+            && outcome
+                .as_ref()
+                .is_ok_and(|reply| matches!(reply["result"].as_str(), Some("received" | "linked")))
+        {
+            self.client.note_delivery_here(&self.association);
+        }
         if is_copy
             && outcome.is_ok()
             && let Some(ref mut g) = guard
@@ -186,6 +194,39 @@ mod tests {
             assert_eq!(r.path, PATH);
             assert_eq!(r.method, "POST");
             assert_eq!(serde_json::from_slice::<Value>(&r.body).unwrap(), body);
+        }
+    }
+
+    #[tokio::test]
+    async fn only_a_copy_the_journal_took_in_counts_as_a_delivery() {
+        let peer = PrivateLinkPeer::start().await;
+        let (_state, owner) = start_private_link_for_test(peer.credential(), "desktop").await;
+        let temp = tempfile::tempdir().unwrap();
+        let config = Config {
+            base_dir: temp.path().join("data"),
+            config_dir: temp.path().join("config"),
+            ..Config::default()
+        };
+        let client = Arc::new(UploadClient::new(
+            &config,
+            owner.capability(),
+            Arc::new(MutableClock::new(0., 0.)),
+        ));
+        let link = PhotosLink::new(client.clone());
+        let tracker = client.transfer_activity();
+        let body = json!({"version": 2, "action": {"op": "copy"}});
+        for result in ["left_out", "suppressed", "received"] {
+            peer.set_route(
+                PATH,
+                200,
+                json!({"result": result}).to_string().into_bytes(),
+            );
+            assert!(link.post(&body).await.is_ok());
+            assert_eq!(
+                tracker.deliveries().confirmed(None),
+                result == "received",
+                "{result}"
+            );
         }
     }
 

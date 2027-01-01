@@ -380,6 +380,9 @@ async fn screenshots_wait_for_a_journal_that_lists_them_then_go_once() {
     let waiting = settle(&handle, |doc| doc.journal_lists == Some(false)).await;
     assert_eq!(waiting.waiting, 1, "S21: it waits on this computer");
     assert!(journal.sent.lock().unwrap().is_empty());
+    // It can't go in yet, so it isn't counted and status is told it's kept.
+    assert_eq!(handle.sealed_waiting(), 0);
+    assert!(handle.holds_back());
     // The journal is updated and lists the capability.
     *journal.capability.lock().unwrap() = Capability::Supported;
     handle.retry().await;
@@ -388,6 +391,7 @@ async fn screenshots_wait_for_a_journal_that_lists_them_then_go_once() {
     let sent = journal.sent.lock().unwrap().clone();
     assert_eq!(sent.len(), 1);
     assert_eq!(sent[0].2, GNOME);
+    assert!(!handle.holds_back());
     handle.shutdown(task).await;
 }
 

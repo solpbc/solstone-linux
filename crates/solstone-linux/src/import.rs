@@ -1886,6 +1886,12 @@ impl ImportHandle {
         document
     }
 
+    /// The journal an imported item last went into.
+    pub(crate) fn delivered_journal(&self) -> Option<String> {
+        let state = self.state.lock().unwrap_or_else(|p| p.into_inner());
+        state.delivered_journal.clone()
+    }
+
     pub fn state_json(&self) -> String {
         serde_json::to_string(&self.document()).expect("import document serializes")
     }

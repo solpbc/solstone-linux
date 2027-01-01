@@ -807,6 +807,31 @@ impl WaitingSourcesRegistry {
         }
     }
 
+    /// A source keeps something the waiting counts leave out, because it can't
+    /// be sent yet.
+    pub(crate) fn holds_back(&self, now_ms: i64) -> bool {
+        let inner = self
+            .inner
+            .read()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        #[cfg(feature = "glow")]
+        if inner.glow_enabled && crate::glow::holds_back() {
+            return true;
+        }
+        inner
+            .obsidian
+            .as_ref()
+            .is_some_and(|obsidian| obsidian.holds_back())
+            || inner
+                .screenshots
+                .as_ref()
+                .is_some_and(|screenshots| screenshots.holds_back())
+            || inner
+                .folders
+                .as_ref()
+                .is_some_and(|folders| folders.holds_back(now_ms))
+    }
+
     /// Samples sealed waiting counts and distinct primary origin slugs across
     /// all registered non-segment, non-ordinary-import sources.
     pub(crate) fn sample(
@@ -1109,6 +1134,8 @@ impl SyncSampler {
                 presenter.present(derive_state(&combined, wall, self.stale_threshold), mono);
             let mut health = health_for_state(state, &combined, wall);
             crate::sync_health::apply_import_health(&mut health, facts);
+            health.delivery_confirmed = self.delivery_confirmed();
+            health.holds_uncounted = self.holds_uncounted(wall);
             (health, facts.progress.clone())
         });
         drop(presenter);
@@ -1120,6 +1147,20 @@ impl SyncSampler {
 
     pub fn health(&self) -> SyncHealth {
         self.sample().0
+    }
+
+    fn holds_uncounted(&self, wall: f64) -> bool {
+        self.waiting_sources
+            .holds_back((wall * 1000.0).round() as i64)
+    }
+
+    /// The installed journal has accepted a recorded memory or an imported item.
+    fn delivery_confirmed(&self) -> bool {
+        self.transfer_activity.as_ref().is_some_and(|tracker| {
+            tracker
+                .deliveries()
+                .confirmed(self.imports.delivered_journal().as_deref())
+        })
     }
 
     /// Samples both presented health and the public `SyncFacts` snapshot in one
@@ -1145,6 +1186,8 @@ impl SyncSampler {
                 presenter.present(derive_state(&combined, wall, self.stale_threshold), mono);
             let mut health = health_for_state(state, &combined, wall);
             crate::sync_health::apply_import_health(&mut health, facts);
+            health.delivery_confirmed = self.delivery_confirmed();
+            health.holds_uncounted = self.holds_uncounted(wall);
             if facts.imports.as_ref().is_some_and(|i| i.store_error) {
                 combined.pending_confirmed = None;
             }
@@ -2684,6 +2727,10 @@ impl SyncWorker {
             files,
         };
         write_ack(dir, &ack)?;
+        // No upload was sent: the journal's list is what shows it holds this.
+        if let Some(journal) = identity {
+            self.client.note_delivery(journal);
+        }
         remove_retry(dir);
         remove_confirmed_segment(dir, self.browser_custody.as_ref())
     }
@@ -4108,6 +4155,52 @@ mod tests {
         fn monotonic_seconds(&self) -> f64 {
             self.mono
         }
+    }
+
+    #[test]
+    fn health_reports_a_delivery_once_the_journal_has_one() {
+        let tracker = Arc::new(crate::transfer_activity::TransferActivityTracker::new());
+        tracker.deliveries().connected_to("journal");
+        let sampler = SyncSampler {
+            imports: crate::import::ImportHandle::default(),
+            facts: Arc::default(),
+            clock: Arc::new(FixedClock {
+                wall: 0.0,
+                mono: 0.0,
+            }),
+            stale_threshold: 600.0,
+            poison_reports: Arc::new(AtomicUsize::new(0)),
+            link_facts: LinkFacts::default(),
+            presenter: Arc::default(),
+            fresh_check: FreshCheck::default(),
+            state_dir: None,
+            transfer_activity: Some(Arc::clone(&tracker)),
+            waiting_sources: WaitingSourcesRegistry::default(),
+            segment_sources: Arc::new(Mutex::new(Vec::new())),
+            legacy_refused: Arc::new(Mutex::new(HashSet::new())),
+        };
+        assert!(!sampler.health().delivery_confirmed);
+        tracker.deliveries().note("journal");
+        assert!(sampler.health().delivery_confirmed);
+        assert!(sampler.health_and_facts().0.delivery_confirmed);
+
+        // Screenshots the journal can't take yet are kept back, not counted.
+        assert!(!sampler.health().holds_uncounted);
+        sampler.waiting_sources.attach_sources(
+            crate::obsidian::ObsidianHandle::default(),
+            crate::screenshots::ScreenshotsHandle::with_document(
+                crate::screenshots::ScreenshotsDocument {
+                    mode: crate::screenshots::Mode::On,
+                    journal_lists: Some(false),
+                    waiting: 3,
+                    ..Default::default()
+                },
+            ),
+            crate::folders::FoldersHandle::default(),
+            None,
+        );
+        assert!(sampler.health().holds_uncounted);
+        assert!(sampler.health_and_facts().0.holds_uncounted);
     }
 
     // poisoned sync facts are recovered instead of killing the shell or tick loop.

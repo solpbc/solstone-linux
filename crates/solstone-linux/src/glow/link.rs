@@ -331,6 +331,7 @@ impl Peer {
                 return None;
             }
             if part.is_none() {
+                self.client.note_delivery_here(&self.assoc);
                 return self.commit(|| store::retire(&self.root, dir));
             }
             index += 1;

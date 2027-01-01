@@ -916,6 +916,10 @@ pub struct MountReadPlan {
 pub struct FolderWaitingSnapshot {
     pub pending_window_ends: Vec<i64>,
     pub photo_waiting: u64,
+    /// Kept here and left out of the count, because the folder or the journal
+    /// can't send them yet.
+    pub held_window_ends: Vec<i64>,
+    pub held_photos: bool,
 }
 
 impl FolderWaitingSnapshot {
@@ -927,6 +931,12 @@ impl FolderWaitingSnapshot {
             .filter(|&&window_end_ms| window_end_ms <= now_ms)
             .count() as u64;
         closed_items.saturating_add(self.photo_waiting)
+    }
+
+    /// Something is kept here that [`Self::sealed_waiting`] leaves out.
+    #[must_use]
+    pub fn holds_back(&self, now_ms: i64) -> bool {
+        self.held_photos || self.held_window_ends.iter().any(|&end| end <= now_ms)
     }
 }
 
@@ -6040,22 +6050,20 @@ impl Engine {
     /// waiting counts for live `window_end_ms <= now_ms` evaluation at read time.
     #[must_use]
     pub fn waiting_snapshot(&self, journal_lists: Option<bool>) -> FolderWaitingSnapshot {
-        if journal_lists == Some(false) {
-            return FolderWaitingSnapshot::default();
-        }
         let journal_photos = self.journal_lists_folder_photos == Some(true);
-        let mut pending_window_ends = Vec::new();
-        let mut photo_waiting: u64 = 0;
+        let mut snapshot = FolderWaitingSnapshot::default();
         for f in &self.ledger.folders {
-            if !f.can_deliver_changes() {
+            if f.mode == FolderMode::Off {
                 continue;
             }
-            for ev in &f.pending {
-                pending_window_ends.push(ev.window_end_ms);
+            let sends = journal_lists != Some(false) && f.can_deliver_changes();
+            let ends = f.pending.iter().map(|ev| ev.window_end_ms);
+            if sends {
+                snapshot.pending_window_ends.extend(ends);
+            } else {
+                snapshot.held_window_ends.extend(ends);
             }
-            if f.mode == FolderMode::On
-                && journal_photos
-                && f.uses_shared_photo_path(true)
+            if f.uses_shared_photo_path(true)
                 && f.kinds.photos
                 && !self.ledger.pending_photo_turn_offs.contains(&f.id)
                 && let Some(waiting_photos) = self
@@ -6064,13 +6072,14 @@ impl Engine {
                     .and_then(|ps| ps.last_status.as_ref())
                     .map(|st| st.counts.waiting_on_device)
             {
-                photo_waiting = photo_waiting.saturating_add(waiting_photos);
+                if sends && journal_photos && f.mode == FolderMode::On {
+                    snapshot.photo_waiting = snapshot.photo_waiting.saturating_add(waiting_photos);
+                } else {
+                    snapshot.held_photos |= waiting_photos > 0;
+                }
             }
         }
-        FolderWaitingSnapshot {
-            pending_window_ends,
-            photo_waiting,
-        }
+        snapshot
     }
 
     /// Live sealed waiting count across active folders and eligible folder photos at `now_ms`.
@@ -13342,6 +13351,11 @@ mod tests {
         assert_eq!(snapshot.sealed_waiting(window_end_ms), 1);
         assert_eq!(engine.sealed_waiting(window_end_ms, None), 1);
         assert_eq!(engine.sealed_waiting(window_end_ms, Some(false)), 0);
+        // Left out of the count and still here: kept back.
+        let unsupported = engine.waiting_snapshot(Some(false));
+        assert!(!unsupported.holds_back(window_end_ms - 1));
+        assert!(unsupported.holds_back(window_end_ms));
+        assert!(!engine.waiting_snapshot(None).holds_back(window_end_ms));
         engine
             .confirm_folder_from_walk(&id, Span::Today, mk_walk())
             .unwrap();
@@ -13358,6 +13372,11 @@ mod tests {
         assert_eq!(engine.sealed_waiting(window_end_ms, Some(true)), 1);
         engine.ledger.folders[0].attention = Some(FolderAttention::Unreadable);
         assert_eq!(engine.sealed_waiting(window_end_ms, Some(true)), 0);
+        assert!(
+            engine
+                .waiting_snapshot(Some(true))
+                .holds_back(window_end_ms)
+        );
     }
 
     #[test]

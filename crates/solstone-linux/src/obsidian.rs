@@ -381,6 +381,7 @@ pub struct ObsidianHandle {
 struct HandleInner {
     commands: mpsc::Sender<Command>,
     status: Arc<Mutex<Status>>,
+    holds_back: Arc<AtomicBool>,
     has_chosen_vault: Arc<Mutex<Option<bool>>>,
     choice_unsaved: Arc<AtomicBool>,
     save_retrying: Arc<AtomicBool>,
@@ -392,6 +393,16 @@ struct HandleInner {
 }
 
 impl ObsidianHandle {
+    /// Something is kept here that [`Self::sealed_waiting`] leaves out.
+    #[must_use]
+    pub fn holds_back(&self) -> bool {
+        self.inner
+            .as_ref()
+            .is_some_and(|inner| inner.holds_back.load(Ordering::Acquire))
+    }
+
+    /// Files queued to go in.
+    #[must_use]
     pub fn sealed_waiting(&self) -> u64 {
         let Some(inner) = &self.inner else {
             return 0;
@@ -580,6 +591,7 @@ fn spawnable_with_paths<T: Transport>(
         .map_or_else(off_status, |engine| engine.status(false, None));
     let initial_chosen = engine.as_ref().map(Engine::has_chosen_vault);
     let status = Arc::new(Mutex::new(initial));
+    let holds_back = Arc::new(AtomicBool::new(false));
     let has_chosen_vault = Arc::new(Mutex::new(initial_chosen));
     let choice_unsaved = Arc::new(AtomicBool::new(false));
     let save_retrying = Arc::new(AtomicBool::new(false));
@@ -592,6 +604,7 @@ fn spawnable_with_paths<T: Transport>(
         inner: Some(Arc::new(HandleInner {
             commands,
             status: Arc::clone(&status),
+            holds_back: Arc::clone(&holds_back),
             has_chosen_vault: Arc::clone(&has_chosen_vault),
             choice_unsaved: Arc::clone(&choice_unsaved),
             save_retrying: Arc::clone(&save_retrying),
@@ -607,6 +620,7 @@ fn spawnable_with_paths<T: Transport>(
         open_paths,
         transport,
         status,
+        holds_back,
         has_chosen_vault,
         choice_unsaved,
         save_retrying,
@@ -636,6 +650,7 @@ struct Worker<T: Transport> {
     open_paths: Option<(PathBuf, PathBuf)>,
     transport: T,
     status: Arc<Mutex<Status>>,
+    holds_back: Arc<AtomicBool>,
     has_chosen_vault: Arc<Mutex<Option<bool>>>,
     /// The owner's last choice couldn't be saved.
     choice_unsaved: Arc<AtomicBool>,
@@ -777,6 +792,10 @@ impl<T: Transport> Worker<T> {
         if status.state == State::Checking && self.capability.listed() == Some(false) {
             status.state = State::WaitingForJournalUpdate;
         }
+        // Files kept here that `sealed_waiting` leaves out can't go in yet.
+        let held =
+            status.state != State::Off && status.sealed_waiting == 0 && engine.sealed_files() > 0;
+        self.holds_back.store(held, Ordering::Release);
         *self.status.lock().unwrap_or_else(|p| p.into_inner()) = status;
         *self
             .has_chosen_vault

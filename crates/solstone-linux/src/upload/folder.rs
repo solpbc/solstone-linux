@@ -80,9 +80,17 @@ impl UploadClient {
                         return DeliveryOutcome::Hold;
                     }
                     if status == StatusCode::OK {
-                        return staged
+                        let outcome = staged
                             .accepted(delivery, &body)
                             .unwrap_or(DeliveryOutcome::Hold);
+                        if matches!(
+                            outcome,
+                            DeliveryOutcome::Delivered
+                                | DeliveryOutcome::DeliveredWithDetails { .. }
+                        ) {
+                            self.note_delivery(capability.writer().identity_key());
+                        }
+                        return outcome;
                     }
                     if let Some(result) = staged.rejected(status, &body) {
                         return result;

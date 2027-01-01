@@ -1,0 +1,17 @@
+{
+  "description": "Connected, nothing waiting, and this journal has not received anything from this device yet.",
+  "context": "Line under the word connected on the status view, shown instead of the all caught up wording. It must not claim anything is in the journal.",
+  "surfaces": [
+    "linux"
+  ],
+  "bundles": [
+    "linux"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 48,
+  "source_revision": "0463171b32b618779191425fa35463e9190d54c1ec6d98a5d8bcb5bc1e3742b4",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

@@ -347,6 +347,18 @@ pub(crate) fn sealed_waiting_in(root: &Path, pair: &str, active: bool) -> u64 {
         .count() as u64
 }
 
+/// Glow items are kept here that [`sealed_waiting`] leaves out, because the
+/// journal doesn't take them yet.
+pub(crate) fn holds_back() -> bool {
+    let Some(service) = SERVICE.get() else {
+        return false;
+    };
+    let Some(peer) = service.peer() else {
+        return false;
+    };
+    !peer.active() && sealed_waiting_in(&service.root, &peer.pair, true) > 0
+}
+
 pub(crate) fn sealed_waiting() -> u64 {
     let Some(service) = SERVICE.get() else {
         return 0;

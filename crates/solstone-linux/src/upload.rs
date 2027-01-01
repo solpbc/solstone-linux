@@ -212,9 +212,13 @@ impl UploadClient {
                 clock_for_tracker.wall_seconds()
             })),
         );
+        transfer_activity.deliveries().keep_in(&config.state_dir());
         let capability = capability.into();
         if let Some(ref cap) = capability {
             cap.attach_transfer_activity(Arc::clone(&transfer_activity));
+            transfer_activity
+                .deliveries()
+                .connected_to(cap.writer().identity_key());
         }
         let inner = Arc::new(Inner {
             capability: std::sync::RwLock::new(capability),
@@ -435,8 +439,24 @@ impl UploadClient {
         self.inner.cancellation.cancel();
     }
 
+    /// Note that `journal` accepted something from this computer.
+    pub(crate) fn note_delivery(&self, journal: &str) {
+        self.inner.transfer_activity.deliveries().note(journal);
+    }
+
+    /// The same, for the journal `association` was captured from.
+    pub(crate) fn note_delivery_here(&self, association: &CapturedAssociation) {
+        if let Some(capability) = &association.capability {
+            self.note_delivery(capability.writer().identity_key());
+        }
+    }
+
     pub(crate) fn install_capability(&self, capability: PrivateLinkCapability) {
         capability.attach_transfer_activity(Arc::clone(&self.inner.transfer_activity));
+        self.inner
+            .transfer_activity
+            .deliveries()
+            .connected_to(capability.writer().identity_key());
         let next_gen = {
             let mut installed = self
                 .inner
@@ -619,7 +639,11 @@ impl UploadClient {
         }
         match outcome {
             LinkOutcome::Success { status, body } => {
-                classify_photo_upload_response(status, &body, meta_photo)
+                let outcome = classify_photo_upload_response(status, &body, meta_photo);
+                if matches!(outcome, PhotoUploadOutcome::Receipt(_)) {
+                    self.note_delivery(capability.writer().identity_key());
+                }
+                outcome
             }
             LinkOutcome::LocalRejected { status } => {
                 classify_photo_upload_response(status, &[], meta_photo)
@@ -662,6 +686,9 @@ impl UploadClient {
         let mut result = self
             .upload_with_capability(day, segment, files, meta, source, &captured)
             .await;
+        if result.success {
+            self.note_delivery(&captured.identity_key);
+        }
         result.captured_identity_key = Some(captured.identity_key.clone());
         result.captured_pairing_id = Some(captured.pairing_id.clone());
         result.association_epoch = Some(captured.association_epoch);
@@ -2338,6 +2365,24 @@ mod tests {
         assert!(body.contains("\"meta\":{\"utc_offset_seconds\":19800}"));
         assert!(!body.contains("\"tz\""));
         assert!(!body.contains(":null"));
+    }
+
+    #[tokio::test]
+    async fn only_an_accepted_upload_marks_the_journal_as_delivered_to() {
+        for (status, body, delivered) in [
+            (200, json!({"status":"ok", "segment":"120000_300"}), true),
+            (200, json!({"status":"failed"}), false),
+            (400, json!({}), false),
+        ] {
+            let (temp, _legacy, _peer, _session, client) = linked_client(status, body).await;
+            let media = write_file(&temp, "audio.flac", b"audio");
+            let result = client
+                .upload_segment("20260801", "120000_300", &[media])
+                .await;
+            assert_eq!(result.success, delivered, "{status}");
+            let record = client.inner.transfer_activity.deliveries();
+            assert_eq!(record.confirmed(None), delivered, "{status}");
+        }
     }
 
     // tests/test_upload.py::test_upload_segment_returns_stored_key

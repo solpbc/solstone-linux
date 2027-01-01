@@ -262,9 +262,9 @@ impl SyncWorker {
                 if !self.association_is_current() {
                     return None;
                 }
-                if !journal_holds_all_of(&custody.items, segment, &payload)
-                    && !self.upload_legacy_segment(segment, &payload).await?
-                {
+                if journal_holds_all_of(&custody.items, segment, &payload) {
+                    self.client.note_delivery_here(&self.association);
+                } else if !self.upload_legacy_segment(segment, &payload).await? {
                     continue;
                 }
                 let Some(guard) = spool.reopen() else {

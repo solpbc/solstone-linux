@@ -9,6 +9,11 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 - while you set up your first journal, home now keeps it in view: what's waiting for it, then how many memories are still to go in. you can also create a journal from the solstone tray menu.
 
+### Fixed
+
+- status and the tray menu said "all caught up" on a newly connected journal before anything from this computer had gone into it. status now says "connected" and "nothing waiting to sync", and the tray menu says "connected", until something goes in. if you were already connected, you may see this until your next memory goes in.
+- status and the tray menu no longer say "all caught up" while screenshots, notes or folder changes on this computer can't go in yet, such as when your journal needs an update. they say "connected".
+
 ## [2.0.87] - 2026-12-31
 
 ### Changed

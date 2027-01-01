@@ -111,6 +111,7 @@ struct DeckFixture {
     offline_waiting: Option<i64>,
     health: Option<String>,
     connected_waiting: Option<u64>,
+    delivered: Option<bool>,
     waiting_sources: Option<Vec<String>>,
     held_segments: Option<Vec<solstone_linux::sync::HeldSegmentDocument>>,
     technical_expanded: Option<bool>,
@@ -672,6 +673,8 @@ struct ServiceSnap {
     pending: bool,
     health: String,
     last_sync: Option<f64>,
+    delivery_confirmed: bool,
+    holds_uncounted: bool,
     queue: Option<i64>,
     waiting_sources: Vec<String>,
     held_segments: Vec<solstone_linux::sync::HeldSegmentDocument>,
@@ -739,6 +742,8 @@ impl ServiceSnap {
             pending: false,
             health: String::new(),
             last_sync: None,
+            delivery_confirmed: false,
+            holds_uncounted: false,
             queue: None,
             waiting_sources: Vec::new(),
             held_segments: Vec::new(),
@@ -5787,8 +5792,13 @@ fn journal_stage(
     if !first_fill || !view.paired || snap.durable != "confirmed" || snap.pending {
         return None;
     }
-    let imports =
-        shell_model::import_status_surface_with_staged(snap.imports.as_ref(), extra_staged);
+    // The pane asks only about imports. What a source keeps back changes what
+    // status says, not whether the journal is connected.
+    let imports = shell_model::import_status_surface_with_staged(
+        snap.imports.as_ref(),
+        extra_staged,
+        shell_model::Calm::CaughtUp,
+    );
     journal_pane::with_first_journal(&view.connected_health, snap.queue, imports.pill_mark)
 }
 
@@ -5896,7 +5906,11 @@ fn apply_view(state: &DeckState, view: &View) {
     let import_doc = (view.service == ServiceReading::Answering)
         .then_some(snap.imports.as_ref())
         .flatten();
-    let import_surface = shell_model::import_status_surface_with_staged(import_doc, &extra_staged);
+    let import_surface = shell_model::import_status_surface_with_staged(
+        import_doc,
+        &extra_staged,
+        shell_model::Calm::of(snap.delivery_confirmed, snap.holds_uncounted),
+    );
     if !should_suppress_import_status_row(import_doc)
         && let Some(sub) = &import_surface.row_sub
     {
@@ -8031,6 +8045,9 @@ fn effective_snap(deck_fixture: Option<&DeckFixture>) -> ServiceSnap {
         if let Some(count) = fx.connected_waiting {
             snap.queue = i64::try_from(count).ok();
         }
+        if let Some(delivered) = fx.delivered {
+            snap.delivery_confirmed = delivered;
+        }
         if let Some(offline) = fx.offline {
             snap.health = if offline { "offline" } else { "connected" }.into();
         }
@@ -8191,6 +8208,7 @@ fn load_deck_fixture() -> Option<DeckFixture> {
         offline_waiting: obj.get("offline_waiting").and_then(|v| v.as_i64()),
         health: text_field("health"),
         connected_waiting: obj.get("connected_waiting").and_then(|v| v.as_u64()),
+        delivered: flag("delivered"),
         waiting_sources,
         held_segments,
         technical_expanded: flag("technical_expanded"),
@@ -10088,8 +10106,11 @@ fn paint_pairing(
         apply_mark_kind(&ui.pill_mark, MarkKind::Ring);
         return;
     }
-    let surface =
-        shell_model::import_status_surface_with_staged(snap.imports.as_ref(), extra_staged);
+    let surface = shell_model::import_status_surface_with_staged(
+        snap.imports.as_ref(),
+        extra_staged,
+        shell_model::Calm::of(snap.delivery_confirmed, snap.holds_uncounted),
+    );
     let pres =
         connected_status_presentation(&view.connected_health, view.connected_waiting, &surface);
     ui.pill_label.set_text(&pres.pill_label);
@@ -11260,6 +11281,8 @@ fn apply_document(
             .is_some_and(|attempt| attempt.state == "pending"),
         health: doc.health,
         last_sync: doc.last_delivery.as_ref().and_then(|item| item.at),
+        delivery_confirmed: doc.delivery_confirmed,
+        holds_uncounted: doc.holds_uncounted,
         queue: doc.queue_count,
         waiting_sources: doc.waiting_sources,
         held_segments: doc.held_segments,
@@ -12722,8 +12745,39 @@ mod tests {
     }
 
     #[test]
+    fn the_window_says_caught_up_only_when_the_service_has_seen_a_delivery() {
+        for (field, delivered) in [
+            ("", false),
+            (r#","delivery_confirmed":false"#, false),
+            (r#","delivery_confirmed":true"#, true),
+        ] {
+            let held = format!(
+                r#"{{"v":1,"durable":"confirmed","owner":"running","health":"connected","capture":"idle","settings":{{"draw_cursor":true,"start_paused":false,"segment_interval":300}},"holds_uncounted":true{field}}}"#
+            );
+            assert!(
+                apply_document(&held, None, None, None)
+                    .unwrap()
+                    .holds_uncounted
+            );
+            let document = format!(
+                r#"{{"v":1,"durable":"confirmed","owner":"running","health":"connected","capture":"idle","settings":{{"draw_cursor":true,"start_paused":false,"segment_interval":300}}{field}}}"#
+            );
+            let snap = apply_document(&document, None, None, None).unwrap();
+            assert_eq!(snap.delivery_confirmed, delivered, "{field}");
+            assert_eq!(
+                solstone_linux::window_control::decode_control_str(&document)
+                    .unwrap()
+                    .delivery_confirmed,
+                delivered,
+                "{field}"
+            );
+        }
+    }
+
+    #[test]
     fn the_pill_and_the_page_read_the_journal_the_same_way() {
-        let calm = shell_model::import_status_surface_with_staged(None, &[]);
+        let calm =
+            shell_model::import_status_surface_with_staged(None, &[], shell_model::Calm::CaughtUp);
         for health in [
             "re-pair-required",
             "unsafe-link-state",
@@ -12768,7 +12822,8 @@ mod tests {
 
     #[test]
     fn connected_status_presentation_distinguishes_syncing_linger_waiting_and_unconfirmed() {
-        let calm_import = shell_model::import_status_surface_with_staged(None, &[]);
+        let calm_import =
+            shell_model::import_status_surface_with_staged(None, &[], shell_model::Calm::CaughtUp);
         let held = connected_status_presentation("journal-mark-held", Some(3), &calm_import);
         assert_eq!(held.lead_text, solstone_linux::copy::pairing_held());
         assert_eq!(held.lead_text, connection_words("journal-mark-held"));

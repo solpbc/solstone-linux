@@ -2634,8 +2634,33 @@ pub enum ImportPillMark {
 /// Import faults belong exclusively to the Import tile and system tray, never
 /// duplicated onto Status.
 #[must_use]
-pub fn import_status_surface(doc: Option<&crate::import::ImportDocument>) -> ImportStatusSurface {
-    import_status_surface_with_staged(doc, &[])
+pub fn import_status_surface(
+    doc: Option<&crate::import::ImportDocument>,
+    calm: Calm,
+) -> ImportStatusSurface {
+    import_status_surface_with_staged(doc, &[], calm)
+}
+
+/// What a connected journal with nothing waiting can be told.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Calm {
+    /// Something has gone in and nothing is kept back.
+    CaughtUp,
+    /// Nothing has gone into this journal yet.
+    NothingYet,
+    /// A source keeps something that can't be sent yet.
+    Holding,
+}
+
+impl Calm {
+    #[must_use]
+    pub fn of(delivery_confirmed: bool, holds_uncounted: bool) -> Self {
+        match (delivery_confirmed, holds_uncounted) {
+            (_, true) => Self::Holding,
+            (true, false) => Self::CaughtUp,
+            (false, false) => Self::NothingYet,
+        }
+    }
 }
 
 /// Same precedence as [`import_status_surface`], incorporating deduplicated
@@ -2644,26 +2669,13 @@ pub fn import_status_surface(doc: Option<&crate::import::ImportDocument>) -> Imp
 pub fn import_status_surface_with_staged(
     doc: Option<&crate::import::ImportDocument>,
     catalog_reviews: &[crate::sources_catalog::CatalogStagedReview],
+    calm: Calm,
 ) -> ImportStatusSurface {
     let Some(doc) = doc else {
-        return ImportStatusSurface {
-            pill_label: text!("linux.window.connected").to_owned(),
-            pill_mark: ImportPillMark::Good,
-            lead: text!("linux.window.allcaughtup").to_owned(),
-            soft: Some(text!("linux.window.everythinginyourjournal").to_owned()),
-            row_sub: None,
-            row_accessible: None,
-        };
+        return calm_surface(calm);
     };
     if doc.store_error {
-        return ImportStatusSurface {
-            pill_label: text!("linux.window.connected").to_owned(),
-            pill_mark: ImportPillMark::Good,
-            lead: text!("linux.window.allcaughtup").to_owned(),
-            soft: Some(text!("linux.window.everythinginyourjournal").to_owned()),
-            row_sub: None,
-            row_accessible: None,
-        };
+        return calm_surface(calm);
     }
     let extra_staged = merge_staged_reviews(&doc.rows, catalog_reviews);
     let local_review_count = doc
@@ -2714,11 +2726,30 @@ pub fn import_status_surface_with_staged(
             row_accessible: Some(row_accessible),
         };
     }
+    calm_surface(calm)
+}
+
+/// Connected, with nothing counted as waiting and nothing to do. It says the
+/// journal has everything only when that is true.
+fn calm_surface(calm: Calm) -> ImportStatusSurface {
+    let (lead, soft, pill_mark) = match calm {
+        Calm::CaughtUp => (
+            text!("linux.window.allcaughtup"),
+            Some(text!("linux.window.everythinginyourjournal")),
+            ImportPillMark::Good,
+        ),
+        Calm::NothingYet => (
+            text!("linux.window.connected"),
+            Some(text!("linux.window.nothingwaitingtosync")),
+            ImportPillMark::Good,
+        ),
+        Calm::Holding => (text!("linux.window.connected"), None, ImportPillMark::Ring),
+    };
     ImportStatusSurface {
         pill_label: text!("linux.window.connected").to_owned(),
-        pill_mark: ImportPillMark::Good,
-        lead: text!("linux.window.allcaughtup").to_owned(),
-        soft: Some(text!("linux.window.everythinginyourjournal").to_owned()),
+        pill_mark,
+        lead: lead.to_owned(),
+        soft: soft.map(str::to_owned),
         row_sub: None,
         row_accessible: None,
     }
@@ -3250,6 +3281,33 @@ mod tests {
     }
 
     #[test]
+    fn a_new_journal_or_something_kept_back_is_not_called_caught_up() {
+        assert_eq!(Calm::of(true, false), Calm::CaughtUp);
+        assert_eq!(Calm::of(false, false), Calm::NothingYet);
+        assert_eq!(Calm::of(true, true), Calm::Holding);
+        assert_eq!(Calm::of(false, true), Calm::Holding);
+        let idle = crate::import::ImportDocument::default();
+        for doc in [None, Some(&idle)] {
+            let pending = import_status_surface(doc, Calm::NothingYet);
+            assert_eq!(pending.lead, text!("linux.window.connected"));
+            assert_eq!(
+                pending.soft.as_deref(),
+                Some(text!("linux.window.nothingwaitingtosync"))
+            );
+            let held = import_status_surface(doc, Calm::Holding);
+            assert_eq!(held.lead, text!("linux.window.connected"));
+            assert_eq!(held.soft, None);
+            assert_eq!(held.pill_mark, ImportPillMark::Ring);
+            let delivered = import_status_surface(doc, Calm::CaughtUp);
+            assert_eq!(delivered.lead, text!("linux.window.allcaughtup"));
+            assert_eq!(
+                delivered.soft.as_deref(),
+                Some(text!("linux.window.everythinginyourjournal"))
+            );
+        }
+    }
+
+    #[test]
     fn import_tile_and_status_pill_follow_worst_signal_wins() {
         use crate::import::{ImportDocument, ImportRow};
 
@@ -3268,7 +3326,7 @@ mod tests {
         assert_eq!(idle.state, ImportTileState::Idle);
         assert_eq!(idle.state_label, None);
         assert_eq!(idle.sub_line, "files");
-        let idle_status = import_status_surface(Some(&idle_doc));
+        let idle_status = import_status_surface(Some(&idle_doc), Calm::CaughtUp);
         assert_eq!(idle_status.pill_label, "connected");
         assert_eq!(idle_status.pill_mark, ImportPillMark::Good);
         assert_eq!(idle_status.row_sub, None);
@@ -3350,7 +3408,7 @@ mod tests {
             review_tile.accessible_label,
             "import, ready to review. export.zip."
         );
-        let review_status = import_status_surface(Some(&review_doc));
+        let review_status = import_status_surface(Some(&review_doc), Calm::CaughtUp);
         assert_eq!(review_status.pill_label, "1 ready to review");
         assert_eq!(review_status.pill_mark, ImportPillMark::Review);
         assert_eq!(review_status.lead, "1 import ready to review");
@@ -3394,7 +3452,7 @@ mod tests {
         );
         // Status stays about reaching the journal (never duplicating source faults),
         // so ready_to_review shows on Status while fault-only stays calm connected.
-        let attn_status = import_status_surface(Some(&attn_doc));
+        let attn_status = import_status_surface(Some(&attn_doc), Calm::CaughtUp);
         let expected_pill = count_line("linux.import.reviewcount", 1);
         assert_eq!(attn_status.pill_mark, ImportPillMark::Review);
         assert_eq!(attn_status.pill_label, expected_pill);
@@ -3413,7 +3471,7 @@ mod tests {
             held: true,
             ..Default::default()
         };
-        let fault_only_status = import_status_surface(Some(&fault_only_doc));
+        let fault_only_status = import_status_surface(Some(&fault_only_doc), Calm::CaughtUp);
         assert_eq!(
             fault_only_status.pill_label,
             text!("linux.window.connected")
@@ -4678,7 +4736,7 @@ mod tests {
             ImportTileState::Idle
         );
         assert_eq!(
-            import_status_surface_with_staged(None, &merged).pill_mark,
+            import_status_surface_with_staged(None, &merged, Calm::CaughtUp).pill_mark,
             ImportPillMark::Good
         );
         let store_err = ImportDocument {
@@ -4692,7 +4750,8 @@ mod tests {
         );
         // Status stays focused on journal reachability and never duplicates import faults
         // or falls through `doc.held` into "waiting to go to your journal.".
-        let store_err_surface = import_status_surface_with_staged(Some(&store_err), &merged);
+        let store_err_surface =
+            import_status_surface_with_staged(Some(&store_err), &merged, Calm::CaughtUp);
         assert_eq!(store_err_surface.pill_mark, ImportPillMark::Good);
         assert_eq!(store_err_surface.row_sub, None);
 
@@ -4701,7 +4760,8 @@ mod tests {
             held: true,
             ..Default::default()
         };
-        let fault_surface = import_status_surface_with_staged(Some(&fault_only), &[]);
+        let fault_surface =
+            import_status_surface_with_staged(Some(&fault_only), &[], Calm::CaughtUp);
         assert_eq!(fault_surface.pill_mark, ImportPillMark::Good);
         assert_eq!(fault_surface.row_sub, None);
 
@@ -4714,7 +4774,7 @@ mod tests {
         let tile = import_tile_model_with_staged(Some(&healthy), &merged, false);
         assert_eq!(tile.state, ImportTileState::ReadyToReview);
         assert_eq!(tile.sub_line, "Journal review while sending");
-        let surface = import_status_surface_with_staged(Some(&healthy), &merged);
+        let surface = import_status_surface_with_staged(Some(&healthy), &merged, Calm::CaughtUp);
         assert_eq!(surface.pill_mark, ImportPillMark::Review);
     }
 

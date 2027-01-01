@@ -25692,6 +25692,18 @@
       "selector": null
     },
     {
+      "id": "linux.window.nothingwaitingtosync",
+      "resource": "m6c696e75782e77696e646f772e6e6f7468696e6777616974696e67746f73796e63",
+      "namespace": "linux.window",
+      "owner": "linux",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "linux.window.nothingyet",
       "resource": "m6c696e75782e77696e646f772e6e6f7468696e67796574",
       "namespace": "linux.window",

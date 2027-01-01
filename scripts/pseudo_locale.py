@@ -395,7 +395,7 @@ def gtk_scenarios() -> list[dict]:
     mark = sample_mark()
     cat = sample_catalog()
     tiles = sample_tiles_doc()
-    return [
+    scenarios = [
         {"name": "welcome", "page": "welcome", "fixture": None, "png": True},
         {"name": "connect", "page": "connect", "fixture": None, "png": True},
         {"name": "create_journal", "page": "create_journal", "fixture": None, "png": False},
@@ -423,6 +423,13 @@ def gtk_scenarios() -> list[dict]:
         {"name": "glow_page", "page": "glow", "fixture": {"paired": True, "health": "connected", "mark": mark}, "png": True},
         {"name": "glow_guide", "page": "glow_guide", "fixture": {"paired": True, "health": "connected", "mark": mark}, "png": True},
     ]
+    # The other frames are a journal that already has something; this one isn't.
+    for scenario in scenarios:
+        if (fixture := scenario["fixture"]) and fixture.get("paired"):
+            fixture["delivered"] = True
+    first = {"paired": True, "health": "connected", "mark": mark}
+    scenarios.append({"name": "home_paired_first_connection", "page": "home", "fixture": first, "png": True})
+    return scenarios
 
 
 def cli_invocations() -> list[list[str]]:

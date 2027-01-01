@@ -11,6 +11,8 @@ use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use crate::delivery_record::DeliveryRecord;
+
 pub const TRANSFER_ACTIVITY_WINDOW_SECS: f64 = 15.0;
 
 type ClockFn = Arc<dyn Fn() -> f64 + Send + Sync>;
@@ -43,6 +45,7 @@ fn wall_now_secs() -> f64 {
 pub struct TransferActivityTracker {
     clock: ClockFn,
     state: Mutex<TrackerState>,
+    deliveries: DeliveryRecord,
 }
 
 impl Default for TransferActivityTracker {
@@ -67,6 +70,7 @@ impl TransferActivityTracker {
         Self {
             clock: Arc::new(wall_now_secs),
             state: Mutex::new(TrackerState::default()),
+            deliveries: DeliveryRecord::default(),
         }
     }
 
@@ -74,7 +78,13 @@ impl TransferActivityTracker {
         Self {
             clock,
             state: Mutex::new(TrackerState::default()),
+            deliveries: DeliveryRecord::default(),
         }
+    }
+
+    /// Which journal has accepted something; every upload path shares it here.
+    pub(crate) fn deliveries(&self) -> &DeliveryRecord {
+        &self.deliveries
     }
 
     /// Register a wake callback invoked when transfer activity transitions on or

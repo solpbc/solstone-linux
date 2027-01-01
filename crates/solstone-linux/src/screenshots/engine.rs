@@ -977,6 +977,23 @@ impl Engine {
         {
             return 0;
         }
+        self.queued()
+    }
+
+    /// Screenshots are kept here that [`Self::sealed_waiting_with_folder`]
+    /// leaves out, because they can't go in yet.
+    pub(crate) fn holds_back_with_folder(
+        &self,
+        journal_lists: Option<bool>,
+        folder: Option<&Path>,
+    ) -> bool {
+        matches!(self.ledger.mode, Mode::On | Mode::Choosing)
+            && self.sealed_waiting_with_folder(journal_lists, folder) == 0
+            && self.queued() > 0
+    }
+
+    /// Screenshots still to go in.
+    fn queued(&self) -> u64 {
         #[cfg(feature = "glow")]
         let mut visibility: Option<crate::glow::visibility::VisibilitySnapshot> = None;
         self.ledger

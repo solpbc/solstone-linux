@@ -199,6 +199,12 @@ pub struct HealthSurface {
 #[derive(Clone, Debug, PartialEq)]
 pub struct SyncHealth {
     pub import_held: bool,
+    /// The current journal has accepted a recorded memory or an imported item.
+    /// Until it has, nothing says it holds everything.
+    pub delivery_confirmed: bool,
+    /// A source keeps something the waiting count leaves out, because it can't be
+    /// sent yet. Nothing says everything is in while this holds.
+    pub holds_uncounted: bool,
     pub state: HealthState,
     pub header_recording: String,
     pub header_idle: String,
@@ -677,6 +683,8 @@ pub(crate) fn health_for_state(state: HealthState, facts: &SyncFacts, now: f64) 
 
     let mut health = SyncHealth {
         import_held: false,
+        delivery_confirmed: false,
+        holds_uncounted: false,
         state,
         header_recording: surface.header_recording.to_owned(),
         header_idle: surface.header_idle.to_owned(),

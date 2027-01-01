@@ -26,6 +26,7 @@ pub mod control_request;
 pub mod copy;
 pub mod dbus_client;
 pub mod dbus_service;
+mod delivery_record;
 pub mod desktop_component;
 pub mod desktop_session;
 pub mod doctor;

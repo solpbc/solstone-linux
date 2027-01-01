@@ -374,6 +374,19 @@ struct HandleInner {
 }
 
 impl FoldersHandle {
+    /// Something is kept here that [`Self::sealed_waiting`] leaves out.
+    #[must_use]
+    pub fn holds_back(&self, now_ms: i64) -> bool {
+        self.inner.as_ref().is_some_and(|inner| {
+            inner
+                .doc
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .waiting
+                .holds_back(now_ms)
+        })
+    }
+
     #[must_use]
     pub fn sealed_waiting(&self, now_ms: i64) -> u64 {
         let Some(ref inner) = self.inner else {
