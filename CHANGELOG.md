@@ -5,14 +5,17 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [2.0.88] - 2027-01-01
+
 ### Changed
 
-- while you set up your first journal, home now keeps it in view: what's waiting for it, then how many memories are still to go in. you can also create a journal from the solstone tray menu.
+- home now shows what's waiting for your first journal and, once it's connected, how many memories are still to go in. when no journal is connected, the solstone tray menu also offers "create your journal".
+- in languages other than English, the wording the last update left in English, in screen settings, on the terminal page and in one Google Takeout photos message, now shows in your language. the new status line "nothing waiting to sync" shows in English for now.
 
 ### Fixed
 
-- status and the tray menu said "all caught up" on a newly connected journal before anything from this computer had gone into it. status now says "connected" and "nothing waiting to sync", and the tray menu says "connected", until something goes in. if you were already connected, you may see this until your next memory goes in.
-- status and the tray menu no longer say "all caught up" while screenshots, notes or folder changes on this computer can't go in yet, such as when your journal needs an update. they say "connected".
+- the status panel and the tray menu said "all caught up" on a newly connected journal before anything from this computer had gone into it. the panel now says "connected" and "nothing waiting to sync", and the tray menu says "connected", until something goes in. if you were already connected, you may see the new wording until your next memory goes in.
+- the status panel and the tray menu no longer say "all caught up" while screenshots, notes or folder changes are held on this computer until your journal is updated. they say "connected" instead.
 
 ## [2.0.87] - 2026-12-31
 

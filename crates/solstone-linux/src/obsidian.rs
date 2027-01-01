@@ -788,13 +788,17 @@ impl<T: Transport> Worker<T> {
         #[cfg(test)]
         self.publish_count.fetch_add(1, Ordering::AcqRel);
         let mut status = engine.status(self.paused(), self.capability.listed());
+        // Nothing is queued until the vault check is done and answered.
+        let before_first_send = matches!(status.state, State::Checking | State::Confirm);
         // The vault check waits for a journal that takes notes.
         if status.state == State::Checking && self.capability.listed() == Some(false) {
             status.state = State::WaitingForJournalUpdate;
         }
-        // Files kept here that `sealed_waiting` leaves out can't go in yet.
-        let held =
-            status.state != State::Off && status.sealed_waiting == 0 && engine.sealed_files() > 0;
+        // Files kept here that `sealed_waiting` leaves out can't go in yet. Until
+        // the vault check is answered, the whole vault is still kept here.
+        let held = status.state != State::Off
+            && status.sealed_waiting == 0
+            && (before_first_send || engine.sealed_files() > 0);
         self.holds_back.store(held, Ordering::Release);
         *self.status.lock().unwrap_or_else(|p| p.into_inner()) = status;
         *self
@@ -1301,6 +1305,7 @@ mod tests {
             State::WaitingForJournalUpdate,
             "waiting, not checking and not a fault"
         );
+        assert!(f.handle.holds_back(), "the vault is still kept here");
 
         // The journal is updated: only now does the vault check happen, then the send.
         *f.journal.current_capability.lock().unwrap() = Some(Capability::Supported);
@@ -1314,6 +1319,7 @@ mod tests {
             "delivered now"
         );
         assert_eq!(state(&f).status.state, State::On);
+        assert!(!f.handle.holds_back(), "nothing is kept back any more");
     }
 
     #[tokio::test]
@@ -1335,6 +1341,7 @@ mod tests {
         f.worker.capability.clear();
         f.worker.step().await;
         assert_eq!(state(&f).status.state, State::Confirm);
+        assert!(f.handle.holds_back(), "the vault is still kept here");
         assert!(f.journal.delivered.lock().unwrap().is_empty());
     }
 
