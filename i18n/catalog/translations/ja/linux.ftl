@@ -2808,7 +2808,7 @@ linux.window.leftout = 含めないもの
 
 linux.window.megabytes = { $size } MB
 
-linux.window.nothingwaitingtosync = 同期待ちのものはありません
+linux.window.nothingwaitingtosync = 同期を待っているものはありません
 
 linux.window.nothingyet = まだありません
 
