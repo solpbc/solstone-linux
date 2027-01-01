@@ -220,8 +220,6 @@ pub struct Custody {
     #[cfg(test)]
     pub(crate) refresh_held_calls: u64,
     #[cfg(test)]
-    pub(crate) evidence_rewrite_calls: u64,
-    #[cfg(test)]
     pub(crate) tick_calls: u64,
 }
 
@@ -267,8 +265,6 @@ impl Custody {
             remove_fault: None,
             #[cfg(test)]
             refresh_held_calls: 0,
-            #[cfg(test)]
-            evidence_rewrite_calls: 0,
             #[cfg(test)]
             tick_calls: 0,
         };
@@ -963,10 +959,6 @@ impl Custody {
         let injected = self.evidence_fault.map(EvidenceWriteFault);
         #[cfg(test)]
         let fault = injected.as_ref().map_or(fault, |f| f as _);
-        #[cfg(test)]
-        {
-            self.evidence_rewrite_calls += 1;
-        }
         self.needs_rewrite = true;
         crate::private_file::atomic_write_bytes_with_fault(&self.layout.evidence(), &bytes, fault)?;
         self.needs_rewrite = false;

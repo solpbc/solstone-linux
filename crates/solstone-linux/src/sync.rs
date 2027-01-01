@@ -142,10 +142,27 @@ pub(crate) fn same_pairing(
     )
 }
 
+/// A 409 that says the journal can't tell which of its streams this computer writes to. Every segment gets
+/// the same answer, so it is never a refusal of the one that was sent.
+pub(crate) fn is_stream_binding_conflict(reason_code: &str) -> bool {
+    matches!(
+        reason_code,
+        "pairing_identity_unavailable" | "foreign_stream_binding" | "malformed_evidence_row"
+    )
+}
+
 /// Whether a persisted `.ingest_retry.json` record represents a segment refusal
 /// (excluded from waiting counts and surfaced only in technical details) rather
 /// than a transient or post-200 local IO retry.
 pub(crate) fn is_refused_retry(retry: &IngestRetry) -> bool {
+    // First, because earlier versions stored one of these with `refused` set.
+    if retry
+        .reason_code
+        .as_deref()
+        .is_some_and(is_stream_binding_conflict)
+    {
+        return false;
+    }
     if retry.refused {
         return true;
     }
@@ -157,12 +174,7 @@ pub(crate) fn is_refused_retry(retry: &IngestRetry) -> bool {
     }
     if matches!(
         retry.reason_code.as_deref(),
-        Some(
-            "journal_write_failed"
-                | "retryable"
-                | "pairing_identity_unavailable"
-                | "foreign_stream_binding"
-        )
+        Some("journal_write_failed" | "retryable")
     ) {
         return false;
     }
@@ -3125,7 +3137,7 @@ impl SyncWorker {
             }
             if result.status_code == Some(409)
                 && let Some(ref code) = result.reason_code
-                && (code == "pairing_identity_unavailable" || code == "foreign_stream_binding")
+                && is_stream_binding_conflict(code)
             {
                 self.consecutive_failures += 1;
                 self.recent_error_count
@@ -9328,39 +9340,46 @@ mod tests {
 
     #[tokio::test]
     async fn conflict_stops_pass_after_removing_acked_segment() {
-        let temp = tempfile::tempdir().unwrap();
-        let seg1 = create_segment(&temp, "110000_300", b"acked");
-        let seg2 = create_segment(&temp, "120000_300", b"pending");
+        for reason_code in [
+            "foreign_stream_binding",
+            "pairing_identity_unavailable",
+            "malformed_evidence_row",
+        ] {
+            let temp = tempfile::tempdir().unwrap();
+            let seg1 = create_segment(&temp, "110000_300", b"acked");
+            let seg2 = create_segment(&temp, "120000_300", b"pending");
 
-        let (server, mut worker) = test_worker(
-            &temp,
-            vec![(
-                409,
-                json!({
-                    "reason_code": "foreign_stream_binding",
-                    "error": "foreign stream"
-                }),
-            )],
-        )
-        .await;
-        let (cur_id, cur_pair) = worker.current_identity_and_pairing();
-        let ack = create_test_ack(
-            &seg1,
-            "110000_300",
-            &cur_id.unwrap_or_default(),
-            &cur_pair.unwrap_or_default(),
-        );
-        write_ack(&seg1, &ack).unwrap();
+            let (server, mut worker) = test_worker(
+                &temp,
+                vec![(
+                    409,
+                    json!({
+                        "reason_code": reason_code,
+                        "error": "foreign stream"
+                    }),
+                )],
+            )
+            .await;
+            let (cur_id, cur_pair) = worker.current_identity_and_pairing();
+            let ack = create_test_ack(
+                &seg1,
+                "110000_300",
+                &cur_id.unwrap_or_default(),
+                &cur_pair.unwrap_or_default(),
+            );
+            write_ack(&seg1, &ack).unwrap();
 
-        worker.sync_pass().await;
+            worker.sync_pass().await;
 
-        // seg1 was removed locally before seg2 upload attempt
-        assert!(!seg1.exists());
-        // seg2 failed with 409 and remains
-        assert!(seg2.exists());
-        assert_eq!(upload_hits(&server), 1);
-        assert_eq!(worker.last_error_type, Some(ErrorType::Transient));
-        assert_eq!(worker.last_error_code, Some(409));
+            // seg1 was removed locally before seg2 upload attempt
+            assert!(!seg1.exists());
+            // seg2 failed with 409 and remains
+            assert!(seg2.exists());
+            assert!(read_retry(&seg2).is_none(), "{reason_code}");
+            assert_eq!(upload_hits(&server), 1);
+            assert_eq!(worker.last_error_type, Some(ErrorType::Transient));
+            assert_eq!(worker.last_error_code, Some(409));
+        }
     }
 
     #[tokio::test]
@@ -11754,6 +11773,11 @@ mod tests {
             (
                 "transient-500-repeated",
                 r#"{"identity_key":"jid","pairing_id":"pair","status_code":500,"reason_code":"journal_write_failed","identical_count":3,"next_attempt_after":9999999.0}"#,
+                false,
+            ),
+            (
+                "conflict-about-the-journals-own-records",
+                r#"{"identity_key":"jid","pairing_id":"pair","status_code":409,"reason_code":"malformed_evidence_row","identical_count":1,"next_attempt_after":9999999.0,"refused":true}"#,
                 false,
             ),
             (

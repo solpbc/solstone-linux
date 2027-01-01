@@ -152,8 +152,8 @@ artifact against the bundle manifest.
 
 Waiting browser pages stay on this computer through re-pairing, unpairing and
 mark rejection. They go to the currently paired journal once the owner confirms
-its mark. Nothing in the app removes a waiting page. Pages the journal refused
-are deleted one at a time in technical details.
+its mark. Nothing in the app removes a waiting page. Technical details lists pages
+that couldn't go in, and can delete one the journal refused.
 
 The path is compiled and tested in every build but reachable only with the
 `browser` feature: without it there is no host mode, no endpoint and no browser

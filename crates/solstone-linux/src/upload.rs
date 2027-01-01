@@ -762,8 +762,7 @@ impl UploadClient {
                         let mut error_type = Self::classify_error(Some(status.as_u16()), false);
                         if status == StatusCode::CONFLICT
                             && let Some(ref code) = reason_code
-                            && (code == "pairing_identity_unavailable"
-                                || code == "foreign_stream_binding")
+                            && crate::sync::is_stream_binding_conflict(code)
                         {
                             error_type = ErrorType::Transient;
                         }

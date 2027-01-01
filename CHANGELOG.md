@@ -8,7 +8,7 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 ### Changed
 
 - the browsers page no longer offers to discard pages that are waiting to go into your journal, and the `discard-browser-pages` command is gone. once they're in your journal, you can delete them there. pages your journal couldn't take can still be deleted in technical details.
-- in languages other than English, the new status line "sync: connected" shows in English for now.
+- in languages other than English, the new status line "sync: connected" and the message that browser pages have run out of room show in English for now.
 
 ### Fixed
 
