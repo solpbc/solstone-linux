@@ -1887,7 +1887,7 @@ linux.status.browserthesolstoneappisnotrunning = Browser: die solstone-App läuf
 
 linux.status.pausedsononewpagesaretaken = { $ws1 }pausiert, deshalb werden keine neuen Seiten entgegengenommen
 
-linux.status.theroomforbrowserpagesonthis = { $ws1 }auf diesem Computer ist der Platz für Browserseiten voll. neue Seiten werden erst entgegengenommen, wenn einige in deinem Journal angekommen sind
+linux.status.theroomforbrowserpagesonthis = { $ws1 }Platz für Browserseiten auf diesem Computer voll; neue werden erst entgegengenommen, wenn welche ins Journal gehen oder du im solstone-Fenster technische Details öffnest und nicht übernommene löschst
 
 linux.sync.checkingjournal = Journal wird geprüft...
 
@@ -3163,7 +3163,7 @@ linux.window.audioactivityonly = schalte unter Bildschirm "nur Aktivität" aus, 
 linux.window.audiobreath = die solstone-App nimmt Ton für dein Journal entgegen, auch wenn Bildschirm aus ist.
 linux.window.audioinputs = Mikrofon und Computerton
 linux.window.audiounavailable = prüfe deine Toneinstellungen und schalte Audio dann aus und wieder ein.
-linux.window.browserroomfull = der Platz für Browserseiten auf diesem Computer ist voll. es kommen keine neuen Seiten herein, bis wartende Seiten in dein Journal gehen oder du sie verwirfst.
+linux.window.browserroomfull = der Platz für Browserseiten auf diesem Computer ist voll. neue Seiten kommen wieder herein, sobald einige ins Journal gehen oder du unter Status technische Details öffnest und die löschst, die es nicht nehmen konnte.
 linux.window.screenactivityfailed = Desktop-Aktivität konnte auf diesem Computer nicht gespeichert werden. prüfe den freien Speicherplatz und wähle dann "erneut versuchen".
 linux.window.screenloginunavailabledetail = es lässt sich nicht prüfen, welche Sitzung am Bildschirm aktiv ist. prüfe, ob { $literal1 } läuft, und wähle dann "erneut versuchen".
 linux.window.screenunreachabledetail = deine Desktop-Sitzung ist nicht erreichbar. wähle "erneut versuchen", oder melde dich ab und wieder an.
@@ -3623,3 +3623,5 @@ linux.window.takeoutphotos.setupabove = verbinde dein Journal oben unter "Export
 linux.window.terminalbreath = die solstone-App nimmt nur deine { $literal1 }-Sitzungen auf diesem Computer entgegen, auch die per { $literal2 }. alles, was die App aus diesen Sitzungen entgegennimmt, geht in dein Journal.
 
 linux.window.nothingwaitingtosync = nichts wartet auf den Abgleich
+
+linux.health.syncconnected = Abgleich: verbunden

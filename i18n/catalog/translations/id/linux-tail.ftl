@@ -385,3 +385,5 @@ linux.cli.autoon = pembaruan otomatis aktif. aplikasi memeriksa sekali sehari. u
 linux.cli.autopaused = pembaruan otomatis dijeda setelah dua upaya yang gagal. untuk melanjutkan pemeriksaan harian, jalankan solstone-linux update --automatic on di terminal.
 
 linux.cli.autounavailable = perintah ini berfungsi jika penginstal solstone hanya menyiapkan aplikasi di folder home Anda. jika penginstal tersebut juga menyiapkan jurnal Anda, jalankan solstone update --automatic status.
+
+linux.health.syncconnected = sinkronisasi: terhubung

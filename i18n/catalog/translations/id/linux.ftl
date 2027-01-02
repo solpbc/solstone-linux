@@ -2432,7 +2432,7 @@ linux.status.heldsummary = { $held }, { $oldest }
 
 linux.status.pausedsononewpagesaretaken = { $ws1 }dijeda, jadi tidak ada halaman baru yang diterima
 
-linux.status.theroomforbrowserpagesonthis = { $ws1 }ruang untuk halaman browser di komputer ini penuh, jadi tidak ada halaman baru yang diterima sampai sebagian masuk ke jurnal Anda
+linux.status.theroomforbrowserpagesonthis = { $ws1 }ruang untuk halaman browser di komputer ini penuh, jadi tidak ada halaman baru yang diterima sampai sebagian masuk ke jurnal Anda, atau Anda membuka detail teknis di jendela solstone dan menghapus halaman yang tidak dapat diterima jurnal
 
 linux.sync.checkingjournal = memeriksa jurnal...
 
@@ -2710,7 +2710,7 @@ linux.window.available = tersedia
 
 linux.window.brightharbor = bright · harbor
 
-linux.window.browserroomfull = ruang untuk halaman browser di komputer ini penuh. tidak ada halaman baru yang masuk sampai halaman yang sedang menunggu sudah masuk ke jurnal Anda atau Anda membuangnya.
+linux.window.browserroomfull = ruang untuk halaman browser di komputer ini penuh. halaman baru akan masuk kembali setelah sebagian masuk ke jurnal Anda, atau Anda membuka detail teknis di status dan menghapus halaman yang tidak dapat diterima jurnal.
 
 linux.window.browsers = browser
 

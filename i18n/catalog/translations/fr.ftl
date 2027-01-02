@@ -1767,7 +1767,7 @@ linux.status.browserthesolstoneappisnotrunning = navigateur : l’app solstone 
 
 linux.status.pausedsononewpagesaretaken = { $ws1 }en pause. aucune nouvelle page n’est reçue
 
-linux.status.theroomforbrowserpagesonthis = { $ws1 }la place pour les pages du navigateur sur cet ordinateur est pleine, donc aucune nouvelle page n’est reçue avant que certaines arrivent dans ton journal
+linux.status.theroomforbrowserpagesonthis = { $ws1 }il n’y a plus de place pour les pages de navigateur sur cet ordinateur ; aucune nouvelle page n’est reçue tant que certaines ne vont pas dans ton journal ou que tu n’ouvres pas les détails techniques dans la fenêtre solstone pour supprimer celles qu’il n’a pas pu recevoir
 
 linux.browser.status.chromeedge = Chrome ou Edge
 
@@ -3267,7 +3267,7 @@ linux.window.audioactivityonly = sous "écran", désactive "activité seulement"
 linux.window.audiobreath = l’app solstone reçoit le son pour ton journal, même quand l’écran est désactivé.
 linux.window.audioinputs = microphone et son de l’ordinateur
 linux.window.audiounavailable = vérifie tes paramètres de son, puis désactive et réactive l’audio.
-linux.window.browserroomfull = il n’y a plus de place pour les pages de navigateur sur cet ordinateur. aucune nouvelle page n’arrive avant que les pages en attente aillent dans ton journal ou que tu les abandonnes.
+linux.window.browserroomfull = il n’y a plus de place pour les pages de navigateur sur cet ordinateur. de nouvelles pages sont de nouveau reçues dès que certaines entrent dans ton journal ou que tu ouvres les détails techniques dans "état" pour supprimer celles qu’il n’a pas pu recevoir.
 linux.window.screenactivityfailed = impossible d’enregistrer l’activité du bureau sur cet ordinateur. vérifie l’espace disponible, puis choisis "réessayer".
 linux.window.screenloginunavailabledetail = impossible de vérifier quelle session est au premier plan. vérifie que { $literal1 } est en cours d’exécution, puis choisis "réessayer".
 linux.window.screenunreachabledetail = impossible de joindre ta session graphique. choisis "réessayer", ou ferme ta session puis reconnecte-toi.
@@ -3770,3 +3770,5 @@ linux.window.takeoutphotos.setupabove = connecte ton journal sous "trouver des e
 linux.window.terminalbreath = l’app solstone reçoit seulement tes sessions { $literal1 } sur cet ordinateur, y compris celles que tu utilises via { $literal2 }. tout ce que l’app reçoit de ces sessions va dans ton journal.
 
 linux.window.nothingwaitingtosync = rien en attente de synchronisation
+
+linux.health.syncconnected = synchronisation : connecté

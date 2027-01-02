@@ -2672,7 +2672,7 @@ linux.status.browserthesolstoneappisnotrunning = navegador: o app solstone não 
 
 linux.status.pausedsononewpagesaretaken = { $ws1 }em pausa, então nenhuma página nova é recebida
 
-linux.status.theroomforbrowserpagesonthis = { $ws1 }o espaço para páginas do navegador neste computador está cheio, então nenhuma página nova é recebida até que algumas vão para o seu diário
+linux.status.theroomforbrowserpagesonthis = { $ws1 }o espaço para páginas do navegador neste computador está cheio, então nenhuma página nova é recebida até que algumas vão para o seu diário, ou você abra os detalhes técnicos na janela do solstone e exclua as que ele não conseguiu receber
 
 linux.sync.checkingjournal = verificando o diário...
 
@@ -2956,7 +2956,7 @@ linux.window.audiounavailable = verifique as configurações de som e depois des
 
 linux.window.brightharbor = bright · harbor
 
-linux.window.browserroomfull = o espaço para páginas do navegador neste computador está cheio. nenhuma página nova entra até que as páginas que aguardam vão para o seu diário ou você as descarte.
+linux.window.browserroomfull = o espaço para páginas do navegador neste computador está cheio. novas páginas voltam a entrar quando algumas forem para o seu diário, ou quando você abrir os detalhes técnicos em estado e excluir as que ele não conseguiu receber.
 
 linux.window.browsers = navegadores
 
@@ -4146,3 +4146,5 @@ linux.window.takeoutphotos.setupabove = conecte seu diário em "encontrar export
 linux.window.terminalbreath = o app solstone recebe apenas as suas sessões do { $literal1 } neste computador, incluindo as que você usa por { $literal2 }. tudo o que o app recebe dessas sessões entra no seu diário.
 
 linux.window.nothingwaitingtosync = nada aguardando sincronizar
+
+linux.health.syncconnected = sincronização: conectado

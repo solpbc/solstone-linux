@@ -1528,7 +1528,7 @@ linux.status.browserthesolstoneappisnotrunning = browser: l'app di solstone non 
 
 linux.status.pausedsononewpagesaretaken = { $ws1 }in pausa, quindi non vengono prese nuove pagine
 
-linux.status.theroomforbrowserpagesonthis = { $ws1 }lo spazio per le pagine del browser su questo computer è pieno, quindi non vengono prese nuove pagine finché alcune non arrivano nel tuo diario
+linux.status.theroomforbrowserpagesonthis = { $ws1 }spazio pieno per le pagine del browser su questo computer: nessuna nuova pagina finché alcune non entrano nel tuo diario o non apri i dettagli tecnici in solstone ed elimini quelle che non prende
 
 linux.sync.checkingjournal = controllo del diario in corso...
 
@@ -3267,7 +3267,7 @@ linux.window.audioactivityonly = nella sezione "schermo", disattiva "solo attivi
 linux.window.audiobreath = l'app di solstone prende l'audio per il tuo diario, anche quando "schermo" è disattivato.
 linux.window.audioinputs = microfono e audio del computer
 linux.window.audiounavailable = controlla le impostazioni audio, poi disattiva e riattiva l'audio.
-linux.window.browserroomfull = lo spazio per le pagine del browser su questo computer è pieno. non arrivano nuove pagine finché quelle in attesa non entrano nel tuo diario o non le scarti.
+linux.window.browserroomfull = lo spazio per le pagine del browser su questo computer è pieno. tornano ad arrivare nuove pagine quando alcune entrano nel tuo diario o apri i dettagli tecnici in stato ed elimini quelle che non ha potuto prendere.
 linux.window.screenactivityfailed = non è stato possibile salvare l'attività sul desktop su questo computer. controlla lo spazio libero, poi scegli riprova.
 linux.window.screenloginunavailabledetail = non è possibile controllare quale sessione sia in primo piano. controlla che { $literal1 } sia in esecuzione, poi scegli riprova.
 linux.window.screenunreachabledetail = non è possibile connettersi alla tua sessione desktop. scegli riprova, oppure esci e accedi di nuovo.
@@ -3770,3 +3770,5 @@ linux.window.takeoutphotos.setupabove = connetti il tuo diario in "trova esporta
 linux.window.terminalbreath = l'app di solstone prende solo le tue sessioni { $literal1 } su questo computer, incluse quelle che usi tramite { $literal2 }. tutto ciò che prende da queste sessioni va nel tuo diario.
 
 linux.window.nothingwaitingtosync = niente in attesa di sincronizzazione
+
+linux.health.syncconnected = sincronizzazione: connesso

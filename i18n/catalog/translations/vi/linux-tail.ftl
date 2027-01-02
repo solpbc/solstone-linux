@@ -385,3 +385,5 @@ linux.tray.waitingforyourdesktop = đang chờ màn hình nền
 linux.tray.waitingnoneofyoursessionsisinfront = đang chờ (không có phiên nào ở phía trước)
 
 linux.tray.waitingyoursessionisntinfront = đang chờ (phiên của bạn không ở phía trước)
+
+linux.health.syncconnected = đồng bộ: đã kết nối

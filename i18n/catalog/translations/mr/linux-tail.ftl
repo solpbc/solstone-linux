@@ -392,3 +392,5 @@ linux.tray.waitingforyourdesktop = तुमच्या डेस्कटॉ�
 linux.tray.waitingnoneofyoursessionsisinfront = प्रतीक्षेत (तुमचे कोणतेही सेशन समोर नाही)
 
 linux.tray.waitingyoursessionisntinfront = प्रतीक्षेत (तुमचे सेशन समोर नाही)
+
+linux.health.syncconnected = सिंक: कनेक्ट झाले

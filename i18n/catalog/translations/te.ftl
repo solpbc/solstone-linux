@@ -1730,7 +1730,7 @@ linux.status.browserthesolstoneappisnotrunning = బ్రౌజర్: solstone
 
 linux.status.pausedsononewpagesaretaken = { $ws1 }పాజ్ అయి ఉంది కాబట్టి కొత్త పేజీలను స్వీకరించదు
 
-linux.status.theroomforbrowserpagesonthis = { $ws1 }ఈ కంప్యూటర్‌లో బ్రౌజర్ పేజీలకు చోటు లేదు. వాటిలో కొన్ని మీ జర్నల్‌కు చేరే వరకు కొత్త పేజీలను స్వీకరించదు
+linux.status.theroomforbrowserpagesonthis = { $ws1 }ఈ కంప్యూటర్‌లో బ్రౌజర్ పేజీలకు చోటు నిండింది. కొన్ని మీ జర్నల్‌కు చేరే వరకు, లేదా solstone విండోలో సాంకేతిక వివరాలు తెరిచి జర్నల్ స్వీకరించలేని వాటిని తొలగించే వరకు కొత్త పేజీలను స్వీకరించదు
 
 linux.browser.status.chromeedge = Chrome లేదా Edge
 
@@ -3178,7 +3178,7 @@ linux.window.audioactivityonly = స్క్రీన్ కింద "కా�
 linux.window.audiobreath = స్క్రీన్ ఆఫ్‌లో ఉన్నా, మీ జర్నల్ కోసం solstone యాప్ ధ్వనిని స్వీకరిస్తుంది.
 linux.window.audioinputs = మైక్రోఫోన్, కంప్యూటర్ ధ్వని
 linux.window.audiounavailable = మీ ధ్వని సెట్టింగ్‌లను సరిచూసి, ఆడియోను ఆఫ్ చేసి మళ్ళీ ఆన్ చేయండి.
-linux.window.browserroomfull = ఈ కంప్యూటర్‌లో బ్రౌజర్ పేజీల కోసం ఉన్న చోటు నిండింది. వేచి ఉన్న పేజీలు మీ జర్నల్‌లోకి వెళ్ళే వరకు లేదా మీరు వాటిని వదిలే వరకు కొత్త పేజీలు రావు.
+linux.window.browserroomfull = ఈ కంప్యూటర్‌లో బ్రౌజర్ పేజీలకు చోటు నిండింది. కొన్ని మీ జర్నల్‌కు చేరాక, లేదా స్థితిలో సాంకేతిక వివరాలు తెరిచి జర్నల్ స్వీకరించలేని వాటిని తొలగించాక కొత్త పేజీలు మళ్ళీ వస్తాయి.
 linux.window.screenactivityfailed = ఈ కంప్యూటర్‌లో డెస్క్‌టాప్ కార్యకలాపాన్ని సేవ్ చేయడం సాధ్యం కాలేదు. ఖాళీ చోటు సరిచూసి, మళ్ళీ ప్రయత్నించండి ఎంచుకోండి.
 linux.window.screenloginunavailabledetail = ఏ సెషన్ ముందు ఉందో తనిఖీ చేయడం సాధ్యం కాలేదు. { $literal1 } నడుస్తోందో సరిచూసి, మళ్ళీ ప్రయత్నించండి ఎంచుకోండి.
 linux.window.screenunreachabledetail = మీ డెస్క్‌టాప్ సెషన్‌తో కనెక్ట్ అవ్వడం సాధ్యం కాలేదు. మళ్ళీ ప్రయత్నించండి ఎంచుకోండి, లేదా లాగ్ అవుట్ చేసి మళ్ళీ లాగిన్ చేయండి.
@@ -3638,3 +3638,5 @@ linux.window.takeoutphotos.setupabove = Google Takeout ఫోటోలను స
 linux.window.terminalbreath = ఈ కంప్యూటర్‌లోని మీ { $literal1 } సెషన్‌లను మాత్రమే solstone యాప్ స్వీకరిస్తుంది, { $literal2 } ద్వారా వాడేవి కూడా ఇందులో ఉంటాయి. ఆ సెషన్‌ల నుండి యాప్ స్వీకరించేదంతా మీ జర్నల్‌లోకి వెళ్తుంది.
 
 linux.window.nothingwaitingtosync = సింక్ కోసం వేచి ఉన్నది ఏమీ లేదు
+
+linux.health.syncconnected = సింక్: కనెక్ట్ అయి ఉంది

@@ -1748,7 +1748,7 @@ linux.status.browserthesolstoneappisnotrunning = ब्राउज़र: solst
 
 linux.status.pausedsononewpagesaretaken = { $ws1 }रुका है, इसलिए नए पेज नहीं लिए जाते
 
-linux.status.theroomforbrowserpagesonthis = { $ws1 }इस कंप्यूटर पर ब्राउज़र पेज की जगह भर गई है। कुछ पेज आपके जर्नल में जाने तक नए पेज नहीं लिए जाएँगे
+linux.status.theroomforbrowserpagesonthis = { $ws1 }इस कंप्यूटर पर ब्राउज़र पेजों की जगह भर गई है। कुछ पेज आपके जर्नल में जाने तक, या solstone विंडो में तकनीकी विवरण खोलकर जर्नल में न जा सकने वाले पेज मिटाने तक, नए पेज नहीं लिए जाएँगे
 
 linux.browser.status.chromeedge = Chrome या Edge
 
@@ -3159,7 +3159,7 @@ linux.window.audioactivityonly = स्क्रीन के अंतर्ग
 linux.window.audiobreath = स्क्रीन बंद होने पर भी solstone ऐप आपके जर्नल के लिए आवाज़ लेता है।
 linux.window.audioinputs = माइक्रोफ़ोन और कंप्यूटर की आवाज़
 linux.window.audiounavailable = अपनी आवाज़ की सेटिंग्स जाँचें, फिर ऑडियो बंद करके दोबारा चालू करें।
-linux.window.browserroomfull = इस कंप्यूटर पर ब्राउज़र पेजों के लिए जगह भर गई है। प्रतीक्षा में मौजूद पेज आपके जर्नल में जाने या उन्हें छोड़े जाने तक नए पेज नहीं आएँगे।
+linux.window.browserroomfull = इस कंप्यूटर पर ब्राउज़र पेजों के लिए जगह भर गई है। कुछ पेज आपके जर्नल में जाने के बाद, या स्थिति में तकनीकी विवरण खोलकर वे पेज मिटाने के बाद जिन्हें जर्नल नहीं ले सका, नए पेज फिर आएँगे।
 linux.window.screenactivityfailed = इस कंप्यूटर पर डेस्कटॉप गतिविधि सहेजी नहीं जा सकी। खाली जगह जाँचें, फिर "फिर कोशिश करें" चुनें।
 linux.window.screenloginunavailabledetail = यह जाँच नहीं हो सकी कि कौन-सा सत्र सामने है। जाँचें कि { $literal1 } चल रहा है, फिर "फिर कोशिश करें" चुनें।
 linux.window.screenunreachabledetail = आपके डेस्कटॉप सत्र से कनेक्शन नहीं बन सकता। "फिर कोशिश करें" चुनें, या लॉग आउट करके फिर लॉग इन करें।
@@ -3619,3 +3619,5 @@ linux.window.takeoutphotos.setupabove = Google Takeout फ़ोटो स्क
 linux.window.terminalbreath = solstone ऐप इस कंप्यूटर पर सिर्फ़ आपके { $literal1 } सत्र लेता है, जिनमें { $literal2 } पर इस्तेमाल होने वाले सत्र भी शामिल हैं। उन सत्रों से ऐप जो कुछ लेता है, वह सब आपके जर्नल में जाता है।
 
 linux.window.nothingwaitingtosync = सिंक के इंतज़ार में कुछ नहीं
+
+linux.health.syncconnected = सिंक: कनेक्शन है

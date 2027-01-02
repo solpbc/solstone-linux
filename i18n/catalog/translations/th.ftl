@@ -1848,7 +1848,7 @@ linux.status.browserthesolstoneappisnotrunning = เบราว์เซอร�
 
 linux.status.pausedsononewpagesaretaken = { $ws1 }พักอยู่ จึงไม่รับหน้าเว็บใหม่
 
-linux.status.theroomforbrowserpagesonthis = { $ws1 }พื้นที่เก็บหน้าเว็บบนคอมพิวเตอร์นี้เต็ม จึงไม่รับหน้าเว็บใหม่จนกว่าบางหน้าจะเข้า journal ของคุณ
+linux.status.theroomforbrowserpagesonthis = { $ws1 }พื้นที่เก็บหน้าเว็บบนคอมพิวเตอร์นี้เต็ม จึงไม่รับหน้าเว็บใหม่จนกว่าบางหน้าจะเข้า journal ของคุณ หรือคุณเปิดรายละเอียดทางเทคนิคในหน้าต่าง solstone แล้วลบหน้าที่ journal รับไม่ได้
 
 linux.sync.checkingjournal = กำลังตรวจสอบ journal…
 
@@ -3061,7 +3061,7 @@ linux.window.audioactivityonly = ในส่วนหน้าจอ ให้�
 linux.window.audiobreath = แอป solstone รับเสียงสำหรับ journal ของคุณ แม้ขณะปิดหน้าจออยู่
 linux.window.audioinputs = ไมโครโฟนและเสียงจากคอมพิวเตอร์
 linux.window.audiounavailable = ตรวจสอบการตั้งค่าเสียง แล้วปิดและเปิดเสียงอีกครั้ง
-linux.window.browserroomfull = พื้นที่สำหรับหน้าเบราว์เซอร์บนคอมพิวเตอร์เครื่องนี้เต็มแล้ว จะไม่มีหน้าใหม่เข้ามาจนกว่าหน้าที่รอจะเข้า journal ของคุณหรือคุณจะละทิ้ง
+linux.window.browserroomfull = พื้นที่สำหรับหน้าเบราว์เซอร์บนคอมพิวเตอร์เครื่องนี้เต็มแล้ว หน้าใหม่จะเข้ามาอีกครั้งเมื่อบางหน้าเข้า journal ของคุณ หรือคุณเปิดรายละเอียดทางเทคนิคใน "สถานะ" แล้วลบหน้าที่ journal รับไม่ได้
 linux.window.screenactivityfailed = บันทึกกิจกรรมบนเดสก์ท็อปบนคอมพิวเตอร์เครื่องนี้ไม่ได้ ตรวจสอบพื้นที่ว่าง แล้วเลือก "ลองอีกครั้ง"
 linux.window.screenloginunavailabledetail = ตรวจสอบไม่ได้ว่าเซสชันใดอยู่หน้าจอ ตรวจว่า { $literal1 } ทำงานอยู่ แล้วเลือก "ลองอีกครั้ง"
 linux.window.screenunreachabledetail = เชื่อมต่อกับเดสก์ท็อปเซสชันของคุณไม่ได้ เลือก "ลองอีกครั้ง" หรือออกจากระบบแล้วเข้าสู่ระบบใหม่
@@ -3478,3 +3478,5 @@ linux.window.takeoutphotos.setupabove = เชื่อมต่อกับ jou
 linux.window.terminalbreath = แอป solstone รับเฉพาะเซสชัน { $literal1 } ของคุณบนคอมพิวเตอร์เครื่องนี้ รวมถึงเซสชันเหล่านั้นที่คุณใช้ผ่าน { $literal2 } ทุกอย่างที่แอปได้รับจากเซสชันเหล่านั้นจะเข้าสู่ journal ของคุณ
 
 linux.window.nothingwaitingtosync = ไม่มีรายการรอซิงก์
+
+linux.health.syncconnected = ซิงก์: เชื่อมต่อแล้ว

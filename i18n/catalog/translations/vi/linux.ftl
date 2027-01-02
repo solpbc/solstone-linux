@@ -2478,7 +2478,7 @@ linux.status.heldsummary = { $held }, { $oldest }
 
 linux.status.pausedsononewpagesaretaken = { $ws1 }đã tạm dừng nên không nhận trang mới
 
-linux.status.theroomforbrowserpagesonthis = { $ws1 }chỗ chứa trang trình duyệt trên máy tính này đã đầy nên không nhận trang mới cho đến khi một số trang vào nhật ký của bạn
+linux.status.theroomforbrowserpagesonthis = { $ws1 }chỗ chứa trang trình duyệt trên máy tính này đã đầy nên không nhận trang mới cho đến khi có trang vào nhật ký, hoặc bạn mở chi tiết kỹ thuật trong cửa sổ solstone và xóa trang nhật ký không nhận được
 
 linux.sync.checkingjournal = đang kiểm tra nhật ký...
 
@@ -2766,7 +2766,7 @@ linux.window.available = có sẵn
 
 linux.window.brightharbor = bright · harbor
 
-linux.window.browserroomfull = chỗ chứa trang trình duyệt trên máy tính này đã đầy. không nhận thêm trang mới cho đến khi các trang đang chờ vào nhật ký của bạn hoặc bạn bỏ các trang đó.
+linux.window.browserroomfull = chỗ chứa trang trình duyệt trên máy tính này đã đầy. trang mới sẽ lại vào được khi một số trang vào nhật ký của bạn, hoặc khi bạn mở chi tiết kỹ thuật trong mục trạng thái và xóa các trang nhật ký không nhận được.
 
 linux.window.browsers = trình duyệt
 

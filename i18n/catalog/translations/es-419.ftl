@@ -1767,7 +1767,7 @@ linux.status.browserthesolstoneappisnotrunning = navegador: la app de solstone n
 
 linux.status.pausedsononewpagesaretaken = { $ws1 }en pausa, así que no se reciben páginas nuevas
 
-linux.status.theroomforbrowserpagesonthis = { $ws1 }ya no hay espacio para páginas del navegador en esta computadora. no se reciben páginas nuevas hasta que algunas lleguen a tu diario
+linux.status.theroomforbrowserpagesonthis = { $ws1 }sin espacio para páginas del navegador en esta computadora: no entran nuevas hasta que algunas pasen a tu diario o abras detalles técnicos en la ventana de solstone y elimines las que no pudo recibir
 
 linux.browser.status.chromeedge = Chrome o Edge
 
@@ -3257,7 +3257,7 @@ linux.window.audioactivityonly = en la sección "pantalla", desactiva "solo acti
 linux.window.audiobreath = la app de solstone recibe sonido para tu diario, incluso cuando la pantalla está desactivada.
 linux.window.audioinputs = micrófono y sonido de la computadora
 linux.window.audiounavailable = revisa la configuración de sonido y luego desactiva y vuelve a activar el audio.
-linux.window.browserroomfull = el espacio para páginas del navegador en esta computadora está lleno. no entran páginas nuevas hasta que las páginas en espera pasen a tu diario o las descartes.
+linux.window.browserroomfull = el espacio para páginas del navegador en esta computadora está lleno. volverán a entrar nuevas cuando algunas pasen a tu diario o abras detalles técnicos en la página de estado y elimines las que no pudo recibir.
 linux.window.screenactivityfailed = no se pudo guardar la actividad de escritorio en esta computadora. revisa el espacio libre y elige reintentar.
 linux.window.screenloginunavailabledetail = no se puede revisar qué sesión está al frente. revisa que { $literal1 } esté en ejecución y elige reintentar.
 linux.window.screenunreachabledetail = no se puede conectar con tu sesión de escritorio. elige reintentar o cierra sesión y vuelve a iniciarla.
@@ -3760,3 +3760,5 @@ linux.window.takeoutphotos.setupabove = conecta tu diario en "buscar exportacion
 linux.window.terminalbreath = la app de solstone recibe solo tus sesiones de { $literal1 } en esta computadora, incluidas las que usas por { $literal2 }. todo lo que la app recibe de esas sesiones va a tu diario.
 
 linux.window.nothingwaitingtosync = nada en espera de sincronizar
+
+linux.health.syncconnected = sincronización: conectado
