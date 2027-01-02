@@ -5935,6 +5935,11 @@ impl OrderedCredentialWriter {
             .clone()
     }
 
+    #[cfg(all(test, feature = "full-tests"))]
+    pub(crate) fn hold_credential_for_test(&self) -> std::sync::MutexGuard<'_, Credential> {
+        self.credential.lock().unwrap()
+    }
+
     pub(crate) fn failed(&self) -> bool {
         *self.failed.lock().unwrap_or_else(|p| p.into_inner())
     }

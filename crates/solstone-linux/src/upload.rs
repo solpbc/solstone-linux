@@ -264,6 +264,19 @@ impl UploadClient {
         self.inner.capability()
     }
 
+    /// The same without waiting, for the status sampler: it holds the sync facts, which can be
+    /// wanted by whoever has this lock. `None` while a pairing is being put in or taken out.
+    pub(crate) fn capability_now(&self) -> Option<PrivateLinkCapability> {
+        self.inner.capability.try_read().ok()?.clone()
+    }
+
+    #[cfg(all(test, feature = "full-tests"))]
+    pub(crate) fn hold_capability_for_test(
+        &self,
+    ) -> std::sync::RwLockWriteGuard<'_, Option<PrivateLinkCapability>> {
+        self.inner.capability.write().unwrap()
+    }
+
     pub(crate) fn subscribe_capability(&self) -> tokio::sync::watch::Receiver<u64> {
         self.inner.capability_watch.subscribe()
     }

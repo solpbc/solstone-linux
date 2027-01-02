@@ -7,6 +7,7 @@ use crate::{
     folders::FoldersHandle,
     import::ImportHandle,
     observer::StateSnapshot,
+    private_link::PrivateLinkCapability,
     sources_catalog::{CatalogHandle, SourcesCatalogStatus},
     takeout_photos_model::{TakeoutPhotosPhase, parse_phase},
     upload::{CapturedAssociation, UploadClient},
@@ -51,6 +52,14 @@ fn photos_kept(state: &Value, dir: &Path) -> (u64, bool, bool) {
         phase.sealed_waiting(),
         phase.holds_back() || saved,
         phase.has_refused(),
+    )
+}
+
+/// Names a pairing's own directory. Takes no lock.
+fn binding(capability: &PrivateLinkCapability) -> String {
+    let writer = capability.writer();
+    solstone_folder_sync::files::sha256_hex(
+        format!("{}:{}", writer.identity_key(), writer.pairing_id()).as_bytes(),
     )
 }
 
@@ -171,9 +180,7 @@ impl Service {
         let spec = crate::mark_cache::render_spec(&crate::journal_mark::mark_jid(
             &writer.current_credential(),
         ))?;
-        let binding = solstone_folder_sync::files::sha256_hex(
-            format!("{}:{}", writer.identity_key(), writer.pairing_id()).as_bytes(),
-        );
+        let binding = binding(cap);
         let mark = json!({"words":spec.words.join(" · "),"chips":[{"hex":spec.icon1.color.hex,"rotated":spec.icon1.rot!=0},{"hex":spec.icon2.color.hex,"rotated":spec.icon2.rot!=0}]});
         Some(Pair {
             binding,
@@ -435,19 +442,19 @@ impl Service {
     }
     /// What the photos import keeps, for the status. Unlike [`Self::photos_state`] it answers
     /// while the screen is locked, and before the owner has opened Import: nothing is started,
-    /// and only the app's own saved place is read.
+    /// and only the app's own saved place is read. The sampler calls this holding the sync
+    /// facts, so it can't use [`Self::pair`], which waits for the credential.
     pub fn sample_photos(&self) -> (u64, bool, bool) {
-        let open = self.photos.lock().unwrap().as_ref().and_then(|p| {
-            let current =
-                self.client.association_is_current(&p.pair.captured) && !self.client.is_revoked();
-            let controller = p.controller.as_ref().filter(|_| current)?;
-            Some((p.pair.binding.clone(), controller.state()))
-        });
-        let Some((binding, state)) =
-            open.or_else(|| Some((self.pair()?.binding, json!({"kind":"idle"}))))
-        else {
+        let Some(binding) = self.client.capability_now().as_ref().map(binding) else {
             return (0, false, false);
         };
+        let photos = self.photos.lock().unwrap();
+        let state = photos
+            .as_ref()
+            .filter(|p| p.pair.binding == binding)
+            .and_then(|p| p.controller.as_ref())
+            .map_or_else(|| json!({"kind":"idle"}), |c| c.state());
+        drop(photos);
         photos_kept(&state, &self.private.join(binding))
     }
     pub async fn open_review(
@@ -670,6 +677,24 @@ mod tests {
             "nothing shows over the lock"
         );
         lock.send_modify(|s| s.away = false);
+        // The sampler holds the sync facts. A token refresh that can't be saved wants them
+        // while it holds the credential, and so can a pairing change.
+        let writer = capability.writer();
+        let answer = |held: Box<dyn FnOnce() -> bool + Send>| {
+            let (send, answer) = std::sync::mpsc::channel();
+            std::thread::spawn(move || send.send(held()));
+            answer.recv_timeout(Duration::from_secs(5))
+        };
+        let (_lock, _service, sample) = start();
+        let credential = writer.hold_credential_for_test();
+        let sampled = answer(Box::new(sample));
+        drop(credential);
+        assert_eq!(sampled, Ok(true), "it doesn't wait for the credential");
+        let (_lock, _service, sample) = start();
+        let pairing = client.hold_capability_for_test();
+        let sampled = answer(Box::new(sample));
+        drop(pairing);
+        assert!(sampled.is_ok(), "or for a pairing");
         assert!(peer.requests().is_empty(), "the journal wasn't asked");
         assert_eq!(store.load().unwrap(), saved_place(), "nothing was resumed");
 
