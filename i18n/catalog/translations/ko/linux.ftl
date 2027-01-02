@@ -2450,7 +2450,7 @@ linux.status.heldsummary = { $held }, { $oldest }
 
 linux.status.pausedsononewpagesaretaken = { $ws1 }일시 중지되어 새 페이지를 받지 않습니다
 
-linux.status.theroomforbrowserpagesonthis = { $ws1 }이 컴퓨터의 브라우저 페이지 보관 공간이 가득 차서, 일부가 내 저널에 들어갈 때까지 새 페이지를 받지 않습니다
+linux.status.theroomforbrowserpagesonthis = { $ws1 }이 컴퓨터의 브라우저 페이지 보관 공간이 가득 차서, 일부가 내 저널에 들어가거나 solstone 창에서 기술 세부 정보를 열어 내 저널에 들어가지 못한 페이지를 삭제할 때까지 새 페이지를 받지 않습니다
 
 linux.sync.checkingjournal = 저널 확인 중...
 
@@ -2754,7 +2754,7 @@ linux.window.available = 사용 가능
 
 linux.window.brightharbor = bright · harbor
 
-linux.window.browserroomfull = 이 컴퓨터의 브라우저 페이지 보관 공간이 가득 찼습니다. 대기 중인 페이지가 내 저널에 들어가거나 그 페이지를 버릴 때까지 새 페이지가 들어오지 않습니다.
+linux.window.browserroomfull = 이 컴퓨터의 브라우저 페이지 보관 공간이 가득 찼습니다. 일부가 내 저널에 들어가거나, 상태에서 기술 세부 정보를 열어 내 저널에 들어가지 못한 페이지를 삭제하면 새 페이지가 다시 들어옵니다.
 
 linux.window.browsers = 브라우저
 

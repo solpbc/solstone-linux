@@ -1618,7 +1618,7 @@ m6c696e75782e6865616c74682e7369676874696e67 = { $header }:{ "\u000a  " }응답�
 
 m6c696e75782e6865616c74682e73796e63636f6e6669726d696e6777697468796f75726a6f75726e616c = 동기화: 내 저널에 확인하는 중
 
-m6c696e75782e6865616c74682e73796e63636f6e6e6563746564 = sync: connected
+m6c696e75782e6865616c74682e73796e63636f6e6e6563746564 = 동기화: 연결됨
 
 m6c696e75782e6865616c74682e73796e63636f6e6e65637465647570746f64617465 = 동기화: 연결됨; 최신 상태
 
@@ -2810,7 +2810,7 @@ m6c696e75782e7374617475732e68656c6473756d6d617279 = { $held }, { $oldest }
 
 m6c696e75782e7374617475732e706175736564736f6e6f6e6577706167657361726574616b656e = { "        " }일시 중지되어 새 페이지를 받지 않습니다
 
-m6c696e75782e7374617475732e746865726f6f6d666f7262726f7773657270616765736f6e74686973 = { "        " }the room for browser pages on this computer is full, so no new pages are taken in until some go into your journal, or you open technical details in the solstone window and delete ones it couldn't take
+m6c696e75782e7374617475732e746865726f6f6d666f7262726f7773657270616765736f6e74686973 = { "        " }이 컴퓨터의 브라우저 페이지 보관 공간이 가득 차서, 일부가 내 저널에 들어가거나 solstone 창에서 기술 세부 정보를 열어 내 저널에 들어가지 못한 페이지를 삭제할 때까지 새 페이지를 받지 않습니다
 
 m6c696e75782e73796e632e636865636b696e676a6f75726e616c = 저널 확인 중...
 
@@ -3168,7 +3168,7 @@ m6c696e75782e77696e646f772e617661696c61626c65 = 사용 가능
 
 m6c696e75782e77696e646f772e627269676874686172626f72 = bright · harbor
 
-m6c696e75782e77696e646f772e62726f77736572726f6f6d66756c6c = the room for browser pages on this computer is full. new pages come in again once some go into your journal, or you open technical details in status and delete ones it couldn't take.
+m6c696e75782e77696e646f772e62726f77736572726f6f6d66756c6c = 이 컴퓨터의 브라우저 페이지 보관 공간이 가득 찼습니다. 일부가 내 저널에 들어가거나, 상태에서 기술 세부 정보를 열어 내 저널에 들어가지 못한 페이지를 삭제하면 새 페이지가 다시 들어옵니다.
 
 m6c696e75782e77696e646f772e62726f7773657273 = 브라우저
 

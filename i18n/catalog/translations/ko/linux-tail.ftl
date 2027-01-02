@@ -334,6 +334,8 @@ linux.cli.autounavailable = 이 명령은 solstone 설치 프로그램으로 홈
 
 linux.cli.autofailed = 앱이 자동 업데이트 설정을 확인하지 못했습니다. 데스크톱에 로그인한 다음 solstone-linux update --automatic status 명령을 실행하세요. 도움을 받으려면 support.solstone.app 사이트를 방문하세요.
 
+linux.health.syncconnected = 동기화: 연결됨
+
 linux.tray.idlescreeninactive = 활동 없음(화면 비활성)
 
 linux.tray.n15minutes = 15분

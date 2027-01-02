@@ -75564,7 +75564,14 @@
       "source": "7802f64f9bf5fc833e33753dc26ed2f8ad99f8005e2f92a0e94fb1edb3f8394c",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
-      "locales": []
+      "locales": [
+        {
+          "locale": "ko",
+          "source": "7802f64f9bf5fc833e33753dc26ed2f8ad99f8005e2f92a0e94fb1edb3f8394c",
+          "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+          "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
+        }
+      ]
     },
     {
       "id": "linux.health.syncconnecteduptodate",
@@ -129908,7 +129915,7 @@
         },
         {
           "locale": "ko",
-          "source": "130091bec304be45f4408efde321b64b4f7bca39caf935ba5b322e40604e176d",
+          "source": "6aa1b3bd8b6f6d18ccb2be10a2a14c2ee6f754b97b1bb26666852feec592dc6e",
           "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
           "protected": "fea7bb4574f78fb8a8b1425a96305761af6669db1bf3ab41f10b4ee31b0bbdc4"
         },
@@ -146274,7 +146281,7 @@
         },
         {
           "locale": "ko",
-          "source": "8027c89bdfa35248dad0e9b218b2d3a41a55663995e7daf6fe1a6e6804ebad08",
+          "source": "12d38e4a2773d52195fe751c10b037410acf13c2c223723677c945601aff65c8",
           "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         },
