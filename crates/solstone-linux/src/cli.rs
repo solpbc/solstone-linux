@@ -507,8 +507,7 @@ pub(crate) fn show_home(token: &str) {
     thread::spawn(move || {
         let mut display = crate::desktop_session::display_environment_for_children();
         if let Some(token) = token {
-            display.push(("XDG_ACTIVATION_TOKEN", token.clone()));
-            display.push(("DESKTOP_STARTUP_ID", token));
+            display.extend(crate::browser_launch::focus_environment(&token));
         }
         let _ = launch_window(false, &[], &display);
     });
@@ -712,7 +711,9 @@ pub fn run() -> i32 {
                 Some(false) => 1,
                 None => open_journal_in_scope(
                     &SystemRunner,
-                    |program, target| crate::browser_launch::start_opener(program, target, started),
+                    |program, target| {
+                        crate::browser_launch::start_opener(program, target, "", started)
+                    },
                     target,
                 ),
             }

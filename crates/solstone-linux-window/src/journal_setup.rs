@@ -18,19 +18,21 @@ pub enum Outcome {
     OpenFailed,
 }
 
-pub fn run() -> Outcome {
+/// `token` lets the browser come to the front, or is empty.
+pub fn run(token: &str) -> Outcome {
     let Some(program) = SystemRunner.which("solstone") else {
         return Outcome::NotInstalled;
     };
     run_with(
         // Non-interactive setup retains its admission checks and step deadlines.
-        || command(OsStr::new(&program), &["journal", "setup"], None).is_some(),
+        || command(OsStr::new(&program), &["journal", "setup"], "", None).is_some(),
         || {
             // The journal mints its one-time link; the app's existing browser
             // helper handles it, so first run gets the same Konqueror repair.
             let Some(output) = command(
                 OsStr::new(&program),
                 &["journal", "open", "--print-url", "/init"],
+                "",
                 Some(Duration::from_secs(30)),
             ) else {
                 return false;
@@ -49,6 +51,7 @@ pub fn run() -> Outcome {
             command(
                 directory.join("solstone-linux").as_os_str(),
                 &["open-journal-in-scope", target],
+                token,
                 Some(Duration::from_secs(30)),
             )
             .is_some()
@@ -59,10 +62,14 @@ pub fn run() -> Outcome {
 fn command(
     program: &OsStr,
     args: &[&str],
+    token: &str,
     timeout: Option<Duration>,
 ) -> Option<solstone_linux::bounded_process::Output> {
     solstone_linux::bounded_process::run(
-        Command::new(program).args(args).stdin(Stdio::null()),
+        Command::new(program)
+            .args(args)
+            .envs(solstone_linux::browser_launch::focus_environment(token))
+            .stdin(Stdio::null()),
         timeout,
         64 * 1024,
     )

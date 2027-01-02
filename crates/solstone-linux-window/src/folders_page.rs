@@ -1920,11 +1920,12 @@ impl FoldersSection {
         }
         self.clear_photos_open_error();
         let section = Rc::clone(self);
+        let token = crate::window_keys::press_token();
         glib::MainContext::default().spawn_local(async move {
             let opened = match crate::dbus_session::session_client().await {
                 Ok(client) => crate::dbus_session::note_result(
                     &client,
-                    client.open_journal_at_path(&path).await,
+                    client.open_journal_in_front(Some(&path), &token).await,
                 )
                 .ok()
                 .is_some_and(|reply| crate::copy_map::map_open_journal_outcome(&reply).is_none()),

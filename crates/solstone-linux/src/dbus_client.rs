@@ -593,6 +593,30 @@ impl ControlClient {
             .await
     }
 
+    /// Open the journal, or a page of it, from a press in the app's window. `token` is
+    /// what the desktop gave that window to hand its focus on with.
+    pub async fn open_journal_in_front(
+        &self,
+        path: Option<&str>,
+        token: &str,
+    ) -> Result<String, ControlClientError> {
+        let opened = self
+            .call_method(
+                "OpenJournalInFront",
+                &(path.unwrap_or("/"), token),
+                OPEN_JOURNAL_TIMEOUT,
+            )
+            .await;
+        // An older app that is still running after an update doesn't know this call.
+        match (opened, path) {
+            (Err(ControlClientError::UnknownMethod), None) => self.open_journal().await,
+            (Err(ControlClientError::UnknownMethod), Some(path)) => {
+                self.open_journal_at_path(path).await
+            }
+            (opened, _) => opened,
+        }
+    }
+
     pub async fn open_journal_view(
         &self,
         number: u8,

@@ -89,10 +89,11 @@ impl Down {
 }
 
 fn on_x11(window: &gtk::ApplicationWindow) -> bool {
-    WidgetExt::display(window)
-        .type_()
-        .name()
-        .starts_with("GdkX11")
+    is_x11(&WidgetExt::display(window))
+}
+
+fn is_x11(display: &gdk::Display) -> bool {
+    display.type_().name().starts_with("GdkX11")
 }
 
 fn key_event(controller: &gtk::EventControllerKey) -> Option<gdk::KeyEvent> {
@@ -159,6 +160,19 @@ fn focus_token(window: &gtk::ApplicationWindow, event: Option<&gdk::KeyEvent>) -
     if on_x11(window) {
         return event.map_or_else(String::new, |event| format!("_TIME{}", event.time()));
     }
+    activation_token(&WidgetExt::display(window))
+}
+
+/// What lets a browser come to the front after a button press here, when it is the app
+/// or `xdg-open` that starts it. Ask at the press, while this window has the focus.
+/// Empty on X11, where the press has no time to give.
+pub(crate) fn press_token() -> String {
+    gdk::Display::default()
+        .filter(|display| !is_x11(display))
+        .map_or_else(String::new, |display| activation_token(&display))
+}
+
+fn activation_token(display: &gdk::Display) -> String {
     let app = gtk::gio::AppInfo::create_from_commandline(
         "solstone-linux",
         Some("solstone"),
@@ -166,7 +180,7 @@ fn focus_token(window: &gtk::ApplicationWindow, event: Option<&gdk::KeyEvent>) -
     );
     app.ok()
         .and_then(|app| {
-            WidgetExt::display(window)
+            display
                 .app_launch_context()
                 .startup_notify_id(Some(&app), &[])
         })

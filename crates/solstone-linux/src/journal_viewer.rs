@@ -43,6 +43,10 @@ impl NumberedView {
         })
     }
 
+    pub(crate) fn token(&self) -> Option<&str> {
+        self.token.as_deref()
+    }
+
     /// What follows a command on its line.
     fn suffix(view: Option<&Self>) -> String {
         match view {

@@ -917,7 +917,7 @@ pub(crate) enum SupervisorCommand {
     OpenTileRecord(crate::tile_view::RecordDestination),
     OpenJournal {
         destination: Box<dyn FnOnce() -> Option<String> + Send>,
-        opener: Option<CustomOpener>,
+        opener: Opener,
         responder: oneshot::Sender<String>,
     },
     OpenJournalView {
@@ -926,7 +926,7 @@ pub(crate) enum SupervisorCommand {
         responder: oneshot::Sender<String>,
     },
     RetryHeldInvite {
-        opener: Option<CustomOpener>,
+        opener: Opener,
         responder: oneshot::Sender<String>,
     },
     DiscardHeldInvite {
@@ -3032,20 +3032,17 @@ impl WindowControlSupervisor {
         capability.social_status_probe().await
     }
 
-    async fn open_browser_at_path(
-        &mut self,
-        path: &str,
-        opener: Option<CustomOpener>,
-    ) -> Result<(), ()> {
+    async fn open_browser_at_path(&mut self, path: &str, opener: Opener) -> Result<(), ()> {
         // The loopback server runs on Tokio. On a single worker, waiting for
         // the renderer here would prevent it from receiving its first page.
         let capability = self.open_journal.snapshot();
         let path = path.to_owned();
         tokio::task::spawn_blocking(move || {
             let capability = capability?;
-            match opener {
-                Some(opener) => capability.open_inner(&path, |url| opener(url)),
-                None => capability.open_at_path(&path),
+            let token = opener.token.as_deref();
+            match opener.custom {
+                Some(custom) => capability.open_inner(&path, |url| custom(url, token)),
+                None => capability.open_at_path(&path, token),
             }
         })
         .await
@@ -3069,7 +3066,7 @@ impl WindowControlSupervisor {
             let capability = self.open_journal.snapshot();
             let opened = tokio::task::spawn_blocking(move || match opener {
                 Some(opener) => capability?
-                    .open_inner("/", |url| opener(url))
+                    .open_inner("/", |url| opener(url, view.token()))
                     .map(|()| true),
                 None => capability?.open_view(&view),
             })
@@ -3092,7 +3089,7 @@ impl WindowControlSupervisor {
         state_dir: &std::path::Path,
         space_ref: &str,
         prior_state: Option<crate::held_social_join::HeldSocialJoinState>,
-        opener: Option<CustomOpener>,
+        opener: Opener,
     ) -> String {
         use crate::held_social_join::HeldSocialJoinState;
         use crate::private_link::SocialStatusProbe;
@@ -3143,7 +3140,7 @@ impl WindowControlSupervisor {
         self.assemble_current(None)
     }
 
-    async fn handle_open_journal(&mut self, path: &str, opener: Option<CustomOpener>) -> String {
+    async fn handle_open_journal(&mut self, path: &str, opener: Opener) -> String {
         use crate::held_social_join::HeldSocialJoinState;
         use crate::private_link::SocialStatusProbe;
 
@@ -3251,7 +3248,7 @@ impl WindowControlSupervisor {
         self.assemble_current(None)
     }
 
-    async fn handle_retry_held_invite(&mut self, opener: Option<CustomOpener>) -> String {
+    async fn handle_retry_held_invite(&mut self, opener: Opener) -> String {
         let is_confirmed = {
             let phase = self.phase.lock().unwrap_or_else(|p| p.into_inner());
             phase.durable == "confirmed"
@@ -3297,7 +3294,14 @@ impl WindowControlSupervisor {
 }
 
 #[allow(dead_code)]
-pub type CustomOpener = Arc<dyn Fn(&str) -> Result<(), ()> + Send + Sync>;
+pub type CustomOpener = Arc<dyn Fn(&str, Option<&str>) -> Result<(), ()> + Send + Sync>;
+
+/// How one request opens the journal. Never logged.
+pub(crate) struct Opener {
+    custom: Option<CustomOpener>,
+    /// What lets a browser take the focus from the window where the owner pressed.
+    token: Option<String>,
+}
 
 type SharedLiveSettings = Arc<Mutex<Option<Arc<dyn LiveSettings>>>>;
 
@@ -3758,15 +3762,31 @@ impl WindowControlHandler {
         }
     }
 
+    fn opener(&self, token: &str) -> Opener {
+        Opener {
+            custom: self.inner.custom_opener.clone(),
+            token: crate::journal_viewer::focus_token(token).map(str::to_owned),
+        }
+    }
+
     pub async fn open_journal(&self) -> String {
-        self.request_open_journal("/").await
+        self.request_open_journal("/", "").await
+    }
+
+    /// Open the journal at `/` or a page of it, from a press in the app's window.
+    /// `token` lets the browser come to the front.
+    pub async fn open_journal_in_front(&self, path: &str, token: &str) -> String {
+        if path != "/" && !valid_journal_path(path) {
+            return self.fallback_unavailable();
+        }
+        self.request_open_journal(path, token).await
     }
 
     pub async fn open_journal_at_path(&self, path: &str) -> String {
         if !valid_journal_path(path) {
             return self.fallback_unavailable();
         }
-        self.request_open_journal(path).await
+        self.request_open_journal(path, "").await
     }
 
     /// Open the journal at a view by its number in the menu, from a key on Home.
@@ -3801,7 +3821,7 @@ impl WindowControlHandler {
         if path != "/app/tiles/" && !crate::tile_view::valid_tile_record_path(path) {
             return self.fallback_unavailable();
         }
-        self.request_open_journal(path).await
+        self.request_open_journal(path, "").await
     }
 
     pub async fn retry_held_invite(&self) -> String {
@@ -3811,7 +3831,7 @@ impl WindowControlHandler {
         let (resp_tx, resp_rx) = oneshot::channel();
         if tx
             .send(SupervisorCommand::RetryHeldInvite {
-                opener: self.inner.custom_opener.clone(),
+                opener: self.opener(""),
                 responder: resp_tx,
             })
             .await
@@ -3849,9 +3869,10 @@ impl WindowControlHandler {
         }
     }
 
-    async fn request_open_journal(&self, path: &str) -> String {
+    async fn request_open_journal(&self, path: &str, token: &str) -> String {
         let path = path.to_owned();
-        self.open_when_current(Box::new(move || Some(path))).await
+        self.open_with(Box::new(move || Some(path)), self.opener(token))
+            .await
     }
 
     // Pair replacement is serialized by the supervisor. Resolve sensitive
@@ -3860,6 +3881,14 @@ impl WindowControlHandler {
         &self,
         destination: Box<dyn FnOnce() -> Option<String> + Send>,
     ) -> String {
+        self.open_with(destination, self.opener("")).await
+    }
+
+    async fn open_with(
+        &self,
+        destination: Box<dyn FnOnce() -> Option<String> + Send>,
+        opener: Opener,
+    ) -> String {
         let Some(ref tx) = self.inner.tx else {
             return self.get_control_state();
         };
@@ -3867,7 +3896,7 @@ impl WindowControlHandler {
         if tx
             .send(SupervisorCommand::OpenJournal {
                 destination,
-                opener: self.inner.custom_opener.clone(),
+                opener,
                 responder: resp_tx,
             })
             .await
@@ -7084,10 +7113,12 @@ mod tests {
 
         let opened_target = Arc::new(Mutex::new(None));
         let opener_target = Arc::clone(&opened_target);
-        let handler = harness.handler.with_custom_opener(Arc::new(move |target| {
-            *opener_target.lock().unwrap() = Some(target.to_string());
-            Ok(())
-        }));
+        let handler = harness
+            .handler
+            .with_custom_opener(Arc::new(move |target, _| {
+                *opener_target.lock().unwrap() = Some(target.to_string());
+                Ok(())
+            }));
 
         let doc1 = handler.open_journal().await;
         let m1 = decode_control_str(&doc1).unwrap();
@@ -7119,6 +7150,55 @@ mod tests {
         let m4 = decode_control_str(&doc4).unwrap();
         assert_eq!(m4.open_journal, Some("unavailable".into()));
 
+        harness.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn a_press_in_the_window_hands_its_focus_to_the_browser() {
+        let cred = sample_valid_credential("cert-pem-bytes");
+        let pairer = Arc::new(FakePairer::new(cred.clone()));
+        let starter = Arc::new(FakeOwnerStarter::default());
+        let harness =
+            TestHarness::new(Some(cred), true, pairer, starter, Arc::new(NoWriteFault)).await;
+        let (_target, cap) = open_journal_fixture("https://journal.example");
+        harness.open_journal.install(cap);
+        let opened = Arc::new(Mutex::new(Vec::new()));
+        let record = Arc::clone(&opened);
+        let handler = harness
+            .handler
+            .with_custom_opener(Arc::new(move |target, token| {
+                record
+                    .lock()
+                    .unwrap()
+                    .push((target.to_owned(), token.map(str::to_owned)));
+                Ok(())
+            }));
+
+        handler.open_journal_in_front("/", "token-1").await;
+        handler
+            .open_journal_in_front("/app/import/", "token-2")
+            .await;
+        // A desktop without one, and something that can't be one.
+        handler.open_journal_in_front("/", "").await;
+        handler.open_journal_in_front("/", "two words").await;
+        handler.open_journal().await;
+        handler.open_journal_view(3, "token-3").await;
+        let refused = handler.open_journal_in_front("/elsewhere", "token-4").await;
+
+        let root = "https://journal.example";
+        let token = |token: &str| Some(token.to_owned());
+        assert_eq!(
+            *opened.lock().unwrap(),
+            [
+                (root.to_owned(), token("token-1")),
+                (format!("{root}/app/import/"), token("token-2")),
+                (root.to_owned(), None),
+                (root.to_owned(), None),
+                (root.to_owned(), None),
+                (root.to_owned(), token("token-3")),
+            ]
+        );
+        assert!(!refused.contains("token-4"));
         harness.shutdown().await;
     }
 
@@ -7207,10 +7287,12 @@ mod tests {
 
         let opened = Arc::new(Mutex::new(Vec::new()));
         let opened_copy = Arc::clone(&opened);
-        let handler = harness.handler.with_custom_opener(Arc::new(move |target| {
-            opened_copy.lock().unwrap().push(target.to_string());
-            Ok(())
-        }));
+        let handler = harness
+            .handler
+            .with_custom_opener(Arc::new(move |target, _| {
+                opened_copy.lock().unwrap().push(target.to_string());
+                Ok(())
+            }));
 
         let b = handler.begin_pairing(TEST_PAIR_LINK.to_string()).await;
         let att = decode_control_str(&b).unwrap().attempt.unwrap();
@@ -7266,14 +7348,16 @@ mod tests {
         let opened_copy = Arc::clone(&opened);
         let fail = Arc::new(std::sync::atomic::AtomicBool::new(true));
         let fail_copy = Arc::clone(&fail);
-        let handler = harness.handler.with_custom_opener(Arc::new(move |target| {
-            opened_copy.lock().unwrap().push(target.to_owned());
-            if fail_copy.load(std::sync::atomic::Ordering::Relaxed) {
-                Err(())
-            } else {
-                Ok(())
-            }
-        }));
+        let handler = harness
+            .handler
+            .with_custom_opener(Arc::new(move |target, _| {
+                opened_copy.lock().unwrap().push(target.to_owned());
+                if fail_copy.load(std::sync::atomic::Ordering::Relaxed) {
+                    Err(())
+                } else {
+                    Ok(())
+                }
+            }));
         let path = "/app/open/opaque~090020";
         let doc = handler.open_journal_at_path(path).await;
         assert_eq!(
@@ -8169,7 +8253,7 @@ mod tests {
         let make_handler = |base: &WindowControlHandler| {
             let opened_copy = Arc::clone(&opened_copy);
             let fail_copy = Arc::clone(&fail_copy);
-            base.with_custom_opener(Arc::new(move |target| {
+            base.with_custom_opener(Arc::new(move |target, _| {
                 opened_copy.lock().unwrap().push(target.to_owned());
                 if fail_copy.load(Ordering::Relaxed) {
                     Err(())
@@ -8355,10 +8439,12 @@ mod tests {
         let harness = TestHarness::new(None, false, pairer, starter, Arc::new(NoWriteFault)).await;
         let opened = Arc::new(Mutex::new(Vec::new()));
         let opened_copy = Arc::clone(&opened);
-        let handler = harness.handler.with_custom_opener(Arc::new(move |target| {
-            opened_copy.lock().unwrap().push(target.to_owned());
-            Ok(())
-        }));
+        let handler = harness
+            .handler
+            .with_custom_opener(Arc::new(move |target, _| {
+                opened_copy.lock().unwrap().push(target.to_owned());
+                Ok(())
+            }));
 
         // Unpaired click persists invite on disk as "pending" and returns not-confirmed.
         let doc = handler.open_journal_at_path(&join_path).await;
@@ -9286,7 +9372,7 @@ mod tests {
         assert_eq!(supervisor_doc.health, "waiting");
         assert_eq!(supervisor_doc.last_delivery.unwrap().at, Some(now_wall));
 
-        let custom = handler.with_custom_opener(Arc::new(|_| Ok(())));
+        let custom = handler.with_custom_opener(Arc::new(|_, _| Ok(())));
         drop(handler);
         assert!(!supervisor.cmd_rx.is_closed());
         let fresh = decode_control_str(&custom.get_control_state()).unwrap();
@@ -9382,7 +9468,7 @@ mod tests {
                 local_journal: None,
             }),
         };
-        let with_opener = handler.with_custom_opener(Arc::new(|_| Ok(())));
+        let with_opener = handler.with_custom_opener(Arc::new(|_, _| Ok(())));
 
         // NotFound -> saved_available = true, defaults, 0 opens.
         let doc_absent = decode_control_str(&handler.get_control_state()).unwrap();
@@ -9556,7 +9642,7 @@ mod tests {
             Arc::new(Mutex::new(None)),
             Arc::new(FakeLocalJournal::absent()) as Arc<dyn LocalJournal>,
         );
-        let with_opener = handler.with_custom_opener(Arc::new(|_| Ok(())));
+        let with_opener = handler.with_custom_opener(Arc::new(|_, _| Ok(())));
         let task = tokio::spawn(supervisor.run());
 
         // First read opens config.json once; with_custom_opener hits the same shared cache.

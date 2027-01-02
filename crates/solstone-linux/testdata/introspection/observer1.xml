@@ -103,6 +103,11 @@
           <arg name="path" direction="in" type="s" />
           <arg direction="out" type="s" />
         </method>
+      <method name="OpenJournalInFront">
+          <arg name="path" direction="in" type="s" />
+          <arg name="token" direction="in" type="s" />
+          <arg direction="out" type="s" />
+        </method>
       <method name="OpenJournalView">
           <arg name="number" direction="in" type="y" />
           <arg name="token" direction="in" type="s" />

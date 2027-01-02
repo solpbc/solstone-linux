@@ -2789,27 +2789,24 @@ impl OpenJournalCapability {
     }
 
     pub(crate) fn open(&self) -> Result<(), ()> {
-        self.open_at_path("/")
+        self.open_at_path("/", None)
     }
 
-    pub(crate) fn open_at_path(&self, path: &str) -> Result<(), ()> {
+    /// `token` lets the browser come to the front, when the journal opens there.
+    pub(crate) fn open_at_path(&self, path: &str, token: Option<&str>) -> Result<(), ()> {
         self.open_guarded(
             path,
             None,
             || true,
             open_viewer,
-            launch_journal_browser_in_scope,
+            |url| launch_journal_browser_in_scope(url, token),
         )
     }
 
     pub(crate) fn open_at_path_if(&self, path: &str, current: impl Fn() -> bool) -> Result<(), ()> {
-        self.open_guarded(
-            path,
-            None,
-            current,
-            open_viewer,
-            launch_journal_browser_in_scope,
-        )
+        self.open_guarded(path, None, current, open_viewer, |url| {
+            launch_journal_browser_in_scope(url, None)
+        })
     }
 
     pub(crate) fn open_tile_record(
@@ -2820,13 +2817,9 @@ impl OpenJournalCapability {
         if !crate::tile_view::valid_tile_record_path(path) {
             return Err(());
         }
-        self.open_guarded(
-            path,
-            None,
-            current,
-            open_viewer,
-            launch_journal_browser_in_scope,
-        )
+        self.open_guarded(path, None, current, open_viewer, |url| {
+            launch_journal_browser_in_scope(url, None)
+        })
     }
 
     #[cfg(all(test, feature = "full-tests"))]
@@ -2875,7 +2868,7 @@ impl OpenJournalCapability {
             |slot, url, config, guard| {
                 crate::journal_viewer::JournalViewer::open(slot, url, config, Some(view), guard)
             },
-            launch_journal_browser_in_scope,
+            |url| launch_journal_browser_in_scope(url, view.token()),
         )
         .map(|()| true)
     }
@@ -3031,23 +3024,10 @@ fn open_viewer(
     crate::journal_viewer::JournalViewer::open(slot, url, config, None, guard)
 }
 
-fn launch_journal_browser_in_scope(target: &str) -> Result<(), ()> {
+fn launch_journal_browser_in_scope(target: &str, token: Option<&str>) -> Result<(), ()> {
     let executable = crate::service::current_executable().map_err(|_| ())?;
-    // Scope metadata carries only a fixed description and PIDs. The approved URL
-    // stays in child argv, never in a transient service's ExecStart properties.
     let output = crate::bounded_process::run(
-        std::process::Command::new("systemd-run")
-            .args([
-                "--user",
-                "--scope",
-                "--collect",
-                "--quiet",
-                "--description=solstone journal browser",
-                "--",
-            ])
-            .arg(executable)
-            .arg("open-journal-in-scope")
-            .arg(target)
+        journal_browser_command(&executable, target, token)
             .envs(crate::desktop_session::display_environment_for_children()),
         Some(std::time::Duration::from_secs(5)),
         4096,
@@ -3058,6 +3038,34 @@ fn launch_journal_browser_in_scope(target: &str) -> Result<(), ()> {
     } else {
         Err(())
     }
+}
+
+/// The browser is started by this background app, which never has the focus. It comes
+/// to the front only with the token of the window where the owner pressed.
+fn journal_browser_command(
+    executable: &Path,
+    target: &str,
+    token: Option<&str>,
+) -> std::process::Command {
+    let mut command = std::process::Command::new("systemd-run");
+    // Scope metadata carries only a fixed description and PIDs. The approved URL
+    // stays in child argv, never in a transient service's ExecStart properties.
+    command
+        .args([
+            "--user",
+            "--scope",
+            "--collect",
+            "--quiet",
+            "--description=solstone journal browser",
+            "--",
+        ])
+        .arg(executable)
+        .arg("open-journal-in-scope")
+        .arg(target)
+        .envs(crate::browser_launch::focus_environment(
+            token.unwrap_or_default(),
+        ));
+    command
 }
 
 #[derive(Clone, Default)]
@@ -6968,6 +6976,29 @@ async fn start_private_link_session_inner(
 
 #[cfg(test)]
 pub(crate) mod tests {
+    #[test]
+    fn the_browser_is_started_with_the_focus_token_of_the_window_that_asked() {
+        let given = |token| {
+            let url = "http://127.0.0.1:4100/_bridge/bootstrap?t=1";
+            let command =
+                super::journal_browser_command(super::Path::new("/app/solstone"), url, token);
+            // The token stays out of the arguments, which other programs can read.
+            assert!(command.get_args().all(|arg| arg != "token-1"));
+            command
+                .get_envs()
+                .map(|(name, value)| (name.to_owned(), value.unwrap().to_owned()))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            given(Some("token-1")),
+            [
+                ("DESKTOP_STARTUP_ID".into(), "token-1".into()),
+                ("XDG_ACTIVATION_TOKEN".into(), "token-1".into()),
+            ]
+        );
+        assert!(given(None).is_empty());
+    }
+
     #[test]
     fn export_headers_reject_ambiguous_or_non_text_values() {
         use reqwest::header::{CONTENT_RANGE, ETAG, HeaderMap, HeaderValue};

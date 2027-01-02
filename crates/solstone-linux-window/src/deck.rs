@@ -1318,12 +1318,16 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
             }),
             Rc::new(move |import_id| {
                 let state = Rc::clone(&state_open_import);
+                let token = crate::window_keys::press_token();
                 glib::MainContext::default().spawn_local(async move {
                     if let Ok(client) = crate::dbus_session::session_client().await
                         && let Ok(reply) = crate::dbus_session::note_result(
                             &client,
                             client
-                                .open_journal_at_path(&format!("/app/import/{import_id}"))
+                                .open_journal_in_front(
+                                    Some(&format!("/app/import/{import_id}")),
+                                    &token,
+                                )
                                 .await,
                         )
                         && crate::copy_map::map_open_journal_outcome(&reply).is_none()
@@ -1479,11 +1483,12 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
             }),
             on_open_journal_path: Rc::new(move |path| {
                 let state = Rc::clone(&state_open_journal);
+                let token = crate::window_keys::press_token();
                 glib::MainContext::default().spawn_local(async move {
                     let opened = match crate::dbus_session::session_client().await {
                         Ok(client) => crate::dbus_session::note_result(
                             &client,
-                            client.open_journal_at_path(&path).await,
+                            client.open_journal_in_front(Some(&path), &token).await,
                         )
                         .ok()
                         .is_some_and(|reply| {

@@ -53,13 +53,27 @@ pub(crate) fn open_known_konqueror(target: &str) -> Option<bool> {
     )
 }
 
+/// What a program started next needs to take the focus from the window where the owner
+/// pressed. Wayland programs read the first name and X11 programs the second. `gio`,
+/// `xdg-open` and the browsers pass both on. `token` is what the desktop gave the
+/// window, or empty.
+pub fn focus_environment(token: &str) -> Vec<(&'static str, String)> {
+    ["XDG_ACTIVATION_TOKEN", "DESKTOP_STARTUP_ID"]
+        .into_iter()
+        .filter(|_| !token.is_empty())
+        .map(|name| (name, token.to_owned()))
+        .collect()
+}
+
 /// Start `xdg-open`. On some desktops it stays running as the browser, so it is
 /// left alone, and only an early failure counts as one. `helper_started` is when
-/// this helper began. Its caller allows five seconds, starting it included.
-pub fn start_opener(program: &str, target: &str, helper_started: Instant) -> bool {
+/// this helper began. Its caller allows five seconds, starting it included. With an
+/// empty `token` the opener has the one this process was given, if any.
+pub fn start_opener(program: &str, target: &str, token: &str, helper_started: Instant) -> bool {
     const SETTLED: Duration = Duration::from_secs(3);
     let Ok(mut opener) = Command::new(program)
         .arg(target)
+        .envs(focus_environment(token))
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -85,16 +99,22 @@ mod tests {
     #[test]
     fn an_opener_fails_only_when_it_exits_with_an_error() {
         let now = Instant::now();
-        assert!(start_opener("/usr/bin/true", "http://127.0.0.1/", now));
-        assert!(!start_opener("/usr/bin/false", "http://127.0.0.1/", now));
+        assert!(start_opener("/usr/bin/true", "http://127.0.0.1/", "", now));
+        assert!(!start_opener(
+            "/usr/bin/false",
+            "http://127.0.0.1/",
+            "",
+            now
+        ));
         assert!(!start_opener(
             "/nonexistent/opener",
             "http://127.0.0.1/",
+            "",
             now
         ));
         // Still running when the time is up: it is the browser. `sleep` takes the target.
         let almost_up = now.checked_sub(Duration::from_millis(2900)).unwrap();
-        assert!(start_opener("/usr/bin/sleep", "2", almost_up));
+        assert!(start_opener("/usr/bin/sleep", "2", "", almost_up));
         assert!(almost_up.elapsed() < Duration::from_secs(4));
     }
 

@@ -5,6 +5,10 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+
+- on Wayland desktops, "open your journal" could open your browser behind the solstone app, with only a brief notification or a taskbar highlight to show for it. your browser now comes to the front. the same goes for links in help.
+
 ## [2.0.89] - 2027-01-02
 
 ### Changed

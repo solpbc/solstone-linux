@@ -791,6 +791,7 @@ fn begin_open_journal(
     let Some(owner) = controller.borrow().bus_owner.clone() else {
         return;
     };
+    let token = crate::window_keys::press_token();
     let target = controller.borrow().pending_journal_link.current();
     let id = {
         let mut c = controller.borrow_mut();
@@ -811,12 +812,13 @@ fn begin_open_journal(
             let owner = owner.clone();
             let target = target.clone();
             async move {
-                let client = client.expect_owner(owner);
-                match crate::controller::open_journal_method_target(target.as_ref().map(|(_, t)| t))
-                {
-                    Some(path) => client.open_journal_at_path(path).await,
-                    None => client.open_journal().await,
-                }
+                let path = crate::controller::open_journal_method_target(
+                    target.as_ref().map(|(_, target)| target),
+                );
+                client
+                    .expect_owner(owner)
+                    .open_journal_in_front(path, &token)
+                    .await
             }
         })
         .await;
@@ -1156,8 +1158,9 @@ fn create_journal_page(
             let outcome = Rc::clone(&outcome);
             let ctrl = Rc::clone(&ctrl);
             let changed = Rc::clone(&changed);
+            let token = crate::window_keys::press_token();
             glib::MainContext::default().spawn_local(async move {
-                let result = gio::spawn_blocking(crate::journal_setup::run)
+                let result = gio::spawn_blocking(move || crate::journal_setup::run(&token))
                     .await
                     .unwrap_or(crate::journal_setup::Outcome::SetupFailed);
                 running.set(false);
@@ -2713,19 +2716,25 @@ fn help_button(text: &str) -> gtk::Button {
 
 /// Open a link in the owner's own app for it. gio looks that app up in a list some
 /// desktops never write, Debian's KDE among them, and xdg-open finds it anyway.
+/// Either way the app is given the focus, or it would open behind this window.
 pub(crate) async fn open_link(uri: String) -> bool {
-    let asked = gio::AppInfo::launch_default_for_uri_future(&uri, None::<&gio::AppLaunchContext>);
+    let context = gtk::gdk::Display::default().map(|display| display.app_launch_context());
+    let asked = gio::AppInfo::launch_default_for_uri_future(&uri, context.as_ref());
     match tokio::time::timeout(Duration::from_secs(10), asked).await {
         Ok(Ok(())) => true,
-        Ok(Err(_)) => gio::spawn_blocking(move || {
-            solstone_linux::browser_launch::start_opener(
-                "/usr/bin/xdg-open",
-                &uri,
-                std::time::Instant::now(),
-            )
-        })
-        .await
-        .unwrap_or(false),
+        Ok(Err(_)) => {
+            let token = crate::window_keys::press_token();
+            gio::spawn_blocking(move || {
+                solstone_linux::browser_launch::start_opener(
+                    "/usr/bin/xdg-open",
+                    &uri,
+                    &token,
+                    std::time::Instant::now(),
+                )
+            })
+            .await
+            .unwrap_or(false)
+        }
         // It may still be opening.
         Err(_) => false,
     }

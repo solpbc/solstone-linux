@@ -464,6 +464,12 @@ impl<C: Clock + Send + Sync + 'static, O: ObserverCommands + 'static> Observer1<
     async fn open_journal_at_path(&self, path: String) -> String {
         self.window_control.open_journal_at_path(&path).await
     }
+    /// Open the journal at `/` or a page of it, from a press in the app's window.
+    async fn open_journal_in_front(&self, path: String, token: String) -> String {
+        self.window_control
+            .open_journal_in_front(&path, &token)
+            .await
+    }
     async fn open_journal_view(&self, number: u8, token: String) -> String {
         self.window_control.open_journal_view(number, &token).await
     }
