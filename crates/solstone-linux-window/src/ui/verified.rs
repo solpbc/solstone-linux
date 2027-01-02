@@ -330,6 +330,8 @@ impl Panel {
         self.area
             .append(&self.action(text!("linux.copy.yesthisismyjournal"), "yes", &shown));
         details.grab_focus();
+        // GTK selects the whole text when it gets the focus, as if the owner had.
+        details.select_region(0, 0);
         true
     }
 
