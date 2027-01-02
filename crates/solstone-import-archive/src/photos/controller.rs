@@ -143,6 +143,8 @@ struct View {
     /// What shows is the import whose place is saved, and not a pick or a scan that may be
     /// of something else. Only then does ending it let go of that place.
     owns_place: bool,
+    /// The owner ended that import, so it is over however its last request turns out.
+    ended: bool,
 }
 
 impl View {
@@ -171,6 +173,18 @@ struct Shared {
     view: Mutex<View>,
     stop: AtomicBool,
     closed: AtomicBool,
+}
+
+impl Shared {
+    /// The owner's cancel. An import's place goes at once, because the app may quit before
+    /// the request it is waiting on returns.
+    fn cancel(&self, v: &mut View) {
+        self.stop.store(true, Ordering::Release);
+        if v.owns_place {
+            v.ended = true;
+            let _ = self.store.clear();
+        }
+    }
 }
 
 pub struct Controller {
@@ -384,7 +398,7 @@ impl Controller {
                 "cancel_run"
                     if matches!(phase, "scanning" | "ready_to_review" | "transferring") =>
                 {
-                    self.shared.stop.store(true, Ordering::Release);
+                    self.shared.cancel(v);
                 }
                 "dismiss_run"
                     if matches!(
@@ -554,6 +568,7 @@ impl Worker<'_> {
 
     fn finish(&self, result: Result<(), Error>) {
         let mut v = self.state.view.lock().unwrap();
+        let result = result.map_err(|e| if v.ended { Error::Cancelled } else { e });
         let last = &v.phase;
         let stage = match last["kind"].as_str() {
             Some("ready_to_review") => "selection",
@@ -617,17 +632,17 @@ impl Worker<'_> {
             }
             phase["import_id"] = v.phase["import_id"].clone();
         }
-        let was_import = v.owns_place;
-        // Closing a failure only closes it, and the import it was part of is still paused.
-        v.owns_place = was_import && phase["kind"] == "interrupted";
+        // A failure, or a scan said not to have finished, is only closed. The import it was
+        // part of is still paused.
+        v.owns_place &= phase["kind"] == "interrupted"
+            && (phase["stage_before_interrupt"] != "scanning"
+                || phase["reason"] != "journal_offline");
         v.phase = phase;
         if result == Err(Error::Cancelled) {
             // The owner ended the import itself, here or in the journal, so it doesn't come
-            // back as paused. Cancelling a scan, quitting or losing this journal ends nothing.
-            if was_import
-                && self.state.stop.load(Ordering::Acquire)
-                && !self.state.closed.load(Ordering::Acquire)
-            {
+            // back as paused, even if its place was being saved just then. Cancelling a scan,
+            // quitting or losing this journal ends nothing.
+            if v.ended {
                 let _ = self.state.store.clear();
             }
             let left = View::at_rest(&self.state.store);
@@ -670,7 +685,7 @@ impl Host for Worker<'_> {
                 }
                 // The owner's cancel in the journal is the same as one here.
                 if reply["review"] == "cancelled" {
-                    self.state.stop.store(true, Ordering::Release);
+                    self.state.cancel(&mut self.state.view.lock().unwrap());
                 }
                 Ok(reply)
             }
@@ -713,7 +728,8 @@ mod tests {
         reviews: AtomicU64,
         resumed: AtomicBool,
         cancels_review: AtomicBool,
-        loses_copy: AtomicBool,
+        /// The step whose answer never comes back.
+        loses: Mutex<&'static str>,
         current: AtomicBool,
     }
     impl Paced {
@@ -736,6 +752,9 @@ mod tests {
         fn post(&self, body: &Value) -> Result<Value, Error> {
             let op = body["action"]["op"].as_str().unwrap();
             self.step(op);
+            if *self.loses.lock().unwrap() == op {
+                return Err(Error::Unavailable);
+            }
             Ok(match op {
                 "start" => {
                     self.resumed
@@ -747,9 +766,6 @@ mod tests {
                 "cancel" => json!({"cancelled":true}),
                 "status" if self.cancels_review.load(Ordering::Acquire) => {
                     json!({"review":"cancelled"})
-                }
-                "copy" if self.loses_copy.load(Ordering::Acquire) => {
-                    return Err(Error::Unavailable);
                 }
                 "copy" => json!({"ordinal":0,"result":"received"}),
                 _ => {
@@ -795,7 +811,7 @@ mod tests {
                 reviews: AtomicU64::new(0),
                 resumed: AtomicBool::new(false),
                 cancels_review: AtomicBool::new(false),
-                loses_copy: AtomicBool::new(true),
+                loses: Mutex::new("copy"),
                 current: AtomicBool::new(true),
             });
             let controller = Controller::new(&dir.path().join("private"), peer.clone());
@@ -808,7 +824,7 @@ mod tests {
             };
             paused.scan("paused.zip");
             assert_eq!(paused.settled()["stage_before_interrupt"], "transferring");
-            paused.peer.loses_copy.store(false, Ordering::Release);
+            paused.lose("");
             paused.restart();
             assert!(paused.is_paused());
             paused
@@ -827,6 +843,9 @@ mod tests {
             };
             self.controller.prepare(vec![grant], "manual").unwrap();
         }
+        fn lose(&self, step: &'static str) {
+            *self.peer.loses.lock().unwrap() = step;
+        }
         fn act(&self, action: &str) {
             self.controller.action(action, "").unwrap();
         }
@@ -834,15 +853,42 @@ mod tests {
             self.pick(name);
             self.act("start_scan");
         }
-        /// Scan, and do something while the journal is at `step`.
-        fn scan_until(&self, name: &str, step: &'static str, then: impl FnOnce()) -> Value {
+        fn scan_to(&self, name: &str, step: &'static str) {
             *self.peer.stop_at.lock().unwrap() = step;
             self.scan(name);
             self.reached.recv_timeout(Duration::from_secs(10)).unwrap();
             *self.peer.stop_at.lock().unwrap() = "";
+        }
+        /// Scan, and do something while the journal is at `step`.
+        fn scan_until(&self, name: &str, step: &'static str, then: impl FnOnce()) -> Value {
+            self.scan_to(name, step);
             then();
             self.go_on.send(()).unwrap();
             self.settled()
+        }
+        /// Quit while a request waits, which then returns.
+        fn quit(&self) {
+            let (controller, shared) = (&self.controller, &self.controller.shared);
+            thread::scope(|scope| {
+                scope.spawn(|| controller.stop().unwrap());
+                while !shared.closed.load(Ordering::Acquire) || !shared.stop.load(Ordering::Acquire)
+                {
+                    thread::yield_now();
+                }
+                self.go_on.send(()).unwrap();
+            });
+        }
+        /// Lose the journal at a step of the import. The card says the scan didn't finish,
+        /// and has only "dismiss" to close it.
+        fn lose_at(&self, step: &'static str) {
+            self.lose(step);
+            self.scan("paused.zip");
+            let shown = self.settled();
+            assert_eq!(shown["stage_before_interrupt"], "scanning", "{shown}");
+            assert_eq!(shown["reason"], "journal_offline", "{shown}");
+            assert!(!self.place().is_null());
+            self.lose("");
+            self.act("dismiss_run");
         }
         /// What shows once the scan or import is over.
         fn settled(&self) -> Value {
@@ -865,7 +911,7 @@ mod tests {
     #[test]
     fn a_pick_or_scan_the_owner_ends_leaves_the_paused_import() {
         type End = fn(&Paused);
-        let ways: [(&str, End); 9] = [
+        let ways: [(&str, End); 12] = [
             ("another export's scan is cancelled", |p| {
                 p.scan_until("other.zip", "capability", || p.act("cancel_run"));
             }),
@@ -910,6 +956,13 @@ mod tests {
                     p.act("dismiss_run");
                 }
             }),
+            ("the journal is lost at its review", |p| p.lose_at("status")),
+            ("the journal is lost as it resumes", |p| p.lose_at("claim")),
+            ("the journal is lost as a new import begins", |p| {
+                p.act("dismiss_run");
+                assert!(p.place().is_null());
+                p.lose_at("claim");
+            }),
         ];
         for (way, end) in ways {
             let mut paused = Paused::new();
@@ -927,12 +980,20 @@ mod tests {
     #[test]
     fn an_import_the_owner_ends_is_gone_after_a_restart_too() {
         type End = fn(&Paused) -> Value;
-        let ways: [(&str, &str, End); 5] = [
+        let ways: [(&str, &str, End); 7] = [
             ("its paused card", "interrupted", |p| p.controller.state()),
             ("cancelled at its review", "cancelled", |p| {
                 p.scan_until("paused.zip", "status", || p.act("cancel_run"))
             }),
             ("cancelled partway", "cancelled", |p| {
+                p.scan_until("paused.zip", "copy", || p.act("cancel_run"))
+            }),
+            ("cancelled at a review that is lost", "cancelled", |p| {
+                p.lose("status");
+                p.scan_until("paused.zip", "status", || p.act("cancel_run"))
+            }),
+            ("cancelled at a copy that is lost", "cancelled", |p| {
+                p.lose("copy");
                 p.scan_until("paused.zip", "copy", || p.act("cancel_run"))
             }),
             ("cancelled in the journal", "cancelled", |p| {
@@ -941,7 +1002,7 @@ mod tests {
                 p.settled()
             }),
             ("its card when the journal is lost", "interrupted", |p| {
-                p.peer.loses_copy.store(true, Ordering::Release);
+                p.lose("copy");
                 p.scan("paused.zip");
                 p.settled()
             }),
@@ -963,20 +1024,8 @@ mod tests {
     fn an_import_stays_paused_when_the_app_quits_or_loses_its_journal() {
         let mut paused = Paused::new();
         // Quitting stops a transfer the same way a cancel does.
-        *paused.peer.stop_at.lock().unwrap() = "copy";
-        paused.scan("paused.zip");
-        paused
-            .reached
-            .recv_timeout(Duration::from_secs(10))
-            .unwrap();
-        *paused.peer.stop_at.lock().unwrap() = "";
-        thread::scope(|scope| {
-            scope.spawn(|| paused.controller.stop().unwrap());
-            while !paused.controller.shared.stop.load(Ordering::Acquire) {
-                thread::yield_now();
-            }
-            paused.go_on.send(()).unwrap();
-        });
+        paused.scan_to("paused.zip", "copy");
+        paused.quit();
         assert!(!paused.place().is_null());
         paused.restart();
         assert!(paused.is_paused());
@@ -988,6 +1037,42 @@ mod tests {
         paused.peer.current.store(true, Ordering::Release);
         paused.restart();
         assert!(paused.is_paused());
+    }
+
+    #[test]
+    fn an_import_the_owner_ends_just_before_quitting_is_gone() {
+        for lost in ["", "copy"] {
+            let mut paused = Paused::new();
+            paused.lose(lost);
+            paused.scan_to("paused.zip", "copy");
+            paused.act("cancel_run");
+            // The system may not wait for the request, so nothing is left to do after it.
+            assert!(paused.place().is_null());
+            paused.quit();
+            assert!(paused.place().is_null());
+            paused.restart();
+            assert_eq!(paused.controller.state()["kind"], "idle");
+        }
+    }
+
+    #[test]
+    fn an_import_the_owner_ends_while_its_place_is_saved_is_gone() {
+        let paused = Paused::new();
+        let input = Input::Files(vec![]);
+        let worker = Worker {
+            state: &paused.controller.shared,
+            input: &input,
+            id: key(),
+        };
+        let place = paused.place();
+        worker
+            .present(&json!({"state":{"kind":"ready_to_review"}}))
+            .unwrap();
+        paused.act("cancel_run");
+        paused.controller.shared.store.save(&place).unwrap();
+        worker.finish(Err(Error::Cancelled));
+        assert!(paused.place().is_null());
+        assert_eq!(paused.controller.state()["kind"], "cancelled");
     }
 
     #[test]
