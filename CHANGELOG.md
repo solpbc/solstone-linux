@@ -7,11 +7,11 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 
 ### Fixed
 
+- when the solstone app restarted or updated, a journal page open in your browser said only "forbidden" and lost anything you hadn't saved. with your journal up to date, a page with unsaved changes now stays open. open your journal from the app again, then save on the page you left open. a page with nothing to save still says "forbidden".
 - on Wayland desktops, "open your journal" could open your browser behind the solstone app, with only a brief notification or a taskbar highlight to show for it. your browser now comes to the front. the same goes for links in help.
 - after you confirmed your first journal's mark, you stayed on the "your journal" page, where a notice could make it look like something was wrong. now you go back to home, which shows the memories that were waiting as they go in.
 - home kept offering "create your journal" when there was already a journal on your computer that only needed connecting. it now offers "connect to your journal" and takes you to the page where you do that.
 - the buttons for confirming your journal's mark had your desktop's own colors and shape. they now look like the app's other buttons.
-- when the solstone app restarted, for example for an update, a journal page open in your browser turned into one that said only "forbidden", and anything you hadn't saved on it was lost. a page with unsaved changes now stays open. open your journal from the app again, then save.
 
 ## [2.0.89] - 2027-01-02
 
