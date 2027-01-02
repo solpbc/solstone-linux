@@ -7,13 +7,15 @@ use crate::{
     folders::FoldersHandle,
     import::ImportHandle,
     observer::StateSnapshot,
+    private_link::PrivateLinkCapability,
     sources_catalog::{CatalogHandle, SourcesCatalogStatus},
+    takeout_photos_model::{TakeoutPhotosPhase, parse_phase},
     upload::{CapturedAssociation, UploadClient},
 };
 use serde_json::{Value, json};
 use solstone_import_archive::{
     discovery::{self, Discovery, Effect},
-    photos::{Controller, OwnedGrant},
+    photos::{Checkpoint, Controller, OwnedGrant, transport::Error},
 };
 use std::{
     path::{Path, PathBuf},
@@ -35,6 +37,30 @@ fn downloads(home: &Path, config: &str) -> Option<PathBuf> {
     }
     let path = PathBuf::from(path);
     path.is_absolute().then_some(path)
+}
+
+/// What a photos import keeps from the journal, as `(sealed_waiting, holds_back, has_refused)`.
+/// `dir` is where it saves its place. That is there from the owner's yes until the import
+/// finishes or the owner ends it, so while it is there photos may remain.
+fn photos_kept(state: &Value, dir: &Path) -> (u64, bool, bool) {
+    let phase = parse_phase(state).unwrap_or(TakeoutPhotosPhase::Idle);
+    let saved = !matches!(
+        Checkpoint::new(dir).load(),
+        Ok(Value::Null) | Err(Error::Unavailable)
+    );
+    (
+        phase.sealed_waiting(),
+        phase.holds_back() || saved,
+        phase.has_refused(),
+    )
+}
+
+/// Names a pairing's own directory. Takes no lock.
+fn binding(capability: &PrivateLinkCapability) -> String {
+    let writer = capability.writer();
+    solstone_folder_sync::files::sha256_hex(
+        format!("{}:{}", writer.identity_key(), writer.pairing_id()).as_bytes(),
+    )
 }
 
 #[derive(Clone)]
@@ -154,9 +180,7 @@ impl Service {
         let spec = crate::mark_cache::render_spec(&crate::journal_mark::mark_jid(
             &writer.current_credential(),
         ))?;
-        let binding = solstone_folder_sync::files::sha256_hex(
-            format!("{}:{}", writer.identity_key(), writer.pairing_id()).as_bytes(),
-        );
+        let binding = binding(cap);
         let mark = json!({"words":spec.words.join(" · "),"chips":[{"hex":spec.icon1.color.hex,"rotated":spec.icon1.rot!=0},{"hex":spec.icon2.color.hex,"rotated":spec.icon2.rot!=0}]});
         Some(Pair {
             binding,
@@ -416,6 +440,23 @@ impl Service {
         };
         json!({"service_available":p.availability!="service_unavailable","availability":p.availability,"destination_mark":p.pair.mark,"phase":p.controller.as_ref().map_or_else(||json!({"kind":"idle"}),|c|c.state())}).to_string()
     }
+    /// What the photos import keeps, for the status. Unlike [`Self::photos_state`] it answers
+    /// while the screen is locked, and before the owner has opened Import: nothing is started,
+    /// and only the app's own saved place is read. The sampler calls this holding the sync
+    /// facts, so it can't use [`Self::pair`], which waits for the credential.
+    pub fn sample_photos(&self) -> (u64, bool, bool) {
+        let Some(binding) = self.client.capability_now().as_ref().map(binding) else {
+            return (0, false, false);
+        };
+        let photos = self.photos.lock().unwrap();
+        let state = photos
+            .as_ref()
+            .filter(|p| p.pair.binding == binding)
+            .and_then(|p| p.controller.as_ref())
+            .map_or_else(|| json!({"kind":"idle"}), |c| c.state());
+        drop(photos);
+        photos_kept(&state, &self.private.join(binding))
+    }
     pub async fn open_review(
         self: &Arc<Self>,
         id: String,
@@ -495,6 +536,234 @@ mod tests {
         assert_eq!(downloads(home, ""), None);
     }
 
+    fn at_desk() -> StateSnapshot {
+        StateSnapshot {
+            mode: crate::observer::Mode::Idle,
+            paused: false,
+            segment_open: false,
+            captures_today: 0,
+            total_size_mb: 0,
+            pause_until: None,
+            segment_start_mono: None,
+            process_start_mono: 0.,
+            session: Default::default(),
+            activity_through_pause: false,
+            away: false,
+            screen_starting: false,
+            screen_start_failure: None,
+            screen_retry_seq: 0,
+            audio_available: true,
+            screen_lock_unseen: None,
+        }
+    }
+
+    fn saved_place() -> Value {
+        json!({"run":"a".repeat(64),"review_id":"b".repeat(64),"fingerprint":"c".repeat(64)})
+    }
+
+    #[test]
+    fn a_saved_photos_import_is_kept_back_until_it_is_finished_or_ended() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Checkpoint::new(dir.path());
+        let kept = |state: Value| photos_kept(&state, dir.path());
+        assert_eq!(kept(json!({"kind":"idle"})), (0, false, false));
+        let never_made = dir.path().join("never-made");
+        assert_eq!(
+            photos_kept(&json!({"kind":"idle"}), &never_made),
+            (0, false, false)
+        );
+
+        store.save(&saved_place()).unwrap();
+        // Before Import is opened, and while the owner picks the export again.
+        for state in [
+            json!({"kind":"idle"}),
+            json!({"kind":"preparing"}),
+            json!({"kind":"scanning"}),
+            json!({"kind":"ready_to_review"}),
+            json!({"kind":"interrupted","stage_before_interrupt":"scanning"}),
+            json!({"kind":"interrupted","stage_before_interrupt":"transferring"}),
+        ] {
+            assert_eq!(kept(state.clone()), (0, true, false), "{state}");
+        }
+        // One that goes on by itself is still counted.
+        let sending = json!({"kind":"transferring","chosen_total":5,"pending_to_deliver":2});
+        assert_eq!(kept(sending).0, 2);
+
+        std::fs::write(dir.path().join("takeout-photos.json"), b"{").unwrap();
+        assert!(
+            kept(json!({"kind":"idle"})).1,
+            "damaged, so some may be left"
+        );
+        store.clear().unwrap();
+        for kind in ["idle", "preparing", "completed", "cancelled"] {
+            assert_eq!(kept(json!({"kind":kind})), (0, false, false), "{kind}");
+        }
+    }
+
+    #[cfg(feature = "full-tests")]
+    #[tokio::test]
+    async fn status_counts_a_paused_photos_import_without_import_being_opened() {
+        use crate::{
+            private_link::start_private_link_for_test, private_link_test_peer::PrivateLinkPeer,
+            sync::WaitingSourcesRegistry, test_support::MutableClock,
+        };
+        let peer = PrivateLinkPeer::start().await;
+        let (_state, owner) = start_private_link_for_test(peer.credential(), "desktop").await;
+        let temp = tempfile::tempdir().unwrap();
+        let config = Config {
+            base_dir: temp.path().join("data"),
+            config_dir: temp.path().join("config"),
+            ..Config::default()
+        };
+        let client = Arc::new(UploadClient::new(
+            &config,
+            owner.capability(),
+            Arc::new(MutableClock::new(0., 0.)),
+        ));
+        let capability = client.capture_association().capability.unwrap();
+        crate::private_file::ensure_private_directory(&config.config_dir).unwrap();
+        crate::journal_mark::write_pairing_answer(
+            &config.config_dir,
+            capability.writer().pairing_id(),
+        )
+        .unwrap();
+        let home = temp.path();
+        // Each start of the app, with nothing opened.
+        let start = || {
+            let (lock, desktop) = watch::channel(at_desk());
+            let service = Arc::new(Service {
+                client: client.clone(),
+                config: config.config_dir.clone(),
+                private: home.to_owned(),
+                desktop,
+                engine: Arc::new(Discovery::new(home, home.to_owned(), None).with_photos_slot()),
+                photos: Mutex::default(),
+            });
+            let sources = WaitingSourcesRegistry::default();
+            sources.attach_sources(
+                Default::default(),
+                Default::default(),
+                FoldersHandle::default(),
+                Some(service.clone()),
+            );
+            let held = move || {
+                sources
+                    .sample_with_agent_sessions(0, None, &Arc::default(), &[], &[])
+                    .holds_uncounted
+            };
+            (lock, service, held)
+        };
+        let (_lock, service, held) = start();
+        assert!(!held(), "nothing was ever brought in");
+        let dir = home.join(service.pair().unwrap().binding);
+        std::fs::create_dir(&dir).unwrap();
+        assert!(!held());
+        // One left by an earlier pairing isn't this journal's.
+        let other = home.join("other");
+        std::fs::create_dir(&other).unwrap();
+        Checkpoint::new(&other).save(&saved_place()).unwrap();
+        assert!(!held());
+
+        let store = Checkpoint::new(&dir);
+        store.save(&saved_place()).unwrap();
+        let (lock, service, held) = start();
+        assert!(held(), "paused when the app stopped");
+        lock.send_modify(|s| s.away = true);
+        assert!(held(), "and while the screen is locked");
+        let shown = || serde_json::from_str::<Value>(&service.photos_state()).unwrap();
+        assert_eq!(
+            shown()["phase"]["kind"],
+            "idle",
+            "nothing shows over the lock"
+        );
+        lock.send_modify(|s| s.away = false);
+        // The sampler holds the sync facts. A token refresh that can't be saved wants them
+        // while it holds the credential, and so can a pairing change.
+        let writer = capability.writer();
+        let answer = |held: Box<dyn FnOnce() -> bool + Send>| {
+            let (send, answer) = std::sync::mpsc::channel();
+            std::thread::spawn(move || send.send(held()));
+            answer.recv_timeout(Duration::from_secs(5))
+        };
+        let (_lock, _service, sample) = start();
+        let credential = writer.hold_credential_for_test();
+        let sampled = answer(Box::new(sample));
+        drop(credential);
+        assert_eq!(sampled, Ok(true), "it doesn't wait for the credential");
+        let (_lock, _service, sample) = start();
+        let pairing = client.hold_capability_for_test();
+        let sampled = answer(Box::new(sample));
+        drop(pairing);
+        assert!(sampled.is_ok(), "or for a pairing");
+        assert!(peer.requests().is_empty(), "the journal wasn't asked");
+        assert_eq!(store.load().unwrap(), saved_place(), "nothing was resumed");
+
+        // The owner opens Import, and the same import is there to end.
+        let catalog = || {
+            let gate = Arc::new(std::sync::atomic::AtomicBool::new(false));
+            let body = json!({"version":1,"takeout_photos":{"version":2,"mode":"in_place","review":"dashboard"}});
+            peer.set_pending_route(
+                "/app/sources/api/catalog",
+                200,
+                serde_json::to_vec(&body).unwrap(),
+                gate.clone(),
+                false,
+            );
+            gate
+        };
+        let open = |gate: Arc<std::sync::atomic::AtomicBool>| {
+            gate.store(true, std::sync::atomic::Ordering::Release);
+            peer.notify_response_gates();
+        };
+        open(catalog());
+        service.action("enter", "", None).await;
+        assert_eq!(shown()["phase"]["reason"], "app_restarted");
+        assert!(held());
+        lock.send_modify(|s| s.away = true);
+        assert!(held());
+        lock.send_modify(|s| s.away = false);
+
+        // The owner picks an export, and then cancels that or its scan.
+        let export = home.join("takeout-001.zip");
+        std::fs::write(&export, b"never read").unwrap();
+        let picked = json!([export]).to_string();
+        service.photos_action("pick_archives", &picked).await;
+        assert_eq!(shown()["phase"]["kind"], "preparing");
+        assert!(held());
+        service.photos_action("dismiss_run", "").await;
+        assert_eq!(shown()["phase"]["reason"], "app_restarted");
+        assert!(held(), "the pick is cancelled, not the import");
+        service.photos_action("pick_archives", &picked).await;
+        let asked = peer.requests().len();
+        let (first, scan) = (catalog(), service.clone());
+        let scan = tokio::spawn(async move { scan.photos_action("start_scan", "").await });
+        peer.wait_for_requests(asked + 1).await;
+        let second = catalog();
+        open(first);
+        scan.await.unwrap();
+        peer.wait_for_requests(asked + 2).await;
+        assert_eq!(shown()["phase"]["kind"], "scanning");
+        service.photos_action("cancel_run", "").await;
+        open(second);
+        tokio::time::timeout(Duration::from_secs(5), async {
+            while shown()["phase"]["kind"] == "scanning" {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .unwrap();
+        assert!(held(), "the scan is cancelled, not the import");
+        assert_eq!(shown()["phase"]["reason"], "app_restarted");
+        assert_eq!(store.load().unwrap(), saved_place());
+
+        service.photos_action("dismiss_run", "").await;
+        assert_eq!(shown()["phase"]["kind"], "idle");
+        assert!(!held(), "removed by the owner");
+        let (_lock, _service, held) = start();
+        assert!(!held(), "and still gone after a restart");
+        peer.shutdown().await;
+    }
+
     #[tokio::test]
     async fn discovery_only_fetches_catalog_and_rejects_reinstalled_authority() {
         use crate::{
@@ -521,24 +790,7 @@ mod tests {
             capability.writer().pairing_id(),
         )
         .unwrap();
-        let (lock, desktop) = watch::channel(StateSnapshot {
-            mode: crate::observer::Mode::Idle,
-            paused: false,
-            segment_open: false,
-            captures_today: 0,
-            total_size_mb: 0,
-            pause_until: None,
-            segment_start_mono: None,
-            process_start_mono: 0.,
-            session: Default::default(),
-            activity_through_pause: false,
-            away: false,
-            screen_starting: false,
-            screen_start_failure: None,
-            screen_retry_seq: 0,
-            audio_available: true,
-            screen_lock_unseen: None,
-        });
+        let (lock, desktop) = watch::channel(at_desk());
         let home = temp.path();
         let root = home.join("private-root");
         std::fs::create_dir(&root).unwrap();

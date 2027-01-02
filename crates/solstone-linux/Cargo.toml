@@ -50,7 +50,7 @@ x11rb = { version = "0.13", default-features = false, features = ["randr", "dpms
 ksni = "=0.3.6"
 open = "5.4.0"
 notify-rust = { version = "=4.18.0", default-features = false, features = ["z-with-tokio"] }
-zbus = { version = "=5.19.2", features = ["tokio"] }
+zbus = { version = "=5.19.3", features = ["tokio"] }
 sd-notify = "0.5.0"
 solstone-folder-sync = { version = "0.1.0", path = "../solstone-folder-sync" }
 solstone-notice-presentation = { version = "0.1.0", path = "../solstone-notice-presentation" }
@@ -99,7 +99,7 @@ rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", 
 tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs", "tls12"] }
 toml = "1"
 # p2p: a test holds both ends of a bus connection to close one under the bus watch.
-zbus = { version = "=5.19.2", features = ["tokio", "p2p"] }
+zbus = { version = "=5.19.3", features = ["tokio", "p2p"] }
 
 # cargo-deb resolves ordinary sources from this member package. The target/release
 # prefix is cargo-deb's special workspace-aware spelling for a built binary.

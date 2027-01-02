@@ -3394,6 +3394,7 @@ mod tests {
             .await
             .unwrap();
         let config = Config {
+            base_dir: temp.path().join("data"),
             config_dir: temp.path().to_path_buf(),
             stream: "stream".to_owned(),
             ..Config::default()

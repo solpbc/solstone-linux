@@ -46,9 +46,9 @@ use crate::screenshots::Span;
 use crate::screenshots::proof::{self, Recents};
 
 use super::classify::{
-    OverlapOutcome, classify_file, could_be_content_for_photo_path, detect_overlap_canonical,
-    expected_mount_kind, folder_label, folder_name, is_junk_entry, is_partial_download,
-    normalize_path,
+    OverlapOutcome, classify_file, could_be_content, could_be_content_for_photo_path,
+    detect_overlap_canonical, expected_mount_kind, folder_label, folder_name, is_junk_entry,
+    is_partial_download, normalize_path,
 };
 use super::local::{self, FileCheck, StagedRead};
 use super::metadata::{
@@ -352,6 +352,11 @@ pub struct FolderRecord {
     /// rejected by the journal and have not since gone in, changed, or left.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub refused_files: BTreeSet<String>,
+    /// Files seen on a non-local mount and not read yet, by relative path. Unlike
+    /// `mount_candidates` it is still here after a restart and while the mount is away.
+    /// It counts only while the owner has reading on.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub mount_unread: BTreeSet<String>,
 }
 
 impl FolderRecord {
@@ -895,6 +900,20 @@ fn refresh_mount_waiting(folder: &mut FolderRecord) {
         .mount_candidates
         .iter()
         .fold(0u64, |acc, c| acc.saturating_add(c.size_bytes));
+}
+
+/// Keep what a look found unread, and what was unread before that it couldn't answer for.
+/// Returns `true` if that changed.
+fn refresh_mount_unread(folder: &mut FolderRecord, unanswered: impl Fn(&str) -> bool) -> bool {
+    let before = std::mem::take(&mut folder.mount_unread);
+    folder.mount_unread = folder
+        .mount_candidates
+        .iter()
+        .map(|cand| &cand.rel_path)
+        .chain(before.iter().filter(|rel| unanswered(rel)))
+        .cloned()
+        .collect();
+    folder.mount_unread != before
 }
 
 fn maybe_clear_backfill(folder: &mut FolderRecord) {
@@ -2014,6 +2033,7 @@ impl Engine {
             software_span_prefixes: BTreeSet::new(),
             software_packages_rechecking: false,
             refused_files: BTreeSet::new(),
+            mount_unread: BTreeSet::new(),
         };
         self.ledger.folders.push(record);
         self.save_choice();
@@ -2070,6 +2090,7 @@ impl Engine {
         folder.software_span_prefixes.clear();
         folder.software_packages_rechecking = false;
         folder.refused_files.clear();
+        folder.mount_unread.clear();
         self.clear_folder_caches(folder_id);
         if let Some(ps) = self.photo_states.get_mut(folder_id) {
             ps.items.clear();
@@ -2127,6 +2148,14 @@ impl Engine {
                 &self.supported,
                 shared_photo_path,
             )
+        });
+        // Only names are kept here. One that could still be taken in waits for the next look,
+        // and so does a photo that may yet go through folder photos.
+        folder.mount_unread.retain(|rel| {
+            let ext = extension_lower(Path::new(rel));
+            [false, true].into_iter().any(|is_screenshot| {
+                could_be_content(ext.as_deref(), 0, is_screenshot, kinds, &self.supported)
+            })
         });
         refresh_mount_waiting(folder);
         maybe_clear_backfill(folder);
@@ -3254,6 +3283,9 @@ impl Engine {
         });
         folder.mount_candidates = mount_candidates;
         refresh_mount_waiting(folder);
+        refresh_mount_unread(folder, |rel| {
+            blocked_prefixes.iter().any(|sub| path_under_dir(rel, sub))
+        });
         let mount_planned = if folder.reads_mount_contents() {
             folder.mount_waiting
         } else {
@@ -3414,6 +3446,7 @@ impl Engine {
         folder.software_span_prefixes.clear();
         folder.software_packages_rechecking = false;
         folder.refused_files.clear();
+        folder.mount_unread.clear();
         self.clear_folder_caches(folder_id);
         if had_photo_path {
             self.ledger
@@ -3513,6 +3546,7 @@ impl Engine {
             folder.software_span_prefixes.clear();
             folder.software_packages_rechecking = false;
             folder.refused_files.clear();
+            folder.mount_unread.clear();
             for tracked in folder.files.values_mut() {
                 tracked.delivered_to_journal = false;
                 tracked.excluded_software_package = false;
@@ -4923,6 +4957,10 @@ impl Engine {
             .retain(|rel, _| next_paths.contains(rel.as_str()));
         self.ledger.folders[idx].mount_candidates = next_mount_candidates;
         refresh_mount_waiting(&mut self.ledger.folders[idx]);
+        changed |= refresh_mount_unread(&mut self.ledger.folders[idx], |rel| {
+            unsettled_paths.contains(rel)
+                || blocked_prefixes.iter().any(|sub| path_under_dir(rel, sub))
+        });
         maybe_clear_backfill(&mut self.ledger.folders[idx]);
 
         let released = self.release_due_revisions(idx, now_ms, Some(&walked_meta));
@@ -5299,19 +5337,25 @@ impl Engine {
         let actual_size = staged.size_bytes;
         let is_screenshot = candidate.is_screenshot_from_recents || staged.is_gnome_screenshot;
         #[cfg(feature = "glow")]
-        if is_screenshot
-            && (crate::glow::visibility::excluded(&self.state_dir, candidate.metadata.modified_ms)
+        let shows_glow = is_screenshot && {
+            let vis = crate::glow::visibility::VisibilitySnapshot::load(&self.state_dir);
+            let shows_glow = vis.is_excluded(candidate.metadata.modified_ms)
                 || self
                     .load_recents()
                     .saved_ms(&self.ledger.folders[idx].path.join(&candidate.rel_path))
-                    .is_some_and(|t| crate::glow::visibility::excluded(&self.state_dir, t)))
-        {
-            let _ = fs::remove_file(staged_path);
-            self.ledger.folders[idx]
-                .mount_candidates
-                .retain(|c| c.rel_path != candidate.rel_path);
-            return false;
-        }
+                    .is_some_and(|t| vis.is_excluded(t));
+            if shows_glow && !vis.is_known() {
+                // It may be one to send, so it is still unread.
+                let _ = fs::remove_file(staged_path);
+                self.ledger.folders[idx]
+                    .mount_candidates
+                    .retain(|c| c.rel_path != candidate.rel_path);
+                return false;
+            }
+            shows_glow
+        };
+        #[cfg(not(feature = "glow"))]
+        let shows_glow = false;
         let note_bytes = if classification_limit(ext, &self.supported)
             .map(|lim| lim.min(self.supported.max_content_bytes))
             .is_some_and(|lim| actual_size <= lim)
@@ -5334,6 +5378,9 @@ impl Engine {
             .mount_candidates
             .retain(|c| c.rel_path != candidate.rel_path);
         self.ledger.folders[idx]
+            .mount_unread
+            .remove(&candidate.rel_path);
+        self.ledger.folders[idx]
             .mount_file_set_aside
             .remove(&candidate.rel_path);
         self.ledger.folders[idx].mount_backoff_until_ms = None;
@@ -5347,7 +5394,9 @@ impl Engine {
             kinds,
             &self.supported,
         );
-        let delivery = if shared_photo_path
+        let delivery = if shows_glow {
+            DeliveryMode::Ignore
+        } else if shared_photo_path
             && kind == FileKind::Photo
             && raw_delivery == DeliveryMode::Content
         {
@@ -6151,7 +6200,8 @@ impl Engine {
             if f.mode == FolderMode::SettingUp {
                 snapshot.awaiting_setup |= f.returning;
             } else {
-                snapshot.held_unread |= self.has_unread_files(f);
+                // Includes any the reader will try again.
+                snapshot.held_unread |= f.reads_mount_contents() && !f.mount_unread.is_empty();
             }
             let sends = journal_lists != Some(false) && f.can_deliver_changes();
             let ends = f.pending.iter().map(|ev| ev.window_end_ms);
@@ -6177,24 +6227,6 @@ impl Engine {
             }
         }
         snapshot
-    }
-
-    /// Network files the reader has still to take in, including any it will try again.
-    fn has_unread_files(&self, folder: &FolderRecord) -> bool {
-        if !folder.reads_mount_contents() {
-            return false;
-        }
-        let leaves_photos = self.shared_photo_path_active(folder) || self.holds_photos(folder);
-        folder.mount_candidates.iter().any(|cand| {
-            could_be_content_for_photo_path(
-                cand.metadata.extension.as_deref(),
-                cand.size_bytes,
-                cand.is_screenshot_from_recents,
-                folder.kinds,
-                &self.supported,
-                leaves_photos,
-            )
-        })
     }
 
     /// Live sealed waiting count across active folders and eligible folder photos at `now_ms`.
@@ -11507,6 +11539,325 @@ mod tests {
                 .waiting_snapshot(Some(true))
                 .holds_back(clock.now_ms())
         );
+    }
+
+    /// A network folder with reading on, as it was set up and after the app starts again.
+    struct Drive {
+        tmp: tempfile::TempDir,
+        clock: Arc<TestClock>,
+        engine: Engine,
+        id: String,
+    }
+
+    impl Drive {
+        const T0: i64 = 1_795_689_600_000;
+
+        fn with(names: &[&str]) -> Self {
+            let tmp = tempfile::tempdir().unwrap();
+            fs::create_dir_all(tmp.path().join("Cloud")).unwrap();
+            let clock = TestClock::new(Self::T0 + 10_000, 0);
+            let mut engine = Self::open(tmp.path(), &clock);
+            let id = engine.begin_setup(&tmp.path().join("Cloud"), None).unwrap();
+            engine.set_read_mount_contents(&id, true);
+            engine
+                .confirm_folder_from_walk(&id, Span::Today, Self::look_at(names))
+                .unwrap();
+            Self {
+                tmp,
+                clock,
+                engine,
+                id,
+            }
+        }
+
+        fn open(root: &Path, clock: &Arc<TestClock>) -> Engine {
+            Engine::open(root.join("state"), root.to_path_buf(), clock.clone())
+        }
+
+        fn look_at(names: &[&str]) -> WalkOutcome {
+            let files = names
+                .iter()
+                .zip(1..)
+                .map(|(name, ino)| synthetic_walk_file(name, 20, Self::T0 + 1_000, false, ino));
+            fuse_walk(files.collect(), true)
+        }
+
+        /// The directory the drive was mounted on, with nothing mounted there.
+        fn gone() -> WalkOutcome {
+            WalkOutcome {
+                root_resident: true,
+                complete: true,
+                ..WalkOutcome::default()
+            }
+        }
+
+        fn restart(&mut self) {
+            self.engine = Self::open(self.tmp.path(), &self.clock);
+        }
+
+        fn look(&mut self, walk: WalkOutcome) {
+            self.clock.advance_ms(5_000);
+            self.engine.apply_walk(&self.id, Ok(walk));
+        }
+
+        fn read(&mut self, name: &str) {
+            assert!(self.take(name, false));
+        }
+
+        fn take(&mut self, name: &str, is_gnome_screenshot: bool) -> bool {
+            let folder = &self.engine.folders()[0];
+            let candidate = folder
+                .mount_candidates
+                .iter()
+                .find(|cand| cand.rel_path == name)
+                .unwrap()
+                .clone();
+            let staged = self.tmp.path().join("staged.bin");
+            fs::write(&staged, b"12345678901234567890").unwrap();
+            self.engine.record_mount_read_success(
+                &self.id,
+                &candidate,
+                "staged.bin".into(),
+                &staged,
+                StagedRead {
+                    size_bytes: 20,
+                    mtime_ns: candidate.mtime_ns,
+                    content_hash: sha256_hex(b"12345678901234567890"),
+                    is_gnome_screenshot,
+                },
+            )
+        }
+
+        /// Whether unread files are kept back, now and if the app started again.
+        fn holds_unread(&self) -> bool {
+            let held = self.engine.waiting_snapshot(Some(true)).held_unread;
+            let restarted = Self::open(self.tmp.path(), &self.clock);
+            assert_eq!(
+                restarted.waiting_snapshot(Some(true)).held_unread,
+                held,
+                "the saved list says the same"
+            );
+            held
+        }
+    }
+
+    #[test]
+    fn unread_network_files_stay_kept_back_while_the_drive_is_away_and_after_a_restart() {
+        let mut drive = Drive::with(&["unread.pdf"]);
+        assert!(drive.holds_unread());
+
+        // The drive drops, and the directory it was mounted on is still there.
+        drive.look(Drive::gone());
+        assert!(drive.holds_unread(), "the drive is away");
+        drive.restart();
+        assert!(drive.holds_unread(), "and nothing has looked since");
+        drive.look(Drive::gone());
+        assert!(drive.holds_unread(), "and it is still away");
+        for error in [
+            ListingError::Missing,
+            ListingError::Incomplete(io::Error::other("timed out")),
+        ] {
+            drive.engine.apply_walk(&drive.id, Err(error));
+            assert!(drive.holds_unread());
+        }
+
+        // It comes back with the file still there, then with the file gone.
+        drive.look(Drive::look_at(&["unread.pdf"]));
+        assert!(drive.holds_unread());
+        drive.look(Drive::look_at(&[]));
+        assert!(!drive.holds_unread(), "a whole look found nothing unread");
+    }
+
+    #[test]
+    fn unread_network_files_a_look_could_not_see_stay_kept_back() {
+        // A directory that can't be read, and a drive inside the folder that dropped.
+        let unreadable = || WalkOutcome {
+            complete: false,
+            unreadable: 1,
+            unreachable_prefixes: BTreeSet::from(["inner".to_owned()]),
+            ..Drive::look_at(&["top.pdf"])
+        };
+        let dropped = || WalkOutcome {
+            seen_dirs: BTreeSet::from(["inner".to_owned()]),
+            ..Drive::look_at(&["top.pdf"])
+        };
+        let whole = |names| WalkOutcome {
+            seen_dirs: BTreeSet::from(["inner".to_owned()]),
+            mounted_subdirs: BTreeSet::from(["inner".to_owned()]),
+            ..Drive::look_at(names)
+        };
+        for partial in [&unreadable as &dyn Fn() -> WalkOutcome, &dropped] {
+            let mut drive = Drive::with(&["top.pdf", "inner/deep.pdf"]);
+            drive.look(whole(&["top.pdf", "inner/deep.pdf"]));
+            drive.look(partial());
+            drive.read("top.pdf");
+            drive.look(partial());
+            assert!(drive.holds_unread(), "inner/deep.pdf is still there");
+            drive.restart();
+            drive.look(partial());
+            assert!(drive.holds_unread());
+            drive.look(whole(&["top.pdf"]));
+            assert!(!drive.holds_unread());
+
+            // What a look never saw there is never waited for, so a directory that always
+            // fails doesn't keep the rest from finishing.
+            let mut drive = Drive::with(&["top.pdf"]);
+            drive.look(partial());
+            assert!(drive.holds_unread());
+            drive.read("top.pdf");
+            assert!(!drive.holds_unread());
+            drive.look(partial());
+            assert!(!drive.holds_unread());
+        }
+
+        // A file being written isn't read until it settles.
+        let mut drive = Drive::with(&["unread.pdf"]);
+        let now_ms = drive.clock.now_ms() + 5_000;
+        drive.look(fuse_walk(
+            vec![synthetic_walk_file("unread.pdf", 30, now_ms, false, 1)],
+            true,
+        ));
+        assert!(drive.holds_unread());
+    }
+
+    #[test]
+    fn unread_network_files_stop_being_kept_back_once_they_are_read_or_let_go() {
+        type LetGo = fn(&mut Drive);
+        let ways: [(&str, LetGo); 7] = [
+            ("every file is read", |drive| {
+                drive.look(Drive::look_at(&["a.pdf", "b.pdf"]));
+                drive.read("a.pdf");
+                assert!(drive.holds_unread(), "b.pdf is still to read");
+                drive.read("b.pdf");
+            }),
+            ("a look finds none unread", |drive| {
+                drive.look(Drive::look_at(&[]));
+            }),
+            ("reading is turned off", |drive| {
+                assert!(drive.engine.set_read_mount_contents(&drive.id, false));
+            }),
+            ("the folder is turned off", |drive| {
+                assert!(drive.engine.turn_off_folder(&drive.id));
+            }),
+            ("the folder is removed", |drive| {
+                assert!(drive.engine.remove_folder(&drive.id));
+            }),
+            ("the folder is somewhere else", |drive| {
+                let moved = drive.tmp.path().join("Moved");
+                fs::create_dir_all(&moved).unwrap();
+                drive.engine.repoint_folder(&drive.id, &moved).unwrap();
+            }),
+            ("those files are left out", |drive| {
+                let kinds = FolderKinds {
+                    documents: false,
+                    ..FolderKinds::default()
+                };
+                assert!(drive.engine.set_kinds(&drive.id, kinds));
+            }),
+        ];
+        for (way, let_go) in ways {
+            // From the saved list alone, with the drive away.
+            let mut drive = Drive::with(&["a.pdf", "b.pdf"]);
+            drive.look(Drive::gone());
+            drive.restart();
+            assert!(drive.holds_unread());
+            let_go(&mut drive);
+            assert!(!drive.holds_unread(), "{way}");
+        }
+
+        // Set up again: the folder itself is kept back until then, and after that only what
+        // is still unread is.
+        for (names, held) in [(&[] as &[&str], false), (&["a.pdf"], true)] {
+            let mut drive = Drive::with(&["a.pdf"]);
+            drive.look(Drive::gone());
+            drive.engine.restart_setup();
+            let snapshot = drive.engine.waiting_snapshot(Some(true));
+            assert!(snapshot.awaiting_setup && !snapshot.held_unread);
+            drive
+                .engine
+                .confirm_folder_from_walk(&drive.id, Span::Today, Drive::look_at(names))
+                .unwrap();
+            assert_eq!(drive.holds_unread(), held);
+            assert!(!drive.engine.waiting_snapshot(Some(true)).awaiting_setup);
+        }
+
+        // Reading turned on again while the drive is away: they are still unread.
+        let mut drive = Drive::with(&["a.pdf"]);
+        drive.look(Drive::gone());
+        drive.engine.set_read_mount_contents(&drive.id, false);
+        drive.restart();
+        assert!(!drive.holds_unread());
+        drive.engine.set_read_mount_contents(&drive.id, true);
+        assert!(drive.holds_unread());
+    }
+
+    #[cfg(feature = "glow")]
+    #[test]
+    fn a_network_screenshot_that_shows_glow_is_read_once_and_not_kept_back() {
+        let mut drive = Drive::with(&["shot.png"]);
+        fs::create_dir(drive.tmp.path().join("glow")).unwrap();
+        let visibility = drive.tmp.path().join("glow/visibility");
+        // Nothing can say when glow showed, so this may be one to send.
+        fs::write(&visibility, b"{").unwrap();
+        drive.take("shot.png", true);
+        assert!(drive.holds_unread());
+        drive.look(Drive::look_at(&["shot.png"]));
+        assert!(drive.holds_unread());
+
+        fs::write(&visibility, format!("[[{},null]]", Drive::T0)).unwrap();
+        drive.take("shot.png", true);
+        assert!(!drive.holds_unread(), "it will never be sent");
+        for _ in 0..2 {
+            drive.look(Drive::look_at(&["shot.png"]));
+            assert!(!drive.holds_unread(), "and isn't read again");
+            drive.restart();
+        }
+        let folder = &drive.engine.folders()[0];
+        assert!(folder.mount_candidates.is_empty() && folder.pending.is_empty());
+    }
+
+    #[test]
+    fn unread_network_photos_stay_kept_back_when_the_journal_answers_while_the_drive_is_away() {
+        let mut drive = Drive::with(&["photo.jpg"]);
+        let mut kinds = FolderKinds {
+            screenshots: false,
+            ..FolderKinds::default()
+        };
+        drive.engine.set_kinds(&drive.id, kinds);
+        let listing = Drive::look_at(&["photo.jpg"]);
+        assert!(
+            drive
+                .engine
+                .set_photo_path_with_listing(&drive.id, true, false, Some(listing))
+        );
+        drive.look(Drive::gone());
+        drive.restart();
+        // It will go through folder photos, and hasn't yet.
+        drive.engine.set_journal_lists_folder_photos(Some(true));
+        assert!(drive.holds_unread());
+        // Nor does a choice about other files send it.
+        kinds.notes = false;
+        drive.engine.set_kinds(&drive.id, kinds);
+        assert!(drive.holds_unread());
+        kinds.photos = false;
+        drive.engine.set_kinds(&drive.id, kinds);
+        assert!(!drive.holds_unread(), "the owner left photos out");
+    }
+
+    #[test]
+    fn a_saved_list_without_unread_network_files_is_the_same_as_before() {
+        let drive = Drive::with(&["unread.pdf"]);
+        let path = drive.tmp.path().join("state").join(LEDGER_FILE);
+        let mut saved: serde_json::Value =
+            serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        let folder = saved["folders"][0].as_object_mut().unwrap();
+        assert_eq!(
+            folder.remove("mount_unread"),
+            Some(serde_json::json!(["unread.pdf"]))
+        );
+        // As an earlier version saved it: it loads, and saving it adds nothing.
+        let ledger: Ledger = serde_json::from_value(saved.clone()).unwrap();
+        assert_eq!(serde_json::to_value(&ledger).unwrap(), saved);
     }
 
     #[test]
