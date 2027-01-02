@@ -102,6 +102,11 @@ impl VisibilitySnapshot {
         Self { ranges }
     }
 
+    /// `false` when what was saved can't be read, so everything is excluded to be safe.
+    pub(crate) fn is_known(&self) -> bool {
+        self.ranges.is_some()
+    }
+
     pub(crate) fn is_excluded(&self, ms: i64) -> bool {
         let Some(ranges) = &self.ranges else {
             return true;
@@ -112,7 +117,8 @@ impl VisibilitySnapshot {
     }
 }
 
-pub(crate) fn excluded(scanner: &Path, ms: i64) -> bool {
+#[cfg(test)]
+fn excluded(scanner: &Path, ms: i64) -> bool {
     VisibilitySnapshot::load(scanner).is_excluded(ms)
 }
 

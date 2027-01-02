@@ -916,6 +916,31 @@ fn refresh_mount_unread(folder: &mut FolderRecord, unanswered: impl Fn(&str) -> 
     folder.mount_unread != before
 }
 
+/// Let go of saved names whose files can't be taken in any more. Only the name is known, so
+/// one that still could be waits for the next look. Returns `true` if any went.
+fn trim_mount_unread(
+    folder: &mut FolderRecord,
+    supported: &SupportedList,
+    shared_photo_path: bool,
+) -> bool {
+    let before = folder.mount_unread.len();
+    let kinds = folder.kinds;
+    folder.mount_unread.retain(|rel| {
+        let ext = extension_lower(Path::new(rel));
+        [false, true].into_iter().any(|is_screenshot| {
+            could_be_content_for_photo_path(
+                ext.as_deref(),
+                0,
+                is_screenshot,
+                kinds,
+                supported,
+                shared_photo_path,
+            )
+        })
+    });
+    folder.mount_unread.len() != before
+}
+
 fn maybe_clear_backfill(folder: &mut FolderRecord) {
     if folder.backfill_total > 0
         && !folder.pending.iter().any(|ev| ev.backfill)
@@ -1101,7 +1126,7 @@ fn send_photo_details_only(folder: &mut FolderRecord, supported: &SupportedList)
         refresh_mount_waiting(folder);
         changed = true;
     }
-    changed
+    trim_mount_unread(folder, supported, true) || changed
 }
 
 /// What is saved about a folder's photos, or `Err` when it can't be read just now.
@@ -2149,20 +2174,7 @@ impl Engine {
                 shared_photo_path,
             )
         });
-        // Only names are kept here. One that could still be taken in waits for the next look.
-        folder.mount_unread.retain(|rel| {
-            let ext = extension_lower(Path::new(rel));
-            [false, true].into_iter().any(|is_screenshot| {
-                could_be_content_for_photo_path(
-                    ext.as_deref(),
-                    0,
-                    is_screenshot,
-                    kinds,
-                    &self.supported,
-                    shared_photo_path,
-                )
-            })
-        });
+        trim_mount_unread(folder, &self.supported, shared_photo_path);
         refresh_mount_waiting(folder);
         maybe_clear_backfill(folder);
         folder.preview = None;
@@ -5343,19 +5355,25 @@ impl Engine {
         let actual_size = staged.size_bytes;
         let is_screenshot = candidate.is_screenshot_from_recents || staged.is_gnome_screenshot;
         #[cfg(feature = "glow")]
-        if is_screenshot
-            && (crate::glow::visibility::excluded(&self.state_dir, candidate.metadata.modified_ms)
+        let shows_glow = is_screenshot && {
+            let vis = crate::glow::visibility::VisibilitySnapshot::load(&self.state_dir);
+            let shows_glow = vis.is_excluded(candidate.metadata.modified_ms)
                 || self
                     .load_recents()
                     .saved_ms(&self.ledger.folders[idx].path.join(&candidate.rel_path))
-                    .is_some_and(|t| crate::glow::visibility::excluded(&self.state_dir, t)))
-        {
-            let _ = fs::remove_file(staged_path);
-            self.ledger.folders[idx]
-                .mount_candidates
-                .retain(|c| c.rel_path != candidate.rel_path);
-            return false;
-        }
+                    .is_some_and(|t| vis.is_excluded(t));
+            if shows_glow && !vis.is_known() {
+                // It may be one to send, so it is still unread.
+                let _ = fs::remove_file(staged_path);
+                self.ledger.folders[idx]
+                    .mount_candidates
+                    .retain(|c| c.rel_path != candidate.rel_path);
+                return false;
+            }
+            shows_glow
+        };
+        #[cfg(not(feature = "glow"))]
+        let shows_glow = false;
         let note_bytes = if classification_limit(ext, &self.supported)
             .map(|lim| lim.min(self.supported.max_content_bytes))
             .is_some_and(|lim| actual_size <= lim)
@@ -5394,7 +5412,9 @@ impl Engine {
             kinds,
             &self.supported,
         );
-        let delivery = if shared_photo_path
+        let delivery = if shows_glow {
+            DeliveryMode::Ignore
+        } else if shared_photo_path
             && kind == FileKind::Photo
             && raw_delivery == DeliveryMode::Content
         {
@@ -11599,6 +11619,10 @@ mod tests {
         }
 
         fn read(&mut self, name: &str) {
+            assert!(self.take(name, false));
+        }
+
+        fn take(&mut self, name: &str, is_gnome_screenshot: bool) -> bool {
             let folder = &self.engine.folders()[0];
             let candidate = folder
                 .mount_candidates
@@ -11608,7 +11632,7 @@ mod tests {
                 .clone();
             let staged = self.tmp.path().join("staged.bin");
             fs::write(&staged, b"12345678901234567890").unwrap();
-            assert!(self.engine.record_mount_read_success(
+            self.engine.record_mount_read_success(
                 &self.id,
                 &candidate,
                 "staged.bin".into(),
@@ -11617,9 +11641,9 @@ mod tests {
                     size_bytes: 20,
                     mtime_ns: candidate.mtime_ns,
                     content_hash: sha256_hex(b"12345678901234567890"),
-                    is_gnome_screenshot: false,
+                    is_gnome_screenshot,
                 },
-            ));
+            )
         }
 
         /// Whether unread files are kept back, now and if the app started again.
@@ -11783,6 +11807,58 @@ mod tests {
         assert!(!drive.holds_unread());
         drive.engine.set_read_mount_contents(&drive.id, true);
         assert!(drive.holds_unread());
+    }
+
+    #[cfg(feature = "glow")]
+    #[test]
+    fn a_network_screenshot_that_shows_glow_is_read_once_and_not_kept_back() {
+        let mut drive = Drive::with(&["shot.png"]);
+        fs::create_dir(drive.tmp.path().join("glow")).unwrap();
+        let visibility = drive.tmp.path().join("glow/visibility");
+        // Nothing can say when glow showed, so this may be one to send.
+        fs::write(&visibility, b"{").unwrap();
+        drive.take("shot.png", true);
+        assert!(drive.holds_unread());
+        drive.look(Drive::look_at(&["shot.png"]));
+        assert!(drive.holds_unread());
+
+        fs::write(&visibility, format!("[[{},null]]", Drive::T0)).unwrap();
+        drive.take("shot.png", true);
+        assert!(!drive.holds_unread(), "it will never be sent");
+        for _ in 0..2 {
+            drive.look(Drive::look_at(&["shot.png"]));
+            assert!(!drive.holds_unread(), "and isn't read again");
+            drive.restart();
+        }
+        let folder = &drive.engine.folders()[0];
+        assert!(folder.mount_candidates.is_empty() && folder.pending.is_empty());
+    }
+
+    #[test]
+    fn unread_network_photos_are_let_go_when_only_their_details_will_go() {
+        let mut drive = Drive::with(&["photo.jpg", "unread.pdf"]);
+        let kinds = FolderKinds {
+            screenshots: false,
+            ..FolderKinds::default()
+        };
+        drive.engine.set_kinds(&drive.id, kinds);
+        let listing = Drive::look_at(&["photo.jpg", "unread.pdf"]);
+        assert!(
+            drive
+                .engine
+                .set_photo_path_with_listing(&drive.id, true, false, Some(listing))
+        );
+        drive.look(Drive::gone());
+        drive.restart();
+        let unread = |drive: &Drive| {
+            let names = &drive.engine.folders()[0].mount_unread;
+            names.iter().cloned().collect::<Vec<_>>()
+        };
+        assert_eq!(unread(&drive), ["photo.jpg", "unread.pdf"]);
+        drive.engine.set_journal_lists_folder_photos(Some(true));
+        assert_eq!(unread(&drive), ["unread.pdf"]);
+        drive.restart();
+        assert_eq!(unread(&drive), ["unread.pdf"], "and it is saved");
     }
 
     #[test]
