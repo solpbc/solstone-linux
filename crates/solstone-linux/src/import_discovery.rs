@@ -699,17 +699,63 @@ mod tests {
         assert_eq!(store.load().unwrap(), saved_place(), "nothing was resumed");
 
         // The owner opens Import, and the same import is there to end.
-        peer.set_route(
-            "/app/sources/api/catalog",
-            200,
-            serde_json::to_vec(&json!({"version":1,"takeout_photos":{"version":2,"mode":"in_place","review":"dashboard"}})).unwrap(),
-        );
+        let catalog = || {
+            let gate = Arc::new(std::sync::atomic::AtomicBool::new(false));
+            let body = json!({"version":1,"takeout_photos":{"version":2,"mode":"in_place","review":"dashboard"}});
+            peer.set_pending_route(
+                "/app/sources/api/catalog",
+                200,
+                serde_json::to_vec(&body).unwrap(),
+                gate.clone(),
+                false,
+            );
+            gate
+        };
+        let open = |gate: Arc<std::sync::atomic::AtomicBool>| {
+            gate.store(true, std::sync::atomic::Ordering::Release);
+            peer.notify_response_gates();
+        };
+        open(catalog());
         service.action("enter", "", None).await;
         assert_eq!(shown()["phase"]["reason"], "app_restarted");
         assert!(held());
         lock.send_modify(|s| s.away = true);
         assert!(held());
         lock.send_modify(|s| s.away = false);
+
+        // The owner picks an export, and then cancels that or its scan.
+        let export = home.join("takeout-001.zip");
+        std::fs::write(&export, b"never read").unwrap();
+        let picked = json!([export]).to_string();
+        service.photos_action("pick_archives", &picked).await;
+        assert_eq!(shown()["phase"]["kind"], "preparing");
+        assert!(held());
+        service.photos_action("dismiss_run", "").await;
+        assert_eq!(shown()["phase"]["reason"], "app_restarted");
+        assert!(held(), "the pick is cancelled, not the import");
+        service.photos_action("pick_archives", &picked).await;
+        let asked = peer.requests().len();
+        let (first, scan) = (catalog(), service.clone());
+        let scan = tokio::spawn(async move { scan.photos_action("start_scan", "").await });
+        peer.wait_for_requests(asked + 1).await;
+        let second = catalog();
+        open(first);
+        scan.await.unwrap();
+        peer.wait_for_requests(asked + 2).await;
+        assert_eq!(shown()["phase"]["kind"], "scanning");
+        service.photos_action("cancel_run", "").await;
+        open(second);
+        tokio::time::timeout(Duration::from_secs(5), async {
+            while shown()["phase"]["kind"] == "scanning" {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .unwrap();
+        assert!(held(), "the scan is cancelled, not the import");
+        assert_eq!(shown()["phase"]["reason"], "app_restarted");
+        assert_eq!(store.load().unwrap(), saved_place());
+
         service.photos_action("dismiss_run", "").await;
         assert_eq!(shown()["phase"]["kind"], "idle");
         assert!(!held(), "removed by the owner");

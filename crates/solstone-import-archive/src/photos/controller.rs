@@ -140,6 +140,29 @@ struct View {
     completion: Option<Value>,
     candidates: usize,
     counts: Counts,
+    /// What shows is the import whose place is saved, and not a pick or a scan that may be
+    /// of something else. Only then does ending it let go of that place.
+    owns_place: bool,
+}
+
+impl View {
+    /// What shows with nothing picked or running: the import whose place is saved, if any.
+    fn at_rest(store: &Checkpoint) -> Self {
+        let phase = match store.load() {
+            Ok(Value::Null) => json!({"kind":"idle"}),
+            Ok(_) => {
+                json!({"kind":"interrupted","stage_before_interrupt":"transferring","reason":"app_restarted","auto_resumes_when_online":false,"can_resume_in_place":false,"can_relocate":true})
+            }
+            Err(_) => {
+                json!({"kind":"failed","reason":"other","can_retry":false,"received_count":null})
+            }
+        };
+        Self {
+            owns_place: phase["kind"] != "idle",
+            phase,
+            ..Self::default()
+        }
+    }
 }
 
 struct Shared {
@@ -163,22 +186,10 @@ struct Current {
 impl Controller {
     pub fn new(dir: &Path, peer: Arc<dyn Peer>) -> Self {
         let store = Checkpoint::new(dir);
-        let phase = match store.load() {
-            Ok(Value::Null) => json!({"kind":"idle"}),
-            Ok(_) => {
-                json!({"kind":"interrupted","stage_before_interrupt":"transferring","reason":"app_restarted","auto_resumes_when_online":false,"can_resume_in_place":false,"can_relocate":true})
-            }
-            Err(_) => {
-                json!({"kind":"failed","reason":"other","can_retry":false,"received_count":null})
-            }
-        };
         let shared = Shared {
             peer,
+            view: Mutex::new(View::at_rest(&store)),
             store,
-            view: Mutex::new(View {
-                phase,
-                ..View::default()
-            }),
             stop: AtomicBool::new(false),
             closed: AtomicBool::new(false),
         };
@@ -367,7 +378,7 @@ impl Controller {
                             input.prepare(v.phase["source"].as_str().ok_or(Error::Conflict)?)?;
                     } else {
                         c.input = None;
-                        v.phase = json!({"kind":"idle"});
+                        *v = View::at_rest(&self.shared.store);
                     }
                 }
                 "cancel_run"
@@ -382,16 +393,11 @@ impl Controller {
                     ) =>
                 {
                     c.idle()?;
-                    // A preparation/scan failure may concern a different export.
-                    if v.phase["reason"] != "limit" && !(phase == "preparing" && c.input.is_none())
-                    {
+                    if v.owns_place {
                         self.shared.store.clear()?;
                     }
                     c.input = None;
-                    *v = View {
-                        phase: json!({"kind":"idle"}),
-                        ..View::default()
-                    };
+                    *v = View::at_rest(&self.shared.store);
                 }
                 "start_scan" if phase == "preparing" && v.phase["can_start_scan"] == true => {
                     self.start(c, v)?
@@ -535,6 +541,11 @@ impl Worker<'_> {
             v.completion = Some(phase);
             return Ok(Value::Null);
         }
+        // A scan of anything but the saved import never gets this far. One the owner has
+        // already cancelled is still a cancelled scan.
+        if phase["kind"] != "scanning" && !self.state.stop.load(Ordering::Acquire) {
+            v.owns_place = true;
+        }
         v.phase = phase;
         drop(v);
         self.state.peer.changed();
@@ -606,15 +617,24 @@ impl Worker<'_> {
             }
             phase["import_id"] = v.phase["import_id"].clone();
         }
-        // The owner ended it here or in the journal, so a restart doesn't bring it back as
-        // paused. Quitting, or losing this journal, leaves it to be resumed.
-        if result == Err(Error::Cancelled)
-            && !self.state.closed.load(Ordering::Acquire)
-            && (self.state.stop.load(Ordering::Acquire) || self.state.peer.current())
-        {
-            let _ = self.state.store.clear();
-        }
+        let was_import = v.owns_place;
+        // Closing a failure only closes it, and the import it was part of is still paused.
+        v.owns_place = was_import && phase["kind"] == "interrupted";
         v.phase = phase;
+        if result == Err(Error::Cancelled) {
+            // The owner ended the import itself, here or in the journal, so it doesn't come
+            // back as paused. Cancelling a scan, quitting or losing this journal ends nothing.
+            if was_import
+                && self.state.stop.load(Ordering::Acquire)
+                && !self.state.closed.load(Ordering::Acquire)
+            {
+                let _ = self.state.store.clear();
+            }
+            let left = View::at_rest(&self.state.store);
+            if left.owns_place {
+                *v = left;
+            }
+        }
         drop(v);
         if !self.state.closed.load(Ordering::Acquire) {
             self.state.peer.changed()
@@ -648,6 +668,10 @@ impl Host for Worker<'_> {
                 if !peer.current() {
                     return Err(Error::Unavailable);
                 }
+                // The owner's cancel in the journal is the same as one here.
+                if reply["review"] == "cancelled" {
+                    self.state.stop.store(true, Ordering::Release);
+                }
                 Ok(reply)
             }
             Some("checkpoint") => {
@@ -665,11 +689,13 @@ impl Host for Worker<'_> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::tests::picture;
     use super::*;
-    struct Stub(bool);
+    use std::{sync::mpsc, time::Duration};
+    struct Stub;
     impl Peer for Stub {
         fn current(&self) -> bool {
-            self.0
+            true
         }
         fn capability(&self) -> Result<Value, Error> {
             unreachable!()
@@ -679,37 +705,312 @@ mod tests {
         }
         fn changed(&self) {}
     }
-    #[test]
-    fn an_import_the_owner_ended_is_not_paused_after_a_restart() {
-        let saved =
-            json!({"run":"a".repeat(64),"review_id":"b".repeat(64),"fingerprint":"c".repeat(64)});
-        for (way, is_stopped, is_quitting, is_current, next) in [
-            ("cancelled here", true, false, true, "idle"),
-            ("cancelled in the journal", false, false, true, "idle"),
-            ("the app quit", true, true, true, "interrupted"),
-            ("this journal was lost", false, false, false, "interrupted"),
-        ] {
-            let dir = tempfile::tempdir().unwrap();
-            let controller = Controller::new(dir.path(), Arc::new(Stub(is_current)));
-            let shared = &controller.shared;
-            shared.store.save(&saved).unwrap();
-            shared.stop.store(is_stopped, Ordering::Release);
-            shared.closed.store(is_quitting, Ordering::Release);
-            let worker = Worker {
-                state: shared,
-                input: &Input::Files(vec![]),
-                id: key(),
-            };
-            worker.finish(Err(Error::Cancelled));
-            assert_eq!(controller.state()["kind"], "cancelled", "{way}");
-            let restarted = Controller::new(dir.path(), Arc::new(Stub(true)));
-            assert_eq!(restarted.state()["kind"], next, "{way}");
+    /// A journal that waits at one step for the test to go on.
+    struct Paced {
+        stop_at: Mutex<&'static str>,
+        reached: Mutex<mpsc::Sender<()>>,
+        go_on: Mutex<mpsc::Receiver<()>>,
+        reviews: AtomicU64,
+        resumed: AtomicBool,
+        cancels_review: AtomicBool,
+        loses_copy: AtomicBool,
+        current: AtomicBool,
+    }
+    impl Paced {
+        fn step(&self, op: &str) {
+            if *self.stop_at.lock().unwrap() == op {
+                self.reached.lock().unwrap().send(()).unwrap();
+                let go_on = self.go_on.lock().unwrap();
+                go_on.recv_timeout(Duration::from_secs(10)).unwrap();
+            }
         }
     }
+    impl Peer for Paced {
+        fn current(&self) -> bool {
+            self.current.load(Ordering::Acquire)
+        }
+        fn capability(&self) -> Result<Value, Error> {
+            self.step("capability");
+            Ok(json!({"version":2,"mode":"in_place","review":"dashboard"}))
+        }
+        fn post(&self, body: &Value) -> Result<Value, Error> {
+            let op = body["action"]["op"].as_str().unwrap();
+            self.step(op);
+            Ok(match op {
+                "start" => {
+                    self.resumed
+                        .store(!body["run"].is_null(), Ordering::Release);
+                    let review = self.reviews.fetch_add(1, Ordering::AcqRel);
+                    json!({"review_id":format!("{review:064x}"),"run":"a".repeat(64)})
+                }
+                "batch" => json!({"next":1}),
+                "cancel" => json!({"cancelled":true}),
+                "status" if self.cancels_review.load(Ordering::Acquire) => {
+                    json!({"review":"cancelled"})
+                }
+                "copy" if self.loses_copy.load(Ordering::Acquire) => {
+                    return Err(Error::Unavailable);
+                }
+                "copy" => json!({"ordinal":0,"result":"received"}),
+                _ => {
+                    let is_done = op == "finish";
+                    let is_named = is_done || op == "claim" || self.resumed.load(Ordering::Acquire);
+                    json!({"review":"approved","selected":1,"days":1,
+                        "pending":if is_done { vec![] } else { vec![0] },
+                        "import_id":is_named.then_some("20260101_120000"),"complete":is_done,
+                        "received":usize::from(is_done),"linked":0,"left_out":0,"suppressed":0})
+                }
+            })
+        }
+        fn changed(&self) {}
+    }
+
+    /// The app started again with one import paused partway, and its export still there.
+    struct Paused {
+        dir: tempfile::TempDir,
+        peer: Arc<Paced>,
+        controller: Controller,
+        reached: mpsc::Receiver<()>,
+        go_on: mpsc::Sender<()>,
+    }
+    impl Paused {
+        fn new() -> Self {
+            let dir = tempfile::tempdir().unwrap();
+            let photo =
+                |red| crate::tests::sample_zip("Takeout/Google Photos/a.jpg", &picture(red));
+            for (name, data) in [
+                ("paused.zip", photo(19)),
+                ("other.zip", photo(200)),
+                ("damaged.zip", b"damaged".to_vec()),
+            ] {
+                std::fs::write(dir.path().join(name), data).unwrap();
+            }
+            std::fs::create_dir(dir.path().join("private")).unwrap();
+            let (at, reached) = mpsc::channel();
+            let (go_on, wait) = mpsc::channel();
+            let peer = Arc::new(Paced {
+                stop_at: Mutex::new(""),
+                reached: Mutex::new(at),
+                go_on: Mutex::new(wait),
+                reviews: AtomicU64::new(0),
+                resumed: AtomicBool::new(false),
+                cancels_review: AtomicBool::new(false),
+                loses_copy: AtomicBool::new(true),
+                current: AtomicBool::new(true),
+            });
+            let controller = Controller::new(&dir.path().join("private"), peer.clone());
+            let mut paused = Self {
+                dir,
+                peer,
+                controller,
+                reached,
+                go_on,
+            };
+            paused.scan("paused.zip");
+            assert_eq!(paused.settled()["stage_before_interrupt"], "transferring");
+            paused.peer.loses_copy.store(false, Ordering::Release);
+            paused.restart();
+            assert!(paused.is_paused());
+            paused
+        }
+        fn restart(&mut self) {
+            self.controller = Controller::new(&self.dir.path().join("private"), self.peer.clone());
+        }
+        fn pick(&self, name: &str) {
+            let file = File::open(self.dir.path().join(name)).unwrap();
+            let length = file.metadata().unwrap().len();
+            let relative_name = name.into();
+            let grant = OwnedGrant {
+                file,
+                length,
+                relative_name,
+            };
+            self.controller.prepare(vec![grant], "manual").unwrap();
+        }
+        fn act(&self, action: &str) {
+            self.controller.action(action, "").unwrap();
+        }
+        fn scan(&self, name: &str) {
+            self.pick(name);
+            self.act("start_scan");
+        }
+        /// Scan, and do something while the journal is at `step`.
+        fn scan_until(&self, name: &str, step: &'static str, then: impl FnOnce()) -> Value {
+            *self.peer.stop_at.lock().unwrap() = step;
+            self.scan(name);
+            self.reached.recv_timeout(Duration::from_secs(10)).unwrap();
+            *self.peer.stop_at.lock().unwrap() = "";
+            then();
+            self.go_on.send(()).unwrap();
+            self.settled()
+        }
+        /// What shows once the scan or import is over.
+        fn settled(&self) -> Value {
+            let worker = self.controller.current.lock().unwrap().worker.take();
+            worker.unwrap().join().unwrap();
+            self.controller.state()
+        }
+        fn place(&self) -> Value {
+            let store = Checkpoint::new(&self.dir.path().join("private"));
+            store.load().unwrap()
+        }
+        /// The paused card shows, as it does when the app starts.
+        fn is_paused(&self) -> bool {
+            let fresh = Controller::new(&self.dir.path().join("private"), self.peer.clone());
+            let shown = self.controller.state();
+            !self.place().is_null() && shown["reason"] == "app_restarted" && shown == fresh.state()
+        }
+    }
+
+    #[test]
+    fn a_pick_or_scan_the_owner_ends_leaves_the_paused_import() {
+        type End = fn(&Paused);
+        let ways: [(&str, End); 9] = [
+            ("another export's scan is cancelled", |p| {
+                p.scan_until("other.zip", "capability", || p.act("cancel_run"));
+            }),
+            ("its own scan is cancelled", |p| {
+                p.scan_until("paused.zip", "capability", || p.act("cancel_run"));
+            }),
+            ("its own scan is cancelled as it ends", |p| {
+                p.scan_until("paused.zip", "seal", || p.act("cancel_run"));
+            }),
+            ("a pick is cancelled", |p| {
+                p.pick("other.zip");
+                p.act("dismiss_run");
+            }),
+            ("a pick is removed", |p| {
+                p.pick("other.zip");
+                let id = p.controller.state()["items"][0]["id"].clone();
+                let id = id.as_str().unwrap();
+                p.controller.action("remove_input_item", id).unwrap();
+            }),
+            ("a refused pick is closed", |p| {
+                p.controller.reject_pick("pick_archives", true).unwrap();
+                p.act("dismiss_run");
+            }),
+            ("another export is scanned to the end", |p| {
+                p.scan("other.zip");
+                let shown = p.settled();
+                assert_eq!(shown["reason"], "source_changed", "{shown}");
+                p.act("dismiss_run");
+            }),
+            ("a failed scan is closed", |p| {
+                p.scan("damaged.zip");
+                let shown = p.settled();
+                assert_eq!(shown["kind"], "failed", "{shown}");
+                p.act("dismiss_run");
+            }),
+            ("the journal goes away while it is scanned", |p| {
+                p.scan_until("paused.zip", "capability", || {
+                    p.peer.current.store(false, Ordering::Release);
+                });
+                p.peer.current.store(true, Ordering::Release);
+                if !p.is_paused() {
+                    p.act("dismiss_run");
+                }
+            }),
+        ];
+        for (way, end) in ways {
+            let mut paused = Paused::new();
+            end(&paused);
+            assert!(paused.is_paused(), "{way}: {}", paused.controller.state());
+
+            // And it can still be finished.
+            paused.restart();
+            paused.scan("paused.zip");
+            assert_eq!(paused.settled()["kind"], "completed", "{way}");
+            assert!(paused.place().is_null(), "{way}");
+        }
+    }
+
+    #[test]
+    fn an_import_the_owner_ends_is_gone_after_a_restart_too() {
+        type End = fn(&Paused) -> Value;
+        let ways: [(&str, &str, End); 5] = [
+            ("its paused card", "interrupted", |p| p.controller.state()),
+            ("cancelled at its review", "cancelled", |p| {
+                p.scan_until("paused.zip", "status", || p.act("cancel_run"))
+            }),
+            ("cancelled partway", "cancelled", |p| {
+                p.scan_until("paused.zip", "copy", || p.act("cancel_run"))
+            }),
+            ("cancelled in the journal", "cancelled", |p| {
+                p.peer.cancels_review.store(true, Ordering::Release);
+                p.scan("paused.zip");
+                p.settled()
+            }),
+            ("its card when the journal is lost", "interrupted", |p| {
+                p.peer.loses_copy.store(true, Ordering::Release);
+                p.scan("paused.zip");
+                p.settled()
+            }),
+        ];
+        for (way, kind, end) in ways {
+            let mut paused = Paused::new();
+            let shown = end(&paused);
+            assert_eq!(shown["kind"], kind, "{way}: {shown}");
+            assert_eq!(paused.place().is_null(), kind == "cancelled", "{way}");
+            paused.act("dismiss_run");
+            assert!(paused.place().is_null(), "{way}");
+            assert_eq!(paused.controller.state()["kind"], "idle", "{way}");
+            paused.restart();
+            assert_eq!(paused.controller.state()["kind"], "idle", "{way}");
+        }
+    }
+
+    #[test]
+    fn an_import_stays_paused_when_the_app_quits_or_loses_its_journal() {
+        let mut paused = Paused::new();
+        // Quitting stops a transfer the same way a cancel does.
+        *paused.peer.stop_at.lock().unwrap() = "copy";
+        paused.scan("paused.zip");
+        paused
+            .reached
+            .recv_timeout(Duration::from_secs(10))
+            .unwrap();
+        *paused.peer.stop_at.lock().unwrap() = "";
+        thread::scope(|scope| {
+            scope.spawn(|| paused.controller.stop().unwrap());
+            while !paused.controller.shared.stop.load(Ordering::Acquire) {
+                thread::yield_now();
+            }
+            paused.go_on.send(()).unwrap();
+        });
+        assert!(!paused.place().is_null());
+        paused.restart();
+        assert!(paused.is_paused());
+
+        paused.scan_until("paused.zip", "copy", || {
+            paused.peer.current.store(false, Ordering::Release);
+        });
+        assert!(!paused.place().is_null());
+        paused.peer.current.store(true, Ordering::Release);
+        paused.restart();
+        assert!(paused.is_paused());
+    }
+
+    #[test]
+    fn a_damaged_place_can_be_closed() {
+        let mut paused = Paused::new();
+        let name = paused.dir.path().join("private/takeout-photos.json");
+        std::fs::write(&name, b"{").unwrap();
+        paused.restart();
+        assert_eq!(paused.controller.state()["reason"], "other");
+        // Nothing can be brought in over it, and closing that leads back to it.
+        paused.scan("other.zip");
+        assert_eq!(paused.settled()["kind"], "failed");
+        paused.act("dismiss_run");
+        assert_eq!(paused.controller.state()["reason"], "other");
+        paused.act("dismiss_run");
+        assert_eq!(paused.controller.state()["kind"], "idle");
+        assert!(paused.place().is_null());
+    }
+
     #[test]
     fn partial_run_preserves_all_acknowledged_dispositions() {
         let dir = tempfile::tempdir().unwrap();
-        let controller = Controller::new(dir.path(), Arc::new(Stub(true)));
+        let controller = Controller::new(dir.path(), Arc::new(Stub));
         let input = Input::Files(vec![]);
         let worker = Worker {
             state: &controller.shared,

@@ -5,7 +5,7 @@ use super::*;
 use crate::{ChosenZip, tests::sample_zip};
 use std::{fs::File, io::Write};
 
-fn picture(red: u8) -> Vec<u8> {
+pub(super) fn picture(red: u8) -> Vec<u8> {
     let pixels = image::RgbImage::from_pixel(32, 16, image::Rgb([red, 20, 30]));
     let mut jpeg = vec![];
     JpegEncoder::new_with_quality(&mut jpeg, 90)
