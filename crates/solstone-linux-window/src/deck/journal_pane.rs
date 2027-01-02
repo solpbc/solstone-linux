@@ -103,7 +103,7 @@ pub(super) struct JournalPane {
     sources: gtk::Box,
     line: gtk::Label,
     progress: gtk::ProgressBar,
-    choices: gtk::Box,
+    pub(super) choices: welcome::HomeActions,
     pub(super) open: gtk::Button,
     painted: RefCell<Option<Painted>>,
 }
@@ -139,6 +139,7 @@ impl JournalPane {
         let line = note_label(None);
         line.set_max_width_chars(32);
         let choices = gtk::Box::new(gtk::Orientation::Vertical, 8);
+        choices.set_halign(gtk::Align::Start);
         for (caption, destination, primary) in [
             (
                 text!("linux.welcome.create"),
@@ -155,6 +156,7 @@ impl JournalPane {
             button.set_halign(gtk::Align::Start);
             choices.append(&button);
         }
+        let choices = welcome::HomeActions::new(choices);
         let open = gtk::Button::with_label(text!("linux.copy.openyourjournal"));
         open.set_height_request(44);
         open.add_css_class("sol-action");
@@ -167,7 +169,7 @@ impl JournalPane {
         body.append(&sources);
         body.append(&progress);
         body.append(&line);
-        body.append(&choices);
+        body.append(&choices.root);
         body.append(&open);
         root.set_child(Some(&body));
         Rc::new(Self {
@@ -247,7 +249,7 @@ impl JournalPane {
         };
         self.line.set_visible(line.is_some());
         self.line.set_text(line.as_deref().unwrap_or_default());
-        self.choices.set_visible(before);
+        self.choices.root.set_visible(before);
         self.open.set_visible(!before && stage != Stage::Connecting);
         *painted = Some(next);
     }
@@ -279,6 +281,7 @@ fn heading(stage: Stage) -> String {
 pub(super) struct JournalWaitingRow {
     pub(super) root: gtk::Box,
     label: gtk::Label,
+    pub(super) action: welcome::HomeActions,
 }
 
 impl JournalWaitingRow {
@@ -297,10 +300,17 @@ impl JournalWaitingRow {
             welcome::Destination::Create,
             true,
         );
-        create.set_halign(gtk::Align::Start);
+        let start = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        start.set_halign(gtk::Align::Start);
+        start.append(&create);
+        let action = welcome::HomeActions::new(start);
         root.append(&label);
-        root.append(&create);
-        Self { root, label }
+        root.append(&action.root);
+        Self {
+            root,
+            label,
+            action,
+        }
     }
 
     pub(super) fn paint(&self, stage: Option<Stage>) {

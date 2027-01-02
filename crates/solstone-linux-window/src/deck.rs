@@ -670,6 +670,8 @@ struct ServiceSnap {
     activity_through_pause: bool,
     durable: String,
     pending: bool,
+    /// No journal is connected, and there's one on this computer that could be.
+    journal_found: bool,
     health: String,
     last_sync: Option<f64>,
     delivery_confirmed: bool,
@@ -740,6 +742,7 @@ impl ServiceSnap {
             activity_through_pause: false,
             durable: String::new(),
             pending: false,
+            journal_found: false,
             health: String::new(),
             last_sync: None,
             delivery_confirmed: false,
@@ -1061,12 +1064,12 @@ pub fn mount(window: &gtk::ApplicationWindow, chrome: &Chrome) {
     status_home.set_halign(gtk::Align::Start);
     status_home.add_css_class("flat");
     built.page.status.prepend(&status_home);
-    let home_setup = welcome::primary_journal_actions();
-    home_setup.add_css_class("sol-sky");
-    home_setup.set_margin_top(6);
-    home_setup.set_margin_bottom(8);
-    home_setup.set_visible(false);
-    deck_content.append(&home_setup);
+    let home_setup = welcome::HomeActions::new(welcome::primary_journal_actions());
+    home_setup.root.add_css_class("sol-sky");
+    home_setup.root.set_margin_top(6);
+    home_setup.root.set_margin_bottom(8);
+    home_setup.root.set_visible(false);
+    deck_content.append(&home_setup.root);
     column.append(&journal);
 
     let other = gtk::Label::new(None);
@@ -2426,7 +2429,7 @@ fn paint_screen_lock_notice(state: &DeckState, view: &View) {
 
 struct Ui {
     welcome: Option<welcome::Welcome>,
-    home_setup: gtk::Box,
+    home_setup: welcome::HomeActions,
     status_home: gtk::Button,
     ground: sun_bg::GroundControl,
     #[cfg(feature = "glow")]
@@ -2478,7 +2481,7 @@ struct Ui {
     start_note: gtk::Label,
     start: RefCell<StartUi>,
     switch_turns: SwitchTurns,
-    connect: gtk::Box,
+    connect: welcome::HomeActions,
     shelf_button: gtk::Button,
     tiles: [TileWidgets; HOME_TILES.len()],
     add_more: Card,
@@ -3056,7 +3059,7 @@ struct BuiltPane {
     lead_count: gtk::Label,
     lead_mark: gtk::DrawingArea,
     lead: gtk::Label,
-    connect: gtk::Box,
+    connect: welcome::HomeActions,
     soft: gtk::Label,
     waiting_section: gtk::Box,
     waiting_list: gtk::Box,
@@ -3117,7 +3120,7 @@ fn make_pane() -> BuiltPane {
     lead_row.append(&lead_mark);
     lead_row.append(&lead);
     // Pairing stays on the journal page. This button does not open another flow.
-    let connect = welcome::primary_journal_actions();
+    let connect = welcome::HomeActions::new(welcome::primary_journal_actions());
     let soft = gtk::Label::new(None);
     soft.add_css_class("sol-faint");
     soft.set_halign(gtk::Align::Start);
@@ -3128,7 +3131,7 @@ fn make_pane() -> BuiltPane {
     status.append(&title);
     status.append(&lead_count);
     status.append(&lead_row);
-    status.append(&connect);
+    status.append(&connect.root);
     status.append(&soft);
 
     let waiting_section = gtk::Box::new(gtk::Orientation::Vertical, 2);
@@ -6753,8 +6756,16 @@ fn apply_layout_with_config(state: &Rc<DeckState>, config: &config::Config) {
         show_compact_setup && matches!(stage, Some(journal_pane::Stage::Waiting(_)));
     ui.journal_waiting.paint(stage);
     ui.journal_waiting.root.set_visible(compact_waiting);
-    // The row above the tiles has the create button while memories wait.
-    if let Some(create) = ui.home_setup.first_child() {
+    for actions in [
+        &ui.journal_pane.choices,
+        &ui.journal_waiting.action,
+        &ui.home_setup,
+        &ui.connect,
+    ] {
+        actions.show_found(snap.journal_found);
+    }
+    // The row above the tiles has the main button while memories wait.
+    if let Some(create) = ui.home_setup.start.first_child() {
         create.set_visible(!compact_waiting);
     }
     drop(view_ref);
@@ -6767,7 +6778,9 @@ fn apply_layout_with_config(state: &Rc<DeckState>, config: &config::Config) {
         ui.journal_pane.root.set_visible(false);
     }
     ui.status_home.set_visible(phone);
-    ui.home_setup.set_visible(show_compact_setup);
+    ui.home_setup
+        .root
+        .set_visible(show_compact_setup && !(compact_waiting && snap.journal_found));
     ui.pane.set_visible(pane_open && home);
     if pane_open && !phone {
         ui.pane.set_halign(gtk::Align::End);
@@ -10265,18 +10278,18 @@ fn paint_technical_details(state: &DeckState, view: &View) {
 
 fn show_connect(ui: &Ui, show_button: bool, text: Option<&str>) {
     if show_button {
-        ui.connect.set_visible(true);
+        ui.connect.root.set_visible(true);
         ui.soft.set_visible(false);
         return;
     }
     match text {
         Some(text) => {
-            ui.connect.set_visible(false);
+            ui.connect.root.set_visible(false);
             ui.soft.set_text(text);
             ui.soft.set_visible(true);
         }
         None => {
-            ui.connect.set_visible(false);
+            ui.connect.root.set_visible(false);
             ui.soft.set_text("");
             ui.soft.set_visible(false);
         }
@@ -11141,6 +11154,7 @@ fn apply_document(
             .attempt
             .as_ref()
             .is_some_and(|attempt| attempt.state == "pending"),
+        journal_found: false,
         health: doc.health,
         last_sync: doc.last_delivery.as_ref().and_then(|item| item.at),
         delivery_confirmed: doc.delivery_confirmed,
@@ -11377,6 +11391,7 @@ async fn collect_verified_batch<R: ServiceBatchRpc>(
             sessions: None,
         });
     };
+    snap.journal_found = offer.is_some();
     if snap.durable == "confirmed" {
         snap.others = optional_step!(pinned.known_vaults())
             .and_then(|s| {
@@ -13169,6 +13184,22 @@ mod tests {
             rt.block_on(collect_verified_batch(&broken_opt)).err(),
             Some(ControlClientError::LostOwner)
         );
+
+        // 6. Home hears of a journal on this computer, until one is connected.
+        let icon = r##"{"name":"a","svg":"","color":{"name":"b","hex":"#000000"},"rot":0}"##;
+        let offer = format!(
+            r#"{{"instance_id":"found","mark":{{"icon1":{icon},"icon2":{icon},"words":["one","two"]}}}}"#
+        );
+        for (durable, reply, found) in [
+            ("unpaired", offer.as_str(), true),
+            ("unpaired", "null", false),
+            ("confirmed", offer.as_str(), false),
+        ] {
+            let mut batch = FakeBatch::ok_control(durable);
+            batch.offer = Ok(reply.to_owned());
+            let snap = rt.block_on(collect_verified_batch(&batch)).unwrap().snap;
+            assert!(snap.is_ok_and(|snap| snap.journal_found == found));
+        }
     }
 
     #[test]

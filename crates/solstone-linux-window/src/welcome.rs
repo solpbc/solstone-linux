@@ -143,6 +143,35 @@ pub fn primary_journal_actions() -> gtk::Box {
     actions
 }
 
+/// Home's buttons before there's a journal, and the one that takes their place while
+/// this computer has a journal that isn't connected.
+pub struct HomeActions {
+    pub root: gtk::Box,
+    pub start: gtk::Box,
+    found: gtk::Button,
+}
+
+impl HomeActions {
+    pub fn new(start: gtk::Box) -> Self {
+        let found = action_styled(
+            solstone_linux::copy::CopyKey::LocalJournalConnect.as_str(),
+            Destination::Connect,
+            true,
+        );
+        found.set_halign(start.halign());
+        found.set_visible(false);
+        let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        root.append(&start);
+        root.append(&found);
+        Self { root, start, found }
+    }
+
+    pub fn show_found(&self, found: bool) {
+        self.start.set_visible(!found);
+        self.found.set_visible(found);
+    }
+}
+
 /// Sol Orange `create your journal` + secondary `connect your journal` buttons
 /// for journal-gated sources (screenshots, folders, Google Takeout photos).
 pub fn journal_gate_buttons() -> gtk::Box {
