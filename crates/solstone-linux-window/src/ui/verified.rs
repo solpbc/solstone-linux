@@ -119,6 +119,14 @@ fn button(value: &str) -> gtk::Button {
     button
 }
 
+/// A button of the question itself looks like the rest of the app, not the desktop theme.
+fn answer(value: &str) -> gtk::Button {
+    let button = button(value);
+    button.add_css_class("sol-action");
+    button.set_halign(gtk::Align::Start);
+    button
+}
+
 fn label(value: &str) -> gtk::Label {
     let label = gtk::Label::new(Some(value));
     crate::format::wrap_label(&label);
@@ -290,7 +298,7 @@ impl Panel {
             .and_then(|mark| card(mark).map(|p| (mark, p)))
         else {
             self.area.append(&label(text!("linux.pair.unreadable")));
-            let retry = button(text!("linux.copy.tryagain"));
+            let retry = answer(text!("linux.copy.tryagain"));
             let cached = self.shown.clone();
             retry.connect_clicked(move |_| {
                 cached.borrow_mut().take();
@@ -326,9 +334,12 @@ impl Panel {
     }
 
     fn action(&self, caption: &str, action: &'static str, shown: &Question) -> gtk::Button {
-        let button = button(caption);
+        let button = match action {
+            "yes" | "no" => answer(caption),
+            _ => button(caption),
+        };
         if action == "yes" {
-            button.add_css_class("suggested-action");
+            button.add_css_class("sol-primary");
         }
         let shown = shown.clone();
         let ctrl = self.controller.clone();
