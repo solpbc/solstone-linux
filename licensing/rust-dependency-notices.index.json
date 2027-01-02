@@ -1,6 +1,6 @@
 {
   "schema": "solstone-linux.rust-dependency-notices.v1",
-  "cargo_lock_sha256": "db467b1eccb3074235149052f491f8aa3d22b023b976af5b858ec52513e70a5b",
+  "cargo_lock_sha256": "7cca4e427079d84ef7785d6d188d058c13f7ce87b92a2a2fc8437511775de4dd",
   "notices_sha256": "cedb0473bea6d64a8bfaa9f66c30f3e6d93b163a6fdc5691aa0f1a5a6eb6fdf9",
   "population_query": "cargo metadata --locked --offline --format-version 1 --filter-platform x86_64-unknown-linux-gnu",
   "root_package": "solstone-linux-window",
@@ -9309,7 +9309,7 @@
     },
     {
       "name": "zbus",
-      "version": "5.19.2",
+      "version": "5.19.3",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "license": "MIT",
       "license_election": null,
@@ -9325,7 +9325,7 @@
     },
     {
       "name": "zbus_macros",
-      "version": "5.19.2",
+      "version": "5.19.3",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "license": "MIT",
       "license_election": null,
