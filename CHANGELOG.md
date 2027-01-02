@@ -8,9 +8,9 @@ The format is based on Keep a Changelog (https://keepachangelog.com/).
 ### Fixed
 
 - on Wayland desktops, "open your journal" could open your browser behind the solstone app, with only a brief notification or a taskbar highlight to show for it. your browser now comes to the front. the same goes for links in help.
-- after you confirmed your first journal's mark, you stayed on the "your journal" page, where a notice could make it look like something was wrong. now you go back to home, which shows what was waiting going in.
-- home kept offering "create your journal" when there was already a journal on your computer that only needed connecting. it now offers "connect to your journal" and takes you there.
-- the buttons that ask whether a journal's mark is yours had your desktop's own colors and shape. they now look like the app's other buttons.
+- after you confirmed your first journal's mark, you stayed on the "your journal" page, where a notice could make it look like something was wrong. now you go back to home, which shows the memories that were waiting as they go in.
+- home kept offering "create your journal" when there was already a journal on your computer that only needed connecting. it now offers "connect to your journal" and takes you to the page where you do that.
+- the buttons for confirming your journal's mark had your desktop's own colors and shape. they now look like the app's other buttons.
 
 ## [2.0.89] - 2027-01-02
 
