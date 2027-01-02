@@ -34,8 +34,9 @@ use spl_transport::{
     client::{DialedCarrier, TokenPersistHook, TransportClient},
     journal_bridge::{
         AuthenticatedBridgeConfig, AuthenticatedBridgeHandle, AuthenticatedConnections,
-        BootstrapMode, BridgePolicy, BrowserAuthorizer, CapabilityGate, CarrierOpener,
-        JournalBridgeConfig, JournalBridgeHandle, JournalBridgeStatusReader,
+        BootstrapMode, BridgeExtensions, BridgePolicy, BridgeStartError, BrowserAuthorizer,
+        CapabilityGate, CarrierOpener, JournalBridgeConfig, JournalBridgeHandle,
+        JournalBridgeStatusReader,
     },
 };
 
@@ -6734,6 +6735,20 @@ pub(crate) fn lan_dial_credential(credential: &Credential) -> Option<Credential>
     }
 }
 
+/// Start the bridge that serves the journal to a browser on this computer. A tab left
+/// open from before the app restarted has an old key and is refused. The header tells
+/// the journal's page that the app refused it. Without it the page takes the owner as
+/// signed out, and drops what they haven't saved.
+async fn start_browser_bridge(
+    config: JournalBridgeConfig,
+) -> Result<JournalBridgeHandle, BridgeStartError> {
+    let extensions = BridgeExtensions {
+        refusal_header_name: Some("X-SPL-Loopback-Refused".into()),
+        ..BridgeExtensions::default()
+    };
+    spl_transport::journal_bridge::start_with_extensions(config, extensions).await
+}
+
 async fn start_private_link_session_inner(
     config_root: &Path,
     credential: Credential,
@@ -6868,7 +6883,7 @@ async fn start_private_link_session_inner(
     // bind failure and persist the newly bound port below.
     let mut primary_policy = policy.clone();
     primary_policy.port = preferred_port.unwrap_or(0);
-    let handle = match spl_transport::journal_bridge::start(JournalBridgeConfig {
+    let handle = match start_browser_bridge(JournalBridgeConfig {
         opener: opener.clone(),
         bridge_names: bridge_names.clone(),
         endpoint_hosts: endpoint_hosts.clone(),
@@ -6877,10 +6892,8 @@ async fn start_private_link_session_inner(
     .await
     {
         Ok(handle) => handle,
-        Err(spl_transport::journal_bridge::BridgeStartError::Bind(_))
-            if preferred_port.is_some() =>
-        {
-            spl_transport::journal_bridge::start(JournalBridgeConfig {
+        Err(BridgeStartError::Bind(_)) if preferred_port.is_some() => {
+            start_browser_bridge(JournalBridgeConfig {
                 opener: opener.clone(),
                 bridge_names: bridge_names.clone(),
                 endpoint_hosts: endpoint_hosts.clone(),
@@ -12936,6 +12949,8 @@ pub(crate) mod tests {
             .await
             .unwrap();
         assert_eq!(stale_resp.status(), StatusCode::FORBIDDEN);
+        // The page keeps unsaved work only when it can tell the app refused it.
+        assert!(stale_resp.headers().contains_key("x-spl-loopback-refused"));
 
         // Redeeming a fresh OneTimeToken while carrying the stale cookie succeeds and overwrites it.
         let mut second_url = None;
