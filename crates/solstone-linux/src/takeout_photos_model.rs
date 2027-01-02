@@ -288,6 +288,7 @@ impl TakeoutPhotosPhase {
 
     /// True when a Takeout Photos transfer was interrupted without auto-resume
     /// while chosen photos remain undelivered (`sealed_waiting()` leaves them out).
+    /// After a restart nothing says how many are left, so some may be.
     #[must_use]
     pub fn holds_back(&self) -> bool {
         match self {
@@ -298,13 +299,9 @@ impl TakeoutPhotosPhase {
                 receipts,
                 remaining_count,
                 ..
-            } => {
-                remaining_count.unwrap_or_else(|| {
-                    chosen_total
-                        .unwrap_or(0)
-                        .saturating_sub(receipts.done_total())
-                }) > 0
-            }
+            } => remaining_count
+                .or_else(|| chosen_total.map(|n| n.saturating_sub(receipts.done_total())))
+                .is_none_or(|left| left > 0),
             _ => false,
         }
     }
@@ -644,7 +641,7 @@ fn parse_import_id(obj: &serde_json::Map<String, Value>) -> Option<String> {
     non_empty_str(obj.get("import_id")).filter(|id| is_valid_import_id(id))
 }
 
-fn parse_phase(val: &Value) -> Option<TakeoutPhotosPhase> {
+pub(crate) fn parse_phase(val: &Value) -> Option<TakeoutPhotosPhase> {
     let obj = val.as_object()?;
     match obj.get("kind")?.as_str()? {
         "idle" => Some(TakeoutPhotosPhase::Idle),
@@ -1045,6 +1042,12 @@ mod tests {
             r#"{"service_available":true,"availability":"ready","phase":{"kind":"interrupted","stage_before_interrupt":"transferring","reason":"source_changed","chosen_total":10,"received_count":10,"auto_resumes_when_online":false}}"#,
         );
         assert!(!manual_done.phase.holds_back());
+
+        // What the controller says of a transfer the app was restarted in: no counts.
+        let restarted = parse_state(
+            r#"{"service_available":true,"availability":"ready","phase":{"kind":"interrupted","stage_before_interrupt":"transferring","reason":"app_restarted","auto_resumes_when_online":false,"can_resume_in_place":false,"can_relocate":true}}"#,
+        );
+        assert!(restarted.phase.holds_back());
 
         // Auto-resuming transfer is already in sealed_waiting, not uncounted hold.
         let auto_resume = parse_state(

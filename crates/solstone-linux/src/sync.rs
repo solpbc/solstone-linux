@@ -919,10 +919,10 @@ impl WaitingSourcesRegistry {
         }
 
         if let Some(ref discovery) = inner.discovery {
-            let parsed = crate::takeout_photos_model::parse_state(&discovery.photos_state());
-            add(parsed.phase.sealed_waiting(), "import");
-            holds_uncounted |= parsed.phase.holds_back();
-            has_refused |= parsed.phase.has_refused();
+            let (waiting, held, refused) = discovery.sample_photos();
+            add(waiting, "import");
+            holds_uncounted |= held;
+            has_refused |= refused;
         }
         if let Some(ref obsidian) = inner.obsidian {
             add(obsidian.sealed_waiting(), "obsidian");

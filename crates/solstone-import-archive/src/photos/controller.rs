@@ -606,6 +606,14 @@ impl Worker<'_> {
             }
             phase["import_id"] = v.phase["import_id"].clone();
         }
+        // The owner ended it here or in the journal, so a restart doesn't bring it back as
+        // paused. Quitting, or losing this journal, leaves it to be resumed.
+        if result == Err(Error::Cancelled)
+            && !self.state.closed.load(Ordering::Acquire)
+            && (self.state.stop.load(Ordering::Acquire) || self.state.peer.current())
+        {
+            let _ = self.state.store.clear();
+        }
         v.phase = phase;
         drop(v);
         if !self.state.closed.load(Ordering::Acquire) {
@@ -658,10 +666,10 @@ impl Host for Worker<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    struct Stub;
+    struct Stub(bool);
     impl Peer for Stub {
         fn current(&self) -> bool {
-            true
+            self.0
         }
         fn capability(&self) -> Result<Value, Error> {
             unreachable!()
@@ -672,9 +680,36 @@ mod tests {
         fn changed(&self) {}
     }
     #[test]
+    fn an_import_the_owner_ended_is_not_paused_after_a_restart() {
+        let saved =
+            json!({"run":"a".repeat(64),"review_id":"b".repeat(64),"fingerprint":"c".repeat(64)});
+        for (way, is_stopped, is_quitting, is_current, next) in [
+            ("cancelled here", true, false, true, "idle"),
+            ("cancelled in the journal", false, false, true, "idle"),
+            ("the app quit", true, true, true, "interrupted"),
+            ("this journal was lost", false, false, false, "interrupted"),
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            let controller = Controller::new(dir.path(), Arc::new(Stub(is_current)));
+            let shared = &controller.shared;
+            shared.store.save(&saved).unwrap();
+            shared.stop.store(is_stopped, Ordering::Release);
+            shared.closed.store(is_quitting, Ordering::Release);
+            let worker = Worker {
+                state: shared,
+                input: &Input::Files(vec![]),
+                id: key(),
+            };
+            worker.finish(Err(Error::Cancelled));
+            assert_eq!(controller.state()["kind"], "cancelled", "{way}");
+            let restarted = Controller::new(dir.path(), Arc::new(Stub(true)));
+            assert_eq!(restarted.state()["kind"], next, "{way}");
+        }
+    }
+    #[test]
     fn partial_run_preserves_all_acknowledged_dispositions() {
         let dir = tempfile::tempdir().unwrap();
-        let controller = Controller::new(dir.path(), Arc::new(Stub));
+        let controller = Controller::new(dir.path(), Arc::new(Stub(true)));
         let input = Input::Files(vec![]);
         let worker = Worker {
             state: &controller.shared,
