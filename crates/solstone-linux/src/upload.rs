@@ -2823,6 +2823,7 @@ mod tests {
         peer.enqueue_response(200, json!({"status":"ok", "segment":"s"}).to_string());
         let temp = TempDir::new().unwrap();
         let config = Config {
+            base_dir: temp.path().join("data"),
             config_dir: temp.path().join("config"),
             ..Config::default()
         };
