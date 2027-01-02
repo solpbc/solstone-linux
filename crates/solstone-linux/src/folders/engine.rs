@@ -46,9 +46,9 @@ use crate::screenshots::Span;
 use crate::screenshots::proof::{self, Recents};
 
 use super::classify::{
-    OverlapOutcome, classify_file, could_be_content_for_photo_path, detect_overlap_canonical,
-    expected_mount_kind, folder_label, folder_name, is_junk_entry, is_partial_download,
-    normalize_path,
+    OverlapOutcome, classify_file, could_be_content, could_be_content_for_photo_path,
+    detect_overlap_canonical, expected_mount_kind, folder_label, folder_name, is_junk_entry,
+    is_partial_download, normalize_path,
 };
 use super::local::{self, FileCheck, StagedRead};
 use super::metadata::{
@@ -916,31 +916,6 @@ fn refresh_mount_unread(folder: &mut FolderRecord, unanswered: impl Fn(&str) -> 
     folder.mount_unread != before
 }
 
-/// Let go of saved names whose files can't be taken in any more. Only the name is known, so
-/// one that still could be waits for the next look. Returns `true` if any went.
-fn trim_mount_unread(
-    folder: &mut FolderRecord,
-    supported: &SupportedList,
-    shared_photo_path: bool,
-) -> bool {
-    let before = folder.mount_unread.len();
-    let kinds = folder.kinds;
-    folder.mount_unread.retain(|rel| {
-        let ext = extension_lower(Path::new(rel));
-        [false, true].into_iter().any(|is_screenshot| {
-            could_be_content_for_photo_path(
-                ext.as_deref(),
-                0,
-                is_screenshot,
-                kinds,
-                supported,
-                shared_photo_path,
-            )
-        })
-    });
-    folder.mount_unread.len() != before
-}
-
 fn maybe_clear_backfill(folder: &mut FolderRecord) {
     if folder.backfill_total > 0
         && !folder.pending.iter().any(|ev| ev.backfill)
@@ -1126,7 +1101,7 @@ fn send_photo_details_only(folder: &mut FolderRecord, supported: &SupportedList)
         refresh_mount_waiting(folder);
         changed = true;
     }
-    trim_mount_unread(folder, supported, true) || changed
+    changed
 }
 
 /// What is saved about a folder's photos, or `Err` when it can't be read just now.
@@ -2174,7 +2149,14 @@ impl Engine {
                 shared_photo_path,
             )
         });
-        trim_mount_unread(folder, &self.supported, shared_photo_path);
+        // Only names are kept here. One that could still be taken in waits for the next look,
+        // and so does a photo that may yet go through folder photos.
+        folder.mount_unread.retain(|rel| {
+            let ext = extension_lower(Path::new(rel));
+            [false, true].into_iter().any(|is_screenshot| {
+                could_be_content(ext.as_deref(), 0, is_screenshot, kinds, &self.supported)
+            })
+        });
         refresh_mount_waiting(folder);
         maybe_clear_backfill(folder);
         folder.preview = None;
@@ -11835,14 +11817,14 @@ mod tests {
     }
 
     #[test]
-    fn unread_network_photos_are_let_go_when_only_their_details_will_go() {
-        let mut drive = Drive::with(&["photo.jpg", "unread.pdf"]);
-        let kinds = FolderKinds {
+    fn unread_network_photos_stay_kept_back_when_the_journal_answers_while_the_drive_is_away() {
+        let mut drive = Drive::with(&["photo.jpg"]);
+        let mut kinds = FolderKinds {
             screenshots: false,
             ..FolderKinds::default()
         };
         drive.engine.set_kinds(&drive.id, kinds);
-        let listing = Drive::look_at(&["photo.jpg", "unread.pdf"]);
+        let listing = Drive::look_at(&["photo.jpg"]);
         assert!(
             drive
                 .engine
@@ -11850,15 +11832,16 @@ mod tests {
         );
         drive.look(Drive::gone());
         drive.restart();
-        let unread = |drive: &Drive| {
-            let names = &drive.engine.folders()[0].mount_unread;
-            names.iter().cloned().collect::<Vec<_>>()
-        };
-        assert_eq!(unread(&drive), ["photo.jpg", "unread.pdf"]);
+        // It will go through folder photos, and hasn't yet.
         drive.engine.set_journal_lists_folder_photos(Some(true));
-        assert_eq!(unread(&drive), ["unread.pdf"]);
-        drive.restart();
-        assert_eq!(unread(&drive), ["unread.pdf"], "and it is saved");
+        assert!(drive.holds_unread());
+        // Nor does a choice about other files send it.
+        kinds.notes = false;
+        drive.engine.set_kinds(&drive.id, kinds);
+        assert!(drive.holds_unread());
+        kinds.photos = false;
+        drive.engine.set_kinds(&drive.id, kinds);
+        assert!(!drive.holds_unread(), "the owner left photos out");
     }
 
     #[test]
