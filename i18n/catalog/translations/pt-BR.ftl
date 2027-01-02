@@ -2956,7 +2956,7 @@ linux.window.audiounavailable = verifique as configurações de som e depois des
 
 linux.window.brightharbor = bright · harbor
 
-linux.window.browserroomfull = o espaço para páginas do navegador neste computador está cheio. novas páginas voltam a entrar quando algumas forem para o seu diário, ou quando você abrir os detalhes técnicos em estado e excluir as que ele não conseguiu receber.
+linux.window.browserroomfull = o espaço para páginas do navegador neste computador está cheio. novas páginas voltam a entrar quando algumas forem para o seu diário, ou quando você abrir os detalhes técnicos no estado e excluir as que ele não conseguiu receber.
 
 linux.window.browsers = navegadores
 

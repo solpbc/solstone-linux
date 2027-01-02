@@ -1696,7 +1696,7 @@ m6c696e75782e6865616c74682e7369676874696e67 = { $header }:{ "\u000a  " }o que re
 
 m6c696e75782e6865616c74682e73796e63636f6e6669726d696e6777697468796f75726a6f75726e616c = sincronização: confirmando com o seu diário
 
-m6c696e75782e6865616c74682e73796e63636f6e6e6563746564 = sync: connected
+m6c696e75782e6865616c74682e73796e63636f6e6e6563746564 = sincronização: conectado
 
 m6c696e75782e6865616c74682e73796e63636f6e6e65637465647570746f64617465 = sincronização: conectado; em dia
 
@@ -2978,7 +2978,7 @@ m6c696e75782e7374617475732e68656c6473756d6d617279 = { $held }, { $oldest }
 
 m6c696e75782e7374617475732e706175736564736f6e6f6e6577706167657361726574616b656e = { "        " }em pausa, então nenhuma página nova é recebida
 
-m6c696e75782e7374617475732e746865726f6f6d666f7262726f7773657270616765736f6e74686973 = { "        " }the room for browser pages on this computer is full, so no new pages are taken in until some go into your journal, or you open technical details in the solstone window and delete ones it couldn't take
+m6c696e75782e7374617475732e746865726f6f6d666f7262726f7773657270616765736f6e74686973 = { "        " }o espaço para páginas do navegador neste computador está cheio, então nenhuma página nova é recebida até que algumas vão para o seu diário, ou você abra os detalhes técnicos na janela do solstone e exclua as que ele não conseguiu receber
 
 m6c696e75782e73796e632e636865636b696e676a6f75726e616c = verificando o diário...
 
@@ -3360,7 +3360,7 @@ m6c696e75782e77696e646f772e617661696c61626c65 = disponível
 
 m6c696e75782e77696e646f772e627269676874686172626f72 = bright · harbor
 
-m6c696e75782e77696e646f772e62726f77736572726f6f6d66756c6c = the room for browser pages on this computer is full. new pages come in again once some go into your journal, or you open technical details in status and delete ones it couldn't take.
+m6c696e75782e77696e646f772e62726f77736572726f6f6d66756c6c = o espaço para páginas do navegador neste computador está cheio. novas páginas voltam a entrar quando algumas forem para o seu diário, ou quando você abrir os detalhes técnicos no estado e excluir as que ele não conseguiu receber.
 
 m6c696e75782e77696e646f772e62726f7773657273 = navegadores
 

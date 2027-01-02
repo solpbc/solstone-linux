@@ -1887,7 +1887,7 @@ linux.status.browserthesolstoneappisnotrunning = Browser: die solstone-App läuf
 
 linux.status.pausedsononewpagesaretaken = { $ws1 }pausiert, deshalb werden keine neuen Seiten entgegengenommen
 
-linux.status.theroomforbrowserpagesonthis = { $ws1 }Platz für Browserseiten auf diesem Computer voll; neue werden erst entgegengenommen, wenn welche ins Journal gehen oder du im solstone-Fenster technische Details öffnest und nicht übernommene löschst
+linux.status.theroomforbrowserpagesonthis = { $ws1 }Platz für Browserseiten auf diesem Computer voll; neue werden erst entgegengenommen, wenn welche ins Journal gehen oder du im solstone-Fenster technische Details öffnest und die löschst, die es nicht nehmen konnte
 
 linux.sync.checkingjournal = Journal wird geprüft...
 
