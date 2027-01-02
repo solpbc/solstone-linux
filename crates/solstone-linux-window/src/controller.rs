@@ -186,6 +186,8 @@ pub struct Controller {
     pub local_journal_offer: Option<LocalJournalOffer>,
     pub local_pairing_absent: bool,
     pub connected_from_offer: bool,
+    /// No journal was connected here at the last word on it.
+    without_journal: bool,
     pub logs: LogSlot,
     pub start: Option<InFlight<StartActionKind>>,
     pub start_error: Option<String>,
@@ -243,6 +245,7 @@ impl Controller {
             local_journal_offer: None,
             local_pairing_absent: false,
             connected_from_offer: false,
+            without_journal: false,
             logs: LogSlot::default(),
             start: None,
             start_error: None,
@@ -548,6 +551,7 @@ impl Controller {
 
     fn set_document(&mut self, model: ControlModel) {
         self.document = model;
+        self.without_journal |= self.document.durable == "unpaired";
         // An old failure must not come back when this computer is paired again.
         if self.document.view != SessionView::Unknown
             && (self.document.durable != "confirmed"
@@ -556,6 +560,18 @@ impl Controller {
             self.browser_error = None;
         }
         self.prune_non_confirmed_root_open();
+    }
+
+    /// Whether a journal just connected where there was none, once for each. Not while
+    /// a link the owner followed is still to open: the journal page says how that goes.
+    pub fn take_first_connection(&mut self) -> bool {
+        if self.document.durable != "confirmed" || self.document.view == SessionView::Pending {
+            return false;
+        }
+        std::mem::take(&mut self.without_journal)
+            && self.pending_journal_link.current().is_none()
+            && self.pending_social_join.current().is_none()
+            && self.document.held_social_join.is_none()
     }
 
     pub fn prune_non_confirmed_root_open(&mut self) {
@@ -1323,6 +1339,50 @@ mod tests {
                 success
             );
             assert_eq!(c.connected_from_offer, success);
+        }
+    }
+
+    #[test]
+    fn a_first_connection_is_told_once_and_waits_for_a_followed_link() {
+        let without = CURRENT_RESPONSE.replace("\"confirmed\"", "\"unpaired\"");
+        let held = CURRENT_RESPONSE.replace("\"confirmed\"", "\"held\"");
+        let asking = |document: &str| {
+            format!(
+                r#"{},"attempt":{{"id":"a","pairing_id":"pair-a","state":"pending"}}}}"#,
+                document.strip_suffix('}').unwrap()
+            )
+        };
+        let after = |documents: &[&str], link: Option<&str>| {
+            let mut c = Controller::new();
+            c.set_bus_owner(Some(":1.100".into()));
+            if let Some(path) = link {
+                c.pending_journal_link
+                    .replace(PendingOpenTarget::Path(path.into()));
+            }
+            documents
+                .iter()
+                .map(|document| {
+                    let id = c.alloc_id();
+                    c.apply_status_reply(id, ":1.100", Ok((*document).to_owned()));
+                    c.take_first_connection()
+                })
+                .collect::<Vec<_>>()
+        };
+
+        let first = [
+            without.as_str(),
+            &asking(&held),
+            CURRENT_RESPONSE,
+            CURRENT_RESPONSE,
+        ];
+        assert_eq!(after(&first, None), [false, false, true, false]);
+        assert_eq!(after(&first, Some("/app/open/a~1")), [false; 4]);
+        // A journal that was connected all along, while its mark is asked about again.
+        for again in [asking(CURRENT_RESPONSE), held] {
+            assert_eq!(
+                after(&[CURRENT_RESPONSE, &again, CURRENT_RESPONSE], None),
+                [false; 3]
+            );
         }
     }
 

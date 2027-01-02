@@ -364,6 +364,7 @@ impl Panel {
                 .await;
                 ctrl.borrow_mut().apply_pairing_reply(id, &owner, result);
                 notify(&changed);
+                crate::deck::read_service_soon();
             });
         });
         button

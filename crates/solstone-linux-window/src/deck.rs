@@ -1951,6 +1951,26 @@ fn with_active_state(f: impl FnOnce(&Rc<DeckState>)) {
     }
 }
 
+/// Whether home last painted a connected journal, with no question left to answer.
+pub(crate) fn journal_confirmed() -> bool {
+    let snap = current_snap();
+    snap.reading == ServiceReading::Answering && snap.durable == "confirmed" && !snap.pending
+}
+
+/// From the journal page to home, where what was waiting is now going in.
+pub(crate) fn leave_journal_page() {
+    with_active_state(|state| {
+        if state.row.get() == ShelfRow::Journal {
+            show_shelf_row(state, ShelfRow::Home);
+        }
+    });
+}
+
+/// Read the app again now, after an answer that changed what it says.
+pub(crate) fn read_service_soon() {
+    with_active_state(|state| state.service_wake.notify_one());
+}
+
 pub(crate) fn obsidian_page_open() -> bool {
     ACTIVE_STATE.with(|slot| {
         slot.borrow()

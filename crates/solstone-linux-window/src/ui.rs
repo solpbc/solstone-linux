@@ -382,7 +382,13 @@ fn build_deferred_pages(window: &gtk::ApplicationWindow) {
                     Instant::now(),
                 )
             };
+            // Home has just painted this reading, so it opens on the journal and its count.
+            let connected =
+                crate::deck::journal_confirmed() && ctrl_poll.borrow_mut().take_first_connection();
             upd_poll();
+            if connected {
+                crate::deck::leave_journal_page();
+            }
             if action == ObsidianVaultAction::Scan {
                 let ctrl_scan = Rc::clone(&ctrl_poll);
                 let upd_scan = Rc::clone(&upd_poll);
@@ -1669,6 +1675,7 @@ fn create_journal_page(
                     .await;
                     c_inner.borrow_mut().apply_pairing_reply(id, &owner, res);
                     notify(&changed);
+                    crate::deck::read_service_soon();
                 });
             }
         });
