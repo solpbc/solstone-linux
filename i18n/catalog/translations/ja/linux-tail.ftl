@@ -210,6 +210,8 @@ linux.health.sighting = { $header }:{ $ws1 }応答したもの:{ $ws2 }{ $answer
 
 linux.health.syncconfirmingwithyourjournal = 同期: ジャーナルに確認中
 
+linux.health.syncconnected = 同期: 接続済み
+
 linux.health.syncconnecteduptodate = 同期: 接続済み、最新の状態です
 
 linux.health.syncconnecting = 同期: 接続中

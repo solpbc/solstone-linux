@@ -1618,7 +1618,7 @@ m6c696e75782e6865616c74682e7369676874696e67 = { $header }:{ "\u000a  " }応答�
 
 m6c696e75782e6865616c74682e73796e63636f6e6669726d696e6777697468796f75726a6f75726e616c = 同期: ジャーナルに確認中
 
-m6c696e75782e6865616c74682e73796e63636f6e6e6563746564 = sync: connected
+m6c696e75782e6865616c74682e73796e63636f6e6e6563746564 = 同期: 接続済み
 
 m6c696e75782e6865616c74682e73796e63636f6e6e65637465647570746f64617465 = 同期: 接続済み、最新の状態です
 
@@ -2810,7 +2810,7 @@ m6c696e75782e7374617475732e68656c6473756d6d617279 = { $held }、{ $oldest }
 
 m6c696e75782e7374617475732e706175736564736f6e6f6e6577706167657361726574616b656e = { "        " }一時停止中のため、新しいページは受け取りません
 
-m6c696e75782e7374617475732e746865726f6f6d666f7262726f7773657270616765736f6e74686973 = { "        " }the room for browser pages on this computer is full, so no new pages are taken in until some go into your journal, or you open technical details in the solstone window and delete ones it couldn't take
+m6c696e75782e7374617475732e746865726f6f6d666f7262726f7773657270616765736f6e74686973 = { "        " }このコンピューターで、ブラウザのページ用の容量がいっぱいのため、一部がジャーナルに入るか、solstoneのウィンドウで「技術的な詳細」を開いて、ジャーナルが受け取れなかったページを削除するまで、新しいページは受け取りません
 
 m6c696e75782e73796e632e636865636b696e676a6f75726e616c = ジャーナルを確認しています…
 
@@ -3168,7 +3168,7 @@ m6c696e75782e77696e646f772e617661696c61626c65 = 利用できます
 
 m6c696e75782e77696e646f772e627269676874686172626f72 = bright · harbor
 
-m6c696e75782e77696e646f772e62726f77736572726f6f6d66756c6c = the room for browser pages on this computer is full. new pages come in again once some go into your journal, or you open technical details in status and delete ones it couldn't take.
+m6c696e75782e77696e646f772e62726f77736572726f6f6d66756c6c = このコンピューターで、ブラウザのページ用の容量がいっぱいです。一部がジャーナルに入るか、「状態」で「技術的な詳細」を開いて、ジャーナルが受け取れなかったページを削除すると、新しいページがまた入るようになります。
 
 m6c696e75782e77696e646f772e62726f7773657273 = ブラウザ
 

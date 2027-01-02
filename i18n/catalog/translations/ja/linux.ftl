@@ -2460,7 +2460,7 @@ linux.status.heldsummary = { $held }、{ $oldest }
 
 linux.status.pausedsononewpagesaretaken = { $ws1 }一時停止中のため、新しいページは受け取りません
 
-linux.status.theroomforbrowserpagesonthis = { $ws1 }このコンピューターで、ブラウザのページ用の容量がいっぱいのため、一部がジャーナルに入るまで新しいページは受け取りません
+linux.status.theroomforbrowserpagesonthis = { $ws1 }このコンピューターで、ブラウザのページ用の容量がいっぱいのため、一部がジャーナルに入るか、solstoneのウィンドウで「技術的な詳細」を開いて、ジャーナルが受け取れなかったページを削除するまで、新しいページは受け取りません
 
 linux.sync.checkingjournal = ジャーナルを確認しています…
 
@@ -2742,7 +2742,7 @@ linux.window.available = 利用できます
 
 linux.window.brightharbor = bright · harbor
 
-linux.window.browserroomfull = このコンピューターで、ブラウザのページ用の容量がいっぱいです。待機中のページがジャーナルに入るか、待機中のページを破棄するまで、新しいページは入りません。
+linux.window.browserroomfull = このコンピューターで、ブラウザのページ用の容量がいっぱいです。一部がジャーナルに入るか、「状態」で「技術的な詳細」を開いて、ジャーナルが受け取れなかったページを削除すると、新しいページがまた入るようになります。
 
 linux.window.browsers = ブラウザ
 
